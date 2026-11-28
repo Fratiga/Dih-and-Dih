@@ -898,6 +898,8 @@ window.LUGARES = [
       vive Zraith, un águila del tamaño de una montaña envuelta en una tormenta
       eléctrica permanente que ella misma genera, y más de un caballero brurlandés
       jura haber visto su silueta entre las nubes justo antes de una desgracia.</p>
+      <p>En Brurland casi nunca llueve, y sus habitantes detestan la lluvia. Por eso sus
+      ciudades tienen azoteas, soportales en las calles principales y aljibes para guardar el agua.</p>
       <p>Kigan, su capital costera asentada en un golfo protegido, sigue siendo un
       puerto tan estratégico como ceremonial, aunque los estandartes ondean a media
       asta con más frecuencia de la que cualquier brurlandés recuerda. La frontera
