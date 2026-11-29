@@ -3071,9 +3071,9 @@ window.BESTIARIO = [
     id: "grifo",
     title: "Grifo",
     category: "Bestiario",
-    tags: ["montura", "volador"],
+    tags: ["montura", "volador", "brurland"],
     region: "okran",
-    summary: "Híbrido de león y águila, usado por guerreros como montura y compañero de batalla.",
+    summary: "Híbrido de león y águila, usado como montura por los clanes de Okran y por los caballeros grifo de Brurland.",
     clasificacion: "Depredador",
     amenaza: "Moderada",
     content: `
@@ -3093,6 +3093,10 @@ window.BESTIARIO = [
       <h4>Peligrosidad</h4>
       <p>Moderada bajo condiciones normales, mucho mayor si defiende un nido cercano o si un
       clan rival intenta robarle un polluelo ya reclamado por otro guerrero.</p>
+      <h4>En Brurland</h4>
+      <p>La caballería de Brurland monta grifos. Los caballeros grifo los crían desde
+      polluelos en la Grifera de Kigan, en lo alto del acantilado bajo el castillo, y con
+      ellos vigilan la costa y la frontera con Broneland.</p>
     `
   },
   {
@@ -7520,26 +7524,24 @@ window.BESTIARIO = [
     id: "halcon-colosal",
     title: "Zarpiel",
     category: "Bestiario",
-    tags: ["ave", "montura"],
+    tags: ["ave"],
     region: "brurland",
-    summary: "Ave de caza gigante de envergadura comparable a la de un dragón joven, poco agresiva salvo con hambre, muy usada como montura voladora por la caballería de Brurland.",
+    summary: "Ave de caza gigante de envergadura comparable a la de un dragón joven, poco agresiva salvo con hambre.",
     clasificacion: "Depredador",
     amenaza: "Alta",
     content: `
       <p>Sus garras, extremadamente afiladas y proporcionalmente enormes para su cuerpo,
       dejan pocas oportunidades de sobrevivir a criaturas más pequeñas cuando caza con
-      hambre real. Su envergadura rivaliza con la de un dragón joven, aunque carece por
-      completo de aliento elemental o escamas, lo que la coloca en un punto intermedio entre
-      ave de presa y montura de guerra propiamente dicha. Es la especie preferida por los
-      caballeros de menor rango de Brurland que aún no han logrado criar o adquirir un
-      dragón propio.</p>
+      hambre real. Su envergadura rivaliza con la de un dragón joven, aunque no tiene aliento
+      elemental ni escamas. Anida en los riscos de la costa de Brurland y caza sobre todo
+      en las llanuras del interior.</p>
       <h4>Comportamiento</h4>
       <p>Poco agresiva en general, y suele pasar el día planeando en corrientes térmicas
       antes que cazando de forma activa. Solo se vuelve letal cuando necesita comer, momento
       en el que ataca sin dudar a cualquier presa a su alcance, sin importar el tamaño.</p>
       <h4>Peligrosidad</h4>
-      <p>Alta si tiene hambre, baja en el resto de los casos, lo que obliga a sus jinetes a
-      llevar siempre comida de sobra para evitar sorpresas en pleno vuelo.</p>
+      <p>Alta si tiene hambre y baja en el resto de los casos. Los pastores de Brurland
+      guardan el ganado bajo techo cuando la ven planear bajo.</p>
     `
   },
   {
