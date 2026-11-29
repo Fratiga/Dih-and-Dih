@@ -3,8 +3,9 @@
    Cada grifo es una lista de piezas (cajas giradas) en coordenadas locales: x hacia
    delante (la cabeza), y arriba, z a su izquierda, en metros. Dos posturas elegidas por
    el usuario el 29-nov-2026 en scratchpad/planos/grifos-opciones.html:
-     reposo   (B): echado, alas recogidas en capas, cabeza alta, con gualdrapa.
-     rampante (C): encabritado, garras al frente y alas abiertas en abanico.
+     heraldico (A): sentado sobre las patas traseras, pecho erguido y alas alzadas en V.
+     reposo    (B): echado, alas recogidas en capas, cabeza alta, con gualdrapa.
+   (rampante, la opción C, queda disponible pero no se usa.)
    dibujarGrifo() vuelca las piezas en una Malla de plano-3d.js (todo en una sola malla).
 ============================================================================= */
 const C = { pardo: "#a8773f", pardoO: "#7d5a32", pluma: "#ebe3d0", plumaG: "#c9bfa8", ala1: "#9a7448", ala2: "#6e5232", ala3: "#4e3a26", pico: "#e0a53a", garra: "#3a3330", ojo: "#1d1a1a", gualdrapa: "#7a1f2b", oro: "#c8a24a", cuero: "#5a4030" };
@@ -47,6 +48,17 @@ export function grifoPartes(THREE, postura) {
     return out;
   };
   const gualdrapa = (x, y, inc = 0) => [Pz([x, y, 0], [1.6, 0.95, 1.78], C.gualdrapa, [0, 0, inc]), Pz([x, y - 0.46, 0], [1.62, 0.12, 1.8], C.oro, [0, 0, inc]), Pz([x, y + 0.5, 0], [1.2, 0.22, 1.5], C.cuero, [0, 0, inc])];
+  if (postura === "heraldico") return [
+    ...Pr([-0.9, 0.95, 0], [1.9, 1.9, 1.8], C.pardo), ...Pr([0.05, 1.95, 0], [2.1, 1.5, 1.6], C.pardo, [0, 0, 1.0]),
+    ...Pr([0.62, 2.7, 0], [1.9, 1.15, 1.45], C.pluma, [0, 0, 1.15]), ...Pr([0.92, 3.6, 0], [1.2, 0.8, 0.9], C.pluma, [0, 0, 1.4]),
+    ...cabeza(1.2, 4.3, 0.1),
+    Pz([1.0, 0.95, 0.45], [0.34, 1.8, 0.34], C.pico), Pz([1.0, 0.95, -0.45], [0.34, 1.8, 0.34], C.pico),
+    Pz([1.25, 0.1, 0.45], [0.62, 0.2, 0.46], C.garra), Pz([1.25, 0.1, -0.45], [0.62, 0.2, 0.46], C.garra),
+    Pz([-0.6, 0.38, 0.88], [1.7, 0.74, 0.32], C.pardoO), Pz([-0.6, 0.38, -0.88], [1.7, 0.74, 0.32], C.pardoO),
+    Pz([-2.05, 0.22, 0.3], [1.7, 0.24, 0.24], C.pardo, [0, 0.35, 0]), Pz([-2.85, 0.32, 0.65], [0.55, 0.45, 0.45], C.pardoO),
+    ...gualdrapa(-0.35, 1.75, 0.5),
+    ...ala(1, [0.0, 2.9, 0.7], 1.05), ...ala(-1, [0.0, 2.9, -0.7], 1.05)
+  ];
   if (postura === "rampante") return [
     ...Pr([-0.7, 1.4, 0], [1.7, 1.6, 1.7], C.pardo, [0, 0, 0.9]), ...Pr([0.0, 2.6, 0], [2.0, 1.4, 1.6], C.pardo, [0, 0, 1.05]),
     ...Pr([0.45, 3.4, 0], [1.8, 1.1, 1.5], C.pluma, [0, 0, 1.3]), ...Pr([0.75, 4.4, 0], [1.2, 0.8, 0.9], C.pluma, [0, 0, 1.4]),

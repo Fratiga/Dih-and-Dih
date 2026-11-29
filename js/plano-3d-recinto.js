@@ -11,7 +11,7 @@
    jardineros. Todo sale de los datos del generador: nada se coloca a mano.
    Colores de Brurland: granate y oro, los de los Caballeros del Reino en La Fractura (se cambian en BRURLAND).
 ============================================================================= */
-import { grifoPartes, dibujarGrifo } from "./plano-3d-grifos.js?v=1";
+import { grifoPartes, dibujarGrifo } from "./plano-3d-grifos.js?v=2";
 const BRURLAND = { fondo: "#7a1f2b", franja: "#c8a24a" };   // granate y oro: los colores de los Caballeros del Reino en La Fractura
 
 export function construirRecinto(ctx) {
@@ -523,12 +523,12 @@ export function construirRecinto(ctx) {
       const [x, z] = P3(R(0.5 + lado * (0.22 + f * 0.035), 0.56 + k * 0.05)), ang = lado > 0 ? angA + Math.PI : angA;
       caballo(x, z, yP, ang, [color("#5a4636"), color("#7a5634"), color("#3e3230"), color("#8a6a4a")][(k + f) % 4], tabardo); jinete(x, z, yP, ang, true);
     }
-    // grifos: una pareja rampante a los lados de la capilla ardiente, mirándose como los tenantes de un escudo,
+    // grifos: una pareja heráldica (sentados, alas en V) a los lados de la capilla ardiente, mirándose como los tenantes de un escudo,
     // y otra en reposo más afuera, cada uno con su caballero y su cuidador, esperando montura
-    const rampante = grifoPartes(THREE, "rampante"), reposo = grifoPartes(THREE, "reposo");
+    const heraldico = grifoPartes(THREE, "heraldico"), reposo = grifoPartes(THREE, "reposo");
     for (const lado of [-1, 1]) {
       const [x, z] = P3(R(0.5 + lado * 0.13, 0.26)), ang = lado > 0 ? angA + Math.PI : angA;
-      dibujarGrifo(THREE, mp, rampante, x, yP, z, ang, 1.25);
+      dibujarGrifo(THREE, mp, heraldico, x, yP, z, ang, 1.3);
       const [x2, z2] = P3(R(0.5 + lado * 0.3, 0.3)), ang2 = angB + Math.PI;
       dibujarGrifo(THREE, mp, reposo, x2, yP, z2, ang2, 1.3);
       const c1 = P3(R(0.5 + lado * 0.3 - lado * 3.2 / L1, 0.3 - 5.5 / L2)); persona(c1[0], c1[1], yP, angB, acero, acero, 1.8);
