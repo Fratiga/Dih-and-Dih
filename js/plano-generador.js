@@ -893,12 +893,26 @@
       }
       return out;
     }
-    const tramos = encadenar(aristaMuralla);
+    // en el risco del recinto real no hay muralla de la ciudad: la pendiente y la muralla real hacen de defensa
+    const enRisco = q => !!real && (dentro(q, real.ladera) || dentro(q, real.poligono));
+    const tramos = [];
+    for (const t of encadenar(aristaMuralla)) {
+      let cur = [t[0]];
+      for (let i = 1; i < t.length; i++) {
+        const a = G.vert[t[i - 1]], b = G.vert[t[i]];
+        if (enRisco([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) { if (cur.length > 1) tramos.push(cur); cur = [t[i]]; }
+        else cur.push(t[i]);
+      }
+      if (cur.length > 1) tramos.push(cur);
+    }
+    // los trocitos que quedan sueltos al pie del risco sobran
+    if (real) for (let i = tramos.length - 1; i >= 0; i--) { const t = tramos[i]; if (t.length < 8 && [t[0], t[t.length - 1]].some(v => distBorde(G.vert[v], real.ladera) < 15)) tramos.splice(i, 1); }
     const muralla = tramos.map(t => t.map(v => G.vert[v]));
-    const brecha = plan.brecha ? vertMasCercano(plan.brecha, i => enMuralla.has(i) && !puertas.has(i)) : -1;
-    const tapiadas = monumentos.filter(m => m.tipo === "puerta-tapiada").map(m => { const v = vertMasCercano(m.ancla, i => enMuralla.has(i) && !puertas.has(i)); m.centro = G.vert[v]; return v; });
+    const enTramo = new Set(tramos.flat());
+    const brecha = plan.brecha ? vertMasCercano(plan.brecha, i => enTramo.has(i) && !puertas.has(i)) : -1;
+    const tapiadas = monumentos.filter(m => m.tipo === "puerta-tapiada").map(m => { const v = vertMasCercano(m.ancla, i => enTramo.has(i) && !puertas.has(i)); m.centro = G.vert[v]; return v; });
     const angEnMuro = v => { const vec = G.vecinos[v].filter(e => aristaMuralla.has(G.clave(e.a, e.b))).map(e => G.vert[e.a === v ? e.b : e.a]); return vec.length >= 2 ? Math.atan2(vec[1][1] - vec[0][1], vec[1][0] - vec[0][0]) : 0; };
-    const torres = [...enMuralla].filter(v => !puertas.has(v) && !tapiadas.includes(v)).map(v => G.vert[v]);
+    const torres = [...enMuralla].filter(v => enTramo.has(v) && !puertas.has(v) && !tapiadas.includes(v) && !enRisco(G.vert[v])).map(v => G.vert[v]);
     const puertasPts = [...puertas].map(v => [G.vert[v][0], G.vert[v][1], angEnMuro(v)]);
     const tapiadasPts = tapiadas.map(v => [G.vert[v][0], G.vert[v][1], angEnMuro(v)]);
 
@@ -908,7 +922,7 @@
       const RV = R1 * plan.murallaVieja.radio, centroV = plan.murallaVieja.centro || C;
       const nucleo = new Set(celdas.filter(c => c.zona === "ciudad" && Math.hypot((c.centro[0] - centroV[0]) / ex[0], (c.centro[1] - centroV[1]) / ex[1]) < RV).map(c => c.i));
       const claves = [];
-      for (const e of G.aristas) { if (e.celdas.length !== 2) continue; const [x, y] = e.celdas; if (nucleo.has(x) !== nucleo.has(y) && ciudad.has(x) && ciudad.has(y)) claves.push(G.clave(e.a, e.b)); }
+      for (const e of G.aristas) { if (e.celdas.length !== 2) continue; const [x, y] = e.celdas; if (nucleo.has(x) !== nucleo.has(y) && ciudad.has(x) && ciudad.has(y) && !celdas[x].recinto && !celdas[y].recinto) claves.push(G.clave(e.a, e.b)); }
       const rv = azar(plan.semilla + 555), d = anchoCalle + 2.4;
       for (const k of claves) {
         if (aristaCamino.has(k)) continue;                       // por aquí pasa una calle principal: era una puerta
@@ -922,6 +936,7 @@
         const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, rec = Math.min(4, L * 0.2);
         const p = [A[0] + nx * d + ux * rec, A[1] + ny * d + uy * rec], q = [B[0] + nx * d - ux * rec, B[1] + ny * d - uy * rec];
         const mm = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        if (real && [p, q, mm].some(v => dentro(v, real.ladera) || distBorde(v, real.ladera) < 6)) continue;   // nada de muralla vieja en el risco
         if ((plaza && plaza.pavimento && plaza.pavimento.length >= 3 && dentro(mm, plaza.pavimento)) || monumentos.some(mo => mo.suelo && mo.suelo.length >= 3 && dentro(mm, mo.suelo)) || celdas.some(c => c.hueco && dentro(mm, c.hueco))) continue;
         murallaVieja.push([p, q]);
         if (rv() < 0.35) torresViejas.push(p);
