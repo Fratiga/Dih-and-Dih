@@ -26,11 +26,11 @@ export function construirRecinto(ctx) {
   };
   const ensanchar = (poly, d) => { const c = U.centroide(poly); return poly.map(q => { const dx = q[0] - c[0], dy = q[1] - c[1], l = Math.hypot(dx, dy) || 1; return [q[0] + dx / l * d * 1.41, q[1] + dy / l * d * 1.41]; }); };
 
-  const m = new Malla();
+  const m = new Malla(), md = new Malla();   // md: detalle fino que se oculta de lejos
   const piedra = color("#e6dccb"), sillarC = color("#cfc5b4"), pizarraC = color("#79809a"), tejaC = color("#a8603e"), hierro = color("#3b3a42");
   const azul = color(BRURLAND.fondo), ocre = color(BRURLAND.franja), madera = color("#8a6a46");
   const alturaForma = f => H0 + 0.2 + f.pisos * PISO * 1.15;
-  const pinaculo = (x, z, y) => { m.usar("liso").cilindro(x, z, 0.16, y, y + 2.4, hierro, 5); m.cilindro(x, z, 0.42, y + 2.4, y + 3.0, hierro, 6); };
+  const pinaculo = (x, z, y) => { md.usar("liso").cilindro(x, z, 0.16, y, y + 2.4, hierro, 5); md.cilindro(x, z, 0.42, y + 2.4, y + 3.0, hierro, 6); };
   // estandarte a media asta: mástil y paño azul con franja ocre que cae hacia el mismo lado en todo el castillo
   const banderas = [];
   const bandera = (x, z, y, largo = 9) => {
@@ -82,10 +82,10 @@ export function construirRecinto(ctx) {
           const yb = h + 0.15 + hr * (2.2 / (fondo / 2)) * 0.9, w = 2.6, d = 3.4;
           const pie = [[base[0] - cara.tx * w / 2 + cara.nx * 0.6, base[1] - cara.ty * w / 2 + cara.ny * 0.6], [base[0] + cara.tx * w / 2 + cara.nx * 0.6, base[1] + cara.ty * w / 2 + cara.ny * 0.6], [base[0] + cara.tx * w / 2 - cara.nx * d, base[1] + cara.ty * w / 2 - cara.ny * d], [base[0] - cara.tx * w / 2 - cara.nx * d, base[1] - cara.ty * w / 2 - cara.ny * d]];
           const pp = pl(pie);
-          m.usar("revoco").muros(pp, yb - 1, yb + 2.4, variar(tono, 0.02));
+          md.usar("revoco").muros(pp, yb - 1, yb + 2.4, variar(tono, 0.02));
           const fr = [base[0] + cara.nx * 0.65, base[1] + cara.ny * 0.65], [fx, fz] = P3(fr);
-          m.usar("liso").caja(fx, fz, 1.1, 0.12, yb + 0.2, yb + 1.8, Math.atan2(Z(base[1] + cara.ty) - Z(base[1]), X(base[0] + cara.tx) - X(base[0])), color("#4a5060"));
-          tejado(m, pp, yb + 2.4, "dos-aguas", col, 1.6, mat);
+          md.usar("liso").caja(fx, fz, 1.1, 0.12, yb + 0.2, yb + 1.8, Math.atan2(Z(base[1] + cara.ty) - Z(base[1]), X(base[0] + cara.tx) - X(base[0])), color("#4a5060"));
+          tejado(md, pp, yb + 2.4, "dos-aguas", col, 1.6, mat);
         }
       }
       const cc = U.centroide(f.poly), lg = largos[0];
@@ -125,7 +125,7 @@ export function construirRecinto(ctx) {
       m.usar("torre").torre(x, z, r, H0, h, tono, 14, { piso: 3.8, vano: 4 });
       m.usar("sillar").cilindro(x, z, r * 1.16, h - 1.8, h + 1.2, variar(tono, 0.03), 14, false);
       m.usar("empedrado").cilindro(x, z, r * 1.12, h - 1.8, h - 0.2, variar(tono, -0.1), 14);
-      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; m.usar("sillar").caja(x + Math.cos(a) * r * 1.1, z + Math.sin(a) * r * 1.1, 1.3, 0.8, h + 1.2, h + 2.3, a + Math.PI / 2, tono); }
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; md.usar("sillar").caja(x + Math.cos(a) * r * 1.1, z + Math.sin(a) * r * 1.1, 1.3, 0.8, h + 1.2, h + 2.3, a + Math.PI / 2, tono); }
       m.usar("torre").torre(x, z, r * 0.42, h - 0.2, h + 4, tono, 8, { piso: 3, vano: 3 });
       m.usar("pizarra").cono(x, z, r * 0.55, h + 4, h + 4 + r * 1.4, pizarraC, 8); pinaculo(x, z, h + 4 + r * 1.4);
     } else {                                                   // redonda con aguja cónica
@@ -151,7 +151,7 @@ export function construirRecinto(ctx) {
       const base = Math.min(altura(a[0], a[1]), altura(b[0], b[1])) - 2, [cx, cz] = P3([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]), ang = Math.atan2(Z(b[1]) - Z(a[1]), X(b[0]) - X(a[0]));
       m.usar("sillar").caja(cx, cz, L + 1.5, 6, base, H0 + 13, ang, muro);
       const n = Math.floor(L / 2.6);
-      for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, q = [a[0] + (b[0] - a[0]) * t + nx * 2.5, a[1] + (b[1] - a[1]) * t + ny * 2.5], [x, z] = P3(q); m.caja(x, z, 1.3, 1, H0 + 13, H0 + 14.5, ang, muro); }
+      for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, q = [a[0] + (b[0] - a[0]) * t + nx * 2.5, a[1] + (b[1] - a[1]) * t + ny * 2.5], [x, z] = P3(q); md.caja(x, z, 1.3, 1, H0 + 13, H0 + 14.5, ang, muro); }
     });
     real.torresMuro.forEach(([tx, ty], i) => {
       const [x, z] = P3([tx, ty]), base = altura(tx, ty) - 3, alto = H0 + 18 + (i * 5 % 4);
@@ -159,7 +159,7 @@ export function construirRecinto(ctx) {
       if (i % 3 === 0) { m.usar("sillar").cilindro(x, z, 7.9, alto - 1, alto, torreM, 12); m.usar("pizarra").cono(x, z, 8.4, alto, alto + 9, pizarraC, 12); pinaculo(x, z, alto + 9); }
       else {
         m.usar("sillar").cilindro(x, z, 8, alto - 1.5, alto + 0.8, torreM, 12, false); m.usar("empedrado").cilindro(x, z, 7.6, alto - 1.5, alto - 0.3, variar(torreM, -0.1), 12);
-        for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; m.usar("sillar").caja(x + Math.cos(a) * 7.6, z + Math.sin(a) * 7.6, 1.6, 0.9, alto + 0.8, alto + 2, a + Math.PI / 2, torreM); }
+        for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; md.usar("sillar").caja(x + Math.cos(a) * 7.6, z + Math.sin(a) * 7.6, 1.6, 0.9, alto + 0.8, alto + 2, a + Math.PI / 2, torreM); }
       }
     });
     for (const pu of real.puertas) {
@@ -183,14 +183,14 @@ export function construirRecinto(ctx) {
   const flores = ["#b04a52", "#c98a98", "#c9aa52", "#8c78a8", "#e2dccb"].map(color);
   const yJ = H0 + 0.3;
   const seto = (p, q, ancho, alto, col = setoC) => { const [x1, z1] = P3(p), [x2, z2] = P3(q); m.usar("hierba").caja((x1 + x2) / 2, (z1 + z2) / 2, Math.hypot(x2 - x1, z2 - z1) + ancho, ancho, yJ, yJ + alto, Math.atan2(z2 - z1, x2 - x1), col); };
-  const topiario = (q, r, alto) => { const [x, z] = P3(q); m.usar("hierba").cilindro(x, z, r * 0.5, yJ, yJ + alto * 0.25, variar(setoC, -0.04), 6); m.cono(x, z, r, yJ + alto * 0.2, yJ + alto, variar(setoC, 0.02), 8); };
-  const bola = (q, r) => { const [x, z] = P3(q); m.usar("hierba").cilindro(x, z, r * 0.8, yJ, yJ + r * 0.6, setoC, 8); m.cono(x, z, r, yJ + r * 0.6, yJ + r * 2, variar(setoC, 0.03), 8); };
+  const topiario = (q, r, alto) => { const [x, z] = P3(q); md.usar("hierba").cilindro(x, z, r * 0.5, yJ, yJ + alto * 0.25, variar(setoC, -0.04), 6); md.cono(x, z, r, yJ + alto * 0.2, yJ + alto, variar(setoC, 0.02), 8); };
+  const bola = (q, r) => { const [x, z] = P3(q); md.usar("hierba").cilindro(x, z, r * 0.8, yJ, yJ + r * 0.6, setoC, 8); md.cono(x, z, r, yJ + r * 0.6, yJ + r * 2, variar(setoC, 0.03), 8); };
   const cesped = (pts, col = cespedC) => { m.usar("hierba").poligono(pl(pts), yJ + 0.1, col); };
   // suelo de grava de todo el jardín, cerrado por un seto con aberturas en el eje (los caminos y los parterres van encima)
   const W = (a, b) => [c0[0] + vx * a + ux * b, c0[1] + vy * a + uy * b];
   // el marco no se mete bajo la muralla: cada pareja de esquinas gemelas (izquierda y derecha) lleva el
   // mismo chaflán, el mínimo para quedar a 7 m del muro, así el jardín sigue siendo simétrico
-  let marco = null;
+  let marco = null, marcoL = null;
   if (J.parterres.length) {
     const as = J.parterres.map(pa => local(pa.centro)[0]), bs = J.parterres.map(pa => local(pa.centro)[1]);
     const a1 = Math.max(Math.max(...as), -Math.min(...as)) + 28, a0 = -a1, b0 = Math.min(...bs) - 26, b1 = Math.max(...bs) + 26;
@@ -209,7 +209,7 @@ export function construirRecinto(ctx) {
     };
     const t0 = chaflan(b0, 1), t1 = chaflan(b1, -1);
     const pts = [[a0 + t0, b0], [a1 - t0, b0], [a1, b0 + t0], [a1, b1 - t1], [a1 - t1, b1], [a0 + t1, b1], [a0, b1 - t1], [a0, b0 + t0]].filter((q, i, l) => i === 0 || Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) > 0.5);
-    marco = pts.map(([a, b]) => W(a, b));
+    marco = pts.map(([a, b]) => W(a, b)); marcoL = { a1, b0, b1, t0, t1 };
     m.usar("grano").poligono(pl(marco), H0 + 0.2, gravaC);
     const hueco = 10;
     for (let i = 0; i < pts.length; i++) {
@@ -226,7 +226,7 @@ export function construirRecinto(ctx) {
     const rect = (s0, t0, s1, t1) => [R(s0, t0), R(s1, t0), R(s1, t1), R(s0, t1)];
     const angE1 = Math.atan2(e1[1], e1[0]);
     // macizo de flores en alto (una caja baja con su color), así no parpadea contra el césped
-    const macizo = (s0, t0, s1, t1, col, alto = 0.42) => { const [x, z] = P3(R((s0 + s1) / 2, (t0 + t1) / 2)); m.usar("hierba").caja(x, z, L1 * (s1 - s0), L2 * (t1 - t0), yJ, yJ + alto, angE1, col); };
+    const macizo = (s0, t0, s1, t1, col, alto = 0.42) => { const [x, z] = P3(R((s0 + s1) / 2, (t0 + t1) / 2)); md.usar("hierba").caja(x, z, L1 * (s1 - s0), L2 * (t1 - t0), yJ, yJ + alto, angE1, col); };
     const ceremonial = Math.abs(local(pa.centro)[0]) < 60, flor = flores[pa.tipo % 4];
     if (ceremonial) {
       // bordado: marco de boj, césped, diagonales, macizo redondo de flores con un topiario y bolas en las esquinas
@@ -266,7 +266,7 @@ export function construirRecinto(ctx) {
       prev = cur;
     }
   };
-  const figura = (x, z, y, alto, col) => { m.usar("liso").cilindro(x, z, alto * 0.18, y, y + alto * 0.72, col, 8); m.cilindro(x, z, alto * 0.11, y + alto * 0.72, y + alto, col, 8); };
+  const figura = (x, z, y, alto, col) => { md.usar("liso").cilindro(x, z, alto * 0.18, y, y + alto * 0.72, col, 8); md.cilindro(x, z, alto * 0.11, y + alto * 0.72, y + alto, col, 8); };
   J.fuentes.forEach(([fx, fy, r], i) => {
     const [x, z] = P3([fx, fy]), agua = color("#7fa6cf"), borde = color("#ddd3bd");
     if (i === 0) {
@@ -304,9 +304,9 @@ export function construirRecinto(ctx) {
       const q = [c0[0] + vx * anchoEje * lado + ux * b, c0[1] + vy * anchoEje * lado + uy * b];
       if (!U.dentro(q, real.poligono) || J.estanques.some(e => U.distBorde(q, e) < 2 || U.dentro(q, e)) || J.fuentes.some(f => Math.hypot(q[0] - f[0], q[1] - f[1]) < f[2] + 2)) continue;
       const [x, z] = P3(q);
-      m.usar("sillar").caja(x, z, 1.9, 1.9, yJ, yJ + 1.8, giro, color("#ddd4c0")); m.caja(x, z, 2.3, 2.3, yJ + 1.8, yJ + 2.1, giro, color("#e6ddca"));
-      if (k % 2 === 0) { figura(x, z, yJ + 2.1, 3.4, color("#6e6a5c")); m.usar("liso").caja(x, z, 0.5, 0.5, yJ + 5.5, yJ + 5.8, giro, color("#8a7a4a")); }
-      else { const c = Math.cos(giro), s = Math.sin(giro), piedraL = color("#d6cdb9"); m.usar("liso").caja(x, z, 1.6, 0.8, yJ + 2.1, yJ + 3, giro, piedraL); m.caja(x + c * 0.9, z + s * 0.9, 0.8, 0.8, yJ + 2.6, yJ + 3.7, giro, piedraL); }
+      md.usar("sillar").caja(x, z, 1.9, 1.9, yJ, yJ + 1.8, giro, color("#ddd4c0")); md.caja(x, z, 2.3, 2.3, yJ + 1.8, yJ + 2.1, giro, color("#e6ddca"));
+      if (k % 2 === 0) { figura(x, z, yJ + 2.1, 3.4, color("#6e6a5c")); md.usar("liso").caja(x, z, 0.5, 0.5, yJ + 5.5, yJ + 5.8, giro, color("#8a7a4a")); }
+      else { const c = Math.cos(giro), s = Math.sin(giro), piedraL = color("#d6cdb9"); md.usar("liso").caja(x, z, 1.6, 0.8, yJ + 2.1, yJ + 3, giro, piedraL); md.caja(x + c * 0.9, z + s * 0.9, 0.8, 0.8, yJ + 2.6, yJ + 3.7, giro, piedraL); }
     }
   }
   // glorieta: columnas sobre un estrado redondo y cúpula verde
@@ -318,7 +318,7 @@ export function construirRecinto(ctx) {
     m.usar("pizarra").cono(x, z, r * 1.05, yJ + 4.3, yJ + 7.2, verde, 12); pinaculo(x, z, yJ + 7.2);
   };
   // rosal: mata verde con la copa en flor
-  const rosal = (x, z, col) => { m.usar("hierba").cilindro(x, z, 0.75, yJ, yJ + 0.9, variar(setoC, 0.04), 6); m.usar("liso").cilindro(x, z, 0.62, yJ + 0.9, yJ + 1.15, col, 6); };
+  const rosal = (x, z, col) => { md.usar("hierba").cilindro(x, z, 0.75, yJ, yJ + 0.9, variar(setoC, 0.04), 6); md.usar("liso").cilindro(x, z, 0.62, yJ + 0.9, yJ + 1.15, col, 6); };
   // rosaleda: seto circular con cuatro entradas, césped, anillo de rosales, paseo de grava y una glorieta en medio
   const rosaleda = (q, R) => {
     const [x, z] = P3(q), anillo = n => Array.from({ length: n }, (_, k) => [x + Math.cos(k / n * Math.PI * 2) * R, z + Math.sin(k / n * Math.PI * 2) * R]);
@@ -352,7 +352,91 @@ export function construirRecinto(ctx) {
     }
   }
 
+
+  /* ---------------- pérgolas con rosales a los dos lados del jardín, arco ceremonial y columna ---------------- */
+  if (marcoL) {
+    const { a1, b0, b1, t0, t1 } = marcoL, hierroV = color("#3f4a42"), hojas = color("#4e7a3e");
+    const rosas = [color("#c45468"), color("#e3a0b0"), color("#f0e6e0"), color("#b03a48")];
+    // pérgola: arcos de hierro cada 3 m, largueros arriba y rosales trepando por encima; una a cada lado, iguales
+    const bA = b0 + t0 + 8, bB = b1 - t1 - 8, aP = a1 - 4.2, ancho = 3.2, alto = 3.4;
+    if (bB - bA > 20) for (const lado of [-1, 1]) {
+      const a = lado * aP, n = Math.floor((bB - bA) / 3);
+      let azarP = 4242; const az = () => { azarP = (azarP * 16807) % 2147483647; return azarP / 2147483647; };
+      for (let k = 0; k <= n; k++) {
+        const b = bA + (bB - bA) * k / n;
+        const pI = P3(W(a - ancho / 2, b)), pD = P3(W(a + ancho / 2, b));
+        md.usar("liso").cilindro(pI[0], pI[1], 0.12, yJ, yJ + alto, hierroV, 4, false); md.cilindro(pD[0], pD[1], 0.12, yJ, yJ + alto, hierroV, 4, false);
+        // medio punto con tres tramos
+        let prev = null;
+        for (let j = 0; j <= 4; j++) { const ang = Math.PI * j / 4, q = P3(W(a - Math.cos(ang) * ancho / 2, b)), y = yJ + alto + Math.sin(ang) * 1.3; if (prev) { const [x1, y1, z1] = prev, mx = (x1 + q[0]) / 2, mz = (z1 + q[1]) / 2; md.caja(mx, mz, Math.hypot(q[0] - x1, q[1] - z1) + 0.1, 0.16, Math.min(y1, y) - 0.08, Math.max(y1, y) + 0.08, Math.atan2(q[1] - z1, q[0] - x1), hierroV); } prev = [q[0], y, q[1]]; }
+        if (k < n) {   // rosales sobre el tramo hasta el arco siguiente
+          const bm = b + (bB - bA) / n / 2, c = P3(W(a, bm)), ang = Math.atan2(P3(W(a + 1, bm))[1] - c[1], P3(W(a + 1, bm))[0] - c[0]);
+          md.usar("hierba").caja(c[0], c[1], ancho + 0.6, 1.9, yJ + alto + 0.7, yJ + alto + 1.5, ang, variar(hojas, (k % 3 - 1) * 0.04));
+          for (let f = 0; f < 3; f++) { const fx = (az() - 0.5) * ancho, fz = (az() - 0.5) * 2.4, q = P3(W(a + fx, bm + fz)); md.usar("liso").caja(q[0], q[1], 0.5, 0.5, yJ + alto + 1.5, yJ + alto + 1.75, ang, rosas[(k + f) % rosas.length]); }
+          for (const sa of [-1, 1]) { const q = P3(W(a + sa * (ancho / 2 + 0.2), bm)); md.usar("hierba").caja(q[0], q[1], 0.45, 0.9, yJ, yJ + alto * (0.35 + az() * 0.35), ang, variar(hojas, 0.05)); md.usar("liso").caja(q[0], q[1], 0.56, 0.6, yJ + 1.2 + az(), yJ + 1.5 + az(), ang, rosas[(k + (sa > 0 ? 1 : 2)) % rosas.length]); }
+        }
+      }
+      // banco de piedra y fuente pequeña al final de cada pérgola
+      const fin = P3(W(a, bB + 4)); m.usar("sillar").cilindro(fin[0], fin[1], 1.6, yJ, yJ + 0.8, color("#ddd3bd"), 10); m.usar("liso").cilindro(fin[0], fin[1], 1.3, yJ + 0.5, yJ + 0.85, color("#7fa6cf"), 10);
+    }
+    // arco ceremonial sobre el eje, en la entrada del jardín desde la puerta principal
+    {
+      const f2 = J.fuentes[1], fb = f2 ? local(f2)[1] + f2[2] + 9 : -1e9;
+      let bArco = Math.max(b1, fb);
+      const pilares = b => [W(-9.5, b), W(9.5, b)];
+      if (!pilares(bArco).every(q => U.dentro(q, real.poligono) && U.distBorde(q, real.poligono) >= 10)) bArco = b1;
+      if (pilares(bArco).every(q => U.dentro(q, real.poligono) && U.distBorde(q, real.poligono) >= 6)) {
+        const piedraA = color("#e4dac6"), ang = Math.atan2(P3(W(1, bArco))[1] - P3(W(0, bArco))[1], P3(W(1, bArco))[0] - P3(W(0, bArco))[0]);
+        for (const sa of [-1, 1]) {
+          const q = P3(W(sa * 9.5, bArco));
+          m.usar("sillar").caja(q[0], q[1], 4, 4.4, yJ, yJ + 9.5, ang, piedraA);
+          m.usar("sillar").caja(q[0], q[1], 4.6, 5, yJ, yJ + 1.2, ang, variar(piedraA, -0.06));
+          const hc = P3(W(sa * 9.5, bArco + 2.35)); md.usar("liso").caja(hc[0], hc[1], 1.6, 0.3, yJ + 3, yJ + 6.5, ang, variar(piedraA, -0.12));   // hornacina
+          figura(hc[0], hc[1], yJ + 3.2, 3, color("#7a7466"));
+        }
+        const c = P3(W(0, bArco));
+        m.usar("sillar").caja(c[0], c[1], 23, 4.6, yJ + 9.5, yJ + 13.5, ang, piedraA);
+        m.usar("liso").caja(c[0], c[1], 23.4, 5, yJ + 13.5, yJ + 14.1, ang, variar(piedraA, 0.05));
+        m.usar("liso").caja(c[0], c[1], 12, 4.62, yJ + 10.6, yJ + 12.2, ang, ocre);                                // franja con la divisa
+        for (let j = 0; j < 5; j++) {   // dovelas del medio punto
+          const a0 = Math.PI * j / 5, a1 = Math.PI * (j + 1) / 5, p1 = [-Math.cos(a0) * 7.5, Math.sin(a0) * 2.4], p2 = [-Math.cos(a1) * 7.5, Math.sin(a1) * 2.4];
+          const mm = P3(W((p1[0] + p2[0]) / 2, bArco)), y0 = yJ + 7 + Math.min(p1[1], p2[1]);
+          m.usar("sillar").caja(mm[0], mm[1], Math.abs(p2[0] - p1[0]) + 0.4, 4.4, y0, yJ + 9.6, ang, variar(piedraA, -0.03));
+        }
+        figura(c[0], c[1], yJ + 14.1, 3.6, color("#6e6a5c")); bandera(c[0] + 0.01, c[1], yJ + 14.1, 6);
+      }
+    }
+  }
+  // columna conmemorativa en el centro del patio de honor
+  if (real.palacio.patios[0]) {
+    const [x, z] = P3(U.centroide(real.palacio.patios[0])), y = H0 + 0.3, pied = color("#ddd3bd");
+    m.usar("sillar").cilindro(x, z, 3.4, y, y + 0.5, pied, 12); m.cilindro(x, z, 2.6, y + 0.5, y + 1.1, pied, 12);
+    m.usar("sillar").caja(x, z, 3, 3, y + 1.1, y + 4.2, giro, variar(pied, 0.03)); m.caja(x, z, 3.4, 3.4, y + 4.2, y + 4.7, giro, pied);
+    m.usar("torre").torre(x, z, 0.95, y + 4.7, y + 21, variar(pied, 0.02), 12, { piso: 2, vano: 2 });
+    m.usar("sillar").caja(x, z, 2.6, 2.6, y + 21, y + 21.9, giro, pied);
+    figura(x, z, y + 21.9, 4, color("#6e6a5c"));
+  }
+
+  /* ---------------- sombra de contacto horneada en la meseta: palacio, torres y muralla oscurecen el suelo de alrededor ---------------- */
+  {
+    const P0 = real.poligono, bb = P0.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [1e9, 1e9, -1e9, -1e9]);
+    const x0 = bb[0] - 10, y0 = bb[1] - 10, x1 = bb[2] + 10, y1 = bb[3] + 10, k = Math.min(1024, Math.ceil((x1 - x0) / 0.6)) / (x1 - x0);
+    const cw = Math.ceil((x1 - x0) * k), ch = Math.ceil((y1 - y0) * k);
+    const base = document.createElement("canvas"); base.width = cw; base.height = ch; const g = base.getContext("2d");
+    const camino2 = pts => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo((q[0] - x0) * k, (q[1] - y0) * k) : g.moveTo((q[0] - x0) * k, (q[1] - y0) * k)); g.closePath(); };
+    g.fillStyle = "#000"; g.strokeStyle = "#000"; g.lineJoin = "round";
+    for (const f of real.palacio.formas) { camino2(f.poly); g.fill(); }
+    for (const [x, y, r] of real.palacio.torres) { g.beginPath(); g.arc((x - x0) * k, (y - y0) * k, r * 1.15 * k, 0, Math.PI * 2); g.fill(); }
+    for (const [x, y] of real.torresMuro) { g.beginPath(); g.arc((x - x0) * k, (y - y0) * k, 7.5 * k, 0, Math.PI * 2); g.fill(); }
+    camino2(P0); g.lineWidth = 6.5 * k; g.stroke();
+    const final = document.createElement("canvas"); final.width = cw; final.height = ch; const g2 = final.getContext("2d");
+    g2.filter = `blur(${Math.max(2, 3.2 * k)}px)`; g2.globalAlpha = 0.5; g2.drawImage(base, 0, 0);
+    const tx = new THREE.CanvasTexture(final); tx.colorSpace = THREE.SRGBColorSpace;
+    const ao = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    ao.rotation.x = -Math.PI / 2; ao.position.set(X((x0 + x1) / 2), H0 + 0.47, Z((y0 + y1) / 2)); escena.add(ao);
+  }
   agregar(m);
+  const mallaDetalle = agregar(md);
   const matChorro = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false });
   const mc = new THREE.Mesh(chorros.geometria(), matChorro); mc.renderOrder = 2; escena.add(mc);
 
@@ -414,5 +498,5 @@ export function construirRecinto(ctx) {
     guardias.instanceMatrix.needsUpdate = gente.instanceMatrix.needsUpdate = true;
   }
   actualizar(0);
-  return { grupo, actualizar, cuantos: () => ({ guardias: nGuardias, civiles: civiles.length, banderas: banderas.length }) };
+  return { grupo, actualizar, detalle: [mallaDetalle, mc], cuantos: () => ({ guardias: nGuardias, civiles: civiles.length, banderas: banderas.length }) };
 }

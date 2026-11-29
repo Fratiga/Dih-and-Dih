@@ -14,7 +14,7 @@
 ============================================================================= */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
 import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
-import { construirRecinto } from "./plano-3d-recinto.js?v=26";
+import { construirRecinto } from "./plano-3d-recinto.js?v=29";
 
 const PISO = 3.3;           // metros por piso
 const ALTO_TIERRA = 9;      // la tierra está sobre el mar: el borde son los acantilados
@@ -456,6 +456,27 @@ export function montar(caja, modelo, opciones = {}) {
     }
   }
 
+  /* ---------------- sombra de contacto horneada: el suelo se oscurece un poco al pie de casas, murallas y árboles ----------------
+     Se pinta una vez en una textura (siluetas en negro, difuminadas) y va en un plano casi pegado al suelo:
+     no cuesta nada por fotograma, a diferencia de una oclusión ambiental calculada en pantalla. */
+  {
+    const k = Math.min(2048, Math.ceil(W / 1.15)) / W, cw = Math.ceil(W * k), ch = Math.ceil(H * k);
+    const base = document.createElement("canvas"); base.width = cw; base.height = ch; const g = base.getContext("2d");
+    const trazo = (pts, cerrar) => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0] * k, q[1] * k) : g.moveTo(q[0] * k, q[1] * k)); if (cerrar) g.closePath(); };
+    g.fillStyle = "#000"; g.strokeStyle = "#000"; g.lineJoin = g.lineCap = "round";
+    for (const e of modelo.edificios) { trazo(e.poly, true); g.fill(); }
+    for (const mo of modelo.monumentos) for (const f of mo.formas || []) if (f.clase !== "rejilla" && f.clase !== "puesto") { trazo(f.poly, true); g.fill(); }
+    g.lineWidth = 6 * k; for (const t of modelo.muralla) { trazo(t); g.stroke(); }
+    g.lineWidth = 3.5 * k; for (const t of modelo.murallaVieja) { trazo(t); g.stroke(); }
+    g.globalAlpha = 0.55; for (const [x, y, r] of modelo.copas) { g.beginPath(); g.arc(x * k, y * k, r * 0.8 * k, 0, Math.PI * 2); g.fill(); }
+    const final = document.createElement("canvas"); final.width = cw; final.height = ch; const g2 = final.getContext("2d");
+    g2.beginPath(); modelo.costa.tierra.forEach((q, i) => i ? g2.lineTo(q[0] * k, q[1] * k) : g2.moveTo(q[0] * k, q[1] * k)); g2.closePath(); g2.clip();
+    g2.filter = "blur(3px)"; g2.globalAlpha = 0.42; g2.drawImage(base, 0, 0);
+    const tx = new THREE.CanvasTexture(final); tx.colorSpace = THREE.SRGBColorSpace;
+    const ao = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    ao.rotation.x = -Math.PI / 2; ao.position.set(0, 0.36, 0); escena.add(ao);
+  }
+
   /* ---------------- noche: ventanas encendidas y faroles ---------------- */
   const faroles = [];
   {
@@ -585,6 +606,7 @@ export function montar(caja, modelo, opciones = {}) {
     const r = orb.radio, a = orb.inclinacion;
     camara.position.set(objetivo.x + r * Math.cos(a) * Math.sin(orb.rumbo), objetivo.y + r * Math.sin(a), objetivo.z + r * Math.cos(a) * Math.cos(orb.rumbo));
     camara.lookAt(objetivo);
+    if (typeof recinto !== "undefined" && recinto) { const cerca = orb.radio < 1100; for (const o of recinto.detalle) o.visible = cerca; }   // detalle fino solo de cerca
     pedir(); if (typeof despertar === "function") despertar();
   }
   let anim = 0;
