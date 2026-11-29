@@ -14,7 +14,7 @@
 ============================================================================= */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
 import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
-import { construirRecinto } from "./plano-3d-recinto.js?v=29";
+import { construirRecinto } from "./plano-3d-recinto.js?v=31";
 
 const PISO = 3.3;           // metros por piso
 const ALTO_TIERRA = 9;      // la tierra está sobre el mar: el borde son los acantilados
@@ -494,6 +494,7 @@ export function montar(caja, modelo, opciones = {}) {
     hemi.color.set(h.hemi[0]); hemi.groundColor.set(h.hemi[1]); hemi.intensity = h.hemi[2];
     renderer.toneMappingExposure = h.exp;
     matMar.color.set(h.noche ? 0x24345a : clave === "atardecer" ? 0x6a7aa8 : 0x5d7fb0);
+    if (typeof recinto !== "undefined" && recinto && recinto.luces) recinto.luces(h.noche);
     for (const k of ["pared", "palacio", "torre"]) MAT[k].emissive.set(h.noche ? 0xffae52 : clave === "atardecer" ? 0x2a1a08 : 0x000000);
     for (const l of faroles) l.intensity = h.noche ? 2.2 : 0;
     renderer.shadowMap.needsUpdate = true; pedir();

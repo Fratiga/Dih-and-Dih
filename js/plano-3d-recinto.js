@@ -9,9 +9,9 @@
    reyes y leones en el eje, glorietas; muralla almenada; estandartes de Brurland a
    media asta; guardias en las puertas y el patio, centinelas en la muralla y
    jardineros. Todo sale de los datos del generador: nada se coloca a mano.
-   Colores de Brurland: azul oscuro con franja ocre (provisional, se cambia en BRURLAND).
+   Colores de Brurland: granate y oro, los de los Caballeros del Reino en La Fractura (se cambian en BRURLAND).
 ============================================================================= */
-const BRURLAND = { fondo: "#2c3656", franja: "#b98b3a" };
+const BRURLAND = { fondo: "#7a1f2b", franja: "#c8a24a" };   // granate y oro: los colores de los Caballeros del Reino en La Fractura
 
 export function construirRecinto(ctx) {
   const { THREE, Malla, tejado, color, variar, X, Z, pl, altura, real, U, PISO, agregar, centroideDe, escena } = ctx;
@@ -456,9 +456,124 @@ export function construirRecinto(ctx) {
     const out = [pu.p[0] - c0[0], pu.p[1] - c0[1]], l = Math.hypot(...out) || 1, ox = out[0] / l, oy = out[1] / l, n = pu.principal ? 3 : 2;
     for (let k = 0; k < n; k++) for (const lado of [-1, 1]) fijos.push([pu.p[0] + ox * (8 + k * 3.2) - oy * 4.2 * lado, pu.p[1] + oy * (8 + k * 3.2) + ox * 4.2 * lado, Math.atan2(oy, ox), H0 + 0.1]);
   }
-  for (const pt of real.palacio.patios.slice(0, 1)) {
-    const C = caras(pt), lg = C.slice().sort((a, b) => b.L - a.L)[0], cc = U.centroide(pt);
-    for (let k = -2; k <= 2; k++) for (const lado of [-1, 1]) fijos.push([cc[0] + lg.tx * k * lg.L * 0.17 + lg.nx * 9 * lado, cc[1] + lg.ty * k * lg.L * 0.17 + lg.ny * 9 * lado, Math.atan2(-lg.ny * lado, -lg.nx * lado), H0 + 0.35]);
+  /* ---------------- patio de honor ----------------
+     Brurland despide a sus caballeros con todo el ceremonial: en el eje, la capilla ardiente de un caballero
+     caído (catafalco con el ataúd bajo la bandera del Reino, cirios y capellanes de hábito blanco) entre dos
+     filas de la guardia de honor. A los lados, dos escuadras de caballeros montados en revista y una pareja de
+     caballeros grifo. Pegadas a las alas, las Cuadras Reales con caballos, pacas y abrevaderos. Junto a la
+     galería, la carroza real lista para salir. Estandartes a media asta, faroles alrededor de la columna y un
+     dibujo de piedra en el suelo. Todo simétrico respecto al eje. */
+  const mp = new Malla(), farolesM = new Malla();
+  const matFarol = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: new THREE.Color(0x000000) });
+  let mallaPatio = null, mallaFaroles = null;
+  if (real.palacio.patios[0]) {
+    const P = real.palacio.patios[0], e1 = [P[1][0] - P[0][0], P[1][1] - P[0][1]], e2 = [P[3][0] - P[0][0], P[3][1] - P[0][1]];
+    const L1 = Math.hypot(...e1), L2 = Math.hypot(...e2), yP = H0 + 0.3;
+    const R = (s2, t) => [P[0][0] + e1[0] * s2 + e2[0] * t, P[0][1] + e1[1] * s2 + e2[1] * t];
+    const angA = Math.atan2(e1[1], e1[0]), angB = Math.atan2(e2[1], e2[0]);    // a lo ancho / hacia la galería
+    const tabardo = azul, acero = color("#9aa0a8"), piel = color("#d4a582"), blancoH = color("#ece6d8"), negro = color("#2a2628");
+    // pieza en coordenadas locales de un objeto (u hacia delante, v a su izquierda)
+    const pieza = (mm, x, z, ang) => (u, v, lu, lv, y0, y1, col, extra = 0) => { const c = Math.cos(ang), sn = Math.sin(ang); mm.caja(x + c * u - sn * v, z + sn * u + c * v, lu, lv, y0, y1, ang + extra, col); };
+    const caballo = (x, z, y, ang, col, barda) => {
+      const B = pieza(mp.usar("liso"), x, z, ang), crin = variar(col, -0.18);
+      B(0, 0, 2.2, 0.82, y + 1.0, y + 1.85, col);
+      for (const [u, v] of [[0.8, 0.27], [0.8, -0.27], [-0.8, 0.27], [-0.8, -0.27]]) B(u, v, 0.2, 0.2, y, y + 1.05, variar(col, -0.06));
+      B(1.12, 0, 0.5, 0.44, y + 1.55, y + 2.45, col); B(1.5, 0, 0.78, 0.36, y + 2.2, y + 2.62, col); B(1.0, 0, 0.3, 0.12, y + 1.9, y + 2.6, crin);
+      B(-1.2, 0, 0.22, 0.16, y + 1.05, y + 1.8, crin);
+      if (barda) { B(0, 0, 2.32, 0.92, y + 1.05, y + 1.62, barda); B(0, 0, 2.34, 0.94, y + 1.05, y + 1.15, ocre); }
+    };
+    const jinete = (x, z, y, ang, lanza) => {
+      const B = pieza(mp.usar("liso"), x, z, ang);
+      B(-0.1, 0, 0.5, 0.64, y + 1.85, y + 2.75, acero); B(-0.1, 0, 0.52, 0.66, y + 2.1, y + 2.5, tabardo);
+      B(-0.1, 0, 0.36, 0.36, y + 2.75, y + 3.12, acero); B(-0.16, 0, 0.34, 0.1, y + 3.12, y + 3.5, ocre);     // yelmo y penacho
+      if (lanza) { B(0.15, 0.42, 0.08, 0.08, y + 1.6, y + 6.2, color("#6a4f34")); B(0.15, 0.62, 0.05, 0.36, y + 5.5, y + 6.0, tabardo); }
+    };
+    const persona = (x, z, y, ang, cuerpo, cabeza = piel, alto = 1.7) => { const B = pieza(mp.usar("liso"), x, z, ang); B(0, 0, 0.42, 0.6, y, y + alto * 0.78, cuerpo); B(0, 0, 0.32, 0.32, y + alto * 0.78, y + alto, cabeza); };
+    const grifo = (x, z, y, ang) => {
+      const B0 = pieza(mp.usar("liso"), x, z, ang), k = 1.9, B = (u, v, lu, lv, y0, y1, col) => B0(u * k, v * k, lu * k, lv * k, y + (y0 - y) * k, y + (y1 - y) * k, col), pardo = color("#a57a46"), pluma = color("#d8ccb4"), pico = color("#d9a53a");
+      B(-0.5, 0, 2.8, 1.2, y + 1.0, y + 2.1, pardo);
+      for (const [u, v] of [[0.6, 0.4], [0.6, -0.4], [-1.5, 0.4], [-1.5, -0.4]]) B(u, v, 0.28, 0.26, y, y + 1.1, variar(pardo, -0.08));
+      B(0.95, 0, 1.0, 1.1, y + 1.1, y + 2.6, pluma); B(1.55, 0, 0.7, 0.62, y + 2.4, y + 3.1, pluma); B(2.0, 0, 0.4, 0.22, y + 2.55, y + 2.8, pico);
+      for (const lado of [-1, 1]) { B(-0.2, lado * 1.7, 2.4, 2.4, y + 2.05, y + 2.3, variar(pardo, 0.04)); B(-0.6, lado * 3.1, 1.6, 1.0, y + 2.3, y + 3.0, variar(pardo, 0.06)); }
+      B(-2.15, 0, 1.0, 0.2, y + 1.4, y + 1.6, pardo); B(-2.7, 0, 0.3, 0.32, y + 1.35, y + 1.7, variar(pardo, -0.15));
+      B(-0.3, 0, 0.9, 1.25, y + 2.1, y + 2.4, tabardo);   // silla con gualdrapa
+    };
+
+    // suelo: cruz de piedra más oscura en los dos ejes y anillo alrededor de la columna
+    const piedraO = color("#cdbf9f"), cx0 = R(0.5, 0.5);
+    mp.usar("empedrado");
+    mp.poligono(pl([R(0.475, 0), R(0.525, 0), R(0.525, 1), R(0.475, 1)]), yP + 0.08, piedraO);
+    mp.poligono(pl([R(0, 0.47), R(1, 0.47), R(1, 0.53), R(0, 0.53)]), yP + 0.08, piedraO);
+    { const [x, z] = P3(cx0); for (let k = 0; k < 32; k++) { const a0 = k / 32 * Math.PI * 2, a1 = (k + 1) / 32 * Math.PI * 2; mp.quad([x + Math.cos(a0) * 11, yP + 0.1, z + Math.sin(a0) * 11], [x + Math.cos(a1) * 11, yP + 0.1, z + Math.sin(a1) * 11], [x + Math.cos(a1) * 13.5, yP + 0.1, z + Math.sin(a1) * 13.5], [x + Math.cos(a0) * 13.5, yP + 0.1, z + Math.sin(a0) * 13.5], piedraO); } }
+
+    // capilla ardiente en el eje, entre la puerta del palacio y la columna
+    {
+      const [x, z] = P3(R(0.5, 0.26)), B = pieza(mp, x, z, angB);
+      mp.usar("sillar"); B(0, 0, 9, 6, yP, yP + 0.4, color("#d8ceb8")); B(0, 0, 7, 4.4, yP + 0.4, yP + 0.8, color("#d8ceb8"));
+      mp.usar("liso"); B(0, 0, 3.2, 1.6, yP + 0.8, yP + 1.6, negro); B(0, 0, 2.6, 1.0, yP + 1.6, yP + 2.15, color("#5a3e2a"));   // catafalco y ataúd
+      B(0, 0, 2.7, 1.1, yP + 2.15, yP + 2.25, tabardo); B(0, 0.56, 2.7, 0.04, yP + 1.4, yP + 2.25, tabardo); B(0, -0.56, 2.7, 0.04, yP + 1.4, yP + 2.25, tabardo); B(0, 0, 0.5, 1.12, yP + 2.15, yP + 2.27, ocre);
+      B(0.4, 0, 0.9, 0.5, yP + 2.27, yP + 2.37, acero);   // la espada del caballero sobre la bandera
+      for (const [u, v] of [[2, 1.6], [2, -1.6], [-2, 1.6], [-2, -1.6]]) {   // cirios altos
+        const c = Math.cos(angB), sn = Math.sin(angB), px = x + c * u - sn * v, pz = z + sn * u + c * v;
+        mp.usar("liso").cilindro(px, pz, 0.16, yP + 0.8, yP + 3.2, color("#3a3436"), 6); mp.cilindro(px, pz, 0.12, yP + 3.2, yP + 3.9, color("#f2ead8"), 6);
+        farolesM.cilindro(px, pz, 0.09, yP + 3.9, yP + 4.2, color("#ffcf7a"), 5);
+      }
+      for (const lado of [-1, 1]) { const q = P3(R(0.5 + lado * 0.03, 0.26)); persona(q[0], q[1], yP + 0.4, angA + (lado > 0 ? Math.PI : 0), blancoH, piel, 1.75); }   // capellanes
+      for (let k = 0; k < 6; k++) { const q = P3(R(0.47 + k * 0.012, 0.32)); persona(q[0], q[1], yP, angB + Math.PI, color(["#2e2a30", "#3a3438", "#4a3e44"][k % 3]), piel, 1.6 + (k % 2) * 0.12); }   // dolientes
+    }
+    // guardia de honor a los dos lados del eje
+    for (let k = 0; k < 5; k++) for (const lado of [-1, 1]) {
+      const q = R(0.5 + lado * 0.06, 0.08 + k * 0.07), ang = Math.atan2(-e1[1] * lado, -e1[0] * lado);
+      fijos.push([q[0], q[1], ang, yP + 0.05]);
+    }
+    // caballeros montados en revista, mirando al eje
+    for (const lado of [-1, 1]) for (let f = 0; f < 2; f++) for (let k = 0; k < 4; k++) {
+      const [x, z] = P3(R(0.5 + lado * (0.22 + f * 0.035), 0.56 + k * 0.05)), ang = lado > 0 ? angA + Math.PI : angA;
+      caballo(x, z, yP, ang, [color("#5a4636"), color("#7a5634"), color("#3e3230"), color("#8a6a4a")][(k + f) % 4], tabardo); jinete(x, z, yP, ang, true);
+    }
+    // caballeros grifo: el grifo con las alas abiertas, su caballero al lado y un cuidador con un cubo
+    for (const lado of [-1, 1]) {
+      const [x, z] = P3(R(0.5 + lado * 0.24, 0.3)), ang = angB + Math.PI;
+      grifo(x, z, yP, ang);
+      const c1 = P3(R(0.5 + lado * 0.24, 0.3 - 8 / L2)); persona(c1[0], c1[1], yP, angB, acero, acero, 1.8);
+      const c2 = P3(R(0.5 + lado * 0.24 + lado * 3 / L1, 0.3 - 7 / L2)); persona(c2[0], c2[1], yP, angB, color("#6a5a44")); mp.usar("liso").cilindro(...P3(R(0.5 + lado * 0.24 + lado * 4 / L1, 0.3 - 6.4 / L2)), 0.25, yP, yP + 0.45, color("#7a6248"), 6);
+    }
+    // Cuadras Reales: cobertizo de teja pegado a cada ala, con caballos, pacas y abrevaderos
+    for (const lado of [-1, 1]) {
+      const sW = lado > 0 ? 1 : 0, sF = sW - lado * 6.5 / L1, t0 = 0.22, t1 = 0.78, n = 9;
+      const yT = yP + 4.6, yF = yP + 3.2;
+      const muro0 = P3(R(sW, t0)), muro1 = P3(R(sW, t1)), fr0 = P3(R(sF, t0)), fr1 = P3(R(sF, t1));
+      mp.usar("teja").quad([muro0[0], yT, muro0[1]], [muro1[0], yT, muro1[1]], [fr1[0], yF, fr1[1]], [fr0[0], yF, fr0[1]], variar(tejaC, -0.03));
+      for (let k = 0; k <= n; k++) { const t = t0 + (t1 - t0) * k / n, q = P3(R(sF, t)); mp.usar("madera").caja(q[0], q[1], 0.3, 0.3, yP, yF, angA, madera); if (k < n) { const w = P3(R(sW - lado * 3.2 / L1, t)); mp.caja(w[0], w[1], 0.15, 6.2, yP, yP + 1.4, angA, variar(madera, -0.05)); } }
+      for (let k = 0; k < n; k++) {
+        const t = t0 + (t1 - t0) * (k + 0.5) / n, [x, z] = P3(R(sW - lado * 3.6 / L1, t)), ang = lado > 0 ? angA : angA + Math.PI;
+        if (k % 4 !== 3) caballo(x, z, yP, ang, [color("#6a4a32"), color("#8a6a4a"), color("#d8cfc0"), color("#3e3230")][k % 4], null);
+        else { const pc = P3(R(sW - lado * 2.4 / L1, t)); mp.usar("liso").caja(pc[0], pc[1], 1.2, 0.9, yP, yP + 0.8, angA, color("#cfb56a")); mp.caja(pc[0], pc[1], 1.2, 0.9, yP + 0.8, yP + 1.6, angA + 0.4, color("#c4aa5e")); }
+      }
+      const ab = P3(R(sF + lado * 1.2 / L1, 0.5)); mp.usar("madera").caja(ab[0], ab[1], 1.0, 6, yP, yP + 0.7, angB, madera); mp.usar("liso").caja(ab[0], ab[1], 0.8, 5.8, yP + 0.55, yP + 0.72, angB, color("#7fa6cf"));
+    }
+    // carroza real junto a la galería, lista para salir por el eje
+    {
+      const [x, z] = P3(R(0.5, 0.84)), B = pieza(mp.usar("liso"), x, z, angB);
+      B(0, 0, 3.4, 1.8, yP + 1.0, yP + 2.9, tabardo); B(0, 0, 3.6, 2.0, yP + 2.9, yP + 3.1, ocre); B(0, 0, 0.6, 0.6, yP + 3.1, yP + 3.5, ocre);
+      B(0, 0, 3.42, 1.82, yP + 1.8, yP + 1.95, ocre);
+      for (const [u, v] of [[1.15, 1.0], [1.15, -1.0], [-1.15, 1.0], [-1.15, -1.0]]) B(u, v, 1.35, 0.12, yP, yP + 1.35, negro);
+      B(2.0, 0, 0.7, 1.5, yP + 1.6, yP + 1.95, madera); persona(...P3(R(0.5, 0.84 + 2.0 / L2)), yP + 1.95, angB, tabardo);
+      for (const [u, v] of [[3.8, 0.62], [3.8, -0.62], [6.2, 0.62], [6.2, -0.62]]) { const c = Math.cos(angB), sn = Math.sin(angB); caballo(x + c * u - sn * v, z + sn * u + c * v, yP, angB, color("#e8e2d6"), tabardo); }
+    }
+    // estandartes a media asta delante del palacio y de la galería; faroles en anillo alrededor de la columna
+    const banderaP = (x, z, y, largo) => { mp.usar("liso").cilindro(x, z, 0.2, y, y + largo, hierro, 5); mp.cilindro(x, z, 0.36, y + largo, y + largo + 0.4, ocre, 6); const yb = y + largo * 0.5, ang = 0.6; mp.caja(x + Math.cos(ang) * 2.4, z + Math.sin(ang) * 2.4, 4.6, 0.14, yb - 2.6, yb, ang, azul); mp.caja(x + Math.cos(ang) * 2.4, z + Math.sin(ang) * 2.4, 4.62, 0.16, yb - 1.6, yb - 1.1, ang, ocre); };
+    for (const t of [0.05, 0.95]) for (const sx of [0.2, 0.35, 0.65, 0.8]) { const [x, z] = P3(R(sx, t)); banderaP(x, z, yP, 11); }
+    { const [x, z] = P3(cx0); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + angA + Math.PI / 8, px = x + Math.cos(a) * 14.5, pz = z + Math.sin(a) * 14.5; mp.usar("liso").cilindro(px, pz, 0.14, yP, yP + 4.2, hierro, 6); mp.cilindro(px, pz, 0.32, yP + 4.2, yP + 4.35, hierro, 6); farolesM.caja(px, pz, 0.5, 0.5, yP + 4.35, yP + 5.0, 0, color("#ffcf7a")); mp.cono(px, pz, 0.42, yP + 5.0, yP + 5.5, hierro, 4); } }
+    // mozos de cuadra entre las cuadras y el abrevadero, sirvientes cruzando hacia el palacio
+    for (const lado of [-1, 1]) {
+      const sF = (lado > 0 ? 1 : 0) - lado * 8.5 / L1;
+      rutas.push({ tipo: "civil", pts: [R(sF, 0.24), R(sF, 0.76)], y: yP + 0.05, t: 0.3, vel: 0.8, cerrada: false, color: "#7a6248" });
+      rutas.push({ tipo: "civil", pts: [R(sF, 0.7), R(sF, 0.3)], y: yP + 0.05, t: 0.6, vel: 0.7, cerrada: false, color: "#5f6a4a" });
+      rutas.push({ tipo: "civil", pts: [R(0.5 + lado * 0.1, 0.03), R(0.5 + lado * 0.38, 0.45), R(0.5 + lado * 0.1, 0.9)], y: yP + 0.05, t: 0.2, vel: 0.9, cerrada: false, color: "#d8cdb4" });
+    }
+    mallaPatio = agregar(mp, true);
+    mallaFaroles = new THREE.Mesh(farolesM.geometria(), matFarol); escena.add(mallaFaroles);
   }
   // centinelas por el adarve, jardineros alrededor de los parterres y cortesanos por el eje
   const adarve = ensanchar(real.poligono, -1.6);
@@ -498,5 +613,6 @@ export function construirRecinto(ctx) {
     guardias.instanceMatrix.needsUpdate = gente.instanceMatrix.needsUpdate = true;
   }
   actualizar(0);
-  return { grupo, actualizar, detalle: [mallaDetalle, mc], cuantos: () => ({ guardias: nGuardias, civiles: civiles.length, banderas: banderas.length }) };
+  const luces = noche => matFarol.emissive.set(noche ? 0xffb456 : 0x000000);
+  return { grupo, actualizar, luces, detalle: [mallaDetalle, mc, mallaPatio, mallaFaroles].filter(Boolean), cuantos: () => ({ guardias: nGuardias, civiles: civiles.length, banderas: banderas.length }) };
 }

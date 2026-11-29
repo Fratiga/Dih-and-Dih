@@ -306,7 +306,7 @@
     const parterres = [], caminos = [], estanques = [], fuentes = [], arboles = [];
     caminos.push(rectL(0, mitad, 14, jb1 - jb0 + 20));
     { const p = rectL(0, mitad + 6, 8, (jb1 - jb0) * 0.5); if (ok(p)) estanques.push(p); }
-    { const q = W2(0, jb0 + 6); if (cabe(q)) fuentes.push([q[0], q[1], 13]); const q2 = W2(0, jb1 - 10); if (cabe(q2)) fuentes.push([q2[0], q2[1], 8]); }
+    { const q = W2(0, jb0 + 15); if (cabe(q)) fuentes.push([q[0], q[1], 11]); /* dentro del jardín, sin pisar la galería */ const q2 = W2(0, jb1 - 10); if (cabe(q2)) fuentes.push([q2[0], q2[1], 8]); }
     // simétricos respecto al eje: un parterre solo entra si también cabe su pareja del otro lado
     for (const a0 of [36, 86, 136]) for (let b = jb0 + 26; b <= jb1 - 18; b += 46) {
       if (!ok(rectL(a0, b, 40, 36)) || !ok(rectL(-a0, b, 40, 36))) continue;
