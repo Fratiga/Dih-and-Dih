@@ -286,18 +286,46 @@ export function construirRecinto(ctx) {
       else { const c = Math.cos(giro), s = Math.sin(giro), piedraL = color("#d6cdb9"); m.usar("liso").caja(x, z, 1.6, 0.8, yJ + 2.1, yJ + 3, giro, piedraL); m.caja(x + c * 0.9, z + s * 0.9, 0.8, 0.8, yJ + 2.6, yJ + 3.7, giro, piedraL); }
     }
   }
-  // glorietas a los lados del jardín, donde haya sitio libre
+  // glorieta: columnas sobre un estrado redondo y cúpula verde
+  const glorieta = (x, z, r = 4.4) => {
+    const verde = color("#6f8f80");
+    m.usar("sillar").cilindro(x, z, r, yJ, yJ + 0.5, color("#e2d9c4"), 12);
+    for (let k = 0; k < 8; k++) { const ang = k / 8 * Math.PI * 2; m.usar("liso").cilindro(x + Math.cos(ang) * r * 0.82, z + Math.sin(ang) * r * 0.82, 0.24, yJ + 0.5, yJ + 3.9, color("#efe8d8"), 6); }
+    m.usar("liso").cilindro(x, z, r * 0.98, yJ + 3.9, yJ + 4.3, color("#e8e0cc"), 12, false);
+    m.usar("pizarra").cono(x, z, r * 1.05, yJ + 4.3, yJ + 7.2, verde, 12); pinaculo(x, z, yJ + 7.2);
+  };
+  // rosal: mata verde con la copa en flor
+  const rosal = (x, z, col) => { m.usar("hierba").cilindro(x, z, 0.75, yJ, yJ + 0.9, variar(setoC, 0.04), 6); m.usar("liso").cilindro(x, z, 0.62, yJ + 0.9, yJ + 1.15, col, 6); };
+  // rosaleda: seto circular con cuatro entradas, césped, anillo de rosales, paseo de grava y una glorieta en medio
+  const rosaleda = (q, R) => {
+    const [x, z] = P3(q), anillo = n => Array.from({ length: n }, (_, k) => [x + Math.cos(k / n * Math.PI * 2) * R, z + Math.sin(k / n * Math.PI * 2) * R]);
+    m.usar("hierba").poligono(anillo(24).map(([px, pz]) => [px, pz]), yJ + 0.1, cespedC);
+    m.usar("grano").cilindro(x, z, R * 0.55, yJ + 0.1, yJ + 0.16, gravaC, 20);
+    for (let k = 0; k < 24; k++) {
+      const a0 = k / 24 * Math.PI * 2 + giro, a1 = (k + 1) / 24 * Math.PI * 2 + giro;
+      if (k % 6 === 5 || k % 6 === 0) continue;                    // cuatro entradas, alineadas con el eje del jardín
+      const p1 = [x + Math.cos(a0) * R, z + Math.sin(a0) * R], p2 = [x + Math.cos(a1) * R, z + Math.sin(a1) * R];
+      m.usar("hierba").caja((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) + 0.5, 0.9, yJ, yJ + 1.1, Math.atan2(p2[1] - p1[1], p2[0] - p1[0]), setoC);
+    }
+    const tonos = [flores[0], flores[1], color("#d65a6a"), flores[4]];
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2 + giro + 0.17; if (Math.abs(Math.sin(2 * (a - giro))) < 0.22) continue; rosal(x + Math.cos(a) * R * 0.75, z + Math.sin(a) * R * 0.75, tonos[k % tonos.length]); }
+    glorieta(x, z, Math.min(4.4, R * 0.3));
+  };
+  // los huecos de la cuadrícula del jardín (donde un parterre no cabía por el borde del risco) son rosaledas;
+  // si no hay huecos, las glorietas van a los lados, donde haya sitio
   {
-    const as = J.parterres.map(pa => local(pa.centro)[0]), bs = J.parterres.map(pa => local(pa.centro)[1]);
-    const bm = (Math.min(...bs) + Math.max(...bs)) / 2;
-    for (const lado of [-1, 1]) {
-      const a = lado > 0 ? Math.max(...as) + 40 : Math.min(...as) - 40, q = [c0[0] + vx * a + ux * bm, c0[1] + vy * a + uy * bm];
-      if (!libre(q, 14)) continue;
-      const [x, z] = P3(q), verde = color("#6f8f80");
-      m.usar("sillar").cilindro(x, z, 4.4, yJ, yJ + 0.5, color("#e2d9c4"), 12);
-      for (let k = 0; k < 8; k++) { const ang = k / 8 * Math.PI * 2; m.usar("liso").cilindro(x + Math.cos(ang) * 3.6, z + Math.sin(ang) * 3.6, 0.24, yJ + 0.5, yJ + 3.9, color("#efe8d8"), 6); }
-      m.usar("liso").cilindro(x, z, 4.3, yJ + 3.9, yJ + 4.3, color("#e8e0cc"), 12, false);
-      m.usar("pizarra").cono(x, z, 4.6, yJ + 4.3, yJ + 7.2, verde, 12); pinaculo(x, z, yJ + 7.2);
+    const L = J.parterres.map(pa => local(pa.centro)), cols = [...new Set(L.map(([a]) => Math.round(Math.abs(a))))], filas = [...new Set(L.map(([, b]) => Math.round(b)))];
+    const hay = (a, b) => L.some(([a2, b2]) => Math.abs(a2 - a) < 2 && Math.abs(b2 - b) < 2);
+    let puestas = 0;
+    for (const a of cols) for (const b of filas) for (const lado of [-1, 1]) {
+      if (hay(a * lado, b)) continue;
+      const q = W(a * lado, b);
+      let R = 15; while (R > 8 && !(U.dentro(q, real.poligono) && U.distBorde(q, real.poligono) >= R + 4)) R -= 1;
+      if (R > 8) { rosaleda(q, R); puestas++; }
+    }
+    if (!puestas) {
+      const as = L.map(([a]) => a), bs = L.map(([, b]) => b), bm = (Math.min(...bs) + Math.max(...bs)) / 2;
+      for (const lado of [-1, 1]) { const q = W(lado > 0 ? Math.max(...as) + 40 : Math.min(...as) - 40, bm); if (libre(q, 14)) { const [x, z] = P3(q); glorieta(x, z); } }
     }
   }
 
