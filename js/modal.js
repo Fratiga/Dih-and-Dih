@@ -234,7 +234,14 @@ function autoLinkEntidades(html) {
 function mapaLinkFor(entry) {
   if (entry.category !== "Lugares" || typeof window.mapaTienePin !== "function") return "";
   if (!window.mapaTienePin(entry.id)) return "";
-  return `<button type="button" class="mapa-link" data-mapa-id="${entry.id}">📍 Ver en el mapa</button>`;
+  return `<button type="button" class="mapa-link" data-mapa-id="${entry.id}">${enlaceInterior(ICONO_MAPA, "Ver en el mapa", "Dónde está en el mundo")}</button>`;
+}
+
+/* Botones de la ficha que llevan a un mapa: icono a la izquierda, nombre y una línea de ayuda */
+const ICONO_MAPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>';
+const ICONO_PLANO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21h18"/><path d="M5 21V11l4-2v12"/><path d="M9 21V4h6v17"/><path d="M15 21v-9h4v9"/><path d="M11.5 8h1M11.5 11.5h1M11.5 15h1"/></svg>';
+function enlaceInterior(icono, titulo, ayuda) {
+  return `<span class="mapa-link-icono" aria-hidden="true">${icono}</span><span class="mapa-link-texto"><b>${titulo}</b><small>${ayuda}</small></span>`;
 }
 
 /* Ciudades con plano propio (plano.html, datos en data/planos/<id>.js) */
@@ -242,7 +249,7 @@ const PLANOS_CIUDAD = ["kigan"];
 function planoLinkFor(entry) {
   if (!PLANOS_CIUDAD.includes(entry.id)) return "";
   if (/plano\.html$/.test(location.pathname) && new URLSearchParams(location.search).get("lugar") === entry.id) return "";
-  return `<a class="mapa-link" href="plano.html?lugar=${encodeURIComponent(entry.id)}" style="text-decoration:none;margin-right:8px">🗺️ Ver el plano de la ciudad</a>`;
+  return `<a class="mapa-link" href="plano.html?lugar=${encodeURIComponent(entry.id)}">${enlaceInterior(ICONO_PLANO, "Plano de la ciudad", "Calles, barrios y maqueta 3D")}</a>`;
 }
 
 /* Entrada escondida más: llegar al final de una entrada realmente larga
@@ -261,6 +268,11 @@ const empujesActuales = () => (history.state && history.state.n) || 0;   // cuá
 let modalEntradaId = null;
 const entradaEnHash = () => { const m = location.hash.match(ENTRADA_HASH); return m ? decodeURIComponent(m[1]) : null; };
 
+function enlacesMapa(entry) {
+  const html = planoLinkFor(entry) + mapaLinkFor(entry);
+  return html ? `<div class="modal-enlaces">${html}</div>` : "";
+}
+
 function openEntryModal(entry, desdeHistorial) {
   if (!entry) return;
   modalEntradaId = entry.id;
@@ -272,7 +284,7 @@ function openEntryModal(entry, desdeHistorial) {
     <p class="modal-meta">${entry.tags.join(" · ")}</p>
     <button type="button" class="secondary-button modal-copiar" data-copiar-enlace>Copiar enlace</button>
     ${modalExtraMeta(entry)}
-    ${planoLinkFor(entry)}${mapaLinkFor(entry)}
+    ${enlacesMapa(entry)}
     <div class="modal-body">${entry.content}</div>
     ${subseccionesBlock(entry)}
     ${habilidadesBlock(entry)}

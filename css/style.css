@@ -1531,21 +1531,30 @@ dialog::backdrop { background: rgba(0,0,0,.8); }
 }
 .relation-link:hover { color: var(--muted); }
 
+.modal-enlaces { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
 .mapa-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: none;
+  gap: 12px;
+  background: var(--panel-2);
   border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-soft);
   color: var(--text);
-  padding: 7px 13px;
+  padding: 8px 18px 8px 10px;
   border-radius: 0;
-  font-size: .85rem;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
   cursor: pointer;
-  margin-bottom: 22px;
-  transition: border-color .16s;
+  transition: border-color .16s, background-color .16s;
 }
-.mapa-link:hover { border-color: var(--accent-soft); }
+.mapa-link:hover, .mapa-link:focus-visible { background: var(--panel); border-color: var(--accent-soft); border-left-color: var(--accent); outline: none; }
+.mapa-link-icono { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--border); color: var(--accent); }
+.mapa-link-icono svg { width: 18px; height: 18px; }
+.mapa-link-texto { display: flex; flex-direction: column; gap: 2px; line-height: 1.2; }
+.mapa-link-texto b { font-size: .9rem; font-weight: 600; color: var(--text); }
+.mapa-link-texto small { font-size: .74rem; color: var(--muted); }
+@media (max-width: 520px) { .mapa-link { flex: 1 1 100%; } }
 
 .modal-gm {
   margin-top: 26px;
