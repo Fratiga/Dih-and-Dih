@@ -1,0 +1,348 @@
+/* =============================================================================
+   RECINTO REAL EN LA MAQUETA 3D (lo usa js/plano-3d.js)
+   El Castillo Tormentoso de Kigan sobre su risco: palacio con fachadas de sillería
+   (arcada abajo, planta noble con balcones, ventanas geminadas arriba), cornisas,
+   buhardillas, chimeneas y contrafuertes; torres de cuatro tipos (redonda con aguja,
+   almenada con linterna, ochavada y cuadrada) y una con andamios por el ataque del
+   dragón; jardines por jerarquía (parterres de bordado frente al palacio, cuadros de
+   césped con flores a los lados), fuentes de varios pisos con chorros, estatuas de
+   reyes y leones en el eje, glorietas; muralla almenada; estandartes de Brurland a
+   media asta; guardias en las puertas y el patio, centinelas en la muralla y
+   jardineros. Todo sale de los datos del generador: nada se coloca a mano.
+   Colores de Brurland: azul oscuro con franja ocre (provisional, se cambia en BRURLAND).
+============================================================================= */
+const BRURLAND = { fondo: "#2c3656", franja: "#b98b3a" };
+
+export function construirRecinto(ctx) {
+  const { THREE, Malla, tejado, color, variar, X, Z, pl, altura, real, U, PISO, agregar, centroideDe, escena } = ctx;
+  const H0 = real.altura, ux = real.eje[0], uy = real.eje[1], vx = -uy, vy = ux, c0 = real.centro;
+  const local = q => [(q[0] - c0[0]) * vx + (q[1] - c0[1]) * vy, (q[0] - c0[0]) * ux + (q[1] - c0[1]) * uy];   // a (a lo ancho), b (hacia la ciudad)
+  const P3 = q => [X(q[0]), Z(q[1])];
+  let semilla = 7771; const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+  const libre = (q, margen = 10) => U.dentro(q, real.poligono) && U.distBorde(q, real.poligono) >= margen && !real.palacio.formas.some(f => U.dentro(q, f.poly)) && !real.jardines.parterres.some(pa => U.dentro(q, pa.poly));
+  const caras = poly => {   // lados con su normal hacia fuera (en coordenadas del plano)
+    const c = U.centroide(poly);
+    return poly.map((a, i) => { const b = poly[(i + 1) % poly.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; let nx = -dy / L, ny = dx / L; const mm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if ((mm[0] - c[0]) * nx + (mm[1] - c[1]) * ny < 0) { nx = -nx; ny = -ny; } return { a, b, L, nx, ny, mm, tx: dx / L, ty: dy / L }; });
+  };
+  const ensanchar = (poly, d) => { const c = U.centroide(poly); return poly.map(q => { const dx = q[0] - c[0], dy = q[1] - c[1], l = Math.hypot(dx, dy) || 1; return [q[0] + dx / l * d * 1.41, q[1] + dy / l * d * 1.41]; }); };
+
+  const m = new Malla();
+  const piedra = color("#e6dccb"), sillarC = color("#cfc5b4"), pizarraC = color("#79809a"), tejaC = color("#a8603e"), hierro = color("#3b3a42");
+  const azul = color(BRURLAND.fondo), ocre = color(BRURLAND.franja), madera = color("#8a6a46");
+  const alturaForma = f => H0 + 0.2 + f.pisos * PISO * 1.15;
+  const pinaculo = (x, z, y) => { m.usar("liso").cilindro(x, z, 0.16, y, y + 2.4, hierro, 5); m.cilindro(x, z, 0.42, y + 2.4, y + 3.0, hierro, 6); };
+  // estandarte a media asta: mástil y paño azul con franja ocre que cae hacia el mismo lado en todo el castillo
+  const banderas = [];
+  const bandera = (x, z, y, largo = 9) => {
+    m.usar("liso").cilindro(x, z, 0.2, y, y + largo, hierro, 5);
+    const yb = y + largo * 0.5, ang = 0.6;
+    m.caja(x + Math.cos(ang) * 2.4, z + Math.sin(ang) * 2.4, 4.6, 0.14, yb - 2.6, yb, ang, azul);
+    m.caja(x + Math.cos(ang) * 2.4, z + Math.sin(ang) * 2.4, 4.62, 0.16, yb - 1.6, yb - 1.1, ang, ocre);
+    banderas.push([x, z, yb]);
+  };
+
+  /* ---------------- palacio ---------------- */
+  const formas = real.palacio.formas;
+  for (const pt of real.palacio.patios) { m.usar("empedrado").poligono(pl(pt), H0 + 0.3, color("#e2d7bd")); m.usar("sillar").muros(pl(pt), H0 + 0.05, H0 + 0.32, color("#cfc4ab")); }
+  let fachadaPrincipal = null;
+  formas.forEach((f, i) => {
+    const p = pl(f.poly), h = alturaForma(f), esTorreon = f.clase === "torreon";
+    const tono = variar(esTorreon ? sillarC : piedra, (i % 3 - 1) * 0.025);
+    if (esTorreon) {
+      m.usar("torre").fachada(p, H0, h, tono, { vano: 5, piso: 3.8, filas: 8, u0: 0.25 });
+      // matacanes, parapeto almenado y cuatro garitas en las esquinas
+      const ancho = ensanchar(f.poly, 0.9), pa = pl(ancho);
+      m.usar("sillar").muros(pa, h - 1.6, h + 1.4, variar(tono, -0.04)); m.usar("empedrado").poligono(pa, h - 1.6, variar(tono, -0.1));
+      for (const q of ancho) { const [x, z] = P3(q); m.usar("torre").torre(x, z, 2.4, h - 7, h + 2.2, tono, 10, { piso: 3, vano: 3 }); m.usar("pizarra").cono(x, z, 2.9, h + 2.2, h + 8, pizarraC, 10); pinaculo(x, z, h + 8); }
+      const c = centroideDe(p), r = Math.hypot(p[0][0] - c[0], p[0][1] - c[1]);
+      m.usar("pizarra").cono(c[0], c[1], r * 0.92, h + 1.4, h + 1.4 + r * 2.6, pizarraC, 4); pinaculo(c[0], c[1], h + 1.4 + r * 2.6);
+      { const [bx, bz] = P3(ancho[0]); bandera(bx, bz, h + 8.6, 8); }
+      return;
+    }
+    const piso = PISO * 1.15;
+    m.usar("palacio").fachada(p, H0, h, tono, { vano: 5.2, piso, filas: 8, u0: (i % 4) * 0.25 });
+    // cornisa y zócalo
+    const cor = pl(ensanchar(f.poly, 0.45));
+    m.usar("sillar").muros(cor, h - 0.55, h + 0.15, variar(tono, 0.04));
+    m.usar("sillar").muros(pl(ensanchar(f.poly, 0.3)), H0 - 0.5, H0 + 0.9, variar(tono, -0.06));
+    // tejados: pizarra azulada en el cuerpo principal, teja en galería y servicio, más empinados en la sala del trono
+    const esTrono = f.pisos >= 5, mat = f.clase === "galeria" || (f.clase === "palacio" && f.pisos <= 2) ? "teja" : "pizarra";
+    const col = mat === "teja" ? variar(tejaC, (i % 2) * 0.03) : variar(pizarraC, (i % 3 - 1) * 0.04);
+    const hr = esTrono ? 14 : f.techo === "cuatro-aguas" ? 9 : f.clase === "galeria" ? 3.5 : 7;
+    if (p.length === 4) tejado(m, p, h + 0.15, f.techo, col, hr, mat); else m.usar(mat).poligono(p, h, col);
+    if (p.length !== 4) return;
+    const C = caras(f.poly);
+    const largos = C.slice().sort((a, b) => b.L - a.L).slice(0, 2), fondo = Math.min(C[0].L, C[1].L);
+    // buhardillas en los faldones largos y chimeneas sobre la cumbrera
+    if (f.clase === "palacio" || f.clase === "capilla") {
+      for (const cara of largos) {
+        const n = Math.floor((cara.L - 10) / 11);
+        for (let k = 1; k <= n; k++) {
+          const t = k / (n + 1), base = [cara.a[0] + (cara.b[0] - cara.a[0]) * t - cara.nx * 2.2, cara.a[1] + (cara.b[1] - cara.a[1]) * t - cara.ny * 2.2];
+          const yb = h + 0.15 + hr * (2.2 / (fondo / 2)) * 0.9, w = 2.6, d = 3.4;
+          const pie = [[base[0] - cara.tx * w / 2 + cara.nx * 0.6, base[1] - cara.ty * w / 2 + cara.ny * 0.6], [base[0] + cara.tx * w / 2 + cara.nx * 0.6, base[1] + cara.ty * w / 2 + cara.ny * 0.6], [base[0] + cara.tx * w / 2 - cara.nx * d, base[1] + cara.ty * w / 2 - cara.ny * d], [base[0] - cara.tx * w / 2 - cara.nx * d, base[1] - cara.ty * w / 2 - cara.ny * d]];
+          const pp = pl(pie);
+          m.usar("revoco").muros(pp, yb - 1, yb + 2.4, variar(tono, 0.02));
+          const fr = [base[0] + cara.nx * 0.65, base[1] + cara.ny * 0.65], [fx, fz] = P3(fr);
+          m.usar("liso").caja(fx, fz, 1.1, 0.12, yb + 0.2, yb + 1.8, Math.atan2(Z(base[1] + cara.ty) - Z(base[1]), X(base[0] + cara.tx) - X(base[0])), color("#4a5060"));
+          tejado(m, pp, yb + 2.4, "dos-aguas", col, 1.6, mat);
+        }
+      }
+      const cc = U.centroide(f.poly), lg = largos[0];
+      for (const t of [-0.32, 0.32]) { const q = [cc[0] + lg.tx * lg.L * t, cc[1] + lg.ty * lg.L * t], [x, z] = P3(q); m.usar("sillar").caja(x, z, 1.8, 1.8, h + hr * 0.4, h + hr + 2.6, Math.atan2(lg.ty, lg.tx), variar(tono, -0.08)); m.usar("liso").caja(x, z, 2.2, 2.2, h + hr + 2.6, h + hr + 3, Math.atan2(lg.ty, lg.tx), variar(tono, -0.15)); }
+    }
+    // contrafuertes en la sala del trono
+    if (esTrono) for (const cara of largos) { const n = Math.floor(cara.L / 8); for (let k = 1; k < n; k++) { const t = k / n, q = [cara.a[0] + (cara.b[0] - cara.a[0]) * t + cara.nx * 1.1, cara.a[1] + (cara.b[1] - cara.a[1]) * t + cara.ny * 1.1], [x, z] = P3(q); m.usar("sillar").caja(x, z, 1.4, 2.2, H0, H0 + (h - H0) * 0.78, Math.atan2(Z(q[1] + cara.ny) - Z(q[1]), X(q[0] + cara.nx) - X(q[0])), variar(tono, -0.05)); m.usar("pizarra").cono(x, z, 1.4, H0 + (h - H0) * 0.78, H0 + (h - H0) * 0.78 + 2.2, pizarraC, 4); } }
+    // la cara que mira a la ciudad del cuerpo principal lleva los estandartes colgados
+    if (i === 0) fachadaPrincipal = { cara: C.reduce((best, c) => (c.nx * ux + c.ny * uy > best.nx * ux + best.ny * uy ? c : best)), h };
+  });
+  if (fachadaPrincipal) {
+    const { cara, h } = fachadaPrincipal;
+    for (const t of [0.2, 0.4, 0.6, 0.8]) {
+      const q = [cara.a[0] + (cara.b[0] - cara.a[0]) * t + cara.nx * 0.55, cara.a[1] + (cara.b[1] - cara.a[1]) * t + cara.ny * 0.55], [x, z] = P3(q), ang = Math.atan2(Z(q[1] + cara.ty) - Z(q[1]), X(q[0] + cara.tx) - X(q[0]));
+      m.usar("liso").caja(x, z, 2.4, 0.12, h - 9.5, h - 0.8, ang, azul); m.caja(x, z, 2.44, 0.16, h - 8.4, h - 7.6, ang, ocre); m.caja(x, z, 2.8, 0.3, h - 1, h - 0.6, ang, hierro);
+    }
+  }
+
+  /* ---------------- torres del palacio: cuatro tipos ---------------- */
+  const giro = Math.atan2(Z(c0[1] + uy) - Z(c0[1]), X(c0[0] + ux) - X(c0[0]));
+  const torres = real.palacio.torres;
+  const masAlta = torres.reduce((k, t, i) => (t[3] > torres[k][3] ? i : k), 0);
+  torres.forEach(([tx, ty, r, pisos, aguja], i) => {
+    const [x, z] = P3([tx, ty]), h = H0 + pisos * PISO * 1.15;
+    const quemada = i === 1;                                   // la del ataque del dragón: piedra ennegrecida y andamios
+    const tono = quemada ? color("#9a9184") : variar(sillarC, ((i * 7) % 5 - 2) * 0.02);
+    const tipo = i === masAlta ? 0 : [0, 1, 2, 3][i % 4];
+    if (tipo === 3) {                                          // cuadrada con chapitel de cuatro faldones
+      m.usar("torre").torre(x, z, r * 1.05, H0, h, tono, 4, { piso: 3.8, vano: 4.5, giro: giro + Math.PI / 4 });
+      m.usar("sillar").torre(x, z, r * 1.2, h - 1.2, h, variar(tono, 0.04), 4, { giro: giro + Math.PI / 4 });
+      m.usar("pizarra").cono(x, z, r * 1.25, h, h + r * 2.2, pizarraC, 4, giro + Math.PI / 4); pinaculo(x, z, h + r * 2.2);
+    } else if (tipo === 2) {                                   // ochavada, aguja alta
+      m.usar("torre").torre(x, z, r, H0, h, tono, 8, { piso: 3.8, vano: 4 });
+      m.usar("sillar").cilindro(x, z, r * 1.1, h - 1, h, variar(tono, 0.05), 8);
+      m.usar("pizarra").cono(x, z, r * 1.14, h, h + r * 3.3, variar(pizarraC, -0.03), 8); pinaculo(x, z, h + r * 3.3);
+    } else if (tipo === 1) {                                   // almenada, con linterna encima
+      m.usar("torre").torre(x, z, r, H0, h, tono, 14, { piso: 3.8, vano: 4 });
+      m.usar("sillar").cilindro(x, z, r * 1.16, h - 1.8, h + 1.2, variar(tono, 0.03), 14, false);
+      m.usar("empedrado").cilindro(x, z, r * 1.12, h - 1.8, h - 0.2, variar(tono, -0.1), 14);
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; m.usar("sillar").caja(x + Math.cos(a) * r * 1.1, z + Math.sin(a) * r * 1.1, 1.3, 0.8, h + 1.2, h + 2.3, a + Math.PI / 2, tono); }
+      m.usar("torre").torre(x, z, r * 0.42, h - 0.2, h + 4, tono, 8, { piso: 3, vano: 3 });
+      m.usar("pizarra").cono(x, z, r * 0.55, h + 4, h + 4 + r * 1.4, pizarraC, 8); pinaculo(x, z, h + 4 + r * 1.4);
+    } else {                                                   // redonda con aguja cónica
+      m.usar("torre").torre(x, z, r, H0, h, tono, 14, { piso: 3.8, vano: 4 });
+      m.usar("sillar").cilindro(x, z, r * 1.08, h - 1, h, variar(tono, 0.05), 14);
+      m.usar("pizarra").cono(x, z, r * 1.15, h, h + r * (aguja ? 2.7 : 1.2), pizarraC, 14); pinaculo(x, z, h + r * (aguja ? 2.7 : 1.2));
+    }
+    if (i === masAlta || (tipo === 0 && r >= 9)) bandera(x, z, h + r * 2.7 + 2.6, 8);
+    if (quemada) {                                              // andamios de madera alrededor
+      const R = r + 1.6, n = 8;
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; m.usar("liso").cilindro(x + Math.cos(a) * R, z + Math.sin(a) * R, 0.18, H0, h - 2, madera, 4, false); }
+      for (let y = H0 + 3; y < h - 2; y += 3.4) for (let k = 0; k < n; k++) {
+        const a = k / n * Math.PI * 2, b = (k + 1) / n * Math.PI * 2, p1 = [x + Math.cos(a) * R, z + Math.sin(a) * R], p2 = [x + Math.cos(b) * R, z + Math.sin(b) * R];
+        m.usar("madera").caja((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), 1.1, y, y + 0.18, Math.atan2(p2[1] - p1[1], p2[0] - p1[0]), madera);
+      }
+    }
+  });
+
+  /* ---------------- muralla del recinto: almenas, torres variadas y puertas ---------------- */
+  {
+    const muro = color("#c9c1b4"), torreM = color("#b2a999"), P0 = real.poligono, cs = caras(P0);
+    cs.forEach(({ a, b, L, nx, ny, tx, ty }) => {
+      const base = Math.min(altura(a[0], a[1]), altura(b[0], b[1])) - 2, [cx, cz] = P3([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]), ang = Math.atan2(Z(b[1]) - Z(a[1]), X(b[0]) - X(a[0]));
+      m.usar("sillar").caja(cx, cz, L + 1.5, 6, base, H0 + 13, ang, muro);
+      const n = Math.floor(L / 2.6);
+      for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, q = [a[0] + (b[0] - a[0]) * t + nx * 2.5, a[1] + (b[1] - a[1]) * t + ny * 2.5], [x, z] = P3(q); m.caja(x, z, 1.3, 1, H0 + 13, H0 + 14.5, ang, muro); }
+    });
+    real.torresMuro.forEach(([tx, ty], i) => {
+      const [x, z] = P3([tx, ty]), base = altura(tx, ty) - 3, alto = H0 + 18 + (i * 5 % 4);
+      m.usar("torre").torre(x, z, 7.2, base, alto, variar(torreM, (i % 3 - 1) * 0.02), 12, { piso: 3.6, vano: 5 });
+      if (i % 3 === 0) { m.usar("sillar").cilindro(x, z, 7.9, alto - 1, alto, torreM, 12); m.usar("pizarra").cono(x, z, 8.4, alto, alto + 9, pizarraC, 12); pinaculo(x, z, alto + 9); }
+      else {
+        m.usar("sillar").cilindro(x, z, 8, alto - 1.5, alto + 0.8, torreM, 12, false); m.usar("empedrado").cilindro(x, z, 7.6, alto - 1.5, alto - 0.3, variar(torreM, -0.1), 12);
+        for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; m.usar("sillar").caja(x + Math.cos(a) * 7.6, z + Math.sin(a) * 7.6, 1.6, 0.9, alto + 0.8, alto + 2, a + Math.PI / 2, torreM); }
+      }
+    });
+    for (const pu of real.puertas) {
+      const k = pu.principal ? 1.35 : 0.9, c = Math.cos(pu.ang), s = Math.sin(pu.ang), [x, y] = pu.p;
+      for (const lado of [-1, 1]) {
+        const tx = x + c * 11 * k * lado, ty = y + s * 11 * k * lado, [X1, Z1] = P3([tx, ty]);
+        m.usar("torre").torre(X1, Z1, 8 * k, altura(tx, ty) - 3, H0 + 24 * k, torreM, 12, { piso: 3.6, vano: 5 });
+        m.usar("sillar").cilindro(X1, Z1, 8.6 * k, H0 + 23 * k, H0 + 24 * k, torreM, 12);
+        m.usar("pizarra").cono(X1, Z1, 9 * k, H0 + 24 * k, H0 + 35 * k, pizarraC, 12); pinaculo(X1, Z1, H0 + 35 * k);
+        if (pu.principal) bandera(X1, Z1, H0 + 37 * k, 7);
+      }
+      const [gx, gz] = P3([x, y]), ang = Math.atan2(Z(y + s) - Z(y), X(x + c) - X(x));
+      m.usar("sillar").caja(gx, gz, 14 * k, 10 * k, H0 + 9 * k, H0 + 18 * k, ang, muro);
+      m.usar("liso").caja(gx, gz, 8 * k, 10.4 * k, H0, H0 + 9 * k, ang, color("#2b2622"));            // el hueco del portón
+      m.usar("liso").caja(gx, gz, 8.8 * k, 10.6 * k, H0 + 8.6 * k, H0 + 9.4 * k, ang, color("#e8dfcc"));   // dovelas
+    }
+  }
+
+  /* ---------------- jardines: bordados frente al palacio, cuadros con flores a los lados ---------------- */
+  const J = real.jardines, setoC = color("#47703a"), cespedC = color("#8fb060"), gravaC = color("#ece3c9");
+  const flores = ["#b8434a", "#d98aa0", "#d9b94a", "#9a7bb8", "#e6e0d0"].map(color);
+  const yJ = H0 + 0.3;
+  const seto = (p, q, ancho, alto, col = setoC) => { const [x1, z1] = P3(p), [x2, z2] = P3(q); m.usar("hierba").caja((x1 + x2) / 2, (z1 + z2) / 2, Math.hypot(x2 - x1, z2 - z1) + ancho, ancho, yJ, yJ + alto, Math.atan2(z2 - z1, x2 - x1), col); };
+  const topiario = (q, r, alto) => { const [x, z] = P3(q); m.usar("hierba").cilindro(x, z, r * 0.5, yJ, yJ + alto * 0.25, variar(setoC, -0.04), 6); m.cono(x, z, r, yJ + alto * 0.2, yJ + alto, variar(setoC, 0.02), 8); };
+  const bola = (q, r) => { const [x, z] = P3(q); m.usar("hierba").cilindro(x, z, r * 0.8, yJ, yJ + r * 0.6, setoC, 8); m.cono(x, z, r, yJ + r * 0.6, yJ + r * 2, variar(setoC, 0.03), 8); };
+  const macizo = (pts, col, y = yJ + 0.12) => { m.usar("hierba").poligono(pl(pts), y, col); };
+  for (const p of J.caminos) m.usar("grano").poligono(pl(p), yJ + 0.05, gravaC);
+  J.parterres.forEach((pa, idx) => {
+    const P = pa.poly, e1 = [P[1][0] - P[0][0], P[1][1] - P[0][1]], e2 = [P[3][0] - P[0][0], P[3][1] - P[0][1]];
+    const R = (s, t) => [P[0][0] + e1[0] * s + e2[0] * t, P[0][1] + e1[1] * s + e2[1] * t];
+    const rect = (s0, t0, s1, t1) => [R(s0, t0), R(s1, t0), R(s1, t1), R(s0, t1)];
+    const ceremonial = Math.abs(local(pa.centro)[0]) < 60, flor = flores[(pa.tipo + idx) % 4];
+    m.usar("grano").poligono(pl(P), yJ, gravaC);
+    if (ceremonial) {
+      // bordado: marco de boj, césped, diagonales, macizo redondo de flores con un topiario y bolas en las esquinas
+      macizo(rect(0.08, 0.08, 0.92, 0.92), cespedC);
+      seto(R(0.07, 0.07), R(0.93, 0.07), 0.9, 0.8); seto(R(0.93, 0.07), R(0.93, 0.93), 0.9, 0.8); seto(R(0.93, 0.93), R(0.07, 0.93), 0.9, 0.8); seto(R(0.07, 0.93), R(0.07, 0.07), 0.9, 0.8);
+      for (const [s, t] of [[0.16, 0.16], [0.84, 0.16], [0.84, 0.84], [0.16, 0.84]]) seto(R(s, t), R(0.5 + (s - 0.5) * 0.42, 0.5 + (t - 0.5) * 0.42), 0.7, 0.6);
+      const c = R(0.5, 0.5), rc = Math.min(Math.hypot(...e1), Math.hypot(...e2)) * 0.17, [cx, cz] = P3(c);
+      m.usar("hierba").cilindro(cx, cz, rc, yJ, yJ + 0.6, setoC, 16, false);
+      m.usar("hierba").cilindro(cx, cz, rc * 0.92, yJ, yJ + 0.45, flor, 16);
+      topiario(c, 1.2, 4.2);
+      for (const [s, t] of [[0.12, 0.12], [0.88, 0.12], [0.88, 0.88], [0.12, 0.88]]) bola(R(s, t), 0.9);
+      macizo(rect(0.2, 0.12, 0.8, 0.17), flor); macizo(rect(0.2, 0.83, 0.8, 0.88), flor);
+    } else {
+      // cuadro de césped con seto bajo, cruz de grava, cuatro macizos de flores y una bola de boj en el centro
+      macizo(rect(0.06, 0.06, 0.94, 0.94), variar(cespedC, 0.03));
+      seto(R(0.05, 0.05), R(0.95, 0.05), 0.7, 0.55); seto(R(0.95, 0.05), R(0.95, 0.95), 0.7, 0.55); seto(R(0.95, 0.95), R(0.05, 0.95), 0.7, 0.55); seto(R(0.05, 0.95), R(0.05, 0.05), 0.7, 0.55);
+      m.usar("grano").poligono(pl(rect(0.46, 0.06, 0.54, 0.94)), yJ + 0.16, gravaC); m.usar("grano").poligono(pl(rect(0.06, 0.45, 0.94, 0.55)), yJ + 0.16, gravaC);
+      for (const [s0, t0] of [[0.12, 0.12], [0.6, 0.12], [0.12, 0.62], [0.6, 0.62]]) macizo(rect(s0, t0, s0 + 0.28, t0 + 0.26), flores[(idx + s0 * 10 + t0 * 3 | 0) % flores.length]);
+      bola(R(0.5, 0.5), 1.2);
+    }
+  });
+  // fuentes: la grande de tres pisos con chorros en arco; la pequeña con un león sobre rocas
+  const chorros = new Malla();
+  const arco = (x0, z0, x1, z1, y0, alto, ancho = 0.22) => {
+    const n = 7; let prev = null;
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + 4 * alto * t * (1 - t), dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, px = -dz / l * ancho, pz = dx / l * ancho;
+      const cur = [[x - px, y, z - pz], [x + px, y, z + pz]];
+      if (prev) chorros.quad(prev[0], prev[1], cur[1], cur[0], color("#ffffff"));
+      prev = cur;
+    }
+  };
+  const figura = (x, z, y, alto, col) => { m.usar("liso").cilindro(x, z, alto * 0.18, y, y + alto * 0.72, col, 8); m.cilindro(x, z, alto * 0.11, y + alto * 0.72, y + alto, col, 8); };
+  J.fuentes.forEach(([fx, fy, r], i) => {
+    const [x, z] = P3([fx, fy]), agua = color("#7fa6cf"), borde = color("#ddd3bd");
+    if (i === 0) {
+      m.usar("sillar").cilindro(x, z, r, yJ, yJ + 1.1, borde, 8); m.usar("liso").cilindro(x, z, r * 0.9, yJ + 0.2, yJ + 0.9, agua, 8);
+      m.usar("sillar").cilindro(x, z, r * 0.16, yJ + 0.9, yJ + 3, borde, 8); m.cilindro(x, z, r * 0.42, yJ + 3, yJ + 3.5, borde, 12); m.usar("liso").cilindro(x, z, r * 0.36, yJ + 3.2, yJ + 3.55, agua, 12);
+      m.usar("sillar").cilindro(x, z, r * 0.1, yJ + 3.5, yJ + 5.2, borde, 8); m.cilindro(x, z, r * 0.22, yJ + 5.2, yJ + 5.6, borde, 10);
+      figura(x, z, yJ + 5.6, 3, color("#7a7466"));
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; arco(x + Math.cos(a) * r * 0.84, z + Math.sin(a) * r * 0.84, x + Math.cos(a) * r * 0.45, z + Math.sin(a) * r * 0.45, yJ + 1, 2.4); }
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3; arco(x + Math.cos(a) * r * 0.3, z + Math.sin(a) * r * 0.3, x + Math.cos(a) * r * 0.62, z + Math.sin(a) * r * 0.62, yJ + 3.5, 1.2, 0.16); }
+    } else {
+      m.usar("sillar").cilindro(x, z, r, yJ, yJ + 1, borde, 16); m.usar("liso").cilindro(x, z, r * 0.9, yJ + 0.2, yJ + 0.85, agua, 16);
+      for (const [dx, dz, rr, hh] of [[0, 0, r * 0.36, 1.8], [r * 0.18, r * 0.1, r * 0.22, 2.4], [-r * 0.14, -r * 0.12, r * 0.2, 2.1]]) m.usar("roca").cilindro(x + dx, z + dz, rr, yJ + 0.5, yJ + hh, color("#8d8676"), 7);
+      // león tendido sobre las rocas
+      const ang = giro, c = Math.cos(ang), s = Math.sin(ang), bronce = color("#6f6656");
+      m.usar("liso").caja(x, z, 2.4, 1, yJ + 2.4, yJ + 3.4, ang, bronce); m.caja(x + c * 1.4, z + s * 1.4, 0.9, 0.9, yJ + 2.9, yJ + 4, ang, bronce); m.caja(x + c * 1.6, z + s * 1.6, 1.2, 1.2, yJ + 3.3, yJ + 4.1, ang, variar(bronce, -0.05));
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; arco(x + Math.cos(a) * r * 0.85, z + Math.sin(a) * r * 0.85, x + Math.cos(a) * r * 0.42, z + Math.sin(a) * r * 0.42, yJ + 0.9, 1.8, 0.18); }
+    }
+  });
+  // canal: borde de piedra y surtidores a los lados
+  for (const p of J.estanques) {
+    const q = pl(p); m.usar("sillar").muros(q, yJ - 0.1, yJ + 0.8, color("#d8ccae")); m.usar("liso").poligono(q, yJ + 0.55, color("#7fa6cf"));
+    const C = caras(p), lg = C.slice().sort((a, b) => b.L - a.L)[0], n = Math.floor(lg.L / 7);
+    const cc = U.centroide(p);
+    for (let k = 0; k <= n; k++) for (const lado of [-1, 1]) {
+      const t = k / n - 0.5, w = Math.min(C[0].L, C[1].L) * 0.32, q2 = [cc[0] + lg.tx * lg.L * t * 0.94 + lg.nx * w * lado, cc[1] + lg.ty * lg.L * t * 0.94 + lg.ny * w * lado], [x, z] = P3(q2);
+      chorros.cono(x, z, 0.16, yJ + 0.55, yJ + 2.2, color("#ffffff"), 5);
+    }
+  }
+  // estatuas de reyes (en bronce) y leones (en piedra) a los dos lados del eje del jardín
+  {
+    const bs = J.parterres.map(pa => local(pa.centro)[1]), b0 = Math.min(...bs) - 10, b1 = Math.max(...bs) + 10;
+    const anchoEje = 7 + 3.2;
+    let k = 0;
+    for (let b = b0; b <= b1; b += 23, k++) for (const lado of [-1, 1]) {
+      const q = [c0[0] + vx * anchoEje * lado + ux * b, c0[1] + vy * anchoEje * lado + uy * b];
+      if (!U.dentro(q, real.poligono) || J.estanques.some(e => U.distBorde(q, e) < 2 || U.dentro(q, e)) || J.fuentes.some(f => Math.hypot(q[0] - f[0], q[1] - f[1]) < f[2] + 2)) continue;
+      const [x, z] = P3(q);
+      m.usar("sillar").caja(x, z, 1.9, 1.9, yJ, yJ + 1.8, giro, color("#ddd4c0")); m.caja(x, z, 2.3, 2.3, yJ + 1.8, yJ + 2.1, giro, color("#e6ddca"));
+      if (k % 2 === 0) { figura(x, z, yJ + 2.1, 3.4, color("#6e6a5c")); m.usar("liso").caja(x, z, 0.5, 0.5, yJ + 5.5, yJ + 5.8, giro, color("#8a7a4a")); }
+      else { const c = Math.cos(giro), s = Math.sin(giro), piedraL = color("#d6cdb9"); m.usar("liso").caja(x, z, 1.6, 0.8, yJ + 2.1, yJ + 3, giro, piedraL); m.caja(x + c * 0.9, z + s * 0.9, 0.8, 0.8, yJ + 2.6, yJ + 3.7, giro, piedraL); }
+    }
+  }
+  // glorietas a los lados del jardín, donde haya sitio libre
+  {
+    const as = J.parterres.map(pa => local(pa.centro)[0]), bs = J.parterres.map(pa => local(pa.centro)[1]);
+    const bm = (Math.min(...bs) + Math.max(...bs)) / 2;
+    for (const lado of [-1, 1]) {
+      const a = lado > 0 ? Math.max(...as) + 40 : Math.min(...as) - 40, q = [c0[0] + vx * a + ux * bm, c0[1] + vy * a + uy * bm];
+      if (!libre(q, 14)) continue;
+      const [x, z] = P3(q), verde = color("#6f8f80");
+      m.usar("sillar").cilindro(x, z, 4.4, yJ, yJ + 0.5, color("#e2d9c4"), 12);
+      for (let k = 0; k < 8; k++) { const ang = k / 8 * Math.PI * 2; m.usar("liso").cilindro(x + Math.cos(ang) * 3.6, z + Math.sin(ang) * 3.6, 0.24, yJ + 0.5, yJ + 3.9, color("#efe8d8"), 6); }
+      m.usar("liso").cilindro(x, z, 4.3, yJ + 3.9, yJ + 4.3, color("#e8e0cc"), 12, false);
+      m.usar("pizarra").cono(x, z, 4.6, yJ + 4.3, yJ + 7.2, verde, 12); pinaculo(x, z, yJ + 7.2);
+    }
+  }
+
+  agregar(m);
+  const matChorro = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false });
+  const mc = new THREE.Mesh(chorros.geometria(), matChorro); mc.renderOrder = 2; escena.add(mc);
+
+  /* ---------------- gente del recinto: guardias quietos, centinelas, jardineros y cortesanos ---------------- */
+  const geoDe = mal => mal.geometria();
+  const guardiaM = new Malla(); {
+    const tabardo = azul, acero = color("#9aa0a8"), piel = color("#d4a582");
+    guardiaM.caja(0, 0, 0.62, 0.42, 0.1, 1.35, 0, tabardo); guardiaM.caja(0, 0, 0.64, 0.44, 0.75, 0.9, 0, ocre);
+    guardiaM.caja(0, 0, 0.36, 0.36, 1.35, 1.62, 0, piel); guardiaM.caja(0, 0, 0.44, 0.44, 1.58, 1.86, 0, acero);
+    guardiaM.caja(0.38, 0, 0.07, 0.07, 0.1, 2.6, 0, color("#6a4f34")); guardiaM.caja(0.38, 0, 0.1, 0.06, 2.6, 2.95, 0, acero);
+  }
+  const civilM = new Malla(); civilM.caja(0, 0, 0.6, 0.42, 0.1, 1.32, 0, color("#ffffff")); civilM.caja(0, 0, 0.34, 0.34, 1.32, 1.68, 0, color("#d9b493"));
+  const matVc = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const fijos = [], rutas = [];
+  // guardias en filas delante de cada puerta del recinto y en el patio de honor
+  for (const pu of real.puertas) {
+    const out = [pu.p[0] - c0[0], pu.p[1] - c0[1]], l = Math.hypot(...out) || 1, ox = out[0] / l, oy = out[1] / l, n = pu.principal ? 3 : 2;
+    for (let k = 0; k < n; k++) for (const lado of [-1, 1]) fijos.push([pu.p[0] + ox * (8 + k * 3.2) - oy * 4.2 * lado, pu.p[1] + oy * (8 + k * 3.2) + ox * 4.2 * lado, Math.atan2(oy, ox), H0 + 0.1]);
+  }
+  for (const pt of real.palacio.patios.slice(0, 1)) {
+    const C = caras(pt), lg = C.slice().sort((a, b) => b.L - a.L)[0], cc = U.centroide(pt);
+    for (let k = -2; k <= 2; k++) for (const lado of [-1, 1]) fijos.push([cc[0] + lg.tx * k * lg.L * 0.17 + lg.nx * 9 * lado, cc[1] + lg.ty * k * lg.L * 0.17 + lg.ny * 9 * lado, Math.atan2(-lg.ny * lado, -lg.nx * lado), H0 + 0.35]);
+  }
+  // centinelas por el adarve, jardineros alrededor de los parterres y cortesanos por el eje
+  const adarve = ensanchar(real.poligono, -1.6);
+  for (let k = 0; k < 10; k++) rutas.push({ tipo: "guardia", pts: adarve, y: H0 + 13, t: k / 10, vel: 1.1, cerrada: true });
+  J.parterres.forEach((pa, i) => { if (i % 2 === 0) rutas.push({ tipo: "civil", pts: ensanchar(pa.poly, 0.9), y: yJ + 0.1, t: azar(), vel: 0.7, cerrada: true, color: "#7a6a4a" }); });
+  if (J.caminos[0]) {
+    const C = caras(J.caminos[0]), lg = C.slice().sort((a, b) => b.L - a.L)[0], cc = U.centroide(J.caminos[0]);
+    const ida = [[cc[0] - lg.tx * lg.L * 0.45, cc[1] - lg.ty * lg.L * 0.45], [cc[0] + lg.tx * lg.L * 0.45, cc[1] + lg.ty * lg.L * 0.45]];
+    const ropa = ["#8a3a4a", "#4a5a8a", "#6a7a3a", "#a5704a", "#5b3f52", "#d8cdb4"];
+    const medioCanal = J.estanques[0] ? Math.min(...caras(J.estanques[0]).map(c => c.L)) / 2 : 0;
+    for (let k = 0; k < 8; k++) { const d = (k % 2 ? 1 : -1) * (medioCanal + 1.3 + azar() * 1.2); /* por los andenes, a los lados del canal */ rutas.push({ tipo: "civil", pts: ida.map(q => [q[0] + lg.nx * d, q[1] + lg.ny * d]), y: yJ + 0.1, t: azar(), vel: 0.6 + azar() * 0.3, cerrada: false, color: ropa[k % ropa.length] }); }
+  }
+  const nGuardias = fijos.length + rutas.filter(r => r.tipo === "guardia").length, civiles = rutas.filter(r => r.tipo === "civil");
+  const guardias = new THREE.InstancedMesh(geoDe(guardiaM), matVc, Math.max(1, nGuardias));
+  const gente = new THREE.InstancedMesh(geoDe(civilM), matVc, Math.max(1, civiles.length));
+  civiles.forEach((r, i) => gente.setColorAt(i, color(r.color)));
+  for (const o of [guardias, gente]) o.frustumCulled = false;
+  const grupo = new THREE.Group(); grupo.add(guardias, gente); grupo.visible = false; escena.add(grupo);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Vector3(1, 1, 1), EJE = new THREE.Vector3(0, 1, 0);
+  const poner = (malla, i, x, y, h, ang) => { Q.setFromAxisAngle(EJE, -ang); V.set(X(x), h, Z(y)); M.compose(V, Q, E); malla.setMatrixAt(i, M); };
+  fijos.forEach(([x, y, ang, h], i) => poner(guardias, i, x, y, h, Math.atan2(Z(y + Math.sin(ang)) - Z(y), X(x + Math.cos(ang)) - X(x))));
+  const largo = r => { let L = 0; const n = r.pts.length; for (let i = 0; i < (r.cerrada ? n : n - 1); i++) { const a = r.pts[i], b = r.pts[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); } return L; };
+  rutas.forEach(r => { r.L = largo(r); r.sentido = 1; });
+  function enRuta(r) {
+    let d = r.t * r.L; const n = r.pts.length;
+    for (let i = 0; i < (r.cerrada ? n : n - 1); i++) { const a = r.pts[i], b = r.pts[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) { const t = d / (l || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0]) + (r.sentido < 0 ? Math.PI : 0)]; } d -= l; }
+    return [r.pts[0][0], r.pts[0][1], 0];
+  }
+  function actualizar(dt) {
+    let ig = fijos.length, ic = 0;
+    for (const r of rutas) {
+      r.t += r.sentido * r.vel * dt / (r.L || 1);
+      if (r.cerrada) r.t = ((r.t % 1) + 1) % 1; else if (r.t > 1 || r.t < 0) { r.sentido = -r.sentido; r.t = Math.min(1, Math.max(0, r.t)); }
+      const [x, y, ang] = enRuta(r);
+      if (r.tipo === "guardia") poner(guardias, ig++, x, y, r.y, ang); else poner(gente, ic++, x, y, r.y, ang);
+    }
+    guardias.instanceMatrix.needsUpdate = gente.instanceMatrix.needsUpdate = true;
+  }
+  actualizar(0);
+  return { grupo, actualizar, cuantos: () => ({ guardias: nGuardias, civiles: civiles.length, banderas: banderas.length }) };
+}
