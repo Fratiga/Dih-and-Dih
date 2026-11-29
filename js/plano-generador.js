@@ -307,9 +307,11 @@
     caminos.push(rectL(0, mitad, 14, jb1 - jb0 + 20));
     { const p = rectL(0, mitad + 6, 8, (jb1 - jb0) * 0.5); if (ok(p)) estanques.push(p); }
     { const q = W2(0, jb0 + 6); if (cabe(q)) fuentes.push([q[0], q[1], 13]); const q2 = W2(0, jb1 - 10); if (cabe(q2)) fuentes.push([q2[0], q2[1], 8]); }
-    for (const a of [-136, -86, -36, 36, 86, 136]) for (let b = jb0 + 26; b <= jb1 - 18; b += 46) {
-      const p = rectL(a, b, 40, 36); if (!ok(p)) continue;
-      parterres.push({ poly: p, borde: rectL(a, b, 30, 26), cruz: [[W2(a - 15, b), W2(a + 15, b)], [W2(a, b - 13), W2(a, b + 13)]], centro: W2(a, b), tipo: Math.floor(rnd() * 3) });
+    // simétricos respecto al eje: un parterre solo entra si también cabe su pareja del otro lado
+    for (const a0 of [36, 86, 136]) for (let b = jb0 + 26; b <= jb1 - 18; b += 46) {
+      if (!ok(rectL(a0, b, 40, 36)) || !ok(rectL(-a0, b, 40, 36))) continue;
+      const tipo = Math.floor(rnd() * 3);
+      for (const a of [-a0, a0]) parterres.push({ poly: rectL(a, b, 40, 36), borde: rectL(a, b, 30, 26), cruz: [[W2(a - 15, b), W2(a + 15, b)], [W2(a, b - 13), W2(a, b + 13)]], centro: W2(a, b), tipo });
     }
     for (const a of [-ancho / 2 + 44, ancho / 2 - 44]) for (let b = b0 + 60 * S; b <= jb1; b += 10) { const q = W2(a, b); if (cabe(q)) arboles.push([q[0], q[1], 3.2, 3]); }
     for (let k = 0; k < 220; k++) { const a = (rnd() - .5) * ancho, b = (rnd() - .5) * fondo; if (Math.abs(a) < 168 && b > b0 - 60 * S) continue; const q = W2(a, b); if (cabe(q) && !formas.some(f => dentro(q, f.poly))) arboles.push([q[0], q[1], 4 + rnd() * 3, rnd() < .5 ? 0 : 1]); }

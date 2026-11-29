@@ -180,37 +180,56 @@ export function construirRecinto(ctx) {
 
   /* ---------------- jardines: bordados frente al palacio, cuadros con flores a los lados ---------------- */
   const J = real.jardines, setoC = color("#47703a"), cespedC = color("#8fb060"), gravaC = color("#ece3c9");
-  const flores = ["#b8434a", "#d98aa0", "#d9b94a", "#9a7bb8", "#e6e0d0"].map(color);
+  const flores = ["#b04a52", "#c98a98", "#c9aa52", "#8c78a8", "#e2dccb"].map(color);
   const yJ = H0 + 0.3;
   const seto = (p, q, ancho, alto, col = setoC) => { const [x1, z1] = P3(p), [x2, z2] = P3(q); m.usar("hierba").caja((x1 + x2) / 2, (z1 + z2) / 2, Math.hypot(x2 - x1, z2 - z1) + ancho, ancho, yJ, yJ + alto, Math.atan2(z2 - z1, x2 - x1), col); };
   const topiario = (q, r, alto) => { const [x, z] = P3(q); m.usar("hierba").cilindro(x, z, r * 0.5, yJ, yJ + alto * 0.25, variar(setoC, -0.04), 6); m.cono(x, z, r, yJ + alto * 0.2, yJ + alto, variar(setoC, 0.02), 8); };
   const bola = (q, r) => { const [x, z] = P3(q); m.usar("hierba").cilindro(x, z, r * 0.8, yJ, yJ + r * 0.6, setoC, 8); m.cono(x, z, r, yJ + r * 0.6, yJ + r * 2, variar(setoC, 0.03), 8); };
-  const macizo = (pts, col, y = yJ + 0.12) => { m.usar("hierba").poligono(pl(pts), y, col); };
+  const cesped = (pts, col = cespedC) => { m.usar("hierba").poligono(pl(pts), yJ + 0.1, col); };
+  // suelo de grava de todo el jardín, cerrado por un seto con aberturas en el eje (los caminos y los parterres van encima)
+  const W = (a, b) => [c0[0] + vx * a + ux * b, c0[1] + vy * a + uy * b];
+  if (J.parterres.length) {
+    const as = J.parterres.map(pa => local(pa.centro)[0]), bs = J.parterres.map(pa => local(pa.centro)[1]);
+    const a0 = Math.min(...as) - 28, a1 = Math.max(...as) + 28, b0 = Math.min(...bs) - 26, b1 = Math.max(...bs) + 26;
+    m.usar("grano").poligono(pl([W(a0, b0), W(a1, b0), W(a1, b1), W(a0, b1)]), H0 + 0.2, gravaC);
+    const hueco = 10;
+    for (const b of [b0, b1]) { seto(W(a0, b), W(-hueco, b), 1.1, 1.3); seto(W(hueco, b), W(a1, b), 1.1, 1.3); }
+    seto(W(a0, b0), W(a0, b1), 1.1, 1.3); seto(W(a1, b0), W(a1, b1), 1.1, 1.3);
+  }
   for (const p of J.caminos) m.usar("grano").poligono(pl(p), yJ + 0.05, gravaC);
   J.parterres.forEach((pa, idx) => {
-    const P = pa.poly, e1 = [P[1][0] - P[0][0], P[1][1] - P[0][1]], e2 = [P[3][0] - P[0][0], P[3][1] - P[0][1]];
+    const P = pa.poly, e1 = [P[1][0] - P[0][0], P[1][1] - P[0][1]], e2 = [P[3][0] - P[0][0], P[3][1] - P[0][1]], L1 = Math.hypot(...e1), L2 = Math.hypot(...e2);
     const R = (s, t) => [P[0][0] + e1[0] * s + e2[0] * t, P[0][1] + e1[1] * s + e2[1] * t];
     const rect = (s0, t0, s1, t1) => [R(s0, t0), R(s1, t0), R(s1, t1), R(s0, t1)];
-    const ceremonial = Math.abs(local(pa.centro)[0]) < 60, flor = flores[(pa.tipo + idx) % 4];
-    m.usar("grano").poligono(pl(P), yJ, gravaC);
+    const angE1 = Math.atan2(e1[1], e1[0]);
+    // macizo de flores en alto (una caja baja con su color), así no parpadea contra el césped
+    const macizo = (s0, t0, s1, t1, col, alto = 0.42) => { const [x, z] = P3(R((s0 + s1) / 2, (t0 + t1) / 2)); m.usar("hierba").caja(x, z, L1 * (s1 - s0), L2 * (t1 - t0), yJ, yJ + alto, angE1, col); };
+    const ceremonial = Math.abs(local(pa.centro)[0]) < 60, flor = flores[pa.tipo % 4];
     if (ceremonial) {
       // bordado: marco de boj, césped, diagonales, macizo redondo de flores con un topiario y bolas en las esquinas
-      macizo(rect(0.08, 0.08, 0.92, 0.92), cespedC);
+      cesped(rect(0.08, 0.08, 0.92, 0.92));
       seto(R(0.07, 0.07), R(0.93, 0.07), 0.9, 0.8); seto(R(0.93, 0.07), R(0.93, 0.93), 0.9, 0.8); seto(R(0.93, 0.93), R(0.07, 0.93), 0.9, 0.8); seto(R(0.07, 0.93), R(0.07, 0.07), 0.9, 0.8);
       for (const [s, t] of [[0.16, 0.16], [0.84, 0.16], [0.84, 0.84], [0.16, 0.84]]) seto(R(s, t), R(0.5 + (s - 0.5) * 0.42, 0.5 + (t - 0.5) * 0.42), 0.7, 0.6);
-      const c = R(0.5, 0.5), rc = Math.min(Math.hypot(...e1), Math.hypot(...e2)) * 0.17, [cx, cz] = P3(c);
+      const c = R(0.5, 0.5), rc = Math.min(L1, L2) * 0.17, [cx, cz] = P3(c);
       m.usar("hierba").cilindro(cx, cz, rc, yJ, yJ + 0.6, setoC, 16, false);
       m.usar("hierba").cilindro(cx, cz, rc * 0.92, yJ, yJ + 0.45, flor, 16);
       topiario(c, 1.2, 4.2);
       for (const [s, t] of [[0.12, 0.12], [0.88, 0.12], [0.88, 0.88], [0.12, 0.88]]) bola(R(s, t), 0.9);
-      macizo(rect(0.2, 0.12, 0.8, 0.17), flor); macizo(rect(0.2, 0.83, 0.8, 0.88), flor);
+      macizo(0.3, 0.13, 0.7, 0.17, flor); macizo(0.3, 0.83, 0.7, 0.87, flor);
     } else {
-      // cuadro de césped con seto bajo, cruz de grava, cuatro macizos de flores y una bola de boj en el centro
-      macizo(rect(0.06, 0.06, 0.94, 0.94), variar(cespedC, 0.03));
-      seto(R(0.05, 0.05), R(0.95, 0.05), 0.7, 0.55); seto(R(0.95, 0.05), R(0.95, 0.95), 0.7, 0.55); seto(R(0.95, 0.95), R(0.05, 0.95), 0.7, 0.55); seto(R(0.05, 0.95), R(0.05, 0.05), 0.7, 0.55);
-      m.usar("grano").poligono(pl(rect(0.46, 0.06, 0.54, 0.94)), yJ + 0.16, gravaC); m.usar("grano").poligono(pl(rect(0.06, 0.45, 0.94, 0.55)), yJ + 0.16, gravaC);
-      for (const [s0, t0] of [[0.12, 0.12], [0.6, 0.12], [0.12, 0.62], [0.6, 0.62]]) macizo(rect(s0, t0, s0 + 0.28, t0 + 0.26), flores[(idx + s0 * 10 + t0 * 3 | 0) % flores.length]);
-      bola(R(0.5, 0.5), 1.2);
+      // cuatro cuadros de césped separados por una cruz de grava; cada uno con seto bajo, una cenefa de flores
+      // por el lado de la cruz y un topiario en medio; en el cruce, un jarrón de piedra
+      for (const [s0, t0, s1, t1, sx, ty] of [[0.05, 0.05, 0.45, 0.45, 1, 1], [0.55, 0.05, 0.95, 0.45, 0, 1], [0.05, 0.55, 0.45, 0.95, 1, 0], [0.55, 0.55, 0.95, 0.95, 0, 0]]) {
+        cesped(rect(s0, t0, s1, t1), variar(cespedC, 0.02));
+        seto(R(s0, t0), R(s1, t0), 0.6, 0.5); seto(R(s1, t0), R(s1, t1), 0.6, 0.5); seto(R(s1, t1), R(s0, t1), 0.6, 0.5); seto(R(s0, t1), R(s0, t0), 0.6, 0.5);
+        const fs = sx ? [s1 - 0.07, t0 + 0.04, s1 - 0.03, t1 - 0.04] : [s0 + 0.03, t0 + 0.04, s0 + 0.07, t1 - 0.04];
+        macizo(fs[0], fs[1], fs[2], fs[3], flor, 0.38);
+        const ft = ty ? [s0 + 0.04, t1 - 0.07, s1 - 0.04, t1 - 0.03] : [s0 + 0.04, t0 + 0.03, s1 - 0.04, t0 + 0.07];
+        macizo(ft[0], ft[1], ft[2], ft[3], flores[4], 0.32);
+        topiario(R((s0 + s1) / 2, (t0 + t1) / 2), 0.8, 2.6);
+      }
+      const [ux2, uz2] = P3(R(0.5, 0.5));
+      m.usar("sillar").cilindro(ux2, uz2, 0.7, yJ, yJ + 0.9, color("#ddd4c0"), 8); m.cilindro(ux2, uz2, 1.1, yJ + 0.9, yJ + 1.5, color("#e6ddca"), 10);
     }
   });
   // fuentes: la grande de tres pisos con chorros en arco; la pequeña con un león sobre rocas
