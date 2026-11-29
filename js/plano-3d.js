@@ -14,7 +14,7 @@
 ============================================================================= */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
 import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
-import { construirRecinto } from "./plano-3d-recinto.js?v=25";
+import { construirRecinto } from "./plano-3d-recinto.js?v=26";
 
 const PISO = 3.3;           // metros por piso
 const ALTO_TIERRA = 9;      // la tierra está sobre el mar: el borde son los acantilados

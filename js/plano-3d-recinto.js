@@ -188,13 +188,36 @@ export function construirRecinto(ctx) {
   const cesped = (pts, col = cespedC) => { m.usar("hierba").poligono(pl(pts), yJ + 0.1, col); };
   // suelo de grava de todo el jardín, cerrado por un seto con aberturas en el eje (los caminos y los parterres van encima)
   const W = (a, b) => [c0[0] + vx * a + ux * b, c0[1] + vy * a + uy * b];
+  // el marco no se mete bajo la muralla: cada pareja de esquinas gemelas (izquierda y derecha) lleva el
+  // mismo chaflán, el mínimo para quedar a 7 m del muro, así el jardín sigue siendo simétrico
+  let marco = null;
   if (J.parterres.length) {
     const as = J.parterres.map(pa => local(pa.centro)[0]), bs = J.parterres.map(pa => local(pa.centro)[1]);
-    const a0 = Math.min(...as) - 28, a1 = Math.max(...as) + 28, b0 = Math.min(...bs) - 26, b1 = Math.max(...bs) + 26;
-    m.usar("grano").poligono(pl([W(a0, b0), W(a1, b0), W(a1, b1), W(a0, b1)]), H0 + 0.2, gravaC);
+    const a1 = Math.max(Math.max(...as), -Math.min(...as)) + 28, a0 = -a1, b0 = Math.min(...bs) - 26, b1 = Math.max(...bs) + 26;
+    const bien = (a, b) => { const q = W(a, b); return U.dentro(q, real.poligono) && U.distBorde(q, real.poligono) >= 7; };
+    const chaflan = (b, sb) => {          // sb: hacia dónde queda el interior a lo largo del eje b
+      for (let t = 0; t < 80; t += 2) {
+        let ok = true;
+        for (const sa of [-1, 1]) {
+          for (let k = 0; k <= 8 && ok; k++) { const s2 = k / 8; if (!bien(sa * (a1 - t * (1 - s2)), b + sb * t * s2)) ok = false; }
+          for (let bb = b + sb * t; ok && (sb > 0 ? bb <= b1 : bb >= b0); bb += sb * 4) if (!bien(sa * a1, bb)) ok = false;
+          for (let aa = -a1 + t; ok && aa <= a1 - t; aa += 4) if (!bien(aa, b)) ok = false;
+        }
+        if (ok) return t;
+      }
+      return 0;
+    };
+    const t0 = chaflan(b0, 1), t1 = chaflan(b1, -1);
+    const pts = [[a0 + t0, b0], [a1 - t0, b0], [a1, b0 + t0], [a1, b1 - t1], [a1 - t1, b1], [a0 + t1, b1], [a0, b1 - t1], [a0, b0 + t0]].filter((q, i, l) => i === 0 || Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) > 0.5);
+    marco = pts.map(([a, b]) => W(a, b));
+    m.usar("grano").poligono(pl(marco), H0 + 0.2, gravaC);
     const hueco = 10;
-    for (const b of [b0, b1]) { seto(W(a0, b), W(-hueco, b), 1.1, 1.3); seto(W(hueco, b), W(a1, b), 1.1, 1.3); }
-    seto(W(a0, b0), W(a0, b1), 1.1, 1.3); seto(W(a1, b0), W(a1, b1), 1.1, 1.3);
+    for (let i = 0; i < pts.length; i++) {
+      const [pa, pb] = pts[i], [qa, qb] = pts[(i + 1) % pts.length];
+      if (Math.abs(pb - qb) < 0.5 && (pb === b0 || pb === b1) && Math.min(pa, qa) < -hueco && Math.max(pa, qa) > hueco) {   // lado con la abertura del eje
+        const iz = Math.min(pa, qa), de = Math.max(pa, qa); seto(W(iz, pb), W(-hueco, pb), 1.1, 1.3); seto(W(hueco, pb), W(de, pb), 1.1, 1.3);
+      } else seto(W(pa, pb), W(qa, qb), 1.1, 1.3);
+    }
   }
   for (const p of J.caminos) m.usar("grano").poligono(pl(p), yJ + 0.05, gravaC);
   J.parterres.forEach((pa, idx) => {
@@ -320,7 +343,7 @@ export function construirRecinto(ctx) {
     for (const a of cols) for (const b of filas) for (const lado of [-1, 1]) {
       if (hay(a * lado, b)) continue;
       const q = W(a * lado, b);
-      let R = 15; while (R > 8 && !(U.dentro(q, real.poligono) && U.distBorde(q, real.poligono) >= R + 4)) R -= 1;
+      let R = 15; while (R > 8 && !(U.dentro(q, real.poligono) && U.distBorde(q, real.poligono) >= R + 4 && (!marco || (U.dentro(q, marco) && U.distBorde(q, marco) >= R + 2)))) R -= 1;
       if (R > 8) { rosaleda(q, R); puestas++; }
     }
     if (!puestas) {
