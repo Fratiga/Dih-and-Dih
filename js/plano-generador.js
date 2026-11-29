@@ -260,8 +260,10 @@
     if (!real) return 0;
     const ondula = Math.sin(pt[0] * 0.043) * Math.cos(pt[1] * 0.037);
     if (dentro(pt, real.poligono)) return real.altura;
+    const d1 = distBorde(pt, real.poligono);
+    if (d1 < 1.5) return real.altura;          // en el borde de la meseta (también donde toca la costa, donde ladera y meseta coinciden)
     if (!dentro(pt, real.ladera)) return 0;
-    const d1 = distBorde(pt, real.poligono), d2 = distBorde(pt, real.ladera), t = d2 / (d1 + d2 || 1);
+    const d2 = distBorde(pt, real.ladera), t = d2 / (d1 + d2 || 1);
     return real.altura * (0.22 * t + 0.78 * suaveEscalon(0.5, 0.93, t + ondula * 0.04));
   }
   function construirRecinto(R, costa, C, semilla) {

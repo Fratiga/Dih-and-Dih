@@ -169,13 +169,34 @@ export function montar(caja, modelo, opciones = {}) {
   const matMar = new THREE.MeshLambertMaterial({ color: 0x5d7fb0 });
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H * 3), matMar);
   mar.rotation.x = -Math.PI / 2; mar.position.y = NIVEL_MAR; mar.receiveShadow = true; escena.add(mar);
+  /* orilla: textura pintada sobre el mar a lo largo de la costa. Agua clara que se desvanece, una línea de
+     espuma pegada a la orilla y dos líneas de olas cortadas más afuera. Se pinta con trazos de canvas
+     (que resuelven bien las curvas cerradas) y se ve en píxeles, como el resto de las texturas. */
   {
-    const m = new Malla(), claro = color("#8fb0d6"), L = modelo.costa.linea;
-    for (let i = 0; i < L.length - 1; i++) {
-      const a = L[i], b = L[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 26, ny = dx / l * 26;
-      m.quad([X(a[0]), NIVEL_MAR + 0.2, Z(a[1])], [X(a[0] + nx), NIVEL_MAR + 0.2, Z(a[1] + ny)], [X(b[0] + nx), NIVEL_MAR + 0.2, Z(b[1] + ny)], [X(b[0]), NIVEL_MAR + 0.2, Z(b[1])], claro);
-    }
-    escena.add(new THREE.Mesh(m.geometria(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })));
+    const L = modelo.costa.linea;
+    const ys = L.map(q => q[1]), y0 = Math.max(-40, Math.min(...ys) - 60), y1 = Math.min(H + 40, Math.max(...ys) + 80), x0 = -40, x1 = W + 40;
+    const mpp = 1.2, cw = Math.min(2048, Math.ceil((x1 - x0) / mpp)), ch = Math.ceil((y1 - y0) / ((x1 - x0) / cw));
+    const k = cw / (x1 - x0);
+    const lienzoOla = (fn) => { const c = document.createElement("canvas"); c.width = cw; c.height = ch; const g = c.getContext("2d"); g.lineJoin = g.lineCap = "round"; fn(g); return c; };
+    const trazoCosta = g => { g.beginPath(); L.forEach((q, i) => { const x = (q[0] - x0) * k, y = (q[1] - y0) * k; i ? g.lineTo(x, y) : g.moveTo(x, y); }); };
+    // anillo de agua a distancia d (en metros) y grosor w: trazo ancho menos trazo estrecho, con guiones opcionales
+    const anillo = (d, w, estilo, guiones) => lienzoOla(g => {
+      trazoCosta(g); g.strokeStyle = estilo; g.lineWidth = 2 * (d + w) * k; g.setLineDash(guiones ? guiones.map(v => v * k) : []); g.stroke();
+      g.globalCompositeOperation = "destination-out"; g.setLineDash([]); trazoCosta(g); g.lineWidth = 2 * d * k; g.strokeStyle = "#000"; g.stroke();
+    });
+    const final = lienzoOla(g => {
+      // solo del lado del mar
+      g.beginPath(); L.forEach((q, i) => { const x = (q[0] - x0) * k, y = (q[1] - y0) * k; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.lineTo(cw + 10, ch + 10); g.lineTo(-10, ch + 10); g.closePath(); g.clip();
+      g.filter = "blur(6px)"; trazoCosta(g); g.strokeStyle = "rgba(150, 205, 220, 0.42)"; g.lineWidth = 2 * 30 * k; g.stroke(); g.filter = "none";
+      trazoCosta(g); g.strokeStyle = "rgba(175, 222, 232, 0.35)"; g.lineWidth = 2 * 9 * k; g.stroke();
+      g.drawImage(anillo(0, 2.6, "rgba(250, 252, 255, 0.92)"), 0, 0);
+      g.drawImage(anillo(5.5, 1.3, "rgba(240, 248, 252, 0.6)", [9, 6]), 0, 0);
+      g.drawImage(anillo(11, 1.2, "rgba(235, 245, 250, 0.38)", [5, 11]), 0, 0);
+    });
+    const tx = new THREE.CanvasTexture(final); tx.colorSpace = THREE.SRGBColorSpace; tx.magFilter = THREE.NearestFilter; tx.minFilter = THREE.LinearMipmapLinearFilter;
+    const orilla = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.MeshLambertMaterial({ map: tx, transparent: true, depthWrite: false }));
+    orilla.rotation.x = -Math.PI / 2; orilla.position.set(X((x0 + x1) / 2), NIVEL_MAR + 0.2, Z((y0 + y1) / 2)); orilla.renderOrder = 1; orilla.receiveShadow = true; escena.add(orilla);
   }
 
   /* ---------------- risco del recinto real: relieve de verdad, roca arriba y acantilado al mar ---------------- */
@@ -187,7 +208,8 @@ export function montar(caja, modelo, opciones = {}) {
     const x0 = bb[0] - paso, y0 = bb[1] - paso, nx = Math.ceil((bb[2] - bb[0]) / paso) + 3, ny = Math.ceil((bb[3] - bb[1]) / paso) + 3;
     const indice = new Int32Array(nx * ny).fill(-1), pos = [], col = [], uv = [], tris = [];
     const alt = new Float32Array(nx * ny);
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) alt[j * nx + i] = altura(x0 + i * paso, y0 + j * paso);
+    // los vértices que caen en el mar toman la altura de la costa justo encima: el borde del risco no se descuelga en rampas hasta el agua
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * paso, y = y0 + j * paso; alt[j * nx + i] = enMar([x, y]) ? altura(x, U.costaY(modelo.costa.linea, x) - 3) : altura(x, y); }
     const mezcla = (a, b, t) => new THREE.Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
     const vertice = (i, j) => {
       const k = j * nx + i; if (indice[k] >= 0) return indice[k];
@@ -712,6 +734,7 @@ export function montar(caja, modelo, opciones = {}) {
     triangulos() { let n = 0; escena.traverse(o => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); },
     vista(r, rumbo, incl) { if (r) orb.radio = r; if (rumbo != null) orb.rumbo = rumbo; if (incl != null) orb.inclinacion = incl; colocar(); dibujar(); },
     centrar(x, y) { objetivo.set(X(x), 0, Z(y)); colocar(); dibujar(); },
+    escena: () => escena,
     vida: () => (vida ? { ...vida.cuantos(), visible: vida.grupo.visible } : null)
   };
 }
