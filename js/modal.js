@@ -237,6 +237,14 @@ function mapaLinkFor(entry) {
   return `<button type="button" class="mapa-link" data-mapa-id="${entry.id}">📍 Ver en el mapa</button>`;
 }
 
+/* Ciudades con plano propio (plano.html, datos en data/planos/<id>.js) */
+const PLANOS_CIUDAD = ["kigan"];
+function planoLinkFor(entry) {
+  if (!PLANOS_CIUDAD.includes(entry.id)) return "";
+  if (/plano\.html$/.test(location.pathname) && new URLSearchParams(location.search).get("lugar") === entry.id) return "";
+  return `<a class="mapa-link" href="plano.html?lugar=${encodeURIComponent(entry.id)}" style="text-decoration:none;margin-right:8px">🗺️ Ver el plano de la ciudad</a>`;
+}
+
 /* Entrada escondida más: llegar al final de una entrada realmente larga
    (Textos sobre todo) revela un punto invisible al pie, mismo truco que
    el resto — nada aparece hasta que de verdad se scrollea hasta el
@@ -264,7 +272,7 @@ function openEntryModal(entry, desdeHistorial) {
     <p class="modal-meta">${entry.tags.join(" · ")}</p>
     <button type="button" class="secondary-button modal-copiar" data-copiar-enlace>Copiar enlace</button>
     ${modalExtraMeta(entry)}
-    ${mapaLinkFor(entry)}
+    ${planoLinkFor(entry)}${mapaLinkFor(entry)}
     <div class="modal-body">${entry.content}</div>
     ${subseccionesBlock(entry)}
     ${habilidadesBlock(entry)}
@@ -349,7 +357,7 @@ modalContent.addEventListener("click", e => {
 });
 
 modalContent.addEventListener("click", e => {
-  const mapaLink = e.target.closest(".mapa-link");
+  const mapaLink = e.target.closest("button.mapa-link");
   if (!mapaLink) return;
   e.preventDefault();
   if (typeof window.focusMapaPin === "function") window.focusMapaPin(mapaLink.dataset.mapaId);

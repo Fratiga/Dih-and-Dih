@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plano — Compendio del Mundo</title>
+  <link rel="icon" type="image/png" href="assets/cosas/gorro-bufon.png">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=20271271">
+  <link rel="stylesheet" href="css/taberna.css?v=20271271">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra+SC&family=Almendra:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+  <link rel="stylesheet" href="css/plano.css?v=15">
+</head>
+<body>
+  <script src="js/carga.js?v=20271271"></script>
+  <header class="site-header">
+   <div class="site-header-inner">
+    <div class="header-left">
+      <p class="eyebrow">ARCHIVO DEL MUNDO</p>
+      <h1>Compendio</h1>
+      <p class="subtitle">Una enciclopedia para quienes recorren este mundo.</p>
+      <div id="slappyContenedor" class="slappy-contenedor hidden"></div>
+    </div>
+
+    <div class="header-right">
+      <div id="globalLadoWidget" class="global-lado-widget">
+        <button id="globalLadoBadge" class="global-lado-badge" type="button">Iniciar sesión</button>
+        <div id="globalLadoPopover" class="global-lado-popover hidden"></div>
+      </div>
+      <div id="claveMagicaWidget" class="clave-magica-widget">
+        <button id="claveMagicaBadge" class="clave-magica-badge" type="button" title="¿Sabes la palabra mágica?" aria-label="¿Sabes la palabra mágica?"><img src="assets/cosas/gatipeps.webp" alt=""></button>
+        <div id="claveMagicaPopover" class="clave-magica-popover hidden">
+          <form id="claveMagicaForm">
+            <input type="text" id="claveMagicaInput" placeholder="..." autocomplete="off" aria-label="Palabra mágica">
+          </form>
+        </div>
+      </div>
+      <div id="temaWidget" class="tema-widget">
+        <button id="temaBadge" class="tema-badge" type="button" title="Cambiar tema">Tema</button>
+        <div id="temaPopover" class="tema-popover hidden"></div>
+      </div>
+      <div id="rotacionBox" class="rotacion-box">
+        <div id="rotacionInner" class="rotacion-inner"></div>
+        <div id="rotacionEmpty" class="rotacion-empty hidden">
+          <small>Carpeta rotacion/ vacía</small>
+        </div>
+      </div>
+    </div>
+   </div>
+   <div class="header-marquee">
+     <div class="marquee-row marquee-row-right">
+       <div class="marquee-track" id="marqueeTrackA"></div>
+     </div>
+     <div class="header-topbar">
+       <div class="global-search-box">
+         <input id="globalSearch" type="search" placeholder="Buscar en todo el compendio..." aria-label="Buscar en todo el compendio">
+         <div id="globalSearchSugerencias" class="global-search-sugerencias hidden"></div>
+       </div>
+       <button id="globalRandomBtn" class="global-random-btn" type="button" title="Entrada aleatoria"><img src="assets/cosas/The-D6.png" alt="Entrada aleatoria"></button>
+       <button id="marqueeToggle" class="marquee-toggle" type="button" title="Detener franjas" aria-label="Detener franjas">⏸</button>
+     </div>
+     <div class="marquee-row marquee-row-left">
+       <div class="marquee-track" id="marqueeTrackB"></div>
+     </div>
+   </div>
+  </header>
+
+  <nav class="quick-nav" id="quickNav">
+    <div class="nav-group">
+      <a href="index.html" class="nav-chip">Inicio</a>
+      <a href="compendio.html" class="nav-chip">Compendio</a>
+      <a href="mapa.html" class="nav-chip active">Mapa</a>
+      <a href="cronologia.html" class="nav-chip">Cronología</a>
+    </div>
+    <div class="nav-group">
+      <a href="lugares.html" class="nav-chip">Lugares</a>
+      <a href="facciones.html" class="nav-chip">Facciones</a>
+      <a href="personajes.html" class="nav-chip">Personajes</a>
+      <a href="razas.html" class="nav-chip">Razas</a>
+      <a href="religion.html" class="nav-chip">Religión</a>
+    </div>
+    <div class="nav-group">
+      <a href="textos.html" class="nav-chip">Textos</a>
+      <a href="pergaminos.html" class="nav-chip">Pergaminos</a>
+      <a href="armas.html" class="nav-chip">Armas</a>
+      <a href="objetos.html" class="nav-chip">Objetos</a>
+      <a href="bestiario.html" class="nav-chip">Bestiario</a>
+      <a href="reglas.html" class="nav-chip">Reglas</a>
+    </div>
+    <div class="nav-group">
+      <a href="economia.html" class="nav-chip">Economía</a>
+      <a href="fanarts.html" class="nav-chip">Fanarts</a>
+      <a href="peticiones.html" class="nav-chip">Peticiones</a>
+      <a href="fichas.html" class="nav-chip">Mis personajes</a>
+      <a href="admin.html" class="nav-chip hidden" data-admin-only>Admin</a>
+    </div>
+  </nav>
+
+  <main class="layout layout-solo">
+    <section class="content">
+      <section id="plano" class="page-section">
+        <div class="content-top">
+          <div>
+            <p class="eyebrow">PLANOS DE CIUDADES</p>
+            <h2 id="pageTitle">Plano</h2>
+          </div>
+        </div>
+
+        <div class="pl-pagina">
+          <div>
+            <div id="plMarco" class="pl-marco" tabindex="0" aria-label="Plano de la ciudad. Arrastra para moverte, usa la rueda o los botones para acercarte; flechas y + - con el teclado.">
+              <svg id="plSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plano de la ciudad"></svg>
+              <div id="plCarga" class="pl-carga" role="status">Dibujando la ciudad…</div>
+              <div class="pl-cartela" aria-hidden="true"><h3 id="plCartelaTitulo"></h3><p id="plCartelaSub"></p></div>
+              <div class="pl-controles">
+                <button id="plMas" class="pl-boton" type="button" title="Acercar" aria-label="Acercar">+</button>
+                <button id="plMenos" class="pl-boton" type="button" title="Alejar" aria-label="Alejar">−</button>
+                <button id="plInicio" class="pl-boton" type="button" title="Ver la ciudad entera" aria-label="Ver la ciudad entera"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 14V6l6-4 6 4v8H2Z"/><path d="M6 14v-4h4v4"/></svg></button>
+                <button id="plPantalla" class="pl-boton" type="button" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"/></svg></button>
+                <button id="pl3dBoton" class="pl-boton pl-boton-3d" type="button" title="Maqueta 3D" aria-label="Ver la maqueta 3D" aria-pressed="false">3D</button>
+                <button id="plCapasBoton" class="pl-boton" type="button" title="Capas" aria-label="Capas del plano" aria-expanded="false" aria-controls="plCapas"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 2 1.5 5.5 8 9l6.5-3.5Z"/><path d="m1.5 8.5 6.5 3.5 6.5-3.5"/><path d="m1.5 11.2 6.5 3.3 6.5-3.3" opacity=".6"/></svg></button>
+              </div>
+              <div id="plCapas" class="pl-capas" hidden>
+                <h4>Mostrar</h4>
+                <label><input class="pl-casilla" type="checkbox" data-capa="barrios" checked> Nombres de los barrios</label>
+                <label><input class="pl-casilla" type="checkbox" data-capa="conocidos" checked> Lugares conocidos</label>
+                <label><input class="pl-casilla" type="checkbox" data-capa="ciudad" checked> Otros lugares de la ciudad</label>
+                <label><input class="pl-casilla" type="checkbox" data-capa="comercios" checked> Comercios (de cerca)</label>
+                <label><input class="pl-casilla" type="checkbox" data-capa="salidas" checked> Caminos de salida</label>
+              </div>
+              <div id="plFicha" class="pl-ficha" hidden></div>
+              <div id="plTooltip" class="pl-tooltip" role="tooltip"></div>
+              <div id="plEscala" class="pl-escala" aria-hidden="true"><span class="pl-escala-texto"></span><span class="pl-escala-barra"></span></div>
+              <svg class="pl-rosa" viewBox="-50 -50 100 100" aria-hidden="true">
+                <circle r="30" fill="rgba(246,240,225,.85)" stroke="#5a4f40" stroke-width="1"/>
+                <circle r="24" fill="none" stroke="#5a4f40" stroke-width=".6" stroke-dasharray="1.5 2.5"/>
+                <path d="M0-42 6-6 0 0Z" fill="#2f2c36"/><path d="M0-42-6-6 0 0Z" fill="#6b5c48"/>
+                <path d="M0 42 6 6 0 0Z" fill="#6b5c48"/><path d="M0 42-6 6 0 0Z" fill="#2f2c36"/>
+                <path d="M42 0 6 6 0 0Z" fill="#2f2c36"/><path d="M42 0 6-6 0 0Z" fill="#6b5c48"/>
+                <path d="M-42 0-6 6 0 0Z" fill="#6b5c48"/><path d="M-42 0-6-6 0 0Z" fill="#2f2c36"/>
+                <text y="-44" text-anchor="middle" font-family="Almendra SC, Georgia, serif" font-size="12" fill="#2f2c36" stroke="#f6f0e1" stroke-width="2.6" paint-order="stroke">N</text>
+              </svg>
+              <p id="plAyuda" class="pl-ayuda">Arrastra para moverte · rueda para acercarte · pulsa un lugar para leer qué es</p>
+            </div>
+            <div id="plTaller" class="pl-taller" hidden>
+              <strong>Taller del plano</strong>
+              <label>Semilla <input id="plSemilla" type="number" min="1" step="1"></label>
+              <button id="plOtra" type="button">Otra semilla</button>
+              <label>Tamaño <input id="plTam" type="range" min="70" max="200" step="1"></label>
+              <label>Manzanas <input id="plDens" type="range" min="24" max="46" step="1"></label>
+              <label>Costa <input id="plRug" type="range" min="0" max="22" step="1"></label>
+              <button id="plMover" type="button" aria-pressed="false">Mover lugares</button>
+              <span class="pl-taller-grupo" id="plTallerRecinto"><strong>Recinto real</strong>
+                <button id="plMoverRecinto" type="button" aria-pressed="false">Moverlo</button>
+                <label>Ancho <input id="plRecAncho" type="range" min="240" max="700" step="10"></label>
+                <label>Fondo <input id="plRecFondo" type="range" min="200" max="560" step="10"></label>
+                <label>Risco <input id="plRecAlto" type="range" min="10" max="90" step="2"></label>
+                <label>Ladera libre <input id="plRecSep" type="range" min="30" max="160" step="5"></label>
+              </span>
+              <button id="plCopiar" type="button">Copiar datos</button>
+              <button id="plDeshacer" type="button">Volver a lo guardado</button>
+              <span id="plTallerAviso" class="pl-taller-aviso"></span>
+            </div>
+          </div>
+          <aside class="pl-lista" aria-labelledby="plListaTitulo">
+            <h3 id="plListaTitulo">Lugares</h3>
+            <p class="pl-lista-sub">Pulsa un lugar para ir hasta él.</p>
+            <div id="plLista"></div>
+            <a id="plVolver" class="pl-volver" href="mapa.html">← Volver al mapa del mundo</a>
+          </aside>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="entryModal">
+    <button id="closeModal" class="modal-close" aria-label="Cerrar">×</button>
+    <article id="modalContent"></article>
+  </dialog>
+
+  <script src="data/entries.js?v=20271271"></script>
+  <script src="data/personajes.js?v=20271274"></script>
+  <script src="data/lugares.js?v=20271301"></script>
+  <script src="data/facciones.js?v=20271274"></script>
+  <script src="data/pergaminos.js?v=20271271"></script>
+  <script src="data/armas.js?v=20271271"></script>
+  <script src="data/objetos.js?v=20271271"></script>
+  <script src="data/bestiario.js?v=20271271"></script>
+  <script src="data/razas.js?v=20271271"></script>
+  <script src="data/religiones.js?v=20271271"></script>
+  <script src="data/mapa.js?v=20271271"></script>
+  <script src="js/contenido-servidor.js?v=20271271"></script>
+  <script src="data/rotacion.js?v=20271271"></script>
+  <script src="data/musica.js?v=20271271"></script>
+  <script src="js/musica-nube.js?v=20271271"></script>
+  <script src="js/common.js?v=20271271"></script>
+  <script src="js/temas.js?v=20271271"></script>
+  <script src="js/taberna.js?v=20271271"></script>
+  <script src="js/player.js?v=20271271"></script>
+  <script src="js/modal.js?v=20271291"></script>
+  <script src="data/jumpscare.js?v=20271271"></script>
+  <script src="data/contrasenas.js?v=20271271"></script>
+  <script src="js/dialogos.js?v=20271271"></script>
+  <script src="js/fichas-supabase.js?v=20271271"></script>
+  <script src="js/interruptores.js?v=20271271"></script>
+  <script src="js/presencia.js?v=20271271"></script>
+  <script src="js/lado.js?v=20271271"></script>
+  <script src="js/slappy.js?v=20271271"></script>
+  <script src="js/busqueda-global.js?v=20271271"></script>
+  <script src="js/header-marquee.js?v=20271271"></script>
+  <script>window.PLANO_V = "15";</script>
+  <script src="js/plano-generador.js?v=15"></script>
+  <script src="js/plano-visor.js?v=15"></script>
+  <script src="js/avisos-admin.js?v=20271271"></script>
+  <script src="js/musica-paginas.js?v=20271271"></script>
+</body>
+</html>
