@@ -11,6 +11,7 @@
    jardineros. Todo sale de los datos del generador: nada se coloca a mano.
    Colores de Brurland: granate y oro, los de los Caballeros del Reino en La Fractura (se cambian en BRURLAND).
 ============================================================================= */
+import { grifoPartes, dibujarGrifo } from "./plano-3d-grifos.js?v=1";
 const BRURLAND = { fondo: "#7a1f2b", franja: "#c8a24a" };   // granate y oro: los colores de los Caballeros del Reino en La Fractura
 
 export function construirRecinto(ctx) {
@@ -489,15 +490,6 @@ export function construirRecinto(ctx) {
       if (lanza) { B(0.15, 0.42, 0.08, 0.08, y + 1.6, y + 6.2, color("#6a4f34")); B(0.15, 0.62, 0.05, 0.36, y + 5.5, y + 6.0, tabardo); }
     };
     const persona = (x, z, y, ang, cuerpo, cabeza = piel, alto = 1.7) => { const B = pieza(mp.usar("liso"), x, z, ang); B(0, 0, 0.42, 0.6, y, y + alto * 0.78, cuerpo); B(0, 0, 0.32, 0.32, y + alto * 0.78, y + alto, cabeza); };
-    const grifo = (x, z, y, ang) => {
-      const B0 = pieza(mp.usar("liso"), x, z, ang), k = 1.9, B = (u, v, lu, lv, y0, y1, col) => B0(u * k, v * k, lu * k, lv * k, y + (y0 - y) * k, y + (y1 - y) * k, col), pardo = color("#a57a46"), pluma = color("#d8ccb4"), pico = color("#d9a53a");
-      B(-0.5, 0, 2.8, 1.2, y + 1.0, y + 2.1, pardo);
-      for (const [u, v] of [[0.6, 0.4], [0.6, -0.4], [-1.5, 0.4], [-1.5, -0.4]]) B(u, v, 0.28, 0.26, y, y + 1.1, variar(pardo, -0.08));
-      B(0.95, 0, 1.0, 1.1, y + 1.1, y + 2.6, pluma); B(1.55, 0, 0.7, 0.62, y + 2.4, y + 3.1, pluma); B(2.0, 0, 0.4, 0.22, y + 2.55, y + 2.8, pico);
-      for (const lado of [-1, 1]) { B(-0.2, lado * 1.7, 2.4, 2.4, y + 2.05, y + 2.3, variar(pardo, 0.04)); B(-0.6, lado * 3.1, 1.6, 1.0, y + 2.3, y + 3.0, variar(pardo, 0.06)); }
-      B(-2.15, 0, 1.0, 0.2, y + 1.4, y + 1.6, pardo); B(-2.7, 0, 0.3, 0.32, y + 1.35, y + 1.7, variar(pardo, -0.15));
-      B(-0.3, 0, 0.9, 1.25, y + 2.1, y + 2.4, tabardo);   // silla con gualdrapa
-    };
 
     // suelo: cruz de piedra más oscura en los dos ejes y anillo alrededor de la columna
     const piedraO = color("#cdbf9f"), cx0 = R(0.5, 0.5);
@@ -531,12 +523,17 @@ export function construirRecinto(ctx) {
       const [x, z] = P3(R(0.5 + lado * (0.22 + f * 0.035), 0.56 + k * 0.05)), ang = lado > 0 ? angA + Math.PI : angA;
       caballo(x, z, yP, ang, [color("#5a4636"), color("#7a5634"), color("#3e3230"), color("#8a6a4a")][(k + f) % 4], tabardo); jinete(x, z, yP, ang, true);
     }
-    // caballeros grifo: el grifo con las alas abiertas, su caballero al lado y un cuidador con un cubo
+    // grifos: una pareja rampante a los lados de la capilla ardiente, mirándose como los tenantes de un escudo,
+    // y otra en reposo más afuera, cada uno con su caballero y su cuidador, esperando montura
+    const rampante = grifoPartes(THREE, "rampante"), reposo = grifoPartes(THREE, "reposo");
     for (const lado of [-1, 1]) {
-      const [x, z] = P3(R(0.5 + lado * 0.24, 0.3)), ang = angB + Math.PI;
-      grifo(x, z, yP, ang);
-      const c1 = P3(R(0.5 + lado * 0.24, 0.3 - 8 / L2)); persona(c1[0], c1[1], yP, angB, acero, acero, 1.8);
-      const c2 = P3(R(0.5 + lado * 0.24 + lado * 3 / L1, 0.3 - 7 / L2)); persona(c2[0], c2[1], yP, angB, color("#6a5a44")); mp.usar("liso").cilindro(...P3(R(0.5 + lado * 0.24 + lado * 4 / L1, 0.3 - 6.4 / L2)), 0.25, yP, yP + 0.45, color("#7a6248"), 6);
+      const [x, z] = P3(R(0.5 + lado * 0.13, 0.26)), ang = lado > 0 ? angA + Math.PI : angA;
+      dibujarGrifo(THREE, mp, rampante, x, yP, z, ang, 1.25);
+      const [x2, z2] = P3(R(0.5 + lado * 0.3, 0.3)), ang2 = angB + Math.PI;
+      dibujarGrifo(THREE, mp, reposo, x2, yP, z2, ang2, 1.3);
+      const c1 = P3(R(0.5 + lado * 0.3 - lado * 3.2 / L1, 0.3 - 5.5 / L2)); persona(c1[0], c1[1], yP, angB, acero, acero, 1.8);
+      const c2 = P3(R(0.5 + lado * 0.3 + lado * 3.4 / L1, 0.3 - 1.5 / L2)); persona(c2[0], c2[1], yP, angA + (lado > 0 ? Math.PI : 0), color("#6a5a44"));
+      mp.usar("liso").cilindro(...P3(R(0.5 + lado * 0.3 + lado * 3.0 / L1, 0.3 - 2.6 / L2)), 0.25, yP, yP + 0.45, color("#7a6248"), 6);
     }
     // Cuadras Reales: cobertizo de teja pegado a cada ala, con caballos, pacas y abrevaderos
     for (const lado of [-1, 1]) {
