@@ -1,0 +1,35 @@
+/* Brawl: escenarios de prueba (fases 1 y 2). Vista de 640×360 píxeles; los límites marcan dónde se
+   pierde una vida. Duel: una plataforma principal simétrica. Brawl: suelo ancho y más plataformas
+   en varias alturas. Los escenarios de la campaña llegan en la fase 4. */
+import type { DefEscenario } from "../sim/tipos.ts";
+
+export const DUEL_PRUEBA: DefEscenario = {
+  id: "duel-prueba", nombre: "Duel de prueba", modalidad: "duel",
+  ancho: 640, alto: 360,
+  plataformas: [
+    { x: 130, y: 250, w: 380, h: 150, tipo: "solida", pared: true, etiquetas: ["piedra"] },
+    { x: 200, y: 172, w: 76, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+    { x: 364, y: 172, w: 76, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+  ],
+  limites: { izq: -130, der: 770, arr: -210, aba: 480 },
+  apariciones: [{ x: 230, y: 250 }, { x: 410, y: 250 }, { x: 180, y: 250 }, { x: 460, y: 250 }],
+  reaparicion: { x: 320, y: 110 },
+  colores: { cielo: "#1d2433", fondo: "#2a3246", suelo: "#5a5f6e", borde: "#8a90a0" },
+};
+
+export const BRAWL_PRUEBA: DefEscenario = {
+  id: "brawl-prueba", nombre: "Brawl de prueba", modalidad: "brawl",
+  ancho: 640, alto: 360,
+  plataformas: [
+    { x: 70, y: 270, w: 500, h: 130, tipo: "solida", pared: true, etiquetas: ["madera"] },
+    { x: 120, y: 200, w: 112, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+    { x: 408, y: 200, w: 112, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+    { x: 262, y: 138, w: 116, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+  ],
+  limites: { izq: -170, der: 810, arr: -230, aba: 500 },
+  apariciones: [{ x: 150, y: 270 }, { x: 490, y: 270 }, { x: 270, y: 270 }, { x: 370, y: 270 }],
+  reaparicion: { x: 320, y: 80 },
+  colores: { cielo: "#221d2a", fondo: "#33293b", suelo: "#6b5240", borde: "#a07c5c" },
+};
+
+export const ESCENARIOS_PRUEBA: DefEscenario[] = [DUEL_PRUEBA, BRAWL_PRUEBA];

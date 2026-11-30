@@ -2,7 +2,9 @@
 
 Juego de pelea de plataformas 2D con los personajes de la campaña. Toma el movimiento y las plataformas de Smash, la profundidad mecánica de Rivals of Aether (paradas, influencia direccional, mecánicas propias por personaje) y el medidor y los especiales potenciados de Street Fighter. De 1 a 4 combatientes.
 
-**Estado:** diseño, sin código. El juego se mantiene oculto (solo admin) y avanza por fases. Ninguna fase empieza sin tu aprobación de la anterior.
+**Estado:** fases 1 y 2 hechas en una primera versión, pendientes de tu prueba: movimiento y sistema de combate completo con dos maniquíes de prueba, dos escenarios de prueba y una CPU básica. El juego se mantiene oculto (solo admin). Ninguna fase siguiente empieza sin tu aprobación.
+
+**Cómo probarlo:** `app/dist-brawl/brawl.html` con la sesión de admin (en la web: `https://fratiga.github.io/Dih-and-Dih/app/dist-brawl/brawl.html`). Para compilar: `npx vite build --config vite.brawl.config.ts` desde `app/`. Pruebas de la simulación: `node tests/brawl.test.ts`.
 
 ## Decisiones tomadas
 
@@ -51,7 +53,8 @@ Los números de esta sección son valores iniciales. Viven en una tabla de confi
 | Salto | Tocar: salto corto. Mantener: salto completo. En el aire: saltos extra |
 | Defensa | En el suelo, parada. Con dirección, esquiva. En el aire, esquiva aérea con dirección |
 
-- **Combinaciones con medidor:** Fuerte + Especial a la vez da el especial potenciado. Fuerte + Especial + Defensa a la vez da la definitiva. El cuarto de círculo + Especial es un atajo opcional para el potenciado.
+- **Combinaciones con medidor:** Fuerte + Especial a la vez da el especial potenciado. Fuerte + Especial + Defensa a la vez da la definitiva. Defensa + Ataque a la vez, en la recuperación de un golpe que acertó, es la cancelación. El cuarto de círculo + Especial es un atajo opcional para el potenciado (pendiente).
+- **Margen para «a la vez»:** 3 ticks. Si el segundo botón llega en los 3 primeros ticks de un especial o un golpe fuerte, ese golpe pasa a ser el potenciado.
 - **Búfer de entrada:** 6 ticks. Saltar con «arriba» viene desactivado y se puede activar.
 - **Teclado y mandos:** hasta 2 jugadores en un teclado y 4 con mandos (API Gamepad). Teclas configurables.
 
@@ -93,6 +96,7 @@ Durante la pausa de impacto, el golpeado inclina el ángulo de lanzamiento hasta
 ### Medidor
 - Tres segmentos de 100 puntos.
 - **Se gana:** 1 punto por cada 1 % de daño hecho, 0,6 por cada 1 % recibido y 30 por cada parada.
+- **Al recibir un golpe** se recuperan el salto en el aire, el salto en pared y la esquiva aérea, como en Rivals.
 - **Se conserva** al perder una vida.
 - **Usos:**
   - 1 segmento: especial potenciado.
@@ -104,7 +108,7 @@ Durante la pausa de impacto, el golpeado inclina el ángulo de lanzamiento hasta
 - **Crédito:** la eliminación cuenta para el último que golpeó en los 6 segundos anteriores. Sin golpe reciente, es una caída propia.
 - **Reaparición:** en una plataforma sobre el centro. Invulnerable 2 segundos o hasta que actúe. Puede esperar hasta 3 segundos antes de bajar.
 - **Por vidas:** 3 por defecto. Gana el último jugador o equipo con vidas.
-- **Por tiempo:** puntos = eliminaciones menos caídas propias.
+- **Por tiempo:** puntos = eliminaciones menos las veces que te eliminan.
 - **Empates:** si los últimos pierden su última vida en el mismo tick, o hay empate a puntos, hay muerte súbita a 1 vida empezando al 150 %.
 
 ### Equipos
@@ -216,17 +220,25 @@ El problema de rendimiento de La Fractura vino de la configuración, no de Phase
 - **Online (fase 8):** la simulación determinista permite rollback. Se elegirá entre servidor (como Estocatta) o conexión directa con WebRTC.
 
 ### Carpetas
-`app/src/brawl/`: `sim/` (reglas), `datos/personajes/`, `datos/escenarios/`, `arte/` (esqueletos y horneado), `render/` (Phaser), `entrada/`, `ia/`, `escenas/` (menús).
+`app/src/brawl/`:
+- `sim/`: reglas (`partida.ts`), física (`fisica.ts`), valores (`cfg.ts`), tipos y aritmética determinista.
+- `datos/`: maniquíes de prueba y escenarios de prueba. Los personajes de verdad irán en `datos/personajes/`.
+- `render/`: la escena de Phaser (`pelea.ts`) y la letra de píxeles.
+- `entrada/`: teclado y mandos.
+- `ia/`: la CPU básica de prueba.
+- `main.ts`: menú, pausa y resultados.
+
+Se compila aparte, en `app/dist-brawl/`, para no tocar `app/dist`, que compilan otras sesiones.
 
 ## Plan por fases
 
 Cada fase termina cuando la pruebas tú y das el visto bueno.
 
-**Fase 1. Movimiento con 4 combatientes.**
+**Fase 1. Movimiento con 4 combatientes.** *(primera versión hecha)*
 Simulación base, escenario de prueba y cuatro figuras simples. Caminar, correr, saltos, caída rápida, plataformas, salto en pared, esquivas. Teclado y mandos. Golpes todavía no.
 Hecho cuando: moverse se siente ágil y preciso.
 
-**Fase 2. Sistema de combate completo.**
+**Fase 2. Sistema de combate completo.** *(primera versión hecha, con una CPU básica para probar sin otro jugador)*
 Golpes con grupos, choque, retroceso, aturdimiento, pausa de impacto, influencia direccional, tech, parada, medidor, eliminaciones simultáneas, reaparición, equipos, vidas y tiempo. Modo entrenamiento con cajas y datos visibles.
 Hecho cuando: cuatro jugadores juegan una partida con figuras simples y el combate se siente bien.
 

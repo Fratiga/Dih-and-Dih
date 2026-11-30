@@ -1,0 +1,53 @@
+/* Brawl: valores comunes del combate. Todos son iniciales y se ajustan probando (docs/juego-de-pelea.md).
+   Las reglas viven en partida.ts; aquí solo los números. Tiempos en ticks, distancias en unidades (1 px = 100). */
+export const U = 100;                 // unidades por píxel
+
+export const CFG = {
+  TICKS: 60,
+  BUFER: 6,                           // ticks que se guarda una pulsación
+  SIMULTANEO: 3,                      // ticks para considerar dos botones pulsados a la vez
+  PRESALTO: 4,
+  SALTO_CORTO_SOLTAR: 4,              // si se suelta Salto antes de este tick del presalto, salto corto
+  ATERRIZAJE: 4,
+  DOBLE_TOQUE: 12,
+  GIRO: 8,
+  PARED_DISTANCIA: 6 * U,             // a cuánto de una pared se puede saltar en ella
+
+  // defensa
+  PARADA_TOTAL: 24, PARADA_INI: 1, PARADA_FIN: 6,
+  PARADA_PARALISIS: 40, PARADA_INVUL: 10,
+  RODAR_TOTAL: 20, RODAR_INI: 4, RODAR_FIN: 14,
+  ESQUIVA_TOTAL: 20, ESQUIVA_INI: 3, ESQUIVA_FIN: 14,
+  ESQUIVA_AIRE_TOTAL: 22, ESQUIVA_AIRE_MOV: 10, ESQUIVA_AIRE_INI: 3, ESQUIVA_AIRE_FIN: 15,
+  FATIGA_VENTANA: 120, FATIGA_PASO: 3, FATIGA_MIN: 4,
+
+  // retroceso
+  RETROCESO_PORCENTAJE: 0.12,         // velocidad = (base + escala × porcentaje × 0,12) × multiplicador
+  RETROCESO_ESCALA_PANTALLA: 0.66,    // los valores de los golpes van en la escala de Rivals; la vista es más pequeña
+  ATURDIMIENTO: 2.6,                  // ticks por píxel/tick de lanzamiento
+  VOLTEO: 6,                          // a partir de esta velocidad (px/tick) sale girando
+  FRENADO: 6,                         // unidades por tick que pierde el impulso
+  PAUSA_BASE: 3, PAUSA_DANO: 0.5, PAUSA_MAX: 20,
+  DI_MAX: 15,                         // grados de influencia direccional
+  CHOQUE_DIFERENCIA: 8,
+  REBOTE: 15,                         // ticks de retroceso tras un choque
+
+  // tech
+  TECH_VENTANA: 10,
+  TECH_INVUL: 20,
+  REBOTE_SUELO: 8 * U,                // por encima de esta velocidad rebota en lugar de quedar tumbado
+  TUMBADO: 30, TUMBADO_MAX: 90, LEVANTAR: 20,
+
+  // medidor
+  SEGMENTO: 100, MEDIDOR_MAX: 300,
+  MEDIDOR_HACER: 1, MEDIDOR_RECIBIR: 0.6, MEDIDOR_PARADA: 30,
+  EX_DANO: 1.3, EX_RETROCESO: 1.15,
+  DEFINITIVA_PAUSA: 20,
+  CARGA_DANO: 0.4,                    // +40 % de daño con la carga completa
+
+  // partida
+  CREDITO: 360,                       // ticks en que un golpe cuenta para la eliminación
+  ESPERA_KO: 60,
+  REAPARICION_MAX: 180, REAPARICION_INVUL: 120,
+  MUERTE_SUBITA_PORCENTAJE: 150,
+} as const;

@@ -1,0 +1,271 @@
+/* Pruebas de la simulación de Brawl (docs/juego-de-pelea.md). Desde app/: node tests/brawl.test.ts */
+import { Partida } from "../src/brawl/sim/partida.ts";
+import { B } from "../src/brawl/sim/tipos.ts";
+import type { ConfigPartida, DefEscenario, Entrada, Luchador } from "../src/brawl/sim/tipos.ts";
+import { U } from "../src/brawl/sim/cfg.ts";
+import { MANIQUI_LIGERO, MANIQUI_PESADO } from "../src/brawl/datos/maniquies.ts";
+import { BRAWL_PRUEBA, DUEL_PRUEBA } from "../src/brawl/datos/escenarios.ts";
+
+let fallos = 0, ok = 0;
+const afirma = (c: boolean, m: string) => { if (c) ok++; else { fallos++; console.log("FALLA:", m); } };
+
+function partida(n = 2, extra: Partial<ConfigPartida> = {}, esc: DefEscenario = DUEL_PRUEBA): Partida {
+  return new Partida({
+    escenario: esc,
+    jugadores: Array.from({ length: n }, (_, i) => ({ pj: i % 2 ? MANIQUI_PESADO : MANIQUI_LIGERO, equipo: i })),
+    vidas: 3, tiempo: 0, fuegoAmigo: false, semilla: 7, ...extra,
+  });
+}
+function correr(p: Partida, ticks: number, ent: (t: number) => Entrada[] = () => []): void {
+  for (let i = 0; i < ticks; i++) p.paso(ent(i));
+}
+/* Coloca a un luchador en el suelo del escenario de Duel (y = 250) */
+function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
+  l.x = x * U; l.y = 250 * U; l.suelo = 0; l.dir = dir; l.vx = l.vy = l.ix = l.iy = 0; l.estado = "quieto"; l.t = 0;
+  void p;
+}
+
+// 1. Determinismo: mismas entradas, mismo resultado
+{
+  const guion = (semilla: number) => {
+    let s = semilla;
+    const azar = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const ents: Entrada[][] = [];
+    for (let t = 0; t < 900; t++) ents.push([0, 1, 2, 3].map(() => (azar() < 0.3 ? Math.floor(azar() * 512) : 0)));
+    return ents;
+  };
+  const ents = guion(42);
+  const a = partida(4, {}, BRAWL_PRUEBA), b = partida(4, {}, BRAWL_PRUEBA);
+  correr(a, 900, (t) => ents[t]); correr(b, 900, (t) => ents[t]);
+  afirma(a.instantanea() === b.instantanea(), "dos partidas con las mismas entradas terminan igual");
+  afirma(a.luchadores.some((l) => l.porcentaje > 0), "con entradas al azar alguien recibe golpes");
+}
+
+// 2. Aparecer y quedarse quieto en el suelo
+{
+  const p = partida();
+  correr(p, 10);
+  afirma(p.luchadores.every((l) => l.suelo === 0 && l.estado === "quieto"), "los luchadores empiezan quietos en el suelo");
+}
+
+// 3. Salto completo, salto corto y doble salto
+{
+  const alturaMax = (ent: (t: number) => Entrada) => {
+    const p = partida(1);
+    const l = p.luchadores[0];
+    l.x = 320 * U;
+    correr(p, 5);
+    let min = l.y;
+    for (let t = 0; t < 80; t++) { p.paso([ent(t)]); min = Math.min(min, l.y); }
+    return (250 * U - min) / U;
+  };
+  const completo = alturaMax((t) => (t < 30 ? B.SAL : 0));
+  const corto = alturaMax((t) => (t < 1 ? B.SAL : 0));
+  const doble = alturaMax((t) => (t < 22 || (t >= 24 && t < 30) ? B.SAL : 0));
+  afirma(completo > 80 && completo < 120, `salto completo de unos 96 px (${completo})`);
+  afirma(corto < completo * 0.6, `el salto corto es más bajo (${corto} frente a ${completo})`);
+  afirma(doble > completo + 40, `el doble salto sube más (${doble})`);
+  const triple = alturaMax((t) => (t < 22 || (t >= 24 && t < 30) || (t >= 34 && t < 40) ? B.SAL : 0));
+  afirma(Math.abs(triple - doble) < 1, "no hay tercer salto");
+}
+
+// 4. Plataforma atravesable: se sube saltando desde abajo y se baja pulsando abajo
+{
+  const p = partida(1, {}, BRAWL_PRUEBA);
+  const l = p.luchadores[0];
+  l.x = 176 * U;
+  correr(p, 5);
+  correr(p, 60, (t) => [t < 25 ? B.SAL : 0]);
+  afirma(l.suelo === 1 && l.y === 200 * U, `aterriza en la plataforma (suelo ${l.suelo}, y ${l.y / U})`);
+  correr(p, 4);
+  correr(p, 30, (t) => [t === 0 ? B.ABA : 0]);
+  afirma(l.y > 200 * U, "abajo la hace atravesar hacia el suelo");
+}
+
+// 5. Salto en pared
+{
+  const p = partida(1);
+  const l = p.luchadores[0];
+  l.x = 119 * U; l.y = 320 * U; l.suelo = -1; l.estado = "aire"; l.vy = 0;
+  p.paso([B.SAL]);
+  afirma(l.paredUsada && l.vx < 0 && l.vy < 0, "salta en la pared alejándose de ella");
+  correr(p, 3);
+  p.paso([B.SAL]);
+  afirma(l.saltosUsados === 1, "el segundo salto ya es el salto en el aire");
+}
+
+// 6. Un golpe: daño, aturdimiento y medidor
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, d, 320, -1);
+  correr(p, 12, (t) => [t === 0 ? B.ATQ : 0, 0]);
+  afirma(d.porcentaje === 3, `el jab suma 3 % (${d.porcentaje})`);
+  afirma(a.medidor === 3 && d.medidor === 2, `el medidor sube al golpear y al recibir (${a.medidor}, ${d.medidor})`);
+}
+
+// 7. El retroceso crece con el porcentaje
+{
+  const distancia = (porc: number) => {
+    const p = partida(2);
+    const [a, d] = p.luchadores;
+    poner(p, a, 260, 1); poner(p, d, 290, -1);
+    d.porcentaje = porc;
+    correr(p, 80, (t) => [t === 0 ? B.FUE : 0, 0]);
+    return d.x / U - 290;
+  };
+  const a0 = distancia(0), a100 = distancia(100);
+  afirma(a100 > a0 * 2, `a 100 % sale mucho más lejos que a 0 % (${a100.toFixed(0)} frente a ${a0.toFixed(0)})`);
+}
+
+// 8. Influencia direccional: cambia el ángulo de salida
+{
+  const salida = (ent: Entrada) => {
+    const p = partida(2);
+    const [a, d] = p.luchadores;
+    poner(p, a, 260, 1); poner(p, d, 290, -1);
+    d.porcentaje = 80;
+    for (let t = 0; t < 40; t++) {
+      p.paso([t === 0 ? B.FUE : 0, ent]);
+      if (d.ix !== 0 || d.iy !== 0) return Math.atan2(-d.iy, d.ix) * 180 / Math.PI;
+    }
+    return NaN;
+  };
+  const sin = salida(0), arriba = salida(B.ARR), abajo = salida(B.ABA);
+  afirma(arriba > sin + 5 && abajo < sin - 5, `inclinar cambia el ángulo (${abajo.toFixed(1)}, ${sin.toFixed(1)}, ${arriba.toFixed(1)})`);
+  afirma(arriba - sin <= 15.5, "como mucho 15 grados");
+}
+
+// 9. Parada: anula el golpe y paraliza al atacante
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, d, 320, -1);
+  // el jab golpea en su tick 3; la parada está activa del 1 al 6
+  correr(p, 30, (t) => [t === 0 ? B.ATQ : 0, t === 1 ? B.DEF : 0]);
+  afirma(d.porcentaje === 0, "la parada anula el daño");
+  afirma(p.eventos.length >= 0 && a.estado === "paralizado", `el atacante queda paralizado (${a.estado})`);
+}
+
+// 10. Un golpe alcanza a varios rivales una sola vez cada uno
+{
+  const p = partida(3);
+  const [a, b, c2] = p.luchadores;
+  poner(p, a, 320, 1); poner(p, b, 345, -1); poner(p, c2, 295, 1);
+  correr(p, 30, (t) => [t === 0 ? B.FUE | B.ABA : 0, 0, 0]);
+  afirma(b.porcentaje === 12 && c2.porcentaje === 12, `el golpe fuerte abajo alcanza a los dos lados (${b.porcentaje}, ${c2.porcentaje})`);
+}
+
+// 11. Equipos sin fuego amigo
+{
+  const p = new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj: MANIQUI_LIGERO, equipo: 0 }, { pj: MANIQUI_LIGERO, equipo: 0 }, { pj: MANIQUI_PESADO, equipo: 1 }], vidas: 3, tiempo: 0, fuegoAmigo: false, semilla: 1 });
+  const [a, compa] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, compa, 320, -1);
+  correr(p, 20, (t) => [t === 0 ? B.ATQ : 0, 0, 0]);
+  afirma(compa.porcentaje === 0, "no se golpea al compañero");
+}
+
+// 12. Eliminación con crédito y pérdida de vida
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 260, 1); poner(p, d, 290, -1);
+  d.porcentaje = 300;
+  correr(p, 240, (t) => [t === 0 ? B.FUE : 0, 0]);
+  afirma(d.vidas === 2 && a.kos === 1, `a 300 % el golpe fuerte elimina y cuenta para el atacante (vidas ${d.vidas}, kos ${a.kos})`);
+  afirma(d.estado !== "ko" && d.estado !== "fuera", "reaparece");
+}
+
+// 13. Los dos últimos caen a la vez: muerte súbita
+{
+  const p = partida(2, { vidas: 1 });
+  const [a, d] = p.luchadores;
+  a.x = -500 * U; d.x = 1200 * U;
+  correr(p, 1);
+  afirma(p.muerteSubita && p.fin === null, "caer a la vez lleva a muerte súbita");
+  afirma(a.vidas === 1 && d.vidas === 1 && a.porcentaje === 150, "con 1 vida y al 150 %");
+  correr(p, 220);
+  d.x = 1200 * U;
+  correr(p, 2);
+  afirma(p.fin !== null && p.fin.ganadores[0] === 0, "el que sobrevive gana");
+}
+
+// 14. Partida por tiempo: gana quien tiene más puntos
+{
+  const p = partida(2, { vidas: 0, tiempo: 120 });
+  p.luchadores[0].kos = 1;
+  correr(p, 130);
+  afirma(p.fin !== null && p.fin.ganadores.length === 1 && p.fin.ganadores[0] === 0, "con más eliminaciones gana al acabar el tiempo");
+  const q = partida(2, { vidas: 0, tiempo: 60 });
+  correr(q, 61);
+  afirma(q.muerteSubita, "empate a puntos: muerte súbita");
+}
+
+// 15. Un proyectil parado vuelve hacia quien lo lanzó
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 220, 1); poner(p, d, 300, -1);
+  let paro = false;
+  for (let t = 0; t < 60 && !paro; t++) {
+    const pr = p.proyectiles[0];
+    const cerca = pr && Math.abs(pr.x - d.x) < 36 * U;
+    p.paso([t === 0 ? B.ESP : 0, cerca ? B.DEF : 0]);
+    if (p.eventos.some((e) => e.tipo === "parada")) paro = true;
+  }
+  afirma(paro && p.proyectiles.length === 1 && p.proyectiles[0].dueno === 1 && p.proyectiles[0].vx < 0, "la parada devuelve el proyectil");
+}
+
+// 16. Tech: pulsar Defensa justo antes de chocar con el suelo
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, d, 320, -1);
+  d.porcentaje = 60;
+  let tech = false, tumbado = false;
+  for (let t = 0; t < 120; t++) {
+    const cerca = d.estado === "aturdido" && d.volteo && d.suelo < 0 && d.y > 230 * U && d.vy + d.iy > 0;
+    p.paso([t === 0 ? B.ABA | B.ATQ : t === 4 ? 0 : 0, cerca ? B.DEF : 0]);
+    if (p.eventos.some((e) => e.tipo === "tech")) tech = true;
+    if (d.estado === "tumbado") tumbado = true;
+  }
+  // con el abajo-ataque (ángulo bajo) puede que no salga girando; se comprueba con un lanzamiento directo
+  if (!tech) {
+    const q = partida(2);
+    const e = q.luchadores[1];
+    e.x = 320 * U; e.y = 200 * U; e.suelo = -1; e.estado = "aturdido"; e.volteo = true; e.aturdido = 60; e.iy = 6 * U;
+    for (let t = 0; t < 40; t++) {
+      q.paso([0, e.y > 238 * U ? B.DEF : 0]);
+      if (q.eventos.some((ev) => ev.tipo === "tech")) tech = true;
+    }
+  }
+  afirma(tech, "pulsar Defensa al chocar hace tech");
+  void tumbado;
+}
+
+// 17. Esquiva aérea: una por vuelo
+{
+  const p = partida(1);
+  const l = p.luchadores[0];
+  l.x = 320 * U;
+  correr(p, 5);
+  correr(p, 12, (t) => [t < 8 ? B.SAL : 0]);
+  p.paso([B.DEF | B.DER]);
+  afirma(l.estado === "esquivaAire" && l.vx > 0, "esquiva aérea con dirección");
+  correr(p, 25);
+  p.paso([B.DEF]);
+  afirma(l.estado !== "esquivaAire", "no hay segunda esquiva aérea en el mismo vuelo");
+}
+
+// 18. Al borde de una plataforma sólida con medio cuerpo fuera: sigue de pie, sin aterrizar cada tick
+{
+  const p = partida(2);
+  const l = p.luchadores[1];
+  poner(p, l, 126, -1);
+  let aterrizajes = 0;
+  for (let t = 0; t < 30; t++) { p.paso([0, 0]); aterrizajes += p.eventos.filter((e) => e.tipo === "aterrizaje").length; }
+  afirma(aterrizajes === 0 && l.suelo === 0, `se queda de pie en el borde (aterrizajes ${aterrizajes})`);
+}
+
+console.log(`${ok} bien, ${fallos} fallos`);
+if (fallos) process.exit(1);

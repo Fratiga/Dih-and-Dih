@@ -1,0 +1,46 @@
+/* Brawl: página del juego. Superficies planas, sin degradados ni brillos (mismo criterio que el sitio). */
+:root { --fondo: #0b0a10; --panel: #17151f; --panel2: #201d2b; --borde: #332f40; --texto: #f4efe6; --tenue: #9a94a8; --acento: #b98cff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font-family: "Nunito", system-ui, sans-serif; overflow: hidden; }
+.br-raiz { position: fixed; inset: 0; display: grid; place-items: center; }
+#br-juego { position: absolute; inset: 0; display: grid; place-items: center; }
+#br-juego canvas { image-rendering: pixelated; display: block; }
+.br-raiz[data-pantalla="menu"] #br-juego { visibility: hidden; }
+.br-ui { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.br-ui > * { pointer-events: auto; }
+.br-raiz[data-pantalla="pelea"] .br-ui { display: none; }
+
+.br-menu { width: min(980px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 24px; background: var(--panel); border: 1px solid var(--borde); }
+.br-cabecera { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.br-titulo { font-family: "Pixelify Sans", monospace; font-size: 44px; letter-spacing: 4px; margin: 0; line-height: 1; }
+.br-sub { margin: 0; color: var(--tenue); font-size: 14px; }
+.br-ranuras { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.br-ranura { background: var(--panel2); border: 1px solid var(--borde); border-top: 4px solid var(--color); padding: 10px 10px 6px; }
+.br-ranura.is-vacia { border-top-color: var(--borde); opacity: .75; }
+.br-ranura-n { font-family: "Pixelify Sans", monospace; font-size: 22px; color: var(--color); margin-bottom: 6px; }
+.br-ranura.is-vacia .br-ranura-n { color: var(--tenue); }
+.br-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 16px; margin: 16px 0 6px; }
+.br-selector { display: grid; grid-template-columns: 92px 28px 1fr 28px; align-items: center; gap: 4px; margin: 4px 0; font-size: 14px; }
+.br-selector-et { color: var(--tenue); }
+.br-selector-val { text-align: center; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-boton { font: inherit; font-weight: 800; color: var(--texto); background: var(--panel2); border: 1px solid var(--borde); padding: 8px 14px; cursor: pointer; }
+.br-boton:hover:not(:disabled) { border-color: var(--tenue); }
+.br-boton:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.br-boton:disabled { opacity: .45; cursor: default; }
+.br-flecha { padding: 2px 0; font-size: 16px; line-height: 1.2; }
+.br-principal { background: var(--texto); color: var(--fondo); border-color: var(--texto); font-size: 16px; padding: 10px 28px; }
+.br-principal:hover:not(:disabled) { background: #fff; }
+.br-aviso { min-height: 1.2em; color: #ff9a6a; font-size: 14px; margin: 8px 0; }
+.br-teclas { margin-top: 18px; color: var(--tenue); font-size: 13px; }
+.br-teclas summary { cursor: pointer; color: var(--texto); font-weight: 800; }
+.br-teclas table { border-collapse: collapse; margin: 8px 0; width: 100%; }
+.br-teclas th, .br-teclas td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--borde); }
+
+.br-panel { min-width: 300px; padding: 22px; background: var(--panel); border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
+.br-panel-titulo { font-family: "Pixelify Sans", monospace; font-size: 30px; margin: 0 0 8px; letter-spacing: 2px; }
+.br-tabla { border-collapse: collapse; margin-bottom: 10px; font-size: 14px; }
+.br-tabla th, .br-tabla td { padding: 5px 12px 5px 0; border-bottom: 1px solid var(--borde); text-align: left; }
+.br-tabla th { color: var(--tenue); font-weight: 700; }
+.br-tabla tr.is-ganador td { font-weight: 800; }
+.br-punto { display: inline-block; width: 10px; height: 10px; margin-right: 8px; }
+.br-ranura .br-selector { grid-template-columns: 62px 24px 1fr 24px; font-size: 13px; }

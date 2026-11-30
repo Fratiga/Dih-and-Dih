@@ -1,0 +1,170 @@
+/* Brawl: tipos de la simulación. Ver docs/juego-de-pelea.md.
+   Unidades: 1 píxel de arte = 100 unidades. Tiempos en ticks (60 por segundo).
+   El eje y crece hacia abajo, como en la pantalla. Los datos de personajes y escenarios
+   se escriben en píxeles y píxeles por tick; la simulación los convierte a unidades. */
+
+/* Entrada de un jugador en un tick: un número con un bit por botón. */
+export type Entrada = number;
+export const B = {
+  IZQ: 1, DER: 2, ARR: 4, ABA: 8,
+  ATQ: 16, FUE: 32, ESP: 64, SAL: 128, DEF: 256,
+} as const;
+export const BOTONES = [B.ATQ, B.FUE, B.ESP, B.SAL, B.DEF] as const;
+
+/* Caja relativa a los pies del personaje mirando a la derecha: x hacia delante, y hacia abajo (negativo = arriba). En píxeles. */
+export interface Caja { x: number; y: number; w: number; h: number }
+
+export interface CajaGolpe extends Caja {
+  ini: number; fin: number;        // ticks del golpe en que está activa (el primero es 1)
+  grupo: number;                   // cada grupo alcanza una sola vez a cada rival
+  dano: number;                    // porcentaje
+  angulo: number;                  // grados: 0 hacia delante, 90 hacia arriba
+  base: number;                    // retroceso base (píxeles por tick)
+  escala: number;                  // retroceso que crece con el porcentaje
+  pausaExtra?: number;             // pausa de impacto añadida (remates)
+}
+
+export interface DefProyectil {
+  w: number; h: number;            // píxeles
+  vx: number; vy?: number;         // píxeles por tick (vx hacia delante)
+  gravedad?: number;
+  vida: number;                    // ticks
+  x: number; y: number;            // salida, relativa a los pies
+  dano: number; angulo: number; base: number; escala: number;
+  fuerza: number;                  // para choques entre proyectiles
+}
+
+export interface Golpe {
+  total: number;                   // duración en ticks
+  cajas: CajaGolpe[];
+  aereo?: boolean;
+  aterrizaje?: number;             // ticks de aterrizaje si toca el suelo a medias
+  impulsos?: { t: number; vx?: number; vy?: number }[]; // fija la velocidad propia en ese tick (vx hacia delante)
+  carga?: { t: number; max: number };                   // se puede mantener en el tick t hasta max ticks (golpes fuertes)
+  proyectil?: { t: number; def: DefProyectil };
+  invulnerable?: [number, number];
+  indefenso?: boolean;             // al terminar en el aire queda indefenso
+  sinFriccion?: boolean;           // en el suelo conserva la velocidad (golpes con desplazamiento)
+}
+
+export type IdGolpe =
+  | "jab" | "adelante" | "arriba" | "abajo" | "carrera"
+  | "n_aire" | "adelante_aire" | "atras_aire" | "arriba_aire" | "abajo_aire"
+  | "fuerte_adelante" | "fuerte_arriba" | "fuerte_abajo"
+  | "esp_neutral" | "esp_lado" | "esp_arriba" | "esp_abajo"
+  | "levantarse" | "definitiva";
+
+export interface DefPersonaje {
+  id: string;
+  nombre: string;
+  ancho: number; alto: number;     // caja de cuerpo (píxeles)
+  mRetroceso: number;              // multiplicador de retroceso: 0,85 los pesados, 1,15 los ligeros
+  caminar: number; correr: number; accSuelo: number; friccion: number;
+  accAire: number; velAire: number; friccionAire: number;
+  gravedad: number; caidaMax: number; caidaRapida: number;
+  salto: number; saltoCorto: number; saltoAire: number; saltosAire: number;
+  paredVx: number; paredVy: number;
+  esquivaAire: number;             // distancia de la esquiva aérea (píxeles)
+  rodar: number;                   // distancia al rodar (píxeles)
+  golpes: Record<IdGolpe, Golpe>;
+}
+
+export interface Plataforma {
+  x: number; y: number; w: number; h: number;   // píxeles; y es el borde de arriba
+  tipo: "solida" | "atravesable";
+  pared?: boolean;                 // sus lados admiten salto en pared
+  etiquetas?: string[];
+}
+
+export interface DefEscenario {
+  id: string;
+  nombre: string;
+  modalidad: "brawl" | "duel";
+  ancho: number; alto: number;     // tamaño de la vista (píxeles)
+  plataformas: Plataforma[];
+  limites: { izq: number; der: number; arr: number; aba: number };
+  apariciones: { x: number; y: number }[];       // 4 puntos de salida (pies)
+  reaparicion: { x: number; y: number };         // plataforma de reaparición (pies)
+  colores?: { cielo: string; fondo: string; suelo: string; borde: string };
+}
+
+export type IdEstado =
+  | "quieto" | "caminar" | "correr" | "girar" | "agachado" | "presalto" | "aire" | "aterrizaje"
+  | "rodar" | "esquiva" | "esquivaAire" | "parada" | "paralizado" | "ataque" | "rebote"
+  | "aturdido" | "tumbado" | "levantar" | "tech" | "indefenso" | "ko" | "reaparicion" | "fuera";
+
+export interface Luchador {
+  idx: number;
+  equipo: number;
+  pj: string;                      // id del personaje
+  x: number; y: number;            // pies, en unidades
+  vx: number; vy: number;          // velocidad propia
+  ix: number; iy: number;          // impulso de un golpe recibido (frena solo)
+  dir: 1 | -1;
+  estado: IdEstado;
+  t: number;                       // ticks en el estado
+  suelo: number;                   // plataforma bajo los pies o -1
+  saltosUsados: number;
+  paredUsada: boolean;
+  esquivaAireUsada: boolean;
+  caidaRapida: boolean;
+  atravesar: number;               // ticks en que ignora las plataformas atravesables
+  pared: 0 | 1 | -1;               // pared tocada este tick (lado)
+  // golpe en curso
+  golpe: IdGolpe | null;
+  golpeN: number;                  // número de golpe (para los grupos)
+  golpeT: number;                  // tick del golpe (se congela al cargar)
+  carga: number;
+  acerto: boolean;
+  ex: boolean;
+  golpeados: number[];             // grupo * 8 + índice del rival ya alcanzado
+  // daño
+  porcentaje: number;
+  pausa: number;                   // pausa de impacto
+  aturdido: number;
+  volteo: boolean;
+  lanzar: { vel: number; ang: number } | null;   // se aplica al acabar la pausa
+  invul: number;
+  invulIni: number; invulFin: number;            // ventana de invulnerabilidad del estado actual
+  ultimoGolpeador: number;
+  tickGolpe: number;
+  // partida
+  vidas: number;
+  medidor: number;
+  kos: number;
+  muertes: number;
+  espera: number;                  // ticks hasta reaparecer
+  // entradas
+  ent: Entrada;                    // entrada de este tick
+  prev: Entrada;
+  pulso: number[];                 // tick de la última pulsación de cada botón (índice en BOTONES)
+  ultimaDef: number;
+  ultimoLado: number; ultimoLadoTick: number;    // para el doble toque de correr
+  esquivasSeguidas: number; ultimaEsquiva: number;
+  saltoMantenido: boolean;
+  toqueDoble: boolean;             // este tick se pulsó dos veces el mismo lado (correr)
+}
+
+export interface Proyectil {
+  id: number;
+  dueno: number;
+  equipo: number;
+  x: number; y: number; vx: number; vy: number; g: number;
+  w: number; h: number;            // unidades
+  vida: number;
+  dano: number; angulo: number; base: number; escala: number; fuerza: number;
+  dir: 1 | -1;
+}
+
+export type TipoEvento = "golpe" | "parada" | "choque" | "ko" | "tech" | "salto" | "aterrizaje" | "esquiva" | "definitiva" | "cancelacion" | "reaparicion" | "muerteSubita" | "fin";
+export interface Evento { tipo: TipoEvento; x: number; y: number; idx: number; fuerza?: number; otro?: number }
+
+export interface ConfigJugador { pj: DefPersonaje; equipo: number }
+export interface ConfigPartida {
+  escenario: DefEscenario;
+  jugadores: ConfigJugador[];
+  vidas: number;                   // 0 = partida por tiempo
+  tiempo: number;                  // ticks, 0 = sin límite
+  fuegoAmigo: boolean;
+  semilla: number;
+}

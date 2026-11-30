@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- Pagina escondida: por ahora solo la abre el admin (ver src/brawl/main.ts). Diseño en docs/juego-de-pelea.md -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brawl — Compendio del Mundo</title>
+  <meta name="description" content="Juego de pelea de plataformas con los personajes de la campaña (en pruebas).">
+  <link rel="icon" type="image/png" href="%VITE_RAIZ%assets/cosas/gorro-bufon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="br-raiz" class="br-raiz" data-pantalla="menu">
+    <div id="br-juego"></div>
+    <div id="br-ui" class="br-ui"></div>
+    <noscript><p style="color:#fff;padding:2rem">Este juego necesita JavaScript.</p></noscript>
+  </div>
+  <script type="module" src="/src/brawl/main.ts"></script>
+</body>
+</html>
