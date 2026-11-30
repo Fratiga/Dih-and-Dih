@@ -5,6 +5,7 @@ import type { ConfigPartida, DefEscenario, Entrada, Luchador } from "../src/braw
 import { U } from "../src/brawl/sim/cfg.ts";
 import { MANIQUI_LIGERO, MANIQUI_PESADO } from "../src/brawl/datos/maniquies.ts";
 import { BRAWL_PRUEBA, DUEL_PRUEBA } from "../src/brawl/datos/escenarios.ts";
+import { TORVRENA } from "../src/brawl/datos/personajes/torvrena.ts";
 
 let fallos = 0, ok = 0;
 const afirma = (c: boolean, m: string) => { if (c) ok++; else { fallos++; console.log("FALLA:", m); } };
@@ -320,6 +321,108 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
   poner(p, a, 300, 1); poner(p, d, 322, -1);
   for (let t = 0; t < 20; t++) p.paso([t === 0 ? B.AGA : 0, t === 0 ? B.LIG : 0]);
   afirma(a.porcentaje > 0 && a.estado !== "agarrando" && d.estado !== "agarrado", "el ligero interrumpe el agarre");
+}
+
+// ---------- Torvrena ----------
+const conTorvrena = () => new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj: TORVRENA, equipo: 0 }, { pj: MANIQUI_LIGERO, equipo: 1 }], vidas: 3, tiempo: 0, fuegoAmigo: false, semilla: 1 });
+
+// 24. Arpón encadenado: engancha, la cadena no deja alejarse y tirar acerca al rival
+{
+  const p = conTorvrena();
+  const [t, d] = p.luchadores;
+  poner(p, t, 200, 1); poner(p, d, 300, -1);
+  for (let k = 0; k < 30; k++) p.paso([k === 0 ? B.ESP : 0, 0]);
+  afirma(!!p.marca(d, "enganchado", 0) && t.recursos.arpones === 2, `el arpón engancha (arpones ${t.recursos.arpones})`);
+  d.ix = 20 * U;
+  for (let k = 0; k < 20; k++) p.paso([0, 0]);
+  afirma(Math.abs(d.x - t.x) <= 151 * U, `la cadena no lo deja alejarse (${Math.round(Math.abs(d.x - t.x) / U)} px)`);
+  for (let k = 0; k < 12; k++) p.paso([0, 0]);
+  const antes = Math.abs(d.x - t.x);
+  for (let k = 0; k < 30; k++) p.paso([k === 0 ? B.ESP : 0, 0]);
+  afirma(Math.abs(d.x - t.x) < antes && !p.marca(d, "enganchado") && t.recursos.arpones === 3, `tirar de la cadena lo acerca y el arpón vuelve (${t.recursos.arpones})`);
+}
+
+// 25. Un arpón que falla queda en el escenario y se recoge
+{
+  const p = conTorvrena();
+  const [t, d] = p.luchadores;
+  poner(p, t, 200, 1); poner(p, d, 470, -1);
+  for (let k = 0; k < 60; k++) p.paso([k === 0 ? B.ESP : 0, 0]);
+  const arp = p.construcciones.find((c) => c.tipo === "arpon");
+  afirma(!!arp && t.recursos.arpones === 2, "el arpón fallado queda en el suelo");
+  for (let k = 0; k < 400 && t.recursos.arpones < 3; k++) p.paso([B.DER, 0]);
+  afirma(t.recursos.arpones === 3, `al pasar por encima lo recoge (${t.recursos.arpones})`);
+}
+
+// 26. Trampa de mandíbula: se arma, atrapa y hace daño
+{
+  const p = conTorvrena();
+  const [t, d] = p.luchadores;
+  poner(p, t, 200, 1); poner(p, d, 330, -1);
+  for (let k = 0; k < 50; k++) p.paso([k === 0 ? B.ESP | B.ABA : 0, 0]);
+  const tr = p.construcciones.find((c) => c.tipo === "trampa");
+  afirma(!!tr && t.recursos.trampas === 1, "coloca una trampa");
+  let pillado = false;
+  for (let k = 0; k < 120 && !pillado; k++) { p.paso([0, B.IZQ]); if (p.marca(d, "atrapado")) pillado = true; }
+  afirma(pillado && d.porcentaje === 5, `la trampa atrapa al que la pisa (${d.porcentaje} %)`);
+  const x0 = d.x;
+  for (let k = 0; k < 20; k++) p.paso([0, B.IZQ]);
+  afirma(d.x === x0, "atrapado no puede moverse");
+}
+
+// 27. Estudiar a la presa: el siguiente golpe aturde más
+{
+  const aturdido = (estudiar: boolean) => {
+    const p = conTorvrena();
+    const [t, d] = p.luchadores;
+    poner(p, t, 300, 1); poner(p, d, 326, -1);
+    if (estudiar) for (let k = 0; k < 32; k++) p.paso([k === 0 ? B.ESP | B.DER : 0, 0]);
+    for (let k = 0; k < 8; k++) { p.paso([k === 0 ? B.MED : 0, 0]); if (d.estado === "aturdido") return d.aturdido; }
+    return 0;
+  };
+  const normal = aturdido(false), estudiado = aturdido(true);
+  afirma(estudiado > normal, `el golpe a la presa estudiada aturde más (${estudiado} frente a ${normal})`);
+}
+
+// 28. Aguantar el impacto: dos veces por vida no la interrumpen
+{
+  const p = conTorvrena();
+  const [t, d] = p.luchadores;
+  poner(p, t, 300, 1); poner(p, d, 326, -1);
+  for (let k = 0; k < 6; k++) p.paso([k === 0 ? B.FUE : 0, k === 0 ? B.LIG : 0]);
+  afirma(t.estado === "ataque" && t.recursos.aguantar === 1 && t.porcentaje > 0, `aguanta el golpe y sigue atacando (${t.estado}, ${t.porcentaje} %)`);
+}
+
+// 29. Presa contra el suelo: el lanzamiento abajo deja al rival tumbado
+{
+  const p = conTorvrena();
+  const [t, d] = p.luchadores;
+  poner(p, t, 300, 1); poner(p, d, 326, -1);
+  for (let k = 0; k < 12; k++) p.paso([k === 0 ? B.AGA : 0, 0]);
+  let tumbado = false;
+  for (let k = 0; k < 40; k++) { p.paso([k === 0 ? B.ABA | B.MED : 0, 0]); if (d.estado === "tumbado") tumbado = true; }
+  afirma(tumbado && d.porcentaje >= 9, `queda tumbado (${d.porcentaje} %)`);
+}
+
+// 30. Escalada: el arpón hacia arriba se clava en la pared y tira de ella
+{
+  const p = conTorvrena();
+  const t = p.luchadores[0];
+  t.x = 112 * U; t.y = 330 * U; t.suelo = -1; t.estado = "aire"; t.dir = 1;
+  const y0 = t.y;
+  let ancla = false;
+  for (let k = 0; k < 30; k++) { p.paso([k === 0 ? B.ESP | B.ARR | B.DER : 0, 0]); if (t.ancla) ancla = true; }
+  afirma(ancla && t.y < y0, `se engancha y sube (${Math.round((y0 - t.y) / U)} px)`);
+}
+
+// 31. Sin arpones, el arpón no sale
+{
+  const p = conTorvrena();
+  const t = p.luchadores[0];
+  poner(p, t, 300, 1);
+  t.recursos.arpones = 0;
+  p.paso([B.ESP, 0]);
+  afirma(t.estado !== "ataque", "sin arpones no hay especial neutral");
 }
 
 console.log(`${ok} bien, ${fallos} fallos`);

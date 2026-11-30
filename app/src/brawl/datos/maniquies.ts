@@ -2,7 +2,7 @@
    probar el sistema de combate antes de diseñar los kits de verdad (que salen de las fichas).
    Hay uno ligero y uno pesado para probar los extremos de peso y velocidad.
    Cajas en píxeles, relativas a los pies y mirando a la derecha (y negativa = arriba). */
-import type { CajaGolpe, DefPersonaje, Golpe, IdGolpe } from "../sim/tipos.ts";
+import type { CajaGolpe, DefPersonaje, Golpe } from "../sim/tipos.ts";
 
 const c = (x: number, y: number, w: number, h: number, ini: number, fin: number, dano: number, angulo: number, base: number, escala: number, grupo = 1, pausaExtra = 0): CajaGolpe =>
   ({ x, y, w, h, ini, fin, dano, angulo, base, escala, grupo, pausaExtra });
@@ -21,7 +21,7 @@ function escalar(g: Golpe, k: number, kd: number, kt: number): Golpe {
   };
 }
 
-const GOLPES_LIGERO: Record<IdGolpe, Golpe> = {
+const GOLPES_LIGERO: DefPersonaje["golpes"] = {
   ligero: { total: 14, cajas: [c(6, -34, 18, 12, 3, 5, 3, 40, 4, 0.2)] },
   medio: { total: 22, cajas: [c(8, -30, 24, 12, 6, 9, 7, 35, 6, 0.5)] },
   fuerte: { total: 40, carga: { t: 8, max: 60 }, cajas: [c(10, -34, 30, 16, 13, 16, 14, 40, 8, 1.0, 1, 2)] },
@@ -64,7 +64,7 @@ export const MANIQUI_LIGERO: DefPersonaje = {
   golpes: GOLPES_LIGERO,
 };
 
-const pesados = Object.fromEntries(Object.entries(GOLPES_LIGERO).map(([id, g]) => [id, escalar(g, 1.25, 1.4, 1.25)])) as Record<IdGolpe, Golpe>;
+const pesados = Object.fromEntries(Object.entries(GOLPES_LIGERO).map(([id, g]) => [id, escalar(g as Golpe, 1.25, 1.4, 1.25)])) as DefPersonaje["golpes"];
 pesados.esp_neutral = { total: 44, cajas: [c(12, -42, 36, 20, 18, 22, 16, 40, 9, 1.0, 1, 3)] };
 pesados.esp_abajo = {
   total: 44, aereo: true, aterrizaje: 14, impulsos: [{ t: 6, vy: 12 }],

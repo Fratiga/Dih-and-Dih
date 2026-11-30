@@ -5,7 +5,9 @@
    Orden de un tick: entradas, estados y movimiento de cada luchador, proyectiles, choques,
    golpes (todos se detectan y luego se aplican a la vez), eliminaciones, reloj y final. */
 import { B, BOTONES } from "./tipos.ts";
-import type { CajaGolpe, ConfigPartida, DefPersonaje, Entrada, Evento, Golpe, IdEstado, IdGolpe, Luchador, Proyectil, TipoEvento } from "./tipos.ts";
+import type { CajaGolpe, ConfigPartida, Construccion, DefPersonaje, DefProyectil, Entrada, Evento, Golpe, IdEstado, IdGolpe, Luchador, Marca, Proyectil, TipoEvento } from "./tipos.ts";
+import { KITS } from "./kits.ts";
+import type { Kit } from "./kits.ts";
 import { CFG, U } from "./cfg.ts";
 import { acercar, cos1024, direccion, sin1024 } from "./mates.ts";
 import { apoyo, mover, paredCercana, plataformasU } from "./fisica.ts";
@@ -43,7 +45,7 @@ const NUNCA = -1e9;
 
 /* Una caja de golpe activa este tick, ya en el mundo */
 interface Activa { a: Luchador; c: CajaGolpe; x1: number; y1: number; x2: number; y2: number; dano: number; mult: number; aereo: boolean; agarre: boolean }
-interface Impacto { a: Luchador | null; p: Proyectil | null; d: Luchador; dano: number; c: { angulo: number; base: number; escala: number; pausaExtra?: number }; dir: 1 | -1; mult: number; clave: number }
+interface Impacto { a: Luchador | null; p: Proyectil | null; d: Luchador; dano: number; c: { angulo: number; base: number; escala: number; pausaExtra?: number }; dir: 1 | -1; mult: number; clave: number; autor?: number }
 
 export class Partida {
   readonly cfg: ConfigPartida;
@@ -52,6 +54,7 @@ export class Partida {
   tick = 0;
   luchadores: Luchador[];
   proyectiles: Proyectil[] = [];
+  construcciones: Construccion[] = [];
   congelado = 0;
   muerteSubita = false;
   porVidas: boolean;
@@ -59,6 +62,7 @@ export class Partida {
   eventos: Evento[] = [];
   azar: { semilla: number };
   private sigProyectil = 1;
+  private sigConstruccion = 1;
 
   constructor(cfg: ConfigPartida) {
     this.cfg = cfg;
@@ -81,6 +85,7 @@ export class Partida {
         ent: 0, prev: 0, pulso: BOTONES.map(() => NUNCA), ultimaBlo: NUNCA,
         ultimoLado: 0, ultimoLadoTick: NUNCA, esquivasSeguidas: 0, ultimaEsquiva: NUNCA,
         saltoMantenido: false, toqueDoble: false,
+        recursos: { ...(j.pj.recursos ?? {}) }, recargas: [], marcas: [], ancla: null,
       };
       l.suelo = apoyo(l.x, l.y, this.pjs[i].w, this.plats, false);
       if (l.suelo < 0) l.estado = "aire";
@@ -99,12 +104,140 @@ export class Partida {
     for (const l of this.luchadores) this.actualizar(l);
     this.moverProyectiles();
     this.combate();
+    this.mundoDeKits();
     const muertos = this.eliminaciones();
     this.comprobarFinal(muertos);
   }
 
   private evento(tipo: TipoEvento, x: number, y: number, idx: number, fuerza?: number, otro?: number): void {
     this.eventos.push({ tipo, x, y, idx, fuerza, otro });
+  }
+  emitir(tipo: TipoEvento, x: number, y: number, idx: number, fuerza?: number, otro?: number): void { this.evento(tipo, x, y, idx, fuerza, otro); }
+
+  kit(l: Luchador): Kit | null { const k = this.pj(l).def.kit; return k ? KITS[k] ?? null : null; }
+
+  /* ---------- Herramientas para los kits: marcas, recursos y construcciones ---------- */
+
+  marca(l: Luchador, tipo: Marca["tipo"], de?: number): Marca | null {
+    return l.marcas.find((m) => m.tipo === tipo && (de === undefined || m.de === de)) ?? null;
+  }
+  ponerMarca(l: Luchador, tipo: Marca["tipo"], de: number, t: number): void {
+    const m = this.marca(l, tipo, de);
+    if (m) m.t = Math.max(m.t, t); else l.marcas.push({ tipo, de, t });
+  }
+  private quitarMarca(l: Luchador, m: Marca): void {
+    l.marcas = l.marcas.filter((x) => x !== m);
+    if (m.tipo === "enganchado") this.devolver(m.de, "arpones");
+  }
+  enganchadosDe(l: Luchador): Luchador[] {
+    return this.luchadores.filter((d) => this.marca(d, "enganchado", l.idx));
+  }
+  /* Devuelve una unidad de un recurso a su dueño, sin pasar del máximo de su personaje */
+  devolver(idx: number, rec: string): void {
+    const l = this.luchadores[idx];
+    if (!l) return;
+    const max = this.pj(l).def.recursos?.[rec] ?? 0;
+    l.recursos[rec] = Math.min(max, (l.recursos[rec] ?? 0) + 1);
+  }
+  rivalDelante(l: Luchador, alcance: number): Luchador | null {
+    let mejor: Luchador | null = null, dist = Infinity;
+    for (const d of this.luchadores) {
+      if (!this.rival(l, d) || FUERA_DE_JUEGO.has(d.estado)) continue;
+      const dx = (d.x - l.x) * l.dir;
+      if (dx < 0 || dx > alcance || Math.abs(d.y - l.y) > alcance / 2) continue;
+      if (dx < dist) { dist = dx; mejor = d; }
+    }
+    return mejor;
+  }
+  /* margen: cuenta también un poco por encima del borde de arriba (para engancharse a una cornisa) */
+  puntoSolido(x: number, y: number, margen = 0): boolean {
+    return this.plats.some((p) => p.solida && x >= p.x1 && x <= p.x2 && y >= p.y1 - margen && y <= p.y2);
+  }
+  /* Tira de los enganchados hacia l y suelta las cadenas (los arpones vuelven) */
+  tirarCadenas(l: Luchador, fuerza: number): void {
+    for (const d of this.enganchadosDe(l)) {
+      const m = this.marca(d, "enganchado", l.idx)!;
+      this.quitarMarca(d, m);
+      if (this.invulnerable(d)) continue;
+      this.desligar(d);
+      this.cambiar(d, "aturdido");
+      d.aturdido = 22; d.volteo = false; d.lanzar = null;
+      d.vx = 0; d.vy = 0;
+      d.ix = Math.sign(l.x - d.x) * Math.round(7 * U * fuerza);
+      d.iy = d.suelo < 0 ? Math.round(5 * U * fuerza) : -2 * U;
+      if (d.iy < 0) d.suelo = -1;
+      this.evento("tirar", d.x, d.y - (this.pj(d).h >> 1), l.idx, 0, d.idx);
+    }
+  }
+  colocarTrampa(l: Luchador, x: number, armada: number): void {
+    const y = l.y;
+    this.construcciones.push({ id: this.sigConstruccion++, tipo: "trampa", dueno: l.idx, equipo: l.equipo, x, y, w: 20 * U, h: 6 * U, vy: 0, cae: false, armada, vida: 1800 });
+  }
+  private dejarArpon(p: Proyectil): void {
+    this.construcciones.push({ id: this.sigConstruccion++, tipo: "arpon", dueno: p.origen, equipo: p.equipo, x: p.x, y: p.y, w: 14 * U, h: 10 * U, vy: 0, cae: !this.puntoSolido(p.x + Math.sign(p.vx) * 4 * U, p.y), armada: 0, vida: 480 });
+  }
+
+  /* Marcas, recargas, construcciones y cadenas: una vez por tick, después de los golpes */
+  private mundoDeKits(): void {
+    for (const l of this.luchadores) {
+      for (const r of l.recargas) if (--r.t <= 0) this.devolver(l.idx, r.rec);
+      l.recargas = l.recargas.filter((r) => r.t > 0);
+      for (const m of [...l.marcas]) if (--m.t <= 0) this.quitarMarca(l, m);
+    }
+    // cadenas: el enganchado no puede alejarse más del largo de la cadena
+    for (const d of this.luchadores) {
+      for (const m of [...d.marcas]) {
+        if (m.tipo !== "enganchado") continue;
+        const o = this.luchadores[m.de];
+        if (!o || FUERA_DE_JUEGO.has(o.estado) || FUERA_DE_JUEGO.has(d.estado) || (o.estado === "aturdido" && o.volteo)) { this.quitarMarca(d, m); continue; }
+        const dx = d.x - o.x, dy = (d.y - this.pj(d).h / 2) - (o.y - this.pj(o).h / 2);
+        const dist = Math.sqrt(dx * dx + dy * dy), largo = 150 * U;
+        if (dist > largo) {
+          const k = largo / dist;
+          d.x = Math.round(o.x + dx * k);
+          if (d.suelo < 0) d.y = Math.round(o.y - this.pj(o).h / 2 + dy * k + this.pj(d).h / 2);
+          if (Math.sign(d.vx + d.ix) === Math.sign(dx)) { d.vx = 0; d.ix = 0; }
+          if (d.suelo < 0 && Math.sign(d.vy + d.iy) === Math.sign(dy)) { d.vy = 0; d.iy = 0; }
+        }
+      }
+    }
+    // construcciones
+    const lim = this.cfg.escenario.limites;
+    this.construcciones = this.construcciones.filter((c) => {
+      if (--c.vida <= 0) { this.devolver(c.dueno, c.tipo === "trampa" ? "trampas" : "arpones"); return false; }
+      if (c.tipo === "arpon") {
+        if (c.cae) {
+          const prev = c.y;
+          c.vy = Math.min(c.vy + 40, 700); c.y += c.vy;
+          for (const p of this.plats) if (prev <= p.y1 && c.y >= p.y1 && c.x >= p.x1 && c.x <= p.x2) { c.y = p.y1; c.cae = false; c.vy = 0; }
+          if (c.y > lim.aba * U) { this.devolver(c.dueno, "arpones"); return false; }
+        }
+        const o = this.luchadores[c.dueno];
+        if (o && !FUERA_DE_JUEGO.has(o.estado)) {
+          const [x1, y1, x2, y2] = this.cuerpo(o);
+          if (c.x + (c.w >> 1) > x1 && c.x - (c.w >> 1) < x2 && c.y > y1 && c.y - c.h < y2) {
+            this.devolver(c.dueno, "arpones");
+            this.evento("recoger", c.x, c.y, c.dueno);
+            return false;
+          }
+        }
+        return true;
+      }
+      // trampa: se arma, la pisan o la rompen
+      if (c.armada > 0) { c.armada--; return true; }
+      for (const d of this.luchadores) {
+        if (FUERA_DE_JUEGO.has(d.estado) || d.suelo < 0 || this.invulnerable(d)) continue;
+        if (!this.cfg.fuegoAmigo && d.equipo === c.equipo) continue;
+        if (d.idx === c.dueno) continue;
+        if (Math.abs(d.x - c.x) > (c.w + this.pj(d).w) >> 1 || Math.abs(d.y - c.y) > 2 * U) continue;
+        this.recibir(d, [{ a: null, p: null, d, dano: 5, c: { angulo: 90, base: 0, escala: 0 }, dir: 1, mult: 1, clave: 0, autor: c.dueno }]);
+        this.ponerMarca(d, "atrapado", c.dueno, 50);
+        this.luchadores[c.dueno].recargas.push({ rec: "trampas", t: 300 });
+        this.evento("trampa", c.x, c.y, c.dueno, 0, d.idx);
+        return false;
+      }
+      return true;
+    });
   }
 
   /* ---------- Entradas ---------- */
@@ -140,7 +273,7 @@ export class Partida {
   /* ---------- Estado ---------- */
 
   pj(l: Luchador): PjU { return this.pjs[l.idx]; }
-  golpeDe(l: Luchador): Golpe | null { return l.golpe ? this.pj(l).def.golpes[l.golpe] : null; }
+  golpeDe(l: Luchador): Golpe | null { return l.golpe ? this.pj(l).def.golpes[l.golpe] ?? null : null; }
 
   private cambiar(l: Luchador, e: IdEstado): void {
     l.estado = e; l.t = 0; l.invulIni = 0; l.invulFin = 0;
@@ -171,7 +304,7 @@ export class Partida {
   }
 
   private iniciarGolpe(l: Luchador, id: IdGolpe, ex = false): void {
-    const g = this.pj(l).def.golpes[id];
+    const g = this.pj(l).def.golpes[id]!;
     this.cambiar(l, "ataque");
     l.golpe = id; l.golpeN++; l.golpeT = 0; l.carga = 0; l.acerto = false; l.bloqueado = false; l.ex = ex; l.golpeados = [];
     l.invul = 0;
@@ -200,16 +333,25 @@ export class Partida {
     }
     if (l.medidor >= CFG.SEGMENTO && this.juntos(l, B.FUE, B.ESP)) {
       this.consumir(l, B.FUE, B.ESP);
+      const id = this.especialDelKit(l, this.especialPorDireccion(l));
+      if (!id) return false;
       l.medidor -= CFG.SEGMENTO;
-      this.iniciarGolpe(l, this.especialPorDireccion(l), true);
+      this.iniciarGolpe(l, id, true);
       return true;
     }
     if (this.pulsado(l, B.ESP)) {
       this.consumir(l, B.ESP);
-      this.iniciarGolpe(l, this.especialPorDireccion(l));
+      const id = this.especialDelKit(l, this.especialPorDireccion(l));
+      if (id) this.iniciarGolpe(l, id);
       return true;
     }
     return false;
+  }
+
+  private especialDelKit(l: Luchador, id: IdGolpe): IdGolpe | null {
+    const k = this.kit(l);
+    const real = k?.especial ? k.especial(this, l, id) : id;
+    return real && this.pj(l).def.golpes[real] ? real : null;
   }
 
   /* El botón de golpe pulsado (Fuerte manda sobre Medio y Medio sobre Ligero si llegan juntos), o 0 */
@@ -328,7 +470,10 @@ export class Partida {
   }
 
   private logica(l: Luchador): void {
-    const p = this.pj(l), h = this.dirH(l), v = this.dirV(l);
+    const p = this.pj(l), v = this.dirV(l);
+    const atrapado = !!this.marca(l, "atrapado");
+    const h = atrapado && (l.estado === "quieto" || l.estado === "caminar" || l.estado === "correr") ? 0 : this.dirH(l);
+    if (atrapado && this.enSuelo(l)) { this.consumir(l, B.SAL); l.vx = 0; if (l.estado === "caminar" || l.estado === "correr") this.cambiar(l, "quieto"); }
     const enPasable = l.suelo >= 0 && !this.plats[l.suelo].solida;
     const bajar = () => {
       if (enPasable && this.recienPulsado(l, B.ABA)) {
@@ -563,7 +708,9 @@ export class Partida {
       if (im.vx !== undefined) l.vx = aU(im.vx) * l.dir;
       if (im.vy !== undefined) { l.vy = aU(im.vy); if (im.vy < 0) l.suelo = -1; }
     }
-    if (g.proyectil && g.proyectil.t === t) this.lanzarProyectil(l, g);
+    if (g.proyectil && g.proyectil.t === t) this.lanzarProyectil(l, g.proyectil.def);
+    for (const pr of g.proyectiles ?? []) if (pr.t === t) this.lanzarProyectil(l, pr.def);
+    this.kit(l)?.tick?.(this, l, l.golpe!, g, t);
     if (g.lanzamiento && l.agarrado >= 0) {
       const v = this.luchadores[l.agarrado];
       if (v.estado === "agarrado") {
@@ -572,6 +719,7 @@ export class Partida {
           l.agarrado = -1; v.agarrado = -1;
           const lz = g.lanzamiento;
           this.recibir(v, [{ a: l, p: null, d: v, dano: lz.dano, c: lz, dir: l.dir, mult: 1, clave: 1000 + l.golpeN }]);
+          if (lz.tumbar) { v.lanzar = null; v.volteo = false; v.aturdido = 0; this.cambiar(v, "tumbado"); }
         }
       } else l.agarrado = -1;
     }
@@ -588,6 +736,22 @@ export class Partida {
   private fisica(l: Luchador): void {
     const p = this.pj(l);
     if (l.estado === "reaparicion") return;
+    if (l.ancla) {
+      const [ax, ay] = l.ancla;
+      const dx = ax - l.x, dy = ay - (l.y - (p.h >> 1)), dist = Math.sqrt(dx * dx + dy * dy);
+      const vel = 9 * U;
+      if (dist <= 12 * U || l.t > 60 || l.estado === "aturdido") {
+        l.ancla = null;
+        if (l.estado === "ataque" || l.estado === "indefenso") this.cambiar(l, "aire");
+        l.vx = Math.round(dx / Math.max(1, dist) * 2 * U); l.vy = -7 * U;
+      } else {
+        const r = mover(l.x, l.y, Math.round((dx * vel) / dist), Math.round((dy * vel) / dist), p.w, p.h, this.plats, true);
+        l.x = r.x; l.y = r.y; l.suelo = r.aterrizo ? r.suelo : -1;
+        l.vx = 0; l.vy = 0; l.ix = 0; l.iy = 0;
+        if (r.aterrizo || r.pared !== 0 || r.techo) { l.ancla = null; if (!r.aterrizo) { this.cambiar(l, "aire"); l.vy = -7 * U; } else this.aterrizar(l); }
+        return;
+      }
+    }
     l.pared = 0;
     // frenado del impulso recibido
     if (l.ix !== 0 || l.iy !== 0) {
@@ -682,15 +846,14 @@ export class Partida {
 
   /* ---------- Proyectiles ---------- */
 
-  private lanzarProyectil(l: Luchador, g: Golpe): void {
-    const d = g.proyectil!.def;
+  private lanzarProyectil(l: Luchador, d: DefProyectil): void {
     const mult = l.ex ? CFG.EX_DANO : 1;
     this.proyectiles.push({
       id: this.sigProyectil++, dueno: l.idx, equipo: l.equipo,
       x: l.x + aU(d.x) * l.dir, y: l.y + aU(d.y), vx: aU(d.vx) * l.dir, vy: aU(d.vy ?? 0), g: aU(d.gravedad ?? 0),
       w: aU(d.w), h: aU(d.h), vida: d.vida,
       dano: Math.round(d.dano * mult), angulo: d.angulo, base: d.base * (l.ex ? CFG.EX_RETROCESO : 1), escala: d.escala, fuerza: d.fuerza + (l.ex ? 2 : 0),
-      dir: l.dir,
+      dir: l.dir, efecto: d.efecto, recogible: d.recogible, origen: l.idx,
     });
   }
 
@@ -698,9 +861,15 @@ export class Partida {
     const lim = this.cfg.escenario.limites;
     this.proyectiles = this.proyectiles.filter((p) => {
       p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vida--;
-      if (p.vida <= 0) return false;
-      if (p.x < aU(lim.izq) || p.x > aU(lim.der) || p.y > aU(lim.aba) || p.y < aU(lim.arr)) return false;
-      for (const s of this.plats) if (s.solida && p.x > s.x1 && p.x < s.x2 && p.y > s.y1 && p.y < s.y2) return false;
+      if (p.x < aU(lim.izq) || p.x > aU(lim.der) || p.y > aU(lim.aba) || p.y < aU(lim.arr)) {
+        if (p.recogible) this.devolver(p.origen, "arpones");
+        return false;
+      }
+      const choca = this.plats.some((s) => s.solida && p.x > s.x1 && p.x < s.x2 && p.y > s.y1 && p.y < s.y2);
+      if (p.vida <= 0 || choca) {
+        if (p.recogible) this.dejarArpon(p);
+        return false;
+      }
       return true;
     });
   }
@@ -782,6 +951,15 @@ export class Partida {
       }
     }
 
+    // trampas: cualquier golpe de un rival las rompe
+    this.construcciones = this.construcciones.filter((c) => {
+      if (c.tipo !== "trampa") return true;
+      const caja = { x1: c.x - (c.w >> 1), y1: c.y - c.h, x2: c.x + (c.w >> 1), y2: c.y };
+      const rota = activas.some((A) => A.a.idx !== c.dueno && (this.cfg.fuegoAmigo || A.a.equipo !== c.equipo) && solapan(A, caja));
+      if (rota) { this.luchadores[c.dueno].recargas.push({ rec: "trampas", t: 300 }); this.evento("choque", c.x, c.y - c.h, c.dueno); }
+      return !rota;
+    });
+
     // 3. Detectar todos los impactos (se aplican después, a la vez)
     const impactos: Impacto[] = [];
     for (const A of activas) {
@@ -815,7 +993,9 @@ export class Partida {
         if (!this.rival(A.a, d) || this.invulnerable(d) || golpeados.has(d.idx) || agarrados.has(d.idx)) continue;
         if (!this.enSuelo(d) || d.estado === "agarrado" || d.estado === "agarrando" || d.estado === "tumbado") continue;
         const [x1, y1, x2, y2] = this.cuerpo(d);
-        if (!solapan(A, { x1, y1, x2, y2 })) continue;
+        const extra = this.marca(d, "enganchado", A.a.idx) ? 24 * U : 0;
+        const cajaA = { x1: A.x1 - (A.a.dir < 0 ? extra : 0), y1: A.y1, x2: A.x2 + (A.a.dir > 0 ? extra : 0), y2: A.y2 };
+        if (!solapan(cajaA, { x1, y1, x2, y2 })) continue;
         // dos agarres a la vez se anulan
         if (d.estado === "ataque" && d.golpe === "agarre" && agarres.some((B2) => B2.a === d && solapan(B2, this.cuerpoCaja(A.a)))) {
           this.cambiar(A.a, "rebote"); this.cambiar(d, "rebote");
@@ -843,10 +1023,19 @@ export class Partida {
         else this.bloquear(d, suyos);
         continue;
       }
+      if (this.kit(d)?.armadura?.(this, d)) { this.aguantar(d, suyos); continue; }
       this.recibir(d, suyos);
+      for (const im of suyos) if (im.p && im.p.efecto === "enganchar") {
+        this.ponerMarca(d, "enganchado", im.p.origen, 240);
+        this.enganchoEsteTick.add(im.p.id);
+        this.evento("enganche", d.x, d.y - (this.pj(d).h >> 1), im.p.origen, 0, d.idx);
+      }
     }
+    for (const p of this.proyectiles) if (destruidos.has(p.id) && p.recogible && !this.enganchoEsteTick.has(p.id)) this.dejarArpon(p);
+    this.enganchoEsteTick.clear();
     this.proyectiles = this.proyectiles.filter((p) => !destruidos.has(p.id));
   }
+  private enganchoEsteTick = new Set<number>();
 
   private cuerpoCaja(l: Luchador): { x1: number; y1: number; x2: number; y2: number } {
     const [x1, y1, x2, y2] = this.cuerpo(l);
@@ -882,7 +1071,7 @@ export class Partida {
         this.evento("parada", d.x, d.y - (this.pj(d).h >> 1), d.idx, 0, im.a.idx);
       } else if (im.p) {
         destruidos.delete(im.p.id);
-        im.p.vx = -im.p.vx; im.p.dir = -im.p.dir as 1 | -1; im.p.dueno = d.idx; im.p.equipo = d.equipo; im.p.vida += 30;
+        im.p.vx = -im.p.vx; im.p.dir = -im.p.dir as 1 | -1; im.p.dueno = d.idx; im.p.equipo = d.equipo; im.p.vida += 30; im.p.efecto = undefined;
         this.evento("parada", im.p.x, im.p.y, d.idx, 1, im.p.id);
       }
     }
@@ -892,8 +1081,26 @@ export class Partida {
     return (c.base + c.escala * porcentaje * CFG.RETROCESO_PORCENTAJE) * this.pj(d).def.mRetroceso * CFG.RETROCESO_ESCALA_PANTALLA * mult;
   }
 
+  /* Armadura de un kit: el golpe hace el 60 % del daño y no interrumpe */
+  private aguantar(d: Luchador, suyos: Impacto[]): void {
+    const total = Math.round(suyos.reduce((s, im) => s + im.dano, 0) * 0.6);
+    d.porcentaje = Math.min(999, d.porcentaje + total);
+    const pausa = Math.min(CFG.PAUSA_MAX, CFG.PAUSA_BASE + Math.floor(total * 0.3));
+    d.pausa = Math.max(d.pausa, pausa);
+    for (const im of suyos) if (im.a) { im.a.acerto = true; im.a.golpeados.push(im.clave); im.a.pausa = Math.max(im.a.pausa, pausa); }
+    this.evento("armadura", d.x, d.y - (this.pj(d).h >> 1), d.idx, total);
+  }
+
   private recibir(d: Luchador, suyos: Impacto[]): void {
-    const total = suyos.reduce((s, im) => s + im.dano, 0);
+    for (const im of suyos) {
+      const a = im.a ?? (im.p ? this.luchadores[im.p.origen] : null);
+      const k = a ? this.kit(a) : null;
+      if (a && k?.modDano) im.dano = Math.round(k.modDano(this, a, d, im.dano));
+    }
+    let total = suyos.reduce((s, im) => s + im.dano, 0);
+    const autorPrevio = suyos[0].a?.idx ?? suyos[0].p?.dueno ?? suyos[0].autor ?? -1;
+    const estudio = autorPrevio >= 0 ? this.marca(d, "estudiado", autorPrevio) : null;
+    if (estudio) { total += 2; }
     d.porcentaje = Math.min(999, d.porcentaje + total);
     let fuerte = suyos[0], vel = -1;
     for (const im of suyos) {
@@ -906,14 +1113,20 @@ export class Partida {
     this.cambiar(d, "aturdido");
     d.pausa = pausa;
     d.lanzar = { vel, ang };
-    d.aturdido = Math.max(1, Math.round(vel * CFG.ATURDIMIENTO));
+    d.aturdido = Math.max(1, Math.round(vel * CFG.ATURDIMIENTO * (estudio ? 1.5 : 1)));
+    if (estudio) {
+      d.marcas = d.marcas.filter((m) => m !== estudio);
+      this.evento("estudio", d.x, d.y - (this.pj(d).h >> 1), autorPrevio, 1, d.idx);
+    }
+    d.ancla = null;
     d.volteo = vel >= CFG.VOLTEO;
     d.vx = 0; d.vy = 0; d.ix = 0; d.iy = 0;
-    const autor = fuerte.a ? fuerte.a.idx : fuerte.p!.dueno;
+    const autor = fuerte.a ? fuerte.a.idx : fuerte.p ? fuerte.p.dueno : fuerte.autor ?? -1;
     d.ultimoGolpeador = autor; d.tickGolpe = this.tick;
     d.medidor = Math.min(CFG.MEDIDOR_MAX, d.medidor + Math.round(total * CFG.MEDIDOR_RECIBIR));
     for (const im of suyos) {
-      const a = im.a ?? this.luchadores[im.p!.dueno];
+      const a = im.a ?? (im.p ? this.luchadores[im.p.dueno] : null);
+      if (!a) continue;
       a.medidor = Math.min(CFG.MEDIDOR_MAX, a.medidor + Math.round(im.dano * CFG.MEDIDOR_HACER));
       if (im.a) { im.a.acerto = true; im.a.golpeados.push(im.clave); im.a.pausa = Math.max(im.a.pausa, pausa); }
     }
@@ -953,6 +1166,7 @@ export class Partida {
       if (this.porVidas || this.muerteSubita) l.vidas = Math.max(0, l.vidas - 1);
       this.evento("ko", Math.max(aU(lim.izq), Math.min(aU(lim.der), l.x)), Math.max(aU(lim.arr), Math.min(aU(lim.aba), l.y)), l.idx, credito ? 1 : 0, credito ? l.ultimoGolpeador : -1);
       this.desligar(l);
+      l.marcas = []; l.ancla = null;
       this.cambiar(l, "ko");
       l.espera = CFG.ESPERA_KO;
       l.pausa = 0; l.lanzar = null; l.aturdido = 0; l.volteo = false; l.ultimoGolpeador = -1;
@@ -969,6 +1183,9 @@ export class Partida {
     l.vx = 0; l.vy = 0; l.ix = 0; l.iy = 0; l.suelo = -1;
     if (!this.muerteSubita) l.porcentaje = 0;
     l.caidaRapida = false; this.aterrizarReset(l);
+    l.recursos = { ...(this.pj(l).def.recursos ?? {}) }; l.recargas = []; l.marcas = []; l.ancla = null;
+    for (const o of this.luchadores) o.marcas = o.marcas.filter((m) => m.de !== l.idx);
+    this.construcciones = this.construcciones.filter((c) => c.dueno !== l.idx);
     this.cambiar(l, "reaparicion");
     this.evento("reaparicion", l.x, l.y, l.idx);
   }

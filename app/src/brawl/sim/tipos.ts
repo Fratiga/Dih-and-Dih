@@ -33,6 +33,8 @@ export interface DefProyectil {
   x: number; y: number;            // salida, relativa a los pies
   dano: number; angulo: number; base: number; escala: number;
   fuerza: number;                  // para choques entre proyectiles
+  efecto?: "enganchar";            // al acertar deja al rival enganchado con una cadena
+  recogible?: boolean;             // si no acierta, queda en el escenario y su dueño lo puede recoger
 }
 
 export interface Golpe {
@@ -43,11 +45,12 @@ export interface Golpe {
   impulsos?: { t: number; vx?: number; vy?: number }[]; // fija la velocidad propia en ese tick (vx hacia delante)
   carga?: { t: number; max: number };                   // se puede mantener en el tick t hasta max ticks (golpes fuertes)
   proyectil?: { t: number; def: DefProyectil };
+  proyectiles?: { t: number; def: DefProyectil }[];       // varios proyectiles (por ejemplo, en abanico)
   invulnerable?: [number, number];
   indefenso?: boolean;             // al terminar en el aire queda indefenso
   sinFriccion?: boolean;           // en el suelo conserva la velocidad (golpes con desplazamiento)
   agarre?: boolean;                // sus cajas agarran en lugar de golpear (gana a la guardia)
-  lanzamiento?: { t: number; dano: number; angulo: number; base: number; escala: number }; // golpe al agarrado en el tick t
+  lanzamiento?: { t: number; dano: number; angulo: number; base: number; escala: number; tumbar?: boolean }; // golpe al agarrado en el tick t; tumbar: lo deja en el suelo
 }
 
 export type IdGolpe =
@@ -57,7 +60,8 @@ export type IdGolpe =
   | "ligero_aire" | "medio_aire" | "fuerte_aire" | "abajo_aire"
   | "esp_neutral" | "esp_lado" | "esp_arriba" | "esp_abajo"
   | "agarre" | "lanzar_adelante" | "lanzar_atras" | "lanzar_arriba" | "lanzar_abajo"
-  | "levantarse" | "definitiva";
+  | "levantarse" | "definitiva"
+  | "esp_alt";                     // variante de un especial que decide el kit (p. ej. tirar de la cadena)
 
 export interface DefPersonaje {
   id: string;
@@ -71,8 +75,22 @@ export interface DefPersonaje {
   paredVx: number; paredVy: number;
   esquivaAire: number;             // distancia de la esquiva aérea (píxeles)
   aguante?: number;                // aguante de la guardia (100 por defecto)
+  recursos?: Record<string, number>;   // contadores propios del kit (arpones, trampas...), se reponen al reaparecer
+  kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
-  golpes: Record<IdGolpe, Golpe>;
+  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt">, Golpe>;
+}
+
+/* Marcas que un kit deja sobre un rival */
+export interface Marca { tipo: "enganchado" | "estudiado" | "atrapado"; de: number; t: number }
+
+/* Objetos que un kit deja en el escenario (trampas, arpones clavados) */
+export interface Construccion {
+  id: number; tipo: "trampa" | "arpon"; dueno: number; equipo: number;
+  x: number; y: number; w: number; h: number;     // unidades; (x, y) es el centro de abajo
+  vy: number; cae: boolean;
+  armada: number;                  // ticks hasta que funciona
+  vida: number;                    // ticks hasta desaparecer (y volver a su dueño)
 }
 
 export interface Plataforma {
@@ -151,6 +169,10 @@ export interface Luchador {
   ultimoLado: number; ultimoLadoTick: number;    // para el doble toque de correr
   esquivasSeguidas: number; ultimaEsquiva: number;
   saltoMantenido: boolean;
+  recursos: Record<string, number>;
+  recargas: { rec: string; t: number }[];
+  marcas: Marca[];
+  ancla: [number, number] | null;  // punto al que tira de sí misma (escalada con arpón)
   toqueDoble: boolean;             // este tick se pulsó dos veces el mismo lado (correr)
 }
 
@@ -163,9 +185,12 @@ export interface Proyectil {
   vida: number;
   dano: number; angulo: number; base: number; escala: number; fuerza: number;
   dir: 1 | -1;
+  efecto?: "enganchar";
+  recogible?: boolean;
+  origen: number;                  // quien lo lanzó primero (a quien vuelve el arpón)
 }
 
-export type TipoEvento = "golpe" | "parada" | "bloqueo" | "agarre" | "guardiaRota" | "choque" | "ko" | "tech" | "salto" | "aterrizaje" | "esquiva" | "definitiva" | "cancelacion" | "reaparicion" | "muerteSubita" | "fin";
+export type TipoEvento = "enganche" | "tirar" | "trampa" | "armadura" | "estudio" | "recoger" | "golpe" | "parada" | "bloqueo" | "agarre" | "guardiaRota" | "choque" | "ko" | "tech" | "salto" | "aterrizaje" | "esquiva" | "definitiva" | "cancelacion" | "reaparicion" | "muerteSubita" | "fin";
 export interface Evento { tipo: TipoEvento; x: number; y: number; idx: number; fuerza?: number; otro?: number }
 
 export interface ConfigJugador { pj: DefPersonaje; equipo: number }

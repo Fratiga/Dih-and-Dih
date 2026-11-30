@@ -1,0 +1,61 @@
+/* Brawl: Torvrena, la cazadora de monstruos. Kit aprobado el 30-nov-2026 (docs/juego-de-pelea.md).
+   Fuente: su ficha de combate (data/stats.js), su equipo y su carta de Triunfos.
+   Prepara el terreno con 3 arpones encadenados y 2 trampas de mandíbula, y castiga con la hachuela.
+   Las mecánicas propias viven en sim/kits.ts. Cajas en píxeles, relativas a los pies, mirando a la derecha. */
+import type { CajaGolpe, DefPersonaje, DefProyectil } from "../../sim/tipos.ts";
+
+const c = (x: number, y: number, w: number, h: number, ini: number, fin: number, dano: number, angulo: number, base: number, escala: number, grupo = 1, pausaExtra = 0): CajaGolpe =>
+  ({ x, y, w, h, ini, fin, dano, angulo, base, escala, grupo, pausaExtra });
+
+/* Arpón encadenado: engancha al rival (no puede alejarse más que la cadena) y, si falla, queda en el escenario para recogerlo */
+const arpon = (vy = 0, vx = 8): DefProyectil => ({
+  w: 14, h: 4, vx, vy, vida: 30, x: 18, y: -44, dano: 4, angulo: 30, base: 3, escala: 0.1, fuerza: 3,
+  efecto: "enganchar", recogible: true,
+});
+
+export const TORVRENA: DefPersonaje = {
+  id: "torvrena", nombre: "Torvrena",
+  ancho: 26, alto: 62, mRetroceso: 0.9,
+  caminar: 1.7, correr: 3.6, accSuelo: 0.4, friccion: 0.5,
+  accAire: 0.28, velAire: 2.8, friccionAire: 0.07,
+  gravedad: 0.48, caidaMax: 7.2, caidaRapida: 10.5,
+  salto: 9.2, saltoCorto: 6.1, saltoAire: 8.4, saltosAire: 1,
+  paredVx: 3.8, paredVy: 8.4, esquivaAire: 64, rodar: 64,
+  aguante: 110,
+  kit: "torvrena",
+  recursos: { arpones: 3, trampas: 2, aguantar: 2 },
+  golpes: {
+    // hachuela de carnicero
+    ligero: { total: 15, cajas: [c(8, -44, 22, 12, 4, 6, 4, 45, 4.5, 0.25)] },
+    medio: { total: 24, cajas: [c(10, -40, 30, 14, 7, 10, 8, 38, 6.5, 0.55)] },
+    fuerte: { total: 44, carga: { t: 9, max: 60 }, cajas: [c(12, -48, 36, 22, 15, 19, 15, 40, 8.5, 1.05, 1, 2)] },
+    ligero_abajo: { total: 13, cajas: [c(8, -14, 22, 10, 4, 6, 4, 20, 4, 0.2)] },
+    medio_abajo: { total: 22, cajas: [c(6, -12, 34, 10, 7, 9, 7, 15, 6, 0.4)] },
+    fuerte_abajo: { total: 42, carga: { t: 9, max: 60 }, cajas: [c(8, -16, 40, 16, 15, 18, 13, 30, 8, 0.95, 1, 2)] },
+    antiaereo: { total: 42, carga: { t: 9, max: 60 }, cajas: [c(-14, -86, 34, 36, 13, 18, 13, 85, 8, 0.95)] },
+    carrera: { total: 34, sinFriccion: true, impulsos: [{ t: 1, vx: 4 }, { t: 16, vx: 1 }], cajas: [c(8, -46, 30, 32, 7, 13, 9, 42, 7, 0.55)] },
+    ligero_aire: { total: 22, aereo: true, aterrizaje: 6, cajas: [c(-14, -54, 30, 42, 4, 10, 6, 45, 5.5, 0.4)] },
+    medio_aire: { total: 28, aereo: true, aterrizaje: 8, cajas: [c(8, -48, 26, 22, 7, 11, 9, 40, 7, 0.6)] },
+    fuerte_aire: { total: 34, aereo: true, aterrizaje: 11, cajas: [c(10, -52, 32, 26, 10, 14, 13, 35, 8, 0.85, 1, 2)] },
+    abajo_aire: { total: 34, aereo: true, aterrizaje: 13, cajas: [c(-12, -8, 26, 16, 10, 14, 11, 270, 5.5, 0.55)] },
+    // especiales (las reglas de cada uno están en sim/kits.ts)
+    esp_neutral: { total: 32, cajas: [], proyectil: { t: 10, def: arpon() } },              // Arpón encadenado
+    esp_alt: { total: 24, cajas: [] },                                                      // tirar de la cadena (t 6)
+    esp_lado: { total: 30, cajas: [] },                                                     // Estudiar a la presa (t 12)
+    esp_arriba: { total: 30, indefenso: true, impulsos: [{ t: 4, vy: -4 }], cajas: [] },    // Escalada (t 8)
+    esp_abajo: { total: 28, cajas: [] },                                                    // Trampa de mandíbula (t 14)
+    // agarre y lanzamientos; abajo es la Presa contra el suelo
+    agarre: { total: 32, agarre: true, cajas: [c(6, -48, 26, 40, 7, 9, 0, 0, 0, 0)] },
+    lanzar_adelante: { total: 26, cajas: [], lanzamiento: { t: 9, dano: 9, angulo: 40, base: 8, escala: 0.65 } },
+    lanzar_atras: { total: 28, cajas: [], lanzamiento: { t: 11, dano: 10, angulo: 140, base: 8.5, escala: 0.7 } },
+    lanzar_arriba: { total: 26, cajas: [], lanzamiento: { t: 9, dano: 8, angulo: 88, base: 8, escala: 0.6 } },
+    lanzar_abajo: { total: 30, cajas: [], lanzamiento: { t: 12, dano: 9, angulo: 270, base: 0, escala: 0, tumbar: true } },
+    levantarse: { total: 30, cajas: [c(-34, -18, 68, 16, 8, 12, 6, 30, 6, 0.3)] },
+    // Cacería: los tres arpones en abanico, tira de todos (t 38) y remata con la hachuela
+    definitiva: {
+      total: 72, invulnerable: [1, 20],
+      proyectiles: [{ t: 10, def: arpon(0, 10) }, { t: 10, def: arpon(-2, 10) }, { t: 10, def: arpon(2, 10) }],
+      cajas: [c(-10, -64, 70, 64, 46, 50, 18, 40, 10, 1.1, 1, 6)],
+    },
+  },
+};

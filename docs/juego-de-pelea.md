@@ -218,7 +218,7 @@ Cada elemento dice de dónde sale. Lo marcado **sin fuente** no está en la fich
 
 **Fuentes:** la ficha de jugador en Supabase (rasgos, conjuros y ataques), `data/personajes.js`, `data/razas.js`, `data/stats.js` (ficha de combate de Torvrena), `data/cronologia-b.js` y las cartas de Triunfos. Sigismund queda fuera del juego por decisión tuya. De Cassius se ignoran las saetas modificadas por Dexter, que fueron cosa de una vez.
 
-#### Torvrena: la de las trampas («set up»)
+#### Torvrena: la de las trampas («set up») · aprobado
 
 Prepara el terreno y castiga a quien cae en él. Es táctica y paciente.
 
@@ -243,7 +243,7 @@ Inspirado en Happy Chaos (Guilty Gear Strive): una postura de tiro con munición
 - **Especial neutral, Postura de tiro:** saca la ballesta. En la postura, Ligero dispara, Medio recarga, Fuerte apunta (sube el foco más rápido) y Bloqueo la guarda. Cargador de 6 virotes. *Fuente: ataque a distancia de su ficha (1d10+1d8 perforante) y el estilo de combate Arquería. La postura sigue a la de Happy Chaos.*
 - **Especial abajo, Marca del cazador:** lanza la marca contra el rival más cercano a la vista. *Fuente: conjuro Marca del cazador.*
 - **Especial lado, Golpe del céfiro:** un desplazamiento rápido que atraviesa a los rivales sin que lo golpeen. El siguiente disparo hace más daño. *Fuente: conjuro Zephyr Strike de su ficha.*
-- **Especial arriba:** **sin fuente.** Propuesta: un salto hacia atrás para huir, en la línea de su cobardía. Necesito tu visto bueno.
+- **Especial arriba, Huida:** un salto hacia atrás para escapar, en la línea de su cobardía. *Sin fuente en la ficha; aprobado por ti.*
 - **Golpe sucio, Patada de tierra:** atrás + Medio mientras huye. Levanta tierra hacia el rival y lo deja cegado un momento. *Fuente: lo que me dijiste, «patea tierra mientras huye».*
 - **Pasiva, Asesino de colosos:** más daño contra rivales que ya tienen daño acumulado. *Fuente: rasgo de su ficha, +1d8 contra criaturas por debajo de su máximo de PV.*
 - **Pasiva, Defensa ante ataques múltiples:** dentro de un mismo combo, cada golpe del mismo rival le hace menos daño. *Fuente: rasgo de su ficha, +4 a la CA contra el resto de ataques de esa criatura en su turno.*
@@ -278,7 +278,7 @@ Lo planteaste como «heavy hitter» con agarres, que disfruta golpear con su mar
 - **Cuerpo de slime:** los golpes cortantes y perforantes (filos, flechas, arpones) le hacen menos daño. El agua y el calor le hacen más. *Fuente: ficha, inmune a daño punzante y cortante, vulnerable al agua y a las altas temperaturas.* Para eso los golpes llevarán tipo de daño.
 - **Esquivas, Charco:** al rodar y al esquivar se deshace en una masa baja que pasa por debajo de los proyectiles. *Fuente: raza, «una masa amorfa capaz de colarse por espacios».*
 - **Detalles de animación:** gestos de perro en espera y en la victoria. *Fuente: bio, «más de uno lo confunda con un perro».*
-- **Definitiva:** Furia total, con el efecto de Magia salvaje que elija la tirada al máximo. *Fuente: Furia y Magia salvaje.* La alternativa ligada a Hubert Magnolia toca lore sensible y **no la uso sin tu permiso.**
+- **Definitiva, Furia total:** entra en furia al instante con la barra llena y el doble de duración, salta y cae con el martillo sobre el suelo (la onda de choque lanza a todos los que pisan esa plataforma), y la tirada de Magia salvaje sale reforzada mientras dure la furia. *Fuente: Furia y Magia salvaje.* Lo de Hubert Magnolia queda fuera por decisión tuya.
 
 ## Arte
 
