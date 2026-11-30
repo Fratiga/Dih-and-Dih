@@ -175,7 +175,6 @@ Son candidatos, no kits. Los kits se escriben siguiendo el proceso de arriba.
 
 | Personaje | Side | Lo que dice su ficha |
 |---|---|---|
-| Sigismund | B | Paladín humano, antiguo discípulo de Ocevat |
 | Hooey Magoo | B | Bárbaro slimefolk que viste ropas de mago sin saber magia |
 | Cassius Coldgrave | B | Explorador, vaquero charlatán. Tiene saetas modificadas por Dexter |
 | Laia | B | Pícaro cambiante criado entre ladrones |
@@ -188,21 +187,9 @@ Más adelante: Ryn, Eledar, Edge, Mattei, Torvrena, Darian, Ulis, el Coronel Tob
 
 ### Propuestas de kit (pendientes de tu aprobación)
 
-Cada elemento dice de dónde sale. Lo marcado **sin fuente** no está en la ficha ni en la crónica: necesito que decidas tú. No se empieza la fase 3 hasta que apruebes o corrijas estas dos propuestas.
+Cada elemento dice de dónde sale. Lo marcado **sin fuente** no está en la ficha ni en la crónica: necesito que decidas tú. No se empieza la fase 3 hasta que apruebes o corrijas las propuestas. Sigismund queda fuera del juego por decisión tuya.
 
 **Fuentes consultadas:** `data/personajes.js`, `data/razas.js` (Slimefolk), `data/cronologia-b.js`, las cartas de Triunfos (`js/cartas-datos.js`) y `data/stats.js`. La ficha de jugador de Hooey en Supabase no se pudo leer (el conector no respondía); conviene revisarla antes de cerrar su kit.
-
-#### Sigismund
-
-- **Peso y ritmo:** pesado y lento, salto bajo. *Fuente: bio, «jamás se lo ve sin la armadura pesada que carga incluso para dormir».*
-- **Mecánica propia, Armadura pesada:** cada golpe que recibe hace 1 % menos (mínimo 1) y los golpes de menos de 4 % no lo interrumpen. *Fuente: carta de Triunfos, «Duro: recibe 1 menos de daño», y la armadura de la bio.*
-- **Estilo:** golpes directos y sin fintas. *Fuente: bio, «bastante recto para su propio bien».*
-- **Especial neutral, Balista:** monta y dispara un virote pesado. Es lento de preparar y hace más daño a los rivales en el aire. *Fuente: crónica, la balista de la atalaya, y la carta, «inflige 2 de daño (4 si vuela)».*
-- **Especial abajo, Imposición de manos:** se concentra un segundo y se quita 8 %, una vez por vida. *Fuente: clase Paladín de su ficha.*
-- **Especial lateral, Castigo:** el siguiente golpe que acierte hace daño radiante extra. *Fuente: clase Paladín.*
-- **Especial arriba (recuperación):** **sin fuente.**
-- **Definitiva, La atalaya:** la balista dispara un virote que cruza el escenario. *Fuente: crónica, el disparo que hirió al dragón por primera vez.*
-- **Arma:** **sin fuente.** La ficha no dice qué arma usa.
 
 #### Hooey Magoo
 
@@ -218,7 +205,7 @@ Cada elemento dice de dónde sale. Lo marcado **sin fuente** no está en la fich
 - **Especial abajo:** **sin fuente.**
 
 
-Para las fases 1 a 3, Sigismund y Hooey. Son los dos extremos de peso y velocidad.
+Para la fase 3, Hooey y un segundo personaje por decidir.
 
 ## Arte
 
@@ -275,7 +262,7 @@ Golpes con grupos, choque, retroceso, aturdimiento, pausa de impacto, influencia
 Hecho cuando: cuatro jugadores juegan una partida con figuras simples y el combate se siente bien.
 
 **Fase 3. Arte y primeros personajes.**
-Primero tu aprobación de los kits de Sigismund y Hooey. Después el horneado de esqueletos, sus animaciones, retratos, efectos, luces y sonido.
+Primero tu aprobación de los kits de Hooey y del segundo personaje. Después el horneado de esqueletos, sus animaciones, retratos, efectos, luces y sonido.
 Hecho cuando: los dos están al nivel de Estocatta y se juegan bien.
 
 **Fase 4. Presentación.**
