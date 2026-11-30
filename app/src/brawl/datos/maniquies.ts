@@ -83,3 +83,7 @@ export const MANIQUI_PESADO: DefPersonaje = {
 };
 
 export const PERSONAJES_PRUEBA: DefPersonaje[] = [MANIQUI_LIGERO, MANIQUI_PESADO];
+
+/* Personajes de la campaña ya hechos */
+import { TORVRENA } from "./personajes/torvrena.ts";
+export const PERSONAJES: DefPersonaje[] = [TORVRENA, MANIQUI_LIGERO, MANIQUI_PESADO];

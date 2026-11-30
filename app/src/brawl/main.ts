@@ -4,7 +4,7 @@ import "./brawl.css";
 import Phaser from "phaser";
 import { Partida } from "./sim/partida.ts";
 import type { ConfigPartida, DefEscenario, DefPersonaje } from "./sim/tipos.ts";
-import { PERSONAJES_PRUEBA } from "./datos/maniquies.ts";
+import { PERSONAJES } from "./datos/maniquies.ts";
 import { ESCENARIOS_PRUEBA } from "./datos/escenarios.ts";
 import { EscenaPelea, COLORES_CSS } from "./render/pelea.ts";
 import type { DatosPelea } from "./render/pelea.ts";
@@ -130,7 +130,7 @@ function pintarMenu(): void {
     tarjeta.innerHTML = `<div class="br-ranura-n">J${i + 1}</div>`;
     tarjeta.append(selector("Control", () => NOMBRE_FUENTE[r.fuente] + (r.fuente.startsWith("mando") && !mandos.includes(Number(r.fuente.slice(-1))) ? " (sin conectar)" : ""), (p) => { r.fuente = FUENTES[ciclo(FUENTES.indexOf(r.fuente), FUENTES.length, p)]; }));
     if (r.fuente !== "nadie") {
-      tarjeta.append(selector("Luchador", () => corto(PERSONAJES_PRUEBA[r.pj].nombre), (p) => { r.pj = ciclo(r.pj, PERSONAJES_PRUEBA.length, p); }));
+      tarjeta.append(selector("Luchador", () => corto(PERSONAJES[r.pj].nombre), (p) => { r.pj = ciclo(r.pj, PERSONAJES.length, p); }));
       if (estado.equipos) tarjeta.append(selector("Equipo", () => EQUIPOS[r.equipo], (p) => { r.equipo = ciclo(r.equipo, EQUIPOS.length, p); }));
     }
     ranuras.append(tarjeta);
@@ -182,11 +182,11 @@ async function empezarPartida(revancha = false): Promise<void> {
     const regla = REGLAS[estado.reglas];
     const activos = estado.ranuras.map((r, i) => ({ r, i })).filter(({ r }) => r.fuente !== "nadie");
     const esc: DefEscenario = ESCENARIOS_PRUEBA[estado.escenario];
-    const jugadores = activos.map(({ r, i }) => ({ pj: PERSONAJES_PRUEBA[r.pj] as DefPersonaje, equipo: estado.equipos ? r.equipo : i }));
+    const jugadores = activos.map(({ r, i }) => ({ pj: PERSONAJES[r.pj] as DefPersonaje, equipo: estado.equipos ? r.equipo : i }));
     ultimaConfig = {
       cfg: { escenario: esc, jugadores, vidas: regla.vidas, tiempo: regla.tiempo, fuegoAmigo: estado.fuegoAmigo, semilla: Date.now() & 0xffff },
       fuentes: activos.map(({ r }) => r.fuente),
-      nombres: activos.map(({ r }) => corto(PERSONAJES_PRUEBA[r.pj].nombre)),
+      nombres: activos.map(({ r }) => corto(PERSONAJES[r.pj].nombre)),
       entrenamiento: regla.id === "libre",
     };
   }

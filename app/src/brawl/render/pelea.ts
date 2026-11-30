@@ -9,6 +9,9 @@ import { leer, pausaPulsada } from "../entrada/controles.ts";
 import type { Fuente } from "../entrada/controles.ts";
 import { anchoTexto, dibujarTexto } from "./letra.ts";
 import { IABasica } from "../ia/basica.ts";
+import { ARTE } from "../arte/indice.ts";
+import { contornear, crearLienzos } from "../arte/pixel.ts";
+import type { Lienzos } from "../arte/pixel.ts";
 import type { NivelIA } from "../ia/basica.ts";
 
 export const COLORES = [0xd9483b, 0x3b7dd9, 0x4fae5a, 0xe0a83a];
@@ -84,6 +87,9 @@ export class EscenaPelea extends Phaser.Scene {
   private oscurecer = 0;
   private vineta: { strength: number } | null = null;
   private ias: (IABasica | null)[] = [];
+  private sprites: ({ img: Phaser.GameObjects.Image; tex: Phaser.Textures.CanvasTexture; lz: Lienzos } | null)[] = [];
+  private retratos: ({ img: Phaser.GameObjects.Image; tex: Phaser.Textures.CanvasTexture } | null)[] = [];
+  private static nTex = 0;
 
   constructor() { super("pelea"); }
 
@@ -91,6 +97,7 @@ export class EscenaPelea extends Phaser.Scene {
     this.d = d; this.p = d.partida;
     this.acumulado = 0; this.cuenta = d.entrenamiento ? 0 : 150; this.finTicks = -1; this.pausado = false;
     this.ias = d.fuentes.map((f) => (f.startsWith("ia") ? new IABasica(Number(f.slice(2)) as NivelIA) : null));
+    this.sprites = []; this.retratos = [];
     this.gLuchadores = []; this.marcas = []; this.fichas = []; this.textoDatos = []; this.destellos = [];
   }
 
@@ -114,11 +121,17 @@ export class EscenaPelea extends Phaser.Scene {
 
     this.p.luchadores.forEach((l, i) => {
       this.gLuchadores.push(this.add.graphics().setDepth(10 + i));
+      const arte = ARTE[l.pj];
+      if (arte) {
+        const clave = `brawl-pj-${EscenaPelea.nTex++}`;
+        const tex = this.textures.createCanvas(clave, arte.ANCHO, arte.ALTO)!;
+        const img = this.add.image(0, 0, clave).setOrigin(arte.OX / arte.ANCHO, arte.OY / arte.ALTO).setDepth(10 + i);
+        this.sprites.push({ img, tex, lz: crearLienzos(arte.ANCHO, arte.ALTO) });
+      } else this.sprites.push(null);
       this.marcas.push(new TextoPixel(this, 0, 0, 16, 9, 0.5, 1).poner(`J${i + 1}`, hex(COLORES[i]), 1, "centro"));
       this.marcas[i].img.setScrollFactor(1).setDepth(20);
       this.textoDatos.push(new TextoPixel(this, 0, 0, 120, 9, 0.5, 1));
       this.textoDatos[i].img.setScrollFactor(1).setDepth(21);
-      void l;
     });
     this.gEfectos = this.add.graphics().setDepth(25);
     this.gHud = this.add.graphics().setDepth(40).setScrollFactor(0);
@@ -134,6 +147,13 @@ export class EscenaPelea extends Phaser.Scene {
       const porc = new TextoPixel(this, x + ancho - 8, 323, 90, 22, 1, 0);
       porc.img.setDepth(41);
       this.fichas.push({ marco, nombre, porc });
+      const arte = ARTE[this.p.luchadores[i].pj];
+      if (arte) {
+        const clave = `brawl-ret-${EscenaPelea.nTex++}`;
+        const tex = this.textures.createCanvas(clave, 32, 32)!;
+        const img = this.add.image(x + ancho - 36, 288, clave).setOrigin(0, 0).setDepth(41).setScrollFactor(0);
+        this.retratos.push({ img, tex });
+      } else this.retratos.push(null);
     }
     this.textoCentro = new TextoPixel(this, 320, 140, 400, 40, 0.5, 0.5);
     this.textoCentro.img.setDepth(50);
@@ -300,7 +320,7 @@ export class EscenaPelea extends Phaser.Scene {
     const oculto = l.estado === "ko" || l.estado === "fuera";
     marca.setVisible(!oculto);
     datos.img.setVisible(!oculto && this.verDatos);
-    if (oculto) return;
+    if (oculto) { this.sprites[i]?.img.setVisible(false); return; }
     const p = this.p, pj = p.pj(l);
     const color = COLORES[i];
     let w = pj.w / U, h = pj.h / U;
@@ -319,18 +339,50 @@ export class EscenaPelea extends Phaser.Scene {
     g.setPosition(cx, cy).setRotation(rot);
     const invul = p.invulnerable(l) && l.estado !== "reaparicion";
     g.setAlpha(invul && (p.tick >> 2) % 2 ? 0.45 : 1);
+    if (this.sprites[i]) g.setRotation(0);
     if (l.estado === "reaparicion") {
       g.fillStyle(aclarar(color, 0.5), 1).fillRect(-18, h / 2 + 1, 36, 3);
       g.fillStyle(color, 0.35).fillRect(-14, h / 2 + 4, 28, 2);
     }
     const golpeado = l.estado === "aturdido" && l.pausa > 0;
-    const cuerpo = golpeado ? 0xffffff : l.estado === "paralizado" ? (p.tick & 4 ? 0x8a8f9a : color) : color;
-    // cuerpo, cabeza y ojo
-    g.fillStyle(OSCURO, 1).fillRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + 2);
-    g.fillStyle(cuerpo, 1).fillRect(-w / 2, -h / 2, w, h);
-    g.fillStyle(aclarar(cuerpo, 0.35), 1).fillRect(-w / 2, -h / 2, w, Math.round(h * 0.32));
-    g.fillStyle(OSCURO, 0.35).fillRect(-w / 2, -h / 2 + Math.round(h * 0.58), w, 2);
-    if (l.estado !== "tumbado") g.fillStyle(OSCURO, 1).fillRect(l.dir * (w / 2 - 6) - 1, -h / 2 + Math.round(h * 0.14), 3, 3);
+    const sp = this.sprites[i], arte = ARTE[l.pj];
+    if (sp && arte) {
+      // personaje con arte: se dibuja en su lienzo, con contorno y destello blanco al recibir un golpe
+      const ga = sp.lz.ga;
+      ga.clearRect(0, 0, arte.ANCHO, arte.ALTO);
+      arte.dibujar(ga, l, p.golpeDe(l), p.tick, i);
+      if (golpeado || (l.estado === "paralizado" && p.tick & 4)) {
+        ga.globalCompositeOperation = "source-atop";
+        ga.fillStyle = golpeado ? "#ffffff" : "rgba(150,155,170,0.6)";
+        ga.fillRect(0, 0, arte.ANCHO, arte.ALTO);
+        ga.globalCompositeOperation = "source-over";
+      }
+      const ctx = sp.tex.getContext();
+      ctx.clearRect(0, 0, arte.ANCHO, arte.ALTO);
+      contornear(sp.lz, ctx, "#0a0710");
+      sp.tex.refresh();
+      const rotA = rot;
+      sp.img.setPosition(Math.round(fx + temblor), Math.round(fy) + (rotA ? -Math.round(h / 2) : 0)).setFlipX(l.dir < 0).setRotation(rotA)
+        .setOrigin(arte.OX / arte.ANCHO, rotA ? (arte.OY - h / 2) / arte.ALTO : arte.OY / arte.ALTO)
+        .setAlpha(invul && (p.tick >> 2) % 2 ? 0.45 : 1).setVisible(true);
+    } else {
+      const cuerpo = golpeado ? 0xffffff : l.estado === "paralizado" ? (p.tick & 4 ? 0x8a8f9a : color) : color;
+      // figura de prueba: cuerpo, cabeza y ojo
+      g.fillStyle(OSCURO, 1).fillRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + 2);
+      g.fillStyle(cuerpo, 1).fillRect(-w / 2, -h / 2, w, h);
+      g.fillStyle(aclarar(cuerpo, 0.35), 1).fillRect(-w / 2, -h / 2, w, Math.round(h * 0.32));
+      g.fillStyle(OSCURO, 0.35).fillRect(-w / 2, -h / 2 + Math.round(h * 0.58), w, 2);
+      if (l.estado !== "tumbado") g.fillStyle(OSCURO, 1).fillRect(l.dir * (w / 2 - 6) - 1, -h / 2 + Math.round(h * 0.14), 3, 3);
+    }
+    // marcas: atrapado (mandíbulas en los pies) y estudiado (rombo sobre la cabeza)
+    if (p.marca(l, "atrapado")) {
+      g.fillStyle(0x8f96a3, 1).fillRect(-10, h / 2 - 4, 20, 4);
+      for (let k = -9; k <= 7; k += 4) g.fillStyle(0xdfe4ea, 1).fillTriangle(k, h / 2 - 4, k + 2, h / 2 - 8, k + 4, h / 2 - 4);
+    }
+    if (p.marca(l, "estudiado")) {
+      const yy = -h / 2 - 18 + Math.round(Math.sin(p.tick / 8));
+      g.fillStyle(0xffe08a, 1).fillTriangle(0, yy - 4, 4, yy, 0, yy + 4).fillTriangle(0, yy - 4, -4, yy, 0, yy + 4);
+    }
     // guardia: burbuja que encoge con el aguante; los primeros ticks (bloqueo perfecto) brillan
     if (l.estado === "guardia") {
       const perfecta = l.t >= 1 && l.t <= 6 && l.aturdido === 0;
@@ -345,13 +397,13 @@ export class EscenaPelea extends Phaser.Scene {
         g.fillStyle(0xfff1b8, 1).fillRect(Math.round(Math.cos(a) * 10) - 1, -h / 2 - 8 + Math.round(Math.sin(a) * 3), 3, 3);
       }
     }
-    if (l.estado === "agarrando" || (l.estado === "ataque" && l.golpe === "agarre" && l.golpeT >= 5)) {
+    if (!this.sprites[i] && (l.estado === "agarrando" || (l.estado === "ataque" && l.golpe === "agarre" && l.golpeT >= 5))) {
       g.lineStyle(4, aclarar(color, 0.5), 1).lineBetween(0, 0, l.dir * (w / 2 + 8), -2);
       g.fillStyle(aclarar(color, 0.65), 1).fillRect(l.dir * (w / 2 + 6) - 3, -5, 6, 6);
     }
     // golpe: brazo hacia cada caja activa (y las cajas si están visibles)
     const golpe = p.golpeDe(l);
-    if (l.estado === "ataque" && golpe) {
+    if (l.estado === "ataque" && golpe && (!this.sprites[i] || this.verCajas)) {
       const prep = golpe.cajas.length ? Math.min(...golpe.cajas.map((c) => c.ini)) : 0;
       if (l.golpeT < prep) g.lineStyle(1, 0xffffff, 0.7).strokeRect(-w / 2 - 2, -h / 2 - 2, w + 4, h + 4);
       for (const c of golpe.cajas) {
@@ -376,7 +428,40 @@ export class EscenaPelea extends Phaser.Scene {
   private dibujarEfectos(): void {
     const g = this.gEfectos;
     g.clear();
+    const p = this.p;
+    const manoDe = (l: Luchador): [number, number] => [l.x / U + l.dir * 14, l.y / U - p.pj(l).h / U * 0.7];
+    const cadena = (x0: number, y0: number, x1: number, y1: number) => {
+      const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.floor(d / 4));
+      for (let k = 0; k <= n; k++) { const t = k / n; g.fillStyle(k % 2 ? 0x7f8794 : 0xc9ced6, 1).fillRect(Math.round(x0 + (x1 - x0) * t) - 1, Math.round(y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * d * 0.06) - 1, 2, 2); }
+    };
+    for (const d of p.luchadores) for (const m of d.marcas) {
+      if (m.tipo !== "enganchado") continue;
+      const o = p.luchadores[m.de];
+      const [x0, y0] = manoDe(o);
+      cadena(x0, y0, d.x / U, d.y / U - p.pj(d).h / U / 2);
+    }
+    for (const c of p.construcciones) {
+      const x = c.x / U, y = c.y / U;
+      if (c.tipo === "trampa") {
+        const lista = c.armada === 0;
+        g.fillStyle(OSCURO, 1).fillRect(x - 11, y - 4, 22, 4);
+        g.fillStyle(0x8f96a3, 1).fillRect(x - 10, y - 3, 20, 2);
+        for (let k = -9; k <= 7; k += 4) g.fillStyle(lista ? 0xdfe4ea : 0x8f96a3, 1).fillTriangle(x + k, y - 3, x + k + 2, y - (lista ? 7 : 5), x + k + 4, y - 3);
+      } else {
+        g.lineStyle(2, 0x6b4a2e, 1).lineBetween(x - 7, y + 1, x + 6, y - 5);
+        g.fillStyle(0xc9ced6, 1).fillTriangle(x + 6, y - 8, x + 10, y - 6, x + 5, y - 3);
+      }
+    }
     for (const pr of this.p.proyectiles) {
+      if (pr.efecto === "enganchar" || pr.recogible) {
+        // arpón: asta, punta y la cadena hasta la mano de quien lo lanzó
+        const x = pr.x / U, y = pr.y / U, sx = Math.sign(pr.vx) || 1;
+        const o = p.luchadores[pr.origen];
+        if (o && pr.efecto) { const [x0, y0] = manoDe(o); cadena(x0, y0, x - sx * 6, y); }
+        g.lineStyle(2, 0x6b4a2e, 1).lineBetween(x - sx * 10, y, x + sx * 3, y);
+        g.fillStyle(0xc9ced6, 1).fillTriangle(x + sx * 3, y - 3, x + sx * 8, y, x + sx * 3, y + 3);
+        continue;
+      }
       const c = COLORES[pr.dueno % 4];
       const x = pr.x / U, y = pr.y / U, w = pr.w / U, h = pr.h / U;
       g.fillStyle(c, 0.35).fillRect(x - w / 2 - (pr.vx > 0 ? 8 : -8) - w / 2, y - h / 4, w, h / 2);
@@ -403,12 +488,29 @@ export class EscenaPelea extends Phaser.Scene {
       m.clear();
       m.fillStyle(OSCURO, 0.82).fillRect(0, 0, 148, 50);
       m.fillStyle(COLORES[i], 1).fillRect(0, 0, 148, 3);
+      // marco del retrato, asomando por encima de la esquina derecha
+      if (this.retratos[i]) {
+        m.fillStyle(COLORES[i], 1).fillRect(148 - 38, -20, 36, 36);
+        m.fillStyle(0x1b1922, 1).fillRect(148 - 36, -18, 32, 32);
+      }
       // vidas
       const vidas = p.porVidas || p.muerteSubita ? l.vidas : 0;
       for (let k = 0; k < Math.min(vidas, 8); k++) m.fillStyle(COLORES[i], 1).fillRect(8 + k * 7, 26, 5, 5);
       if (!(p.porVidas || p.muerteSubita)) {
         const pts = l.kos - l.muertes;
         f.nombre.poner(`J${i + 1} ${this.d.nombres[i]}  ${pts >= 0 ? "+" : ""}${pts}`, "#f4efe6");
+      }
+      // recursos del kit (arpones y trampas)
+      let rx = 90;
+      for (let k = 0; k < (l.recursos.arpones ?? 0); k++) { m.fillStyle(0xc9ced6, 1).fillRect(rx, 26, 2, 6); m.fillStyle(0x6b4a2e, 1).fillRect(rx, 30, 2, 2); rx += 4; }
+      if (l.recursos.trampas !== undefined) rx += 3;
+      for (let k = 0; k < (l.recursos.trampas ?? 0); k++) { m.fillStyle(0x8f96a3, 1).fillRect(rx, 28, 6, 3); rx += 8; }
+      const ret = this.retratos[i], arteR = ARTE[l.pj];
+      if (ret && arteR) {
+        const ctx = ret.tex.getContext();
+        ctx.clearRect(0, 0, 32, 32);
+        arteR.retrato(ctx, i, this.p.tick);
+        ret.tex.refresh();
       }
       // medidor en tres segmentos
       for (let s = 0; s < 3; s++) {
