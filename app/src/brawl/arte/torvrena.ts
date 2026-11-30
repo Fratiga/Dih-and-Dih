@@ -168,8 +168,8 @@ function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
         pd: [1 + fD[0], fD[1]], pt: [-1 + fT[0], fT[1]],
         cad: [corre ? 3 : 1, Math.round((corre ? -21 : -22) - arriba * (corre ? 2 : 1.5))],
         hom: [corre ? 7 : 3, corre ? -21 : -22],
-        md: corre ? [12 - vaiv * 7, -26 + Math.abs(vaiv)] : [11, -42 + Math.round(arriba)], hacha: corre ? 1.15 : -2.75, hoja: corre ? 1 : -1, codoK: corre ? 0 : 1,
-        codo: [10 + Math.round(vaiv), -32 + Math.round(arriba)],
+        md: corre ? [12 - vaiv * 7, -26 + Math.abs(vaiv)] : [14, -43 + Math.round(arriba)], hacha: corre ? 1.15 : -2.75, hoja: corre ? 1 : -1, codoK: corre ? 0 : 1,
+        codo: [13 + Math.round(vaiv), -33 + Math.round(arriba)],
         mt: [-6 + vaiv * (corre ? 9 : 5), corre ? -32 : -28],
         falda: corre ? 4 : 1 + vaiv * 0.8,
       });
