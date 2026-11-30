@@ -17,7 +17,8 @@ Juego de pelea de plataformas 2D con los personajes de la campaña. Toma el movi
 | Combatientes | La arquitectura admite 4 desde la primera línea de código | Usuario |
 | Modalidades | Brawl (2 a 4, caos) y Duel (1 contra 1, técnico), con escenarios propios para cada una y el mismo núcleo de combate | Usuario |
 | Motor | Phaser 4 para el dibujo, sobre una simulación propia en TypeScript | Usuario y Claude |
-| Defensa | Sin escudo ni agarre universal. Parada, esquivas e influencia direccional, como Rivals | Claude |
+| Controles | Siete botones iguales para todos: Ligero, Medio, Fuerte, Especial, Agarre, Bloqueo y Salto | Usuario |
+| Defensa | Guardia con aguante, bloqueo perfecto (parada), esquivas, agarre e influencia direccional | Usuario (botones) y Claude (detalles) |
 | Bordes | Sin agarrarse al borde. Salto en pared y especial de recuperación, como Rivals | Claude |
 | Cámara | Fija por escenario, con un leve desplazamiento. Sin zoom | Claude |
 | Objetos | Sin objetos que aparezcan en el escenario. La interacción la ponen los escenarios y las mecánicas de los personajes | Claude |
@@ -45,18 +46,40 @@ Los números de esta sección son valores iniciales. Viven en una tabla de confi
 - **Pruebas automáticas** en Node sobre la simulación, como en Estocatta.
 
 ### Controles
+Siete botones más la dirección. Son los mismos para todos los personajes.
+
 | Botón | Uso |
 |---|---|
-| Ataque | Golpes normales. La dirección elige el golpe (neutral, adelante, arriba, abajo, y los aéreos) |
-| Fuerte | Golpes fuertes en cuatro direcciones. Mantener el botón los carga hasta 1 segundo (+40 % de daño) |
-| Especial | Cuatro especiales (neutral, lateral, arriba, abajo) |
+| Ligero | Golpe rápido y corto. Abre los combos |
+| Medio | Golpe de alcance y velocidad intermedios |
+| Fuerte | Golpe lento y potente. De pie y hacia arriba se carga manteniendo el botón (+40 % de daño) |
+| Especial | Cuatro especiales por personaje (neutral, lado, arriba, abajo) |
+| Agarre | Agarra a un rival cercano. Con él agarrado, una dirección lo lanza |
+| Bloqueo | Mantener: guardia. Con dirección: esquiva. En el aire: esquiva aérea |
 | Salto | Tocar: salto corto. Mantener: salto completo. En el aire: saltos extra |
-| Defensa | En el suelo, parada. Con dirección, esquiva. En el aire, esquiva aérea con dirección |
 
-- **Combinaciones con medidor:** Fuerte + Especial a la vez da el especial potenciado. Fuerte + Especial + Defensa a la vez da la definitiva. Defensa + Ataque a la vez, en la recuperación de un golpe que acertó, es la cancelación. El cuarto de círculo + Especial es un atajo opcional para el potenciado (pendiente).
-- **Margen para «a la vez»:** 3 ticks. Si el segundo botón llega en los 3 primeros ticks de un especial o un golpe fuerte, ese golpe pasa a ser el potenciado.
-- **Búfer de entrada:** 6 ticks. Saltar con «arriba» viene desactivado y se puede activar.
-- **Teclado y mandos:** hasta 2 jugadores en un teclado y 4 con mandos (API Gamepad). Teclas configurables.
+**Golpes normales.** Cada botón de golpe tiene versión de pie, agachado (abajo) y en el aire. Además: arriba + Fuerte es un antiaéreo; en el aire, abajo + Fuerte es un golpe hacia abajo; y cualquier botón de golpe mientras se corre da el ataque en carrera. En total, cada personaje tiene 12 golpes normales, 4 especiales, 4 lanzamientos y una definitiva.
+
+**Combinaciones con medidor:**
+- Especial + Fuerte a la vez: especial potenciado (1 segmento). Si el segundo botón llega en los 3 primeros ticks del especial, también vale.
+- Especial + Fuerte + Medio a la vez: definitiva (3 segmentos).
+- Ligero + Medio a la vez, durante un golpe que ha acertado o ha sido bloqueado: cancelación (1 segmento).
+- El cuarto de círculo + Especial como atajo del potenciado queda pendiente.
+
+**Margen para «a la vez»:** 3 ticks. **Búfer de entrada:** 6 ticks. Saltar con «arriba» viene desactivado y se puede activar.
+
+| | Teclado izquierda | Teclado derecha | Mando |
+|---|---|---|---|
+| Mover | W A S D | Flechas | Stick izquierdo o cruceta |
+| Ligero | U | 4 del numérico | X |
+| Medio | I | 5 | Y |
+| Fuerte | O | 6 | RB o stick derecho (Fuerte en esa dirección) |
+| Especial | J | 1 | B |
+| Agarre | K | 2 | LB |
+| Bloqueo | L | 3 | LT o RT |
+| Salto | Espacio | 0 | A |
+
+Hasta 2 jugadores en un teclado y 4 con mandos (API Gamepad). Las teclas serán configurables en la fase 4.
 
 ### Movimiento
 - Caminar, correr (doble toque o mantener), frenar y girar.
@@ -83,15 +106,19 @@ Cada golpe tiene: ticks de preparación, impacto y recuperación; una o varias c
 Durante la pausa de impacto, el golpeado inclina el ángulo de lanzamiento hasta 15° con la dirección que mantenga. El efecto es máximo cuando la dirección es perpendicular al lanzamiento. No hay ajuste de posición durante la pausa.
 
 ### Recuperarse de un golpe (tech)
-- Si un personaje que sale girando choca con el suelo, una pared o el techo, puede recuperarse pulsando Defensa en los 10 ticks antes del choque. En el suelo, puede quedarse en el sitio o rodar a un lado.
+- Si un personaje que sale girando choca con el suelo, una pared o el techo, puede recuperarse pulsando Bloqueo en los 10 ticks antes del choque. En el suelo, puede quedarse en el sitio o rodar a un lado.
 - Si no lo hace, rebota (si iba rápido) o queda tumbado 30 ticks. Desde el suelo puede levantarse, rodar o atacar al levantarse.
 
 ### Defensa
-- **Parada:** Defensa en el suelo. Está activa del tick 1 al 6 y dura 24 en total. Si recibe un golpe cuerpo a cuerpo en ese margen, lo anula, el atacante queda paralizado 40 ticks y quien paró es invulnerable 10 ticks. Si para un proyectil, lo devuelve y pasa a ser suyo. Si no para nada, queda expuesto hasta el final.
-- **Esquivas en el suelo:** rodar a un lado (invulnerable del tick 4 al 14, 20 en total) y esquivar en el sitio (abajo).
-- **Esquiva aérea:** una por vuelo, en cualquier dirección, con un desplazamiento fijo. Invulnerable del tick 3 al 15, y 10 ticks sin poder actuar al terminar.
+- **Guardia:** mantener Bloqueo en el suelo. Para los golpes por cualquier lado, como la burbuja de Smash, y no deja moverse. El golpe bloqueado no hace daño ni lanza: empuja un poco y deja al defensor en guardia 4 + daño × 0,5 ticks.
+- **Aguante de la guardia:** una barra de 100 que baja con cada golpe bloqueado (el doble de su daño) y 0,2 por tick mientras se mantiene, y se recupera sola al soltar. Si se vacía, la guardia se rompe y el personaje queda aturdido 2 segundos.
+- **Bloqueo perfecto (parada):** los 6 primeros ticks de la guardia. Si un golpe cuerpo a cuerpo llega en ese margen, el atacante queda paralizado 40 ticks y quien paró es invulnerable 10 ticks. Si llega un proyectil, lo devuelve y pasa a ser suyo.
+- **Esquivas en el suelo:** Bloqueo + lado para rodar (invulnerable del tick 4 al 14, 20 en total) y Bloqueo + abajo para esquivar en el sitio.
+- **Esquiva aérea:** Bloqueo en el aire. Una por vuelo, en cualquier dirección, con un desplazamiento fijo. Invulnerable del tick 3 al 15 y 10 ticks sin poder actuar al terminar.
 - **Esquivas seguidas:** cada esquiva en menos de 2 segundos desde la anterior pierde 3 ticks de invulnerabilidad, con un mínimo de 4.
-- **Sin escudo y sin agarre universal.** Sin escudo, el agarre pierde su función, y el juego premia atacar y leer al rival. Los personajes cuya ficha lo justifique tienen un agarre como especial.
+- **Agarre:** solo en el suelo y a corta distancia. Sale en el tick 7; si no agarra a nadie, deja 24 ticks expuesto. Gana a la guardia y pierde contra los golpes.
+- **Con un rival agarrado:** hasta 45 ticks para elegir. Dirección + cualquier botón de golpe da el lanzamiento adelante, atrás, arriba o abajo. Si no se elige, lo suelta.
+- **Escapar del agarre:** el agarrado que pulsa Agarre en sus 8 primeros ticks rompe el agarre y los dos retroceden.
 
 ### Medidor
 - Tres segmentos de 100 puntos.
@@ -187,25 +214,67 @@ Más adelante: Ryn, Eledar, Edge, Mattei, Torvrena, Darian, Ulis, el Coronel Tob
 
 ### Propuestas de kit (pendientes de tu aprobación)
 
-Cada elemento dice de dónde sale. Lo marcado **sin fuente** no está en la ficha ni en la crónica: necesito que decidas tú. No se empieza la fase 3 hasta que apruebes o corrijas las propuestas. Sigismund queda fuera del juego por decisión tuya.
+Cada elemento dice de dónde sale. Lo marcado **sin fuente** no está en la ficha ni en la crónica y necesita tu decisión. No se empieza el arte de un personaje hasta que apruebes su kit.
 
-**Fuentes consultadas:** `data/personajes.js`, `data/razas.js` (Slimefolk), `data/cronologia-b.js`, las cartas de Triunfos (`js/cartas-datos.js`) y `data/stats.js`. La ficha de jugador de Hooey en Supabase no se pudo leer (el conector no respondía); conviene revisarla antes de cerrar su kit.
+**Fuentes:** la ficha de jugador en Supabase (rasgos, conjuros y ataques), `data/personajes.js`, `data/razas.js`, `data/stats.js` (ficha de combate de Torvrena), `data/cronologia-b.js` y las cartas de Triunfos. Sigismund queda fuera del juego por decisión tuya. De Cassius se ignoran las saetas modificadas por Dexter, que fueron cosa de una vez.
 
-#### Hooey Magoo
+#### Torvrena: la de las trampas («set up»)
 
-- **Peso y cuerpo:** peso medio, cuerpo elástico. *Fuente: raza, «piel translúcida y algo elástica».*
-- **Mecánica propia, Furia:** al recibir daño se llena una barra de furia. Llena, sus golpes hacen más daño y resiste el retroceso unos segundos. *Fuente: clase Bárbaro de su ficha.*
-- **Esquivas, Charco:** al rodar y al esquivar se deshace en una masa baja que pasa por debajo de los proyectiles. *Fuente: raza, «el cuerpo entero se relaja en una masa amorfa capaz de colarse por espacios».*
-- **Especial neutral, Tragar:** se traga un proyectil cercano y lo escupe después contra quien quiera. *Fuente: raza, conserva lo que consume.*
-- **Especial lateral, Hechizo de mentira:** hace los gestos de un conjuro, no pasa nada y remata con un manotazo. *Fuente: bio, «viste ropas de mago sin saber una sola palabra de magia».*
-- **Especial arriba (recuperación):** se estira hacia arriba. *Fuente: raza, cuerpo elástico.*
-- **Golpe fuerte adelante, Pulso:** el golpe de fuerza de las apuestas. *Fuente: crónica, «se dedicó a hacer fuerza frente a quien quisiera apostar».*
+Prepara el terreno y castiga a quien cae en él. Es táctica y paciente.
+
+- **Peso:** medio-alto. *Fuente: bio, «grande, cubierta de cicatrices».*
+- **Mecánica propia, Arpones y trampas:** lleva 3 arpones y 2 trampas. Un arpón que acierta deja al rival **enganchado** por una cadena y no puede alejarse más allá de su largo. Los arpones vuelven a ella al soltar la cadena o al recogerlos del suelo. *Fuente: ficha de combate, «Tres arpones encadenados», «Dos trampas de mandíbula».*
+- **Especial neutral, Arpón encadenado:** lanza un arpón. Si engancha, pulsar Especial otra vez tira de la cadena y acerca al rival 10 pies. A un rival en el aire lo baja. *Fuente: ficha de combate, el arpón engancha, arrastra 10 pies y hace descender a los voladores.*
+- **Especial abajo, Trampa de mandíbula:** deja una trampa en el suelo. Quien la pisa queda atrapado un momento y recibe daño. Se ve, así que se puede esquivar o romper. *Fuente: ficha de combate y carta de Triunfos.*
+- **Especial lado, Estudiar a la presa:** una pausa breve mirando a un rival. El siguiente golpe que le dé cuenta como contragolpe (más aturdimiento). *Fuente: ficha de combate, revela un punto débil y el siguiente ataque tiene ventaja.*
+- **Especial arriba, Escalada:** lanza un arpón hacia arriba o a una pared y tira de sí misma. *Fuente: equipo, «Abrigo y equipo de escalada» y «Cuerda reforzada de 50 pies».*
+- **Golpes normales:** con la hachuela de carnicero. Hacen más daño a rivales atrapados, enganchados o tumbados. *Fuente: ficha de combate, «Hachuela de carnicero», +1d6 contra criaturas agarradas, restringidas o derribadas.*
+- **Agarre, Presa contra el suelo:** el lanzamiento abajo deja al rival tumbado. Contra un rival enganchado, el agarre llega más lejos. *Fuente: ficha de combate, «Presa contra el suelo».*
+- **Pasiva, Rematar a la bestia:** más daño contra rivales de 100 % o más. *Fuente: ficha de combate, +1d4 contra criaturas a la mitad de sus PV o menos.*
+- **Pasiva, Aguantar el impacto:** dos veces por vida, un golpe recibido mientras ataca no la interrumpe y le hace menos daño. *Fuente: ficha de combate, reacción de 2 usos que reduce el daño.*
+- **Definitiva, Cacería:** lanza los tres arpones a la vez, arrastra a los enganchados y remata con la hachuela. *Fuente: los tres arpones de su equipo.*
+
+#### Cassius Coldgrave: el que guarda la distancia («zoner»)
+
+Inspirado en Happy Chaos (Guilty Gear Strive): una postura de tiro con munición y un foco que mejora la puntería. Pelea sucio y huye.
+
+- **Peso:** ligero y rápido. *Fuente: conjuro Zancada (Longstrider) y la bio, «cobarde».*
+- **Mecánica propia, Marca del cazador y foco:** marca a un rival. Mientras esté marcado, la **barra de foco** de Cassius sube mientras no le golpean. Con foco alto, sus disparos a ese rival vuelan más rectos, llegan más lejos y hacen más daño. Recibir un golpe baja el foco. *Fuente: conjuro Marca del cazador de su ficha. La forma viene del Focus de Happy Chaos, como pediste.*
+- **Especial neutral, Postura de tiro:** saca la ballesta. En la postura, Ligero dispara, Medio recarga, Fuerte apunta (sube el foco más rápido) y Bloqueo la guarda. Cargador de 6 virotes. *Fuente: ataque a distancia de su ficha (1d10+1d8 perforante) y el estilo de combate Arquería. La postura sigue a la de Happy Chaos.*
+- **Especial abajo, Marca del cazador:** lanza la marca contra el rival más cercano a la vista. *Fuente: conjuro Marca del cazador.*
+- **Especial lado, Golpe del céfiro:** un desplazamiento rápido que atraviesa a los rivales sin que lo golpeen. El siguiente disparo hace más daño. *Fuente: conjuro Zephyr Strike de su ficha.*
+- **Especial arriba:** **sin fuente.** Propuesta: un salto hacia atrás para huir, en la línea de su cobardía. Necesito tu visto bueno.
+- **Golpe sucio, Patada de tierra:** atrás + Medio mientras huye. Levanta tierra hacia el rival y lo deja cegado un momento. *Fuente: lo que me dijiste, «patea tierra mientras huye».*
+- **Pasiva, Asesino de colosos:** más daño contra rivales que ya tienen daño acumulado. *Fuente: rasgo de su ficha, +1d8 contra criaturas por debajo de su máximo de PV.*
+- **Pasiva, Defensa ante ataques múltiples:** dentro de un mismo combo, cada golpe del mismo rival le hace menos daño. *Fuente: rasgo de su ficha, +4 a la CA contra el resto de ataques de esa criatura en su turno.*
+- **Guardia débil:** su barra de aguante es menor. *Fuente: carta de Triunfos, «Cobarde: no puede bloquear».* Todos los personajes bloquean, como pediste, así que se traduce en una guardia peor.
+- **Definitiva, El cargador entero:** vacía la ballesta en una ráfaga que persigue al rival marcado. *Fuente: la ballesta y la Marca del cazador.*
+
+#### Hooey Magoo: el de la furia
+
+- **Peso:** medio, cuerpo elástico. *Fuente: raza, «piel translúcida y algo elástica».*
+- **Arma:** martillo a dos manos. *Fuente: ataque «martillazo dos manos» de su ficha.*
+- **Mecánica propia, Furia y Magia salvaje:** al recibir daño se llena la barra de furia. Al entrar en furia sus golpes hacen más daño, resiste el retroceso y sale un efecto de Magia salvaje al azar, de los ocho de su ficha:
+  1. Estalla energía necrótica a su alrededor y gana aguante.
+  2. Se teletransporta una vez por turno de furia.
+  3. Aparece un espíritu que explota junto a un rival.
+  4. El martillo se vuelve arrojadizo y vuelve a su mano.
+  5. Quien lo golpea recibe daño.
+  6. Unas luces lo protegen a él y a sus compañeros cercanos.
+  7. Crecen flores y enredaderas que frenan a los rivales cerca.
+  8. Un rayo de luz le sale del pecho.
+
+  El azar sale del generador con semilla de la partida, así que es justo y repetible. *Fuente: rasgos Furia y Magia salvaje de su ficha.*
+- **Golpe fuerte, Ataque temerario:** pega más fuerte, pero mientras lo hace recibe más retroceso. *Fuente: ataque «Ataque temerario» de su ficha.*
+- **Ligero, «Pum te pego»:** el golpe rápido. *Fuente: ataque de su ficha con ese nombre.*
+- **Esquivas, Charco:** al rodar y al esquivar se deshace en una masa baja que pasa por debajo de los proyectiles. *Fuente: raza, «una masa amorfa capaz de colarse por espacios».*
+- **Especial neutral, Tragar:** se traga un proyectil cercano y lo escupe después. *Fuente: raza, conserva lo que consume.*
+- **Especial lado, Hechizo de mentira:** hace los gestos de un conjuro, no pasa nada y remata con un martillazo. *Fuente: bio, «viste ropas de mago sin saber una sola palabra de magia».*
+- **Especial arriba:** se estira hacia arriba. *Fuente: raza, cuerpo elástico.*
+- **Especial abajo:** entrar en furia gastando medidor si la barra no está llena. *Fuente: Furia (acción adicional en la ficha).*
+- **Golpe fuerte adelante, Pulso:** el golpe de las apuestas de fuerza. *Fuente: crónica, «se dedicó a hacer fuerza frente a quien quisiera apostar».*
 - **Detalles de animación:** gestos de perro en espera y en la victoria. *Fuente: bio, «más de uno lo confunda con un perro».*
-- **Definitiva:** Furia total, la furia llena al instante y un golpe enorme. *Fuente: clase Bárbaro.* La alternativa ligada a Hubert Magnolia y a lo que el Último Apunte cree que lleva dentro toca lore sensible. **No la uso sin tu permiso.**
-- **Especial abajo:** **sin fuente.**
-
-
-Para la fase 3, Hooey y un segundo personaje por decidir.
+- **Definitiva:** Furia total, con el efecto de Magia salvaje que elija la tirada al máximo. *Fuente: Furia y Magia salvaje.* La alternativa ligada a Hubert Magnolia toca lore sensible y **no la uso sin tu permiso.**
 
 ## Arte
 
@@ -216,6 +285,16 @@ El nivel mínimo es el de Estocatta. Cada personaje necesita:
 - **Retratos:** busto en pixel art para la selección y uno grande para la pantalla de enfrentamiento.
 - **Paletas:** al menos 4, para distinguir a cuatro jugadores con el mismo personaje.
 - **Iluminación:** mapas de normales generados desde el esqueleto, para que las luces del escenario y de los efectos los alumbren.
+
+### Referencias de aspecto
+
+- **Hooey Magoo** (`assets/protagonistas/magoo.png`): slime verde con forma de rana o perro sentado, sombrero de mago morado oscuro con cinta morada, capa negra. Lleva un martillo a dos manos (ficha).
+- **Cassius Coldgrave** (dibujos que pasaste el 30-nov-2026): vaquero alto y delgado.
+  - **Sombrero:** de ala ancha, rojo anaranjado, con cinta granate y una pluma amarilla. **Nunca se le ven los ojos**, la sombra del sombrero los tapa siempre.
+  - **Cara:** pelo castaño largo, barba y bigote, piel morena, cigarro en la boca, aro dorado en la oreja. Sonrisa ancha de dientes grandes.
+  - **Ropa:** camisa larga color crema, poncho o capa rojo anaranjado con ribete de triángulos amarillos, pantalón ancho rojo anaranjado con un paño verde en la cadera, cinturón marrón con funda, guantes y botas marrones.
+  - **Arma:** una ballesta de mano que sostiene con el brazo estirado, como una pistola.
+- **Torvrena:** pendiente de referencia.
 
 Escenarios con varias capas de fondo animadas. Efectos de pantalla: sacudida, destello, onda de choque, viñeta en las definitivas y cámara lenta en la última eliminación.
 
@@ -262,7 +341,7 @@ Golpes con grupos, choque, retroceso, aturdimiento, pausa de impacto, influencia
 Hecho cuando: cuatro jugadores juegan una partida con figuras simples y el combate se siente bien.
 
 **Fase 3. Arte y primeros personajes.**
-Primero tu aprobación de los kits de Hooey y del segundo personaje. Después el horneado de esqueletos, sus animaciones, retratos, efectos, luces y sonido.
+Primero tu aprobación de los kits (Torvrena la primera). Después el horneado de esqueletos, sus animaciones, retratos, efectos, luces y sonido.
 Hecho cuando: los dos están al nivel de Estocatta y se juegan bien.
 
 **Fase 4. Presentación.**
