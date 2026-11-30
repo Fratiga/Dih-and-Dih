@@ -250,11 +250,15 @@ Inspirado en Happy Chaos (Guilty Gear Strive): una postura de tiro con munición
 - **Guardia débil:** su barra de aguante es menor. *Fuente: carta de Triunfos, «Cobarde: no puede bloquear».* Todos los personajes bloquean, como pediste, así que se traduce en una guardia peor.
 - **Definitiva, El cargador entero:** vacía la ballesta en una ráfaga que persigue al rival marcado. *Fuente: la ballesta y la Marca del cazador.*
 
-#### Hooey Magoo: el de la furia
+#### Hooey Magoo: pegador pesado y luchador de agarre
 
-- **Peso:** medio, cuerpo elástico. *Fuente: raza, «piel translúcida y algo elástica».*
-- **Arma:** martillo a dos manos. *Fuente: ataque «martillazo dos manos» de su ficha.*
-- **Mecánica propia, Furia y Magia salvaje:** al recibir daño se llena la barra de furia. Al entrar en furia sus golpes hacen más daño, resiste el retroceso y sale un efecto de Magia salvaje al azar, de los ocho de su ficha:
+Lo planteaste como «heavy hitter» con agarres, que disfruta golpear con su martillo de guerra.
+
+- **Peso y aguante:** pesado y muy resistente. *Fuente: ficha, Fuerza 21 y Constitución 26.*
+- **Arma:** martillo de guerra a dos manos para los golpes Medio y Fuerte. *Fuente: ataque «martillazo dos manos» de su ficha.*
+- **Ligero, «Pum te pego»:** el golpe rápido sin martillo. *Fuente: ataque de su ficha con ese nombre.*
+- **Golpe fuerte, Ataque temerario:** pega más fuerte y no se interrumpe con golpes débiles, pero mientras lo hace recibe más retroceso. *Fuente: ataque «Ataque temerario» de su ficha.*
+- **Mecánica propia, Furia y Magia salvaje:** al recibir daño se llena la barra de furia. En furia sus golpes hacen más daño, resiste el retroceso y sale un efecto de Magia salvaje al azar, de los ocho de su ficha:
   1. Estalla energía necrótica a su alrededor y gana aguante.
   2. Se teletransporta una vez por turno de furia.
   3. Aparece un espíritu que explota junto a un rival.
@@ -264,15 +268,15 @@ Inspirado en Happy Chaos (Guilty Gear Strive): una postura de tiro con munición
   7. Crecen flores y enredaderas que frenan a los rivales cerca.
   8. Un rayo de luz le sale del pecho.
 
-  El azar sale del generador con semilla de la partida, así que es justo y repetible. *Fuente: rasgos Furia y Magia salvaje de su ficha.*
-- **Golpe fuerte, Ataque temerario:** pega más fuerte, pero mientras lo hace recibe más retroceso. *Fuente: ataque «Ataque temerario» de su ficha.*
-- **Ligero, «Pum te pego»:** el golpe rápido. *Fuente: ataque de su ficha con ese nombre.*
-- **Esquivas, Charco:** al rodar y al esquivar se deshace en una masa baja que pasa por debajo de los proyectiles. *Fuente: raza, «una masa amorfa capaz de colarse por espacios».*
-- **Especial neutral, Tragar:** se traga un proyectil cercano y lo escupe después. *Fuente: raza, conserva lo que consume.*
+  El azar sale del generador con semilla de la partida, así que es justo y repetible. *Fuente: rasgos Furia y Magia salvaje (camino de la Magia salvaje) de su ficha.*
+- **Agarres fuertes:** su agarre llega más lejos y sus lanzamientos hacen más daño que los del resto. El lanzamiento abajo es un martillazo contra el suelo. *Fuente: Fuerza 21 y el martillo.*
+- **Especial neutral, Tragar (agarre especial):** se traga a un rival cercano, lo tiene dentro un momento haciéndole daño y lo escupe en la dirección que elija. También traga proyectiles. *Fuente: raza, el slimefolk conserva lo que consume.*
 - **Especial lado, Hechizo de mentira:** hace los gestos de un conjuro, no pasa nada y remata con un martillazo. *Fuente: bio, «viste ropas de mago sin saber una sola palabra de magia».*
-- **Especial arriba:** se estira hacia arriba. *Fuente: raza, cuerpo elástico.*
-- **Especial abajo:** entrar en furia gastando medidor si la barra no está llena. *Fuente: Furia (acción adicional en la ficha).*
+- **Especial arriba:** se estira hacia arriba y agarra a quien toque. *Fuente: raza, cuerpo elástico.*
+- **Especial abajo:** entrar en furia gastando medidor si la barra no está llena. *Fuente: Furia, acción adicional en la ficha.*
 - **Golpe fuerte adelante, Pulso:** el golpe de las apuestas de fuerza. *Fuente: crónica, «se dedicó a hacer fuerza frente a quien quisiera apostar».*
+- **Cuerpo de slime:** los golpes cortantes y perforantes (filos, flechas, arpones) le hacen menos daño. El agua y el calor le hacen más. *Fuente: ficha, inmune a daño punzante y cortante, vulnerable al agua y a las altas temperaturas.* Para eso los golpes llevarán tipo de daño.
+- **Esquivas, Charco:** al rodar y al esquivar se deshace en una masa baja que pasa por debajo de los proyectiles. *Fuente: raza, «una masa amorfa capaz de colarse por espacios».*
 - **Detalles de animación:** gestos de perro en espera y en la victoria. *Fuente: bio, «más de uno lo confunda con un perro».*
 - **Definitiva:** Furia total, con el efecto de Magia salvaje que elija la tirada al máximo. *Fuente: Furia y Magia salvaje.* La alternativa ligada a Hubert Magnolia toca lore sensible y **no la uso sin tu permiso.**
 
@@ -294,7 +298,11 @@ El nivel mínimo es el de Estocatta. Cada personaje necesita:
   - **Cara:** pelo castaño largo, barba y bigote, piel morena, cigarro en la boca, aro dorado en la oreja. Sonrisa ancha de dientes grandes.
   - **Ropa:** camisa larga color crema, poncho o capa rojo anaranjado con ribete de triángulos amarillos, pantalón ancho rojo anaranjado con un paño verde en la cadera, cinturón marrón con funda, guantes y botas marrones.
   - **Arma:** una ballesta de mano que sostiene con el brazo estirado, como una pistola.
-- **Torvrena:** pendiente de referencia.
+- **Torvrena** (dibujos del 30-nov-2026 y su token del tablero): mujer enorme y muy musculosa, ruda y malhumorada, con la mirada a medio cerrar.
+  - **Cara:** mandíbula ancha, piel morena, a veces un puro o un cigarro en la boca.
+  - **Pelo:** castaño oscuro, largo, con flequillo recto y dos coletas con lazos rosas. Orejas de gato.
+  - **Ropa:** de sirvienta. Cofia blanca con volantes y lazos rosas, vestido negro con cuello blanco de volantes, lazo rosa al cuello con un cascabel dorado, corsé con botones, mangas abullonadas y delantal.
+  - **Tamaño:** le saca más de una cabeza a Ryn.
 
 Escenarios con varias capas de fondo animadas. Efectos de pantalla: sacudida, destello, onda de choque, viñeta en las definitivas y cámara lenta en la última eliminación.
 
