@@ -29,7 +29,7 @@ interface Pose {
 }
 
 // En guardia: la hachuela apoyada en el hombro, la otra mano en la cadera, piernas abiertas y la barbilla alta
-const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [10, -40], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [9, -31], codoK: 1 };
+const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [11, -42], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [10, -32], codoK: 1 };
 const AIRE: Pose = { ...BASE, cad: [0, -26], pd: [6, -7], pt: [-6, -4], md: [12, -33], hacha: -0.5, falda: 2, hoja: 1, cab: 0, codoK: 0 };
 const con = (b: Pose, p: Partial<Pose>): Pose => ({ ...b, ...p });
 
@@ -114,7 +114,7 @@ function esperando(b: Pose, t: number): Pose {
   const c = t % 420, cual = Math.floor(t / 420) % 2;
   if (c >= 150 && c < 174) {                                         // golpecitos con la hachuela
     const arriba = (c - 150) % 12 < 6;
-    return con(b, { md: [arriba ? 11 : 10, arriba ? -43 : -40], codo: [arriba ? 10 : 9, arriba ? -33 : -31], hacha: arriba ? -2.6 : -2.75 });
+    return con(b, { md: [arriba ? 12 : 11, arriba ? -45 : -42], codo: [arriba ? 11 : 10, arriba ? -34 : -32], hacha: arriba ? -2.6 : -2.75 });
   }
   if (c < 300) return b;
   const k = c - 300;
@@ -168,8 +168,8 @@ function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
         pd: [1 + fD[0], fD[1]], pt: [-1 + fT[0], fT[1]],
         cad: [corre ? 3 : 1, Math.round((corre ? -21 : -22) - arriba * (corre ? 2 : 1.5))],
         hom: [corre ? 7 : 3, corre ? -21 : -22],
-        md: corre ? [12 - vaiv * 7, -26 + Math.abs(vaiv)] : [10, -40 + Math.round(arriba)], hacha: corre ? 1.15 : -2.75, hoja: corre ? 1 : -1, codoK: corre ? 0 : 1,
-        codo: [9 + Math.round(vaiv), -31 + Math.round(arriba)],
+        md: corre ? [12 - vaiv * 7, -26 + Math.abs(vaiv)] : [11, -42 + Math.round(arriba)], hacha: corre ? 1.15 : -2.75, hoja: corre ? 1 : -1, codoK: corre ? 0 : 1,
+        codo: [10 + Math.round(vaiv), -32 + Math.round(arriba)],
         mt: [-6 + vaiv * (corre ? 9 : 5), corre ? -32 : -28],
         falda: corre ? 4 : 1 + vaiv * 0.8,
       });
@@ -434,8 +434,8 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   else {
     // al hombro: el tramo de mango entre la mano y el hombro va por encima del antebrazo; el resto, por detrás
     const dx = Math.cos(P.hacha), dy = Math.sin(P.hacha);
-    linea(g, mD[0] - dx * 2, mD[1] - dy * 2, mD[0] + dx * 10, mD[1] + dy * 10, MADERA, 2);
-    linea(g, mD[0] + dx * 2, mD[1] + dy * 2 - 1, mD[0] + dx * 9, mD[1] + dy * 9 - 1, "#8a6440", 1);
+    linea(g, mD[0] - dx * 2, mD[1] - dy * 2, mD[0] + dx * 4, mD[1] + dy * 4, MADERA, 2);
+    // solo el trozo entre la mano y el borde del cuello va por delante; el resto pasa por detrás de la nuca
   }
   rect(g, cD[0] - 1, cD[1] + 3, 3, 2, BLANCO);                     // puño blanco
   disco(g, mD[0], mD[1], 2, PIEL);
