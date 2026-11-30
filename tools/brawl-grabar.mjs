@@ -1,0 +1,215 @@
+/* Brawl: graba una secuencia del juego real fotograma a fotograma, sin mirar la pantalla.
+   Abre app/dist-brawl/brawl.html en un Chrome sin ventana, para el bucle del juego, avanza la
+   simulación tick a tick con un guion de botones y captura cada fotograma. Después llama a
+   tools/brawl-hojas.py, que arma un GIF (para verlo) y hojas de fotogramas (para revisarlo).
+
+   Uso:  node tools/brawl-grabar.mjs <guion> [carpeta de salida] [pasos]
+   Guiones: golpes (Torvrena hace todo su repertorio contra un maniquí), andar (caminar y correr
+   en los dos sentidos), ia (CPU contra CPU). «pasos» filtra por nombre: "fuerte,arpón". */
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const guionId = process.argv[2] || "golpes";
+const SALIDA = path.resolve(process.argv[3] || path.join(os.tmpdir(), "brawl-grabacion", guionId));
+const FILTRO = process.argv[4] ? process.argv[4].split(",").map((x) => x.trim()) : null;
+
+/* ---------- Botones (sim/tipos.ts) ---------- */
+const B = { IZQ: 1, DER: 2, ARR: 4, ABA: 8, LIG: 16, MED: 32, FUE: 64, ESP: 128, AGA: 256, BLO: 512, SAL: 1024 };
+
+/* Un paso: botones mantenidos durante «mantener» ticks y luego «esperar» ticks sueltos.
+   «antes» corre en la página antes del paso (colocar luchadores, dar medidor...). */
+const paso = (nombre, botones, mantener = 1, esperar = 50, antes = "") => ({ nombre, botones, mantener, esperar, antes });
+const COLOCAR = (x1 = 250, x2 = 320) => `colocar(0, ${x1}, 1); colocar(1, ${x2}, -1);`;
+
+const GUIONES = {
+  golpes: {
+    luchadores: [0, 1],            // Torvrena contra el maniquí ligero
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("quieta", 0, 1, 40, COLOCAR()),
+      paso("esperar", 0, 1, 840, COLOCAR()),
+      paso("caminar", B.DER, 40, 10, COLOCAR(180, 360)),
+      paso("correr", B.DER, 1, 3, COLOCAR(140, 400)),
+      paso("correr", 0, 2, 0), paso("correr", B.DER, 40, 20),
+      paso("ligero", B.LIG, 1, 35, COLOCAR()),
+      paso("medio", B.MED, 1, 45, COLOCAR()),
+      paso("fuerte", B.FUE, 1, 60, COLOCAR()),
+      paso("ligero abajo", B.ABA | B.LIG, 1, 35, COLOCAR()),
+      paso("medio abajo", B.ABA | B.MED, 1, 45, COLOCAR()),
+      paso("fuerte abajo", B.ABA | B.FUE, 1, 60, COLOCAR()),
+      paso("antiaéreo", B.ARR | B.FUE, 1, 60, COLOCAR()),
+      paso("salto", B.SAL, 6, 50, COLOCAR()),
+      paso("ligero aire", B.SAL, 6, 6, COLOCAR()), paso("", B.LIG, 1, 40),
+      paso("medio aire", B.SAL, 6, 6, COLOCAR()), paso("", B.MED, 1, 40),
+      paso("fuerte aire", B.SAL, 6, 6, COLOCAR()), paso("", B.FUE, 1, 45),
+      paso("abajo aire", B.SAL, 6, 6, COLOCAR()), paso("", B.ABA | B.FUE, 1, 45),
+      paso("guardia", B.BLO, 40, 15, COLOCAR()),
+      paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar adelante", B.DER, 1, 70),
+      paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar abajo", B.ABA, 1, 70),
+      paso("agarre + ligero", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.LIG, 1, 50),
+      paso("agarre + medio", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.MED, 1, 60),
+      paso("agarre + fuerte", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.FUE, 1, 70),
+      paso("agarre + especial", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.ESP, 1, 70),
+      paso("agarre + bloqueo", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.BLO, 1, 40),
+      paso("agarre + agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.AGA, 1, 30),
+      paso("arpón", B.ESP, 1, 40, COLOCAR(220, 330)), paso("tirar de la cadena", B.ESP, 1, 60),
+      paso("estudiar", B.DER | B.ESP, 1, 60, COLOCAR()),
+      paso("trampa", B.ABA | B.ESP, 1, 60, COLOCAR(200, 330)),
+      paso("escalada", B.ARR | B.ESP, 1, 80, COLOCAR(250, 420)),
+      paso("escalada al borde", B.ARR | B.ESP, 1, 80, COLOCAR(140, 420)),
+      paso("definitiva", B.ESP | B.FUE | B.MED, 1, 120, COLOCAR(220, 330) + "medidor(0, 300);"),
+    ],
+  },
+  andar: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("caminar adelante", B.DER, 100, 20, COLOCAR(150, 520)),
+      paso("caminar atrás", B.IZQ, 100, 20, COLOCAR(450, 560)),
+      paso("correr", B.DER, 1, 3, COLOCAR(140, 560)), paso("", 0, 2, 0), paso("", B.DER, 70, 30),
+    ],
+  },
+  ia: {
+    luchadores: [0, 2],            // Torvrena contra el maniquí pesado, las dos en nivel 3
+    fuentes: ["ia3", "ia3"],
+    ticks: 900,
+  },
+};
+const G = GUIONES[guionId];
+if (!G) { console.error(`Guion desconocido: ${guionId}. Hay: ${Object.keys(GUIONES).join(", ")}`); process.exit(1); }
+
+/* ---------- Servidor estático de la carpeta del proyecto ---------- */
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const servidor = http.createServer((q, r) => {
+  const ruta = path.join(RAIZ, decodeURIComponent(new URL(q.url, "http://x").pathname));
+  if (!ruta.startsWith(RAIZ) || !fs.existsSync(ruta) || fs.statSync(ruta).isDirectory()) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { "content-type": TIPOS[path.extname(ruta)] || "application/octet-stream" });
+  fs.createReadStream(ruta).pipe(r);
+});
+await new Promise((ok) => servidor.listen(0, "127.0.0.1", ok));
+const ORIGEN = `http://127.0.0.1:${servidor.address().port}`;
+
+/* ---------- Chrome sin ventana por el protocolo de depuración ---------- */
+const CHROME = ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((c) => fs.existsSync(c));
+if (!CHROME) { console.error("No encuentro Chrome ni Edge."); process.exit(1); }
+const perfil = fs.mkdtempSync(path.join(os.tmpdir(), "brawl-chrome-"));
+const puerto = 9300 + Math.floor(Math.random() * 500);
+const chrome = spawn(CHROME, [
+  "--headless=new", `--remote-debugging-port=${puerto}`, `--user-data-dir=${perfil}`,
+  "--window-size=640,360", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio", "about:blank",
+], { stdio: "ignore" });
+
+let ws = null;
+for (let i = 0; i < 50 && !ws; i++) {
+  await new Promise((r) => setTimeout(r, 200));
+  try {
+    const lista = await (await fetch(`http://127.0.0.1:${puerto}/json/list`)).json();
+    const pag = lista.find((t) => t.type === "page");
+    if (pag) ws = new WebSocket(pag.webSocketDebuggerUrl);
+  } catch { /* todavía arrancando */ }
+}
+if (!ws) { console.error("Chrome no arrancó."); chrome.kill(); process.exit(1); }
+await new Promise((ok) => ws.addEventListener("open", ok, { once: true }));
+let nId = 0;
+const pendientes = new Map();
+ws.addEventListener("message", (m) => {
+  const d = JSON.parse(m.data);
+  if (d.id && pendientes.has(d.id)) { pendientes.get(d.id)(d); pendientes.delete(d.id); }
+});
+const cdp = (method, params = {}) => new Promise((ok, mal) => {
+  const id = ++nId;
+  pendientes.set(id, (d) => (d.error ? mal(new Error(`${method}: ${d.error.message}`)) : ok(d.result)));
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const evaluar = async (expr) => {
+  const r = await cdp("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+  return r.result.value;
+};
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+try {
+  await cdp("Page.enable");
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 640, height: 360, deviceScaleFactor: 1, mobile: false });
+  const url = `${ORIGEN}/app/dist-brawl/brawl.html`;
+  await cdp("Page.navigate", { url });
+  await esperar(800);
+  const menu = {
+    ranuras: [0, 1, 2, 3].map((i) => ({ fuente: G.fuentes[i] ?? "nadie", pj: G.luchadores[i] ?? 0, equipo: i % 2 })),
+    escenario: 0, reglas: 5, equipos: false, fuegoAmigo: false, cajas: false,
+  };
+  await evaluar(`localStorage.setItem("compendioAdmin","1"); localStorage.setItem("brawlMenu", ${JSON.stringify(JSON.stringify(menu))}); true`);
+  await cdp("Page.navigate", { url });
+  for (let i = 0; i < 40; i++) {
+    await esperar(250);
+    if (await evaluar(`!![...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Empezar")`)) break;
+  }
+  await evaluar(`[...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Empezar").click(); true`);
+  for (let i = 0; i < 40; i++) { await esperar(250); if (await evaluar(`!!(window.brawl && brawl.escena())`)) break; }
+  await esperar(500);
+
+  // Ayudas dentro de la página: parar el bucle propio, colocar, dar medidor, un tick y la posición en pantalla
+  await evaluar(`(() => {
+    const e = brawl.escena(); e.pausado = true;
+    const U = 100;
+    window.__g = {
+      colocar(i, x, dir) {
+        const p = e.p, l = p.luchadores[i];
+        l.x = x * U; l.y = 250 * U; l.suelo = 0; l.dir = dir; l.vx = l.vy = l.ix = l.iy = 0; l.estado = "quieto"; l.t = 0;
+        l.golpe = null; l.golpeT = 0; l.porcentaje = 0; l.agarrado = -1; l.marcas = []; l.ancla = null;
+        l.recursos = { ...(p.pj(l).def.recursos ?? {}) }; l.recargas = [];
+        p.proyectiles.length = 0; p.construcciones.length = 0;
+      },
+      medidor(i, v) { e.p.luchadores[i].medidor = v; },
+      tick(ents) {
+        if (ents === null) ents = e.d.fuentes.map((_, i) => e.ias[i] ? e.ias[i].decidir(e.p, i) : 0);
+        e.pasoManual(ents);
+        const c = document.querySelector("canvas").getBoundingClientRect(), cam = e.cameras.main;
+        return e.p.luchadores.map((l) => ({ x: Math.round(c.left + (l.x / U - cam.worldView.x) * cam.zoom * c.width / 640), y: Math.round(c.top + (l.y / U - cam.worldView.y) * cam.zoom * c.height / 360), estado: l.estado, golpe: l.golpe, t: l.golpeT, pct: l.porcentaje }));
+      },
+    };
+    return true;
+  })()`);
+  const lienzo = await evaluar(`(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`);
+
+  fs.rmSync(SALIDA, { recursive: true, force: true });
+  fs.mkdirSync(path.join(SALIDA, "f"), { recursive: true });
+  const meta = { guion: guionId, lienzo, fotogramas: [] };
+  let n = 0;
+  const grabar = async (ents, etiqueta) => {
+    const est = await evaluar(`__g.tick(${JSON.stringify(ents)})`);
+    await evaluar(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+    const shot = await cdp("Page.captureScreenshot", { format: "png", clip: { x: lienzo.x, y: lienzo.y, width: lienzo.w, height: lienzo.h, scale: 1 } });
+    const nombre = `${String(n).padStart(4, "0")}.png`;
+    fs.writeFileSync(path.join(SALIDA, "f", nombre), Buffer.from(shot.data, "base64"));
+    meta.fotogramas.push({ n, archivo: nombre, etiqueta, luchadores: est });
+    n++;
+  };
+
+  if (G.pasos) {
+    // con filtro, cada paso elegido se graba junto con los pasos sin nombre que lo siguen
+    let dentro = true;
+    const pasos = G.pasos.filter((p) => { if (p.nombre) dentro = !FILTRO || FILTRO.includes(p.nombre); return dentro; });
+    for (const p of pasos) {
+      if (p.antes) await evaluar(`(() => { const { colocar, medidor } = __g; ${p.antes} return true; })()`);
+      for (let t = 0; t < p.mantener + p.esperar; t++) await grabar([t < p.mantener ? p.botones : 0, 0], p.nombre);
+    }
+  } else {
+    for (let t = 0; t < G.ticks; t++) await grabar(null, "");
+  }
+  fs.writeFileSync(path.join(SALIDA, "meta.json"), JSON.stringify(meta, null, 1));
+  console.log(`${n} fotogramas en ${SALIDA}`);
+} finally {
+  try { ws.close(); } catch { /* nada */ }
+  chrome.kill();
+  servidor.close();
+  setTimeout(() => { try { fs.rmSync(perfil, { recursive: true, force: true }); } catch { /* Chrome aún lo usa */ } }, 1500);
+}
+
+const py = spawnSync("python", [path.join(RAIZ, "tools", "brawl-hojas.py"), SALIDA], { stdio: "inherit" });
+process.exitCode = py.status ?? 1;

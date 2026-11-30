@@ -54,7 +54,7 @@ Siete botones más la dirección. Son los mismos para todos los personajes.
 | Medio | Golpe de alcance y velocidad intermedios |
 | Fuerte | Golpe lento y potente. De pie y hacia arriba se carga manteniendo el botón (+40 % de daño) |
 | Especial | Cuatro especiales por personaje (neutral, lado, arriba, abajo) |
-| Agarre | Agarra a un rival cercano. Con él agarrado, una dirección lo lanza |
+| Agarre | Agarra a un rival cercano. Con él agarrado, una dirección lo lanza y cada botón hace algo distinto (ver «Con el rival agarrado») |
 | Bloqueo | Mantener: guardia. Con dirección: esquiva. En el aire: esquiva aérea |
 | Salto | Tocar: salto corto. Mantener: salto completo. En el aire: saltos extra |
 
@@ -118,6 +118,14 @@ Durante la pausa de impacto, el golpeado inclina el ángulo de lanzamiento hasta
 - **Esquivas seguidas:** cada esquiva en menos de 2 segundos desde la anterior pierde 3 ticks de invulnerabilidad, con un mínimo de 4.
 - **Agarre:** solo en el suelo y a corta distancia. Sale en el tick 7; si no agarra a nadie, deja 24 ticks expuesto. Gana a la guardia y pierde contra los golpes.
 - **Con un rival agarrado:** hasta 45 ticks para elegir. Dirección + cualquier botón de golpe da el lanzamiento adelante, atrás, arriba o abajo. Si no se elige, lo suelta.
+- **Con el rival agarrado** (pedido del usuario, 30-nov-2026; reglas en `app/src/brawl/sim/agarres.ts`):
+  - Una dirección pulsada lo lanza hacia allí (adelante, atrás, arriba, abajo).
+  - Ligero: golpe corto de 3 % que lo deja cerca y aturdido, para seguir el combo.
+  - Medio: 7 % y lo aleja.
+  - Fuerte: lento, 10 %, con poco lanzamiento base y mucho escalado: sirve para rematar con porcentaje alto.
+  - Especial: propio de cada personaje. Torvrena le clava un arpón con cadena y lo aparta (sin arpones, lo estudia).
+  - Bloqueo: pasa por detrás de él y lo deja de espaldas y aturdido 22 ticks; ella se recupera en 9.
+  - Agarre otra vez: lo suelta sin daño.
 - **Escapar del agarre:** el agarrado que pulsa Agarre en sus 8 primeros ticks rompe el agarre y los dos retroceden.
 
 ### Medidor

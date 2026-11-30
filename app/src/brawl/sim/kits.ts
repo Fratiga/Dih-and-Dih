@@ -36,7 +36,7 @@ const TORVRENA: Kit = {
     return id;
   },
 
-  tick(p, l, id, _g, t) {
+  tick(p, l, id, g, t) {
     if (id === "esp_lado" && t === 12) {
       const presa = p.rivalDelante(l, 320 * U);
       if (presa) {
@@ -47,19 +47,33 @@ const TORVRENA: Kit = {
     if (id === "esp_abajo" && t === 14) p.colocarTrampa(l, l.x + l.dir * 22 * U, l.ex ? 0 : 30);
     if (id === "esp_alt" && t === 6) p.tirarCadenas(l, l.ex ? 1.4 : 1);
     if (id === "definitiva" && t === 38) p.tirarCadenas(l, 1.6);
+    // Agarre + Especial: le clava un arpón con cadena antes de empujarlo (sin arpones, lo estudia)
+    if (id === "agarre_especial" && t === (g.lanzamiento?.t ?? 0) && l.agarrado >= 0) {
+      const presa = p.luchadores[l.agarrado];
+      if ((l.recursos.arpones ?? 0) > 0) {
+        l.recursos.arpones--;
+        p.ponerMarca(presa, "enganchado", l.idx, 240);
+        p.emitir("enganche", presa.x, presa.y - 30 * U, l.idx, 0, presa.idx);
+      } else {
+        p.ponerMarca(presa, "estudiado", l.idx, 600);
+        p.emitir("estudio", presa.x, presa.y - 40 * U, l.idx, 0, presa.idx);
+      }
+    }
     if (id === "esp_arriba" && t === 8) {
       // Escalada: un arpón con cuerda hacia arriba y adelante; si se clava en algo sólido (o en el borde de arriba), tira de sí misma
       const ox = l.x, oy = l.y - Math.round(p.pj(l).h * 0.8);
-      for (const ang of [55, 35, 75]) {
+      for (const ang of [55, 35, 75, 90]) {
         for (let s = 12 * U; s <= 160 * U; s += 4 * U) {
           const x = ox + Math.round((l.dir * cos1024(ang) * s) / 1024), y = oy - Math.round((sin1024(ang) * s) / 1024);
-          if (p.puntoSolido(x, y, 8 * U)) {
+          if (p.puntoAncla(x, y, 8 * U)) {
             l.ancla = [x, y];
             p.emitir("enganche", x, y, l.idx, 1);
             return;
           }
         }
       }
+      // sin nada donde clavarlo: el tirón de la cuerda al lanzarlo solo le da un impulso hacia arriba
+      l.vy = -6.5 * U; l.suelo = -1;
     }
   },
 

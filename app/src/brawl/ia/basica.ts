@@ -14,6 +14,7 @@ const ACIERTO: Record<NivelIA, number> = { 1: 0.15, 2: 0.4, 3: 0.75 };  // proba
 export class IABasica {
   private nivel: NivelIA;
   private espera = 0;
+  private opcionAgarre = 0;
   private sostener: Entrada = 0;     // dirección que mantiene entre decisiones
   private pulsar: Entrada = 0;       // botones de este tick
   private soltarSalto = 0;
@@ -38,7 +39,10 @@ export class IABasica {
       return e;
     }
     if (fuera && yo.estado !== "ataque" && yo.estado !== "indefenso") return this.recuperar(yo, principal, azar);
-    if (yo.estado === "agarrando") return yo.t > 6 ? ([B.DER, B.IZQ, B.ARR, B.ABA][Math.floor(azar() * 4)] | B.MED) : 0;
+    if (yo.estado === "agarrando") {
+      if (yo.t === 6) this.opcionAgarre = [B.DER, B.IZQ, B.ARR, B.ABA, B.LIG, B.MED, B.FUE, B.ESP, B.BLO][Math.floor(azar() * 9)];
+      return yo.t === 7 ? this.opcionAgarre : 0;
+    }
     if (yo.estado === "agarrado") return yo.t % 2 === 0 && azar() < ACIERTO[this.nivel] ? B.AGA : 0;
 
     if (--this.espera > 0) return this.salida();

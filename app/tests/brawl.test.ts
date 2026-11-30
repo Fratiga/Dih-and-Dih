@@ -297,7 +297,7 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
   poner(p, a, 300, 1); poner(p, d, 322, -1);
   for (let t = 0; t < 12; t++) p.paso([t === 0 ? B.AGA : 0, B.BLO]);
   afirma(a.estado === "agarrando" && d.estado === "agarrado", `agarra a quien bloquea (${a.estado}, ${d.estado})`);
-  for (let t = 0; t < 30; t++) p.paso([t === 0 ? B.DER | B.MED : 0, 0]);
+  for (let t = 0; t < 30; t++) p.paso([t === 0 ? B.DER : 0, 0]);
   afirma(d.porcentaje === 8 && d.estado !== "agarrado", `el lanzamiento adelante hace 8 % (${d.porcentaje})`);
 }
 
@@ -400,7 +400,7 @@ const conTorvrena = () => new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj
   poner(p, t, 300, 1); poner(p, d, 326, -1);
   for (let k = 0; k < 12; k++) p.paso([k === 0 ? B.AGA : 0, 0]);
   let tumbado = false;
-  for (let k = 0; k < 40; k++) { p.paso([k === 0 ? B.ABA | B.MED : 0, 0]); if (d.estado === "tumbado") tumbado = true; }
+  for (let k = 0; k < 40; k++) { p.paso([k === 0 ? B.ABA : 0, 0]); if (d.estado === "tumbado") tumbado = true; }
   afirma(tumbado && d.porcentaje >= 9, `queda tumbado (${d.porcentaje} %)`);
 }
 
@@ -423,6 +423,59 @@ const conTorvrena = () => new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj
   t.recursos.arpones = 0;
   p.paso([B.ESP, 0]);
   afirma(t.estado !== "ataque", "sin arpones no hay especial neutral");
+}
+
+// 32. Con el rival agarrado: Ligero lo deja cerca, Medio lo aleja, Fuerte remata con porcentaje alto
+{
+  const agarrarY = (boton: number, pct = 0) => {
+    const p = partida(2);
+    const [a, d] = p.luchadores;
+    poner(p, a, 300, 1); poner(p, d, 322, -1); d.porcentaje = pct;
+    for (let t = 0; t < 12; t++) p.paso([t === 0 ? B.AGA : 0, 0]);
+    const x0 = d.x;
+    for (let t = 0; t < 70; t++) p.paso([t === 0 ? boton : 0, 0]);
+    return { p, a, d, lejos: Math.abs(d.x - x0) / U, dano: d.porcentaje - pct };
+  };
+  const lig = agarrarY(B.LIG), med = agarrarY(B.MED), fue = agarrarY(B.FUE), fueAlto = agarrarY(B.FUE, 120), medAlto = agarrarY(B.MED, 120);
+  afirma(lig.dano === 3 && lig.lejos < 30, `Ligero hace poco y lo deja cerca (${lig.dano} %, ${lig.lejos.toFixed(0)} px)`);
+  afirma(med.dano === 7 && med.lejos > lig.lejos * 2, `Medio hace más y lo aleja (${med.dano} %, ${med.lejos.toFixed(0)} px)`);
+  afirma(fue.dano === 10 && fueAlto.lejos > medAlto.lejos, `Fuerte lanza más lejos que Medio con porcentaje alto (${fueAlto.lejos.toFixed(0)} contra ${medAlto.lejos.toFixed(0)} px)`);
+}
+
+// 33. Bloqueo con el rival agarrado: pasa por detrás y lo deja de espaldas y aturdido; Agarre otra vez lo suelta
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, d, 322, -1);
+  for (let t = 0; t < 12; t++) p.paso([t === 0 ? B.AGA : 0, 0]);
+  p.paso([B.BLO, 0]);
+  afirma(a.x > d.x && a.dir === -1 && d.dir === -1 && d.estado === "aturdido", `queda detrás y el rival de espaldas (${a.x / U} ${d.x / U}, ${d.estado})`);
+  let libreA = -1;
+  for (let t = 1; t < 40 && libreA < 0; t++) { p.paso([0, 0]); if (a.estado === "quieto") libreA = t; }
+  afirma(libreA > 0 && libreA < 22, `se recupera antes que el aturdido (${libreA} ticks)`);
+  const q = partida(2);
+  const [a2, d2] = q.luchadores;
+  poner(q, a2, 300, 1); poner(q, d2, 322, -1);
+  for (let t = 0; t < 12; t++) q.paso([t === 0 ? B.AGA : 0, 0]);
+  q.paso([B.AGA, 0]);
+  afirma(a2.agarrado < 0 && d2.estado !== "agarrado" && d2.porcentaje === 0, "Agarre otra vez lo suelta sin daño");
+}
+
+// 34. Torvrena: Agarre + Especial le clava un arpón con cadena; Escalada sin nada arriba igual la impulsa
+{
+  const p = conTorvrena();
+  const [t, d] = p.luchadores;
+  poner(p, t, 300, 1); poner(p, d, 330, -1);
+  for (let k = 0; k < 12; k++) p.paso([k === 0 ? B.AGA : 0, 0]);
+  afirma(t.estado === "agarrando", `Torvrena agarra (${t.estado})`);
+  for (let k = 0; k < 20; k++) p.paso([k === 0 ? B.ESP : 0, 0]);
+  afirma(p.enganchadosDe(t).includes(d) && t.recursos.arpones === 2, `queda enganchado y gasta un arpón (${t.recursos.arpones})`);
+  const q = conTorvrena();
+  const [t2] = q.luchadores;
+  poner(q, t2, 320, 1);
+  let alto = 0;
+  for (let k = 0; k < 30; k++) { q.paso([k === 0 ? B.ARR | B.ESP : B.ARR, 0]); alto = Math.max(alto, 250 - t2.y / U); }
+  afirma(alto > 15, `Escalada sin donde clavarse sube igual (${alto.toFixed(0)} px)`);
 }
 
 console.log(`${ok} bien, ${fallos} fallos`);

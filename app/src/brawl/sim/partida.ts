@@ -7,6 +7,7 @@
 import { B, BOTONES } from "./tipos.ts";
 import type { CajaGolpe, ConfigPartida, Construccion, DefPersonaje, DefProyectil, Entrada, Evento, Golpe, IdEstado, IdGolpe, Luchador, Marca, Proyectil, TipoEvento } from "./tipos.ts";
 import { KITS } from "./kits.ts";
+import { AGARRE_COMUN, CRUCE_ATURDIDO, CRUCE_RECUPERA } from "./agarres.ts";
 import type { Kit } from "./kits.ts";
 import { CFG, U } from "./cfg.ts";
 import { acercar, cos1024, direccion, sin1024 } from "./mates.ts";
@@ -27,7 +28,7 @@ interface PjU {
 const aU = (v: number) => Math.round(v * U);
 function pjEnUnidades(d: DefPersonaje): PjU {
   return {
-    def: d, w: aU(d.ancho), h: aU(d.alto),
+    def: { ...d, golpes: { ...AGARRE_COMUN, ...d.golpes } }, w: aU(d.ancho), h: aU(d.alto),
     caminar: aU(d.caminar), correr: aU(d.correr), accSuelo: aU(d.accSuelo), friccion: aU(d.friccion),
     accAire: aU(d.accAire), velAire: aU(d.velAire), friccionAire: aU(d.friccionAire),
     gravedad: aU(d.gravedad), caidaMax: aU(d.caidaMax), caidaRapida: aU(d.caidaRapida),
@@ -152,6 +153,10 @@ export class Partida {
   /* margen: cuenta también un poco por encima del borde de arriba (para engancharse a una cornisa) */
   puntoSolido(x: number, y: number, margen = 0): boolean {
     return this.plats.some((p) => p.solida && x >= p.x1 && x <= p.x2 && y >= p.y1 - margen && y <= p.y2);
+  }
+  /* Dónde se clava un arpón con cuerda: cualquier sólido o el canto de una plataforma atravesable */
+  puntoAncla(x: number, y: number, margen = 0): boolean {
+    return this.plats.some((p) => x >= p.x1 && x <= p.x2 && y >= p.y1 - margen && (p.solida ? y <= p.y2 : y <= p.y1 + 3 * U));
   }
   /* Tira de los enganchados hacia l y suelta las cadenas (los arpones vuelven) */
   tirarCadenas(l: Luchador, fuerza: number): void {
@@ -628,22 +633,47 @@ export class Partida {
     }
   }
 
-  /* Con un rival agarrado: dirección + botón de golpe lo lanza; sin elegir, se suelta solo */
+  /* Con un rival agarrado (sim/agarres.ts): una dirección lo lanza hacia allí; Ligero, Medio, Fuerte y
+     Especial hacen su golpe de agarre; Bloqueo pasa por detrás; Agarre otra vez lo suelta. Sin elegir, se suelta solo. */
   private logicaAgarre(l: Luchador): void {
     const v = this.luchadores[l.agarrado];
     if (!v || v.estado !== "agarrado") { l.agarrado = -1; this.cambiar(l, "quieto"); return; }
     this.sujetar(l, v);
-    const boton = this.botonGolpe(l) || (this.pulsado(l, B.AGA) ? B.AGA : 0);
-    if (boton) {
-      this.consumir(l, B.LIG, B.MED, B.FUE, B.AGA);
-      const h = this.dirH(l), dv = this.dirV(l);
-      const id: IdGolpe = dv > 0 ? "lanzar_arriba" : dv < 0 ? "lanzar_abajo" : h === -l.dir ? "lanzar_atras" : "lanzar_adelante";
+    let id: IdGolpe | null = null;
+    // las direcciones cuentan al pulsarlas con el rival ya agarrado (una mantenida desde antes no lanza)
+    if (this.recienPulsado(l, B.ARR)) id = "lanzar_arriba";
+    else if (this.recienPulsado(l, B.ABA)) id = "lanzar_abajo";
+    else if (this.recienPulsado(l, B.DER)) id = l.dir === 1 ? "lanzar_adelante" : "lanzar_atras";
+    else if (this.recienPulsado(l, B.IZQ)) id = l.dir === -1 ? "lanzar_adelante" : "lanzar_atras";
+    else if (this.pulsado(l, B.FUE)) id = "agarre_fuerte";
+    else if (this.pulsado(l, B.MED)) id = "agarre_medio";
+    else if (this.pulsado(l, B.LIG)) id = "agarre_ligero";
+    else if (this.pulsado(l, B.ESP)) id = "agarre_especial";
+    if (id) {
+      this.consumir(l, B.LIG, B.MED, B.FUE, B.ESP);
       const presa = l.agarrado;
       this.iniciarGolpe(l, id);
       l.agarrado = presa;
       return;
     }
+    if (this.pulsado(l, B.BLO)) { this.consumir(l, B.BLO); this.cruzar(l, v); return; }
+    if (l.t >= 3 && this.pulsado(l, B.AGA)) { this.consumir(l, B.AGA); this.soltar(l, v, false); return; }
     if (l.t >= CFG.AGARRE_MAX) this.soltar(l, v, false);
+  }
+
+  /* Bloqueo con un rival agarrado: pasa por detrás de él y lo deja de espaldas y aturdido un momento */
+  private cruzar(l: Luchador, v: Luchador): void {
+    l.agarrado = -1; v.agarrado = -1;
+    const lado = l.dir;
+    l.x = v.x + lado * ((this.pj(l).w + this.pj(v).w) >> 1);
+    l.suelo = apoyo(l.x, l.y, this.pj(l).w, this.plats, false);
+    l.dir = -lado as 1 | -1;
+    l.vx = 0; l.vy = 0;
+    this.cambiar(v, "aturdido");
+    v.aturdido = CRUCE_ATURDIDO; v.lanzar = null; v.pausa = 0; v.vx = 0; v.vy = 0; v.ix = 0; v.iy = 0;
+    if (l.suelo >= 0) { this.cambiar(l, "rebote"); l.t = CFG.REBOTE - CRUCE_RECUPERA; }
+    else this.cambiar(l, "aire");
+    this.evento("esquiva", l.x, l.y, l.idx);
   }
 
   private sujetar(l: Luchador, v: Luchador): void {

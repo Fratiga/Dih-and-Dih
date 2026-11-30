@@ -61,7 +61,10 @@ export type IdGolpe =
   | "esp_neutral" | "esp_lado" | "esp_arriba" | "esp_abajo"
   | "agarre" | "lanzar_adelante" | "lanzar_atras" | "lanzar_arriba" | "lanzar_abajo"
   | "levantarse" | "definitiva"
-  | "esp_alt";                     // variante de un especial que decide el kit (p. ej. tirar de la cadena)
+  | "esp_alt"                      // variante de un especial que decide el kit (p. ej. tirar de la cadena)
+  | IdGolpeAgarre;
+/* Lo que se hace con un rival agarrado además de lanzarlo: si un personaje no los define, usa los comunes (sim/agarres.ts) */
+export type IdGolpeAgarre = "agarre_ligero" | "agarre_medio" | "agarre_fuerte" | "agarre_especial";
 
 export interface DefPersonaje {
   id: string;
@@ -78,7 +81,7 @@ export interface DefPersonaje {
   recursos?: Record<string, number>;   // contadores propios del kit (arpones, trampas...), se reponen al reaparecer
   kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
-  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt">, Golpe>;
+  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | IdGolpeAgarre>, Golpe>;
 }
 
 /* Marcas que un kit deja sobre un rival */
