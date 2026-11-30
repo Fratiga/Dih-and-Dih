@@ -13,6 +13,7 @@ import type { Fuente } from "./entrada/controles.ts";
 
 function permitido(): boolean {
   if (import.meta.env.DEV) return true;
+  if (["localhost", "127.0.0.1"].includes(location.hostname)) return true;   // probando en el propio PC
   try { return localStorage.getItem("compendioAdmin") === "1"; } catch { return false; }
 }
 
