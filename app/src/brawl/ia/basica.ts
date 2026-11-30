@@ -34,10 +34,12 @@ export class IABasica {
       const centro = (principal.x1 + principal.x2) >> 1;
       let e: Entrada = yo.x < centro ? B.DER : B.IZQ;
       e |= B.ARR;
-      if (yo.volteo && yo.suelo < 0 && yo.y > principal.y1 - 30 * U && yo.vy + yo.iy > 0 && azar() < ACIERTO[this.nivel] * 0.5) e |= B.DEF;
+      if (yo.volteo && yo.suelo < 0 && yo.y > principal.y1 - 30 * U && yo.vy + yo.iy > 0 && azar() < ACIERTO[this.nivel] * 0.5) e |= B.BLO;
       return e;
     }
     if (fuera && yo.estado !== "ataque" && yo.estado !== "indefenso") return this.recuperar(yo, principal, azar);
+    if (yo.estado === "agarrando") return yo.t > 6 ? ([B.DER, B.IZQ, B.ARR, B.ABA][Math.floor(azar() * 4)] | B.MED) : 0;
+    if (yo.estado === "agarrado") return yo.t % 2 === 0 && azar() < ACIERTO[this.nivel] ? B.AGA : 0;
 
     if (--this.espera > 0) return this.salida();
     this.espera = REACCION[this.nivel] + Math.floor(azar() * 4);
@@ -50,22 +52,25 @@ export class IABasica {
 
     // parada si el rival está a punto de golpear cerca
     if (rival.estado === "ataque" && adx < 60 * U && Math.abs(dy) < 40 * U && yo.suelo >= 0 && azar() < ACIERTO[this.nivel] * 0.6) {
-      this.sostener = 0; this.pulsar = B.DEF; this.espera = 6;
+      this.sostener = 0; this.pulsar = B.BLO; this.espera = 6;
       return this.salida();
     }
     // atacar si está a tiro
     if (adx < 42 * U && Math.abs(dy) < 30 * U) {
       this.sostener = 0;
       const fuerte = rival.porcentaje > 90 && azar() < 0.5 + ACIERTO[this.nivel] * 0.3;
-      this.pulsar = (fuerte ? B.FUE : B.ATQ) | (azar() < 0.4 ? hacia : 0);
-      if (yo.medidor >= 300 && azar() < 0.2) this.pulsar = B.FUE | B.ESP | B.DEF;
+      const r = azar();
+      this.pulsar = fuerte ? B.FUE : r < 0.45 ? B.LIG : r < 0.8 ? B.MED : B.AGA;
+      if (rival.estado === "guardia" && azar() < ACIERTO[this.nivel]) this.pulsar = B.AGA;
+      if (this.pulsar !== B.AGA && azar() < 0.4) this.pulsar |= hacia;
+      if (yo.medidor >= 300 && azar() < 0.2) this.pulsar = B.FUE | B.ESP | B.MED;
       else if (yo.medidor >= 100 && azar() < 0.15) this.pulsar = B.FUE | B.ESP | hacia;
       return this.salida();
     }
     // rival encima: saltar y atacar hacia arriba
     if (dy < -40 * U && adx < 60 * U) {
       this.sostener = hacia;
-      this.pulsar = yo.suelo >= 0 ? B.SAL : (B.ATQ | B.ARR);
+      this.pulsar = yo.suelo >= 0 ? B.SAL : B.MED;
       if (yo.suelo >= 0) this.soltarSalto = 10;
       return this.salida();
     }
@@ -74,7 +79,7 @@ export class IABasica {
     // acercarse
     this.sostener = hacia;
     if (adx > 90 * U && yo.estado === "caminar" && azar() < 0.4) this.pulsar = hacia;   // doble toque: correr
-    if (yo.suelo < 0 && azar() < 0.3) this.pulsar |= B.ATQ;
+    if (yo.suelo < 0 && azar() < 0.3) this.pulsar |= B.LIG;
     return this.salida();
   }
 

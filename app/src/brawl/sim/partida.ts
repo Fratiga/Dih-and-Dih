@@ -36,13 +36,13 @@ function pjEnUnidades(d: DefPersonaje): PjU {
 
 const EN_SUELO: ReadonlySet<IdEstado> = new Set<IdEstado>([
   "quieto", "caminar", "correr", "girar", "agachado", "presalto", "aterrizaje", "rodar", "esquiva",
-  "parada", "paralizado", "rebote", "tumbado", "levantar", "tech",
+  "guardia", "guardiaRota", "agarrando", "agarrado", "paralizado", "rebote", "tumbado", "levantar", "tech",
 ]);
 const FUERA_DE_JUEGO: ReadonlySet<IdEstado> = new Set<IdEstado>(["ko", "fuera", "reaparicion"]);
 const NUNCA = -1e9;
 
 /* Una caja de golpe activa este tick, ya en el mundo */
-interface Activa { a: Luchador; c: CajaGolpe; x1: number; y1: number; x2: number; y2: number; dano: number; mult: number; aereo: boolean }
+interface Activa { a: Luchador; c: CajaGolpe; x1: number; y1: number; x2: number; y2: number; dano: number; mult: number; aereo: boolean; agarre: boolean }
 interface Impacto { a: Luchador | null; p: Proyectil | null; d: Luchador; dano: number; c: { angulo: number; base: number; escala: number; pausaExtra?: number }; dir: 1 | -1; mult: number; clave: number }
 
 export class Partida {
@@ -74,11 +74,11 @@ export class Partida {
         dir: ap.x < cfg.escenario.ancho / 2 ? 1 : -1,
         estado: "quieto", t: 0, suelo: -1,
         saltosUsados: 0, paredUsada: false, esquivaAireUsada: false, caidaRapida: false, atravesar: 0, pared: 0,
-        golpe: null, golpeN: 0, golpeT: 0, carga: 0, acerto: false, ex: false, golpeados: [],
+        golpe: null, golpeN: 0, golpeT: 0, carga: 0, acerto: false, bloqueado: false, agarrado: -1, aguante: (j.pj.aguante ?? 100) * 100, ex: false, golpeados: [],
         porcentaje: 0, pausa: 0, aturdido: 0, volteo: false, lanzar: null,
         invul: 0, invulIni: 0, invulFin: 0, ultimoGolpeador: -1, tickGolpe: NUNCA,
         vidas: this.porVidas ? cfg.vidas : 0, medidor: 0, kos: 0, muertes: 0, espera: 0,
-        ent: 0, prev: 0, pulso: BOTONES.map(() => NUNCA), ultimaDef: NUNCA,
+        ent: 0, prev: 0, pulso: BOTONES.map(() => NUNCA), ultimaBlo: NUNCA,
         ultimoLado: 0, ultimoLadoTick: NUNCA, esquivasSeguidas: 0, ultimaEsquiva: NUNCA,
         saltoMantenido: false, toqueDoble: false,
       };
@@ -113,7 +113,7 @@ export class Partida {
     l.prev = l.ent;
     l.ent = e;
     BOTONES.forEach((b, k) => { if ((e & b) && !(l.prev & b)) l.pulso[k] = this.tick; });
-    if ((e & B.DEF) && !(l.prev & B.DEF)) l.ultimaDef = this.tick;
+    if ((e & B.BLO) && !(l.prev & B.BLO)) l.ultimaBlo = this.tick;
     l.toqueDoble = false;
     for (const [b, lado] of [[B.IZQ, -1], [B.DER, 1]] as const) {
       if ((e & b) && !(l.prev & b)) {
@@ -173,7 +173,7 @@ export class Partida {
   private iniciarGolpe(l: Luchador, id: IdGolpe, ex = false): void {
     const g = this.pj(l).def.golpes[id];
     this.cambiar(l, "ataque");
-    l.golpe = id; l.golpeN++; l.golpeT = 0; l.carga = 0; l.acerto = false; l.ex = ex; l.golpeados = [];
+    l.golpe = id; l.golpeN++; l.golpeT = 0; l.carga = 0; l.acerto = false; l.bloqueado = false; l.ex = ex; l.golpeados = [];
     l.invul = 0;
     if (g.invulnerable) { l.invulIni = g.invulnerable[0]; l.invulFin = g.invulnerable[1]; }
   }
@@ -190,8 +190,8 @@ export class Partida {
 
   /* Definitiva, especial potenciado y especial: comunes al suelo y al aire. Devuelve true si empezó algo. */
   private accionesDeMedidor(l: Luchador): boolean {
-    if (l.medidor >= CFG.SEGMENTO * 3 && this.juntos(l, B.FUE, B.ESP, B.DEF)) {
-      this.consumir(l, B.FUE, B.ESP, B.DEF);
+    if (l.medidor >= CFG.SEGMENTO * 3 && this.juntos(l, B.FUE, B.ESP, B.MED)) {
+      this.consumir(l, B.FUE, B.ESP, B.MED);
       l.medidor -= CFG.SEGMENTO * 3;
       this.iniciarGolpe(l, "definitiva");
       this.congelado = CFG.DEFINITIVA_PAUSA;
@@ -212,23 +212,32 @@ export class Partida {
     return false;
   }
 
+  /* El botón de golpe pulsado (Fuerte manda sobre Medio y Medio sobre Ligero si llegan juntos), o 0 */
+  private botonGolpe(l: Luchador): number {
+    for (const b of [B.FUE, B.MED, B.LIG]) if (this.pulsado(l, b)) return b;
+    return 0;
+  }
+
+  private empezarAgarre(l: Luchador): void {
+    const h = this.dirH(l);
+    if (h !== 0) l.dir = h as 1 | -1;
+    this.consumir(l, B.AGA);
+    this.iniciarGolpe(l, "agarre");
+  }
+
   private accionSuelo(l: Luchador): boolean {
     const h = this.dirH(l), v = this.dirV(l);
     if (this.accionesDeMedidor(l)) return true;
-    if (this.pulsado(l, B.FUE)) {
-      this.consumir(l, B.FUE);
-      if (v > 0) this.iniciarGolpe(l, "fuerte_arriba");
-      else if (v < 0) this.iniciarGolpe(l, "fuerte_abajo");
-      else { if (h !== 0) l.dir = h as 1 | -1; this.iniciarGolpe(l, "fuerte_adelante"); }
-      return true;
-    }
-    if (this.pulsado(l, B.ATQ)) {
-      this.consumir(l, B.ATQ);
-      if (l.estado === "correr") this.iniciarGolpe(l, "carrera");
-      else if (v > 0) this.iniciarGolpe(l, "arriba");
-      else if (v < 0) this.iniciarGolpe(l, "abajo");
-      else if (h !== 0) { l.dir = h as 1 | -1; this.iniciarGolpe(l, "adelante"); }
-      else this.iniciarGolpe(l, "jab");
+    if (this.pulsado(l, B.AGA)) { this.empezarAgarre(l); return true; }
+    const boton = this.botonGolpe(l);
+    if (boton) {
+      this.consumir(l, boton);
+      if (l.estado === "correr") { this.iniciarGolpe(l, "carrera"); return true; }
+      if (boton === B.FUE && v > 0) { this.iniciarGolpe(l, "antiaereo"); return true; }
+      if (h !== 0) l.dir = h as 1 | -1;
+      const abajo = v < 0;
+      const id: IdGolpe = boton === B.LIG ? (abajo ? "ligero_abajo" : "ligero") : boton === B.MED ? (abajo ? "medio_abajo" : "medio") : (abajo ? "fuerte_abajo" : "fuerte");
+      this.iniciarGolpe(l, id);
       return true;
     }
     if (this.pulsado(l, B.SAL)) {
@@ -237,32 +246,28 @@ export class Partida {
       l.saltoMantenido = true;
       return true;
     }
-    if (this.pulsado(l, B.DEF)) {
-      this.consumir(l, B.DEF);
-      if (h !== 0) {
-        this.esquivar(l, "rodar", CFG.RODAR_INI, CFG.RODAR_FIN);
-        l.vx = Math.round((h * this.pj(l).rodar) / CFG.RODAR_TOTAL);
-      } else if (v < 0) {
-        this.esquivar(l, "esquiva", CFG.ESQUIVA_INI, CFG.ESQUIVA_FIN);
-        l.vx = 0;
-      } else {
-        this.cambiar(l, "parada");
-      }
+    if (this.pulsado(l, B.BLO)) {
+      this.consumir(l, B.BLO);
+      if (h !== 0) this.rodar(l, h);
+      else if (v < 0) { this.esquivar(l, "esquiva", CFG.ESQUIVA_INI, CFG.ESQUIVA_FIN); l.vx = 0; }
+      else this.cambiar(l, "guardia");
       return true;
     }
     return false;
   }
 
+  private rodar(l: Luchador, h: number): void {
+    this.esquivar(l, "rodar", CFG.RODAR_INI, CFG.RODAR_FIN);
+    l.vx = Math.round((h * this.pj(l).rodar) / CFG.RODAR_TOTAL);
+  }
+
   private accionAire(l: Luchador): boolean {
     const p = this.pj(l), h = this.dirH(l), v = this.dirV(l);
     if (this.accionesDeMedidor(l)) return true;
-    if (this.pulsado(l, B.ATQ) || this.pulsado(l, B.FUE)) {
-      this.consumir(l, B.ATQ, B.FUE);
-      if (v > 0) this.iniciarGolpe(l, "arriba_aire");
-      else if (v < 0) this.iniciarGolpe(l, "abajo_aire");
-      else if (h === l.dir) this.iniciarGolpe(l, "adelante_aire");
-      else if (h === -l.dir) this.iniciarGolpe(l, "atras_aire");
-      else this.iniciarGolpe(l, "n_aire");
+    const boton = this.botonGolpe(l);
+    if (boton) {
+      this.consumir(l, boton);
+      this.iniciarGolpe(l, boton === B.LIG ? "ligero_aire" : boton === B.MED ? "medio_aire" : v < 0 ? "abajo_aire" : "fuerte_aire");
       return true;
     }
     if (this.pulsado(l, B.SAL)) {
@@ -287,8 +292,8 @@ export class Partida {
         return true;
       }
     }
-    if (this.pulsado(l, B.DEF) && !l.esquivaAireUsada) {
-      this.consumir(l, B.DEF);
+    if (this.pulsado(l, B.BLO) && !l.esquivaAireUsada) {
+      this.consumir(l, B.BLO);
       l.esquivaAireUsada = true;
       this.esquivar(l, "esquivaAire", CFG.ESQUIVA_AIRE_INI, CFG.ESQUIVA_AIRE_FIN);
       const [dx, dy] = direccion(h, v);
@@ -315,6 +320,8 @@ export class Partida {
     }
     l.t++;
     if (l.invul > 0) l.invul--;
+    const maxAguante = (this.pj(l).def.aguante ?? 100) * 100;
+    if (l.estado !== "guardia" && l.estado !== "guardiaRota" && l.aguante < maxAguante) l.aguante = Math.min(maxAguante, l.aguante + CFG.AGUANTE_RECUPERA);
     if (l.atravesar > 0) l.atravesar--;
     this.logica(l);
     this.fisica(l);
@@ -383,9 +390,31 @@ export class Partida {
         l.vx = 0;
         if (l.t >= CFG.ESQUIVA_TOTAL) this.cambiar(l, "quieto");
         return;
-      case "parada":
+      case "guardia":
         l.vx = acercar(l.vx, 0, p.friccion);
-        if (l.t >= CFG.PARADA_TOTAL) this.cambiar(l, "quieto");
+        if (l.aturdido > 0) { l.aturdido--; return; }          // aturdimiento de bloqueo
+        l.aguante -= CFG.AGUANTE_GASTO;
+        if (l.aguante <= 0) { this.romperGuardia(l); return; }
+        if (this.pulsado(l, B.AGA)) { this.empezarAgarre(l); return; }
+        if (this.pulsado(l, B.SAL)) { this.consumir(l, B.SAL); this.cambiar(l, "presalto"); l.saltoMantenido = true; return; }
+        if (h !== 0 && (this.recienPulsado(l, B.IZQ) || this.recienPulsado(l, B.DER))) { this.rodar(l, h); return; }
+        if (v < 0 && this.recienPulsado(l, B.ABA)) { this.esquivar(l, "esquiva", CFG.ESQUIVA_INI, CFG.ESQUIVA_FIN); l.vx = 0; return; }
+        if (!(l.ent & B.BLO) && l.t >= CFG.GUARDIA_MIN) this.cambiar(l, "quieto");
+        return;
+      case "guardiaRota":
+        l.vx = acercar(l.vx, 0, p.friccion);
+        if (l.t >= CFG.GUARDIA_ROTA) { l.aguante = ((p.def.aguante ?? 100) * 100) >> 1; this.cambiar(l, "quieto"); }
+        return;
+      case "agarrando":
+        this.logicaAgarre(l);
+        return;
+      case "agarrado":
+        l.vx = 0; l.vy = 0;
+        if (l.t <= CFG.AGARRE_ESCAPE && this.pulsado(l, B.AGA, CFG.AGARRE_ESCAPE)) {
+          this.consumir(l, B.AGA);
+          const o = this.luchadores[l.agarrado];
+          if (o) this.soltar(o, l, true);
+        }
         return;
       case "paralizado":
         l.vx = acercar(l.vx, 0, p.friccion);
@@ -398,7 +427,7 @@ export class Partida {
       case "tumbado":
         l.vx = acercar(l.vx, 0, p.friccion * 2);
         if (l.t >= CFG.TUMBADO) {
-          if (this.pulsado(l, B.ATQ)) { this.consumir(l, B.ATQ); this.iniciarGolpe(l, "levantarse"); l.invulIni = 1; l.invulFin = 8; return; }
+          if (this.botonGolpe(l)) { this.consumir(l, B.LIG, B.MED, B.FUE); this.iniciarGolpe(l, "levantarse"); l.invulIni = 1; l.invulFin = 8; return; }
           if (h !== 0) { this.esquivar(l, "rodar", 1, CFG.RODAR_FIN); l.vx = Math.round((h * p.rodar) / CFG.RODAR_TOTAL); return; }
           if (l.ent !== 0 || l.t >= CFG.TUMBADO_MAX) { this.cambiar(l, "levantar"); l.invulIni = 1; l.invulFin = CFG.LEVANTAR - 5; }
         }
@@ -454,7 +483,54 @@ export class Partida {
     }
   }
 
-  private ultimoActivo(g: Golpe): number { return g.cajas.reduce((m, c) => Math.max(m, c.fin), 0); }
+  /* Con un rival agarrado: dirección + botón de golpe lo lanza; sin elegir, se suelta solo */
+  private logicaAgarre(l: Luchador): void {
+    const v = this.luchadores[l.agarrado];
+    if (!v || v.estado !== "agarrado") { l.agarrado = -1; this.cambiar(l, "quieto"); return; }
+    this.sujetar(l, v);
+    const boton = this.botonGolpe(l) || (this.pulsado(l, B.AGA) ? B.AGA : 0);
+    if (boton) {
+      this.consumir(l, B.LIG, B.MED, B.FUE, B.AGA);
+      const h = this.dirH(l), dv = this.dirV(l);
+      const id: IdGolpe = dv > 0 ? "lanzar_arriba" : dv < 0 ? "lanzar_abajo" : h === -l.dir ? "lanzar_atras" : "lanzar_adelante";
+      const presa = l.agarrado;
+      this.iniciarGolpe(l, id);
+      l.agarrado = presa;
+      return;
+    }
+    if (l.t >= CFG.AGARRE_MAX) this.soltar(l, v, false);
+  }
+
+  private sujetar(l: Luchador, v: Luchador): void {
+    v.x = l.x + l.dir * ((this.pj(l).w + this.pj(v).w) >> 1);
+    v.y = l.y; v.suelo = l.suelo; v.dir = -l.dir as 1 | -1;
+    v.vx = 0; v.vy = 0; v.ix = 0; v.iy = 0;
+  }
+
+  /* Termina un agarre sin lanzamiento: los dos se separan. escape = el agarrado se soltó a tiempo */
+  private soltar(l: Luchador, v: Luchador, escape: boolean): void {
+    l.agarrado = -1; v.agarrado = -1;
+    this.cambiar(l, "rebote"); l.vx = -l.dir * 2 * U;
+    this.cambiar(v, "rebote"); v.vx = l.dir * 3 * U;
+    if (escape) this.evento("choque", (l.x + v.x) >> 1, l.y - (this.pj(l).h >> 1), v.idx, 0, l.idx);
+  }
+
+  /* Si quien agarra o quien está agarrado recibe un golpe o cae, el agarre se deshace */
+  private desligar(l: Luchador): void {
+    if (l.agarrado < 0) return;
+    const o = this.luchadores[l.agarrado];
+    l.agarrado = -1;
+    if (o && o.agarrado === l.idx) {
+      o.agarrado = -1;
+      if (o.estado === "agarrando" || o.estado === "agarrado" || (o.estado === "ataque" && o.golpe?.startsWith("lanzar_"))) this.cambiar(o, this.enSuelo(o) ? "quieto" : "aire");
+    }
+  }
+
+  private romperGuardia(l: Luchador): void {
+    l.aguante = 0; l.aturdido = 0;
+    this.cambiar(l, "guardiaRota");
+    this.evento("guardiaRota", l.x, l.y - (this.pj(l).h >> 1), l.idx);
+  }
 
   private logicaGolpe(l: Luchador): void {
     const p = this.pj(l), g = this.golpeDe(l);
@@ -474,9 +550,9 @@ export class Partida {
         return;
       }
     }
-    // cancelación con medidor: Defensa + Ataque en la recuperación de un golpe que acertó
-    if (l.acerto && t > this.ultimoActivo(g) && l.medidor >= CFG.SEGMENTO && this.juntos(l, B.DEF, B.ATQ)) {
-      this.consumir(l, B.DEF, B.ATQ);
+    // cancelación con medidor: Ligero + Medio durante un golpe que acertó o fue bloqueado
+    if ((l.acerto || l.bloqueado) && l.medidor >= CFG.SEGMENTO && this.juntos(l, B.LIG, B.MED)) {
+      this.consumir(l, B.LIG, B.MED);
       l.medidor -= CFG.SEGMENTO;
       this.evento("cancelacion", l.x, l.y - p.h / 2, l.idx);
       this.cambiar(l, this.enSuelo(l) ? "quieto" : "aire");
@@ -488,6 +564,17 @@ export class Partida {
       if (im.vy !== undefined) { l.vy = aU(im.vy); if (im.vy < 0) l.suelo = -1; }
     }
     if (g.proyectil && g.proyectil.t === t) this.lanzarProyectil(l, g);
+    if (g.lanzamiento && l.agarrado >= 0) {
+      const v = this.luchadores[l.agarrado];
+      if (v.estado === "agarrado") {
+        if (t < g.lanzamiento.t) this.sujetar(l, v);
+        else {
+          l.agarrado = -1; v.agarrado = -1;
+          const lz = g.lanzamiento;
+          this.recibir(v, [{ a: l, p: null, d: v, dano: lz.dano, c: lz, dir: l.dir, mult: 1, clave: 1000 + l.golpeN }]);
+        }
+      } else l.agarrado = -1;
+    }
     if (this.enSuelo(l)) { if (!g.sinFriccion) l.vx = acercar(l.vx, 0, p.friccion); }
     else this.controlAire(l, p.velAire, p.accAire >> 1);
     if (t >= g.total) {
@@ -562,10 +649,10 @@ export class Partida {
     }
   }
 
-  /* Choque de un personaje que sale girando: tech si pulsó Defensa a tiempo, rebote si va rápido, o queda tumbado */
+  /* Choque de un personaje que sale girando: tech si pulsó Bloqueo a tiempo, rebote si va rápido, o queda tumbado */
   private chocar(l: Luchador, sup: "suelo" | "pared" | "techo", vel: number): void {
-    if (this.tick - l.ultimaDef <= CFG.TECH_VENTANA) {
-      l.ultimaDef = NUNCA;
+    if (this.tick - l.ultimaBlo <= CFG.TECH_VENTANA) {
+      l.ultimaBlo = NUNCA;
       l.vx = 0; l.vy = 0; l.ix = 0; l.iy = 0; l.aturdido = 0; l.volteo = false;
       this.evento("tech", l.x, l.y, l.idx);
       if (sup === "suelo") {
@@ -636,7 +723,7 @@ export class Partida {
         if (a.golpeT < c.ini || a.golpeT > c.fin) continue;
         const w = aU(c.w), y1 = a.y + aU(c.y);
         const x1 = a.dir === 1 ? a.x + aU(c.x) : a.x - aU(c.x) - w;
-        out.push({ a, c, x1, y1, x2: x1 + w, y2: y1 + aU(c.h), dano: Math.round(c.dano * mult), mult: a.ex ? CFG.EX_RETROCESO : 1, aereo: !!g.aereo });
+        out.push({ a, c, x1, y1, x2: x1 + w, y2: y1 + aU(c.h), dano: Math.round(c.dano * mult), mult: a.ex ? CFG.EX_RETROCESO : 1, aereo: !!g.aereo, agarre: !!g.agarre });
       }
     }
     return out;
@@ -649,7 +736,9 @@ export class Partida {
   }
 
   private combate(): void {
-    let activas = this.cajasActivas();
+    const todas = this.cajasActivas();
+    const agarres = todas.filter((A) => A.agarre);
+    let activas = todas.filter((A) => !A.agarre);
     const solapan = (a: { x1: number; y1: number; x2: number; y2: number }, b: { x1: number; y1: number; x2: number; y2: number }) =>
       a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
 
@@ -717,17 +806,70 @@ export class Partida {
       }
     }
 
-    // 4. Aplicar, rival por rival
+    // 4. Agarres: ganan a la guardia y pierden contra los golpes (quien recibe un golpe este tick no agarra ni es agarrado)
+    const golpeados = new Set(impactos.map((im) => im.d.idx));
+    const agarrados = new Set<number>();
+    for (const A of agarres) {
+      if (golpeados.has(A.a.idx) || A.a.estado !== "ataque" || agarrados.has(A.a.idx)) continue;
+      for (const d of this.luchadores) {
+        if (!this.rival(A.a, d) || this.invulnerable(d) || golpeados.has(d.idx) || agarrados.has(d.idx)) continue;
+        if (!this.enSuelo(d) || d.estado === "agarrado" || d.estado === "agarrando" || d.estado === "tumbado") continue;
+        const [x1, y1, x2, y2] = this.cuerpo(d);
+        if (!solapan(A, { x1, y1, x2, y2 })) continue;
+        // dos agarres a la vez se anulan
+        if (d.estado === "ataque" && d.golpe === "agarre" && agarres.some((B2) => B2.a === d && solapan(B2, this.cuerpoCaja(A.a)))) {
+          this.cambiar(A.a, "rebote"); this.cambiar(d, "rebote");
+          A.a.vx = -A.a.dir * 2 * U; d.vx = -d.dir * 2 * U;
+          agarrados.add(A.a.idx); agarrados.add(d.idx);
+          this.evento("choque", (A.a.x + d.x) >> 1, d.y - (this.pj(d).h >> 1), A.a.idx, 0, d.idx);
+          break;
+        }
+        this.cambiar(A.a, "agarrando"); A.a.agarrado = d.idx; A.a.vx = 0;
+        this.desligar(d);
+        this.cambiar(d, "agarrado"); d.agarrado = A.a.idx; d.lanzar = null; d.pausa = 0; d.aturdido = 0;
+        this.sujetar(A.a, d);
+        agarrados.add(A.a.idx); agarrados.add(d.idx);
+        this.evento("agarre", d.x, d.y - (this.pj(d).h >> 1), A.a.idx, 0, d.idx);
+        break;
+      }
+    }
+
+    // 5. Aplicar los golpes, rival por rival
     for (const d of this.luchadores) {
       const suyos = impactos.filter((im) => im.d === d);
       if (!suyos.length) continue;
-      if (d.estado === "parada" && d.t >= CFG.PARADA_INI && d.t <= CFG.PARADA_FIN) {
-        this.parar(d, suyos, destruidos);
+      if (d.estado === "guardia") {
+        if (d.t >= CFG.PARADA_INI && d.t <= CFG.PARADA_FIN && d.aturdido === 0) this.parar(d, suyos, destruidos);
+        else this.bloquear(d, suyos);
         continue;
       }
       this.recibir(d, suyos);
     }
     this.proyectiles = this.proyectiles.filter((p) => !destruidos.has(p.id));
+  }
+
+  private cuerpoCaja(l: Luchador): { x1: number; y1: number; x2: number; y2: number } {
+    const [x1, y1, x2, y2] = this.cuerpo(l);
+    return { x1, y1, x2, y2 };
+  }
+
+  /* Golpes contra una guardia: sin daño ni lanzamiento; empujan, gastan aguante y dejan al defensor en guardia un rato */
+  private bloquear(d: Luchador, suyos: Impacto[]): void {
+    const total = suyos.reduce((s, im) => s + im.dano, 0);
+    d.aturdido = Math.max(d.aturdido, Math.round(CFG.GUARDIA_ATURDIDO_BASE + total * CFG.GUARDIA_ATURDIDO_DANO));
+    d.aguante -= total * CFG.AGUANTE_POR_DANO;
+    const pausa = Math.min(CFG.PAUSA_MAX, CFG.PAUSA_BASE + Math.floor(total * 0.25));
+    d.pausa = Math.max(d.pausa, pausa);
+    for (const im of suyos) {
+      const origen = im.a ? im.a.x : im.p!.x;
+      d.vx = (d.x >= origen ? 1 : -1) * CFG.GUARDIA_EMPUJE * U;
+      if (im.a) {
+        im.a.bloqueado = true; im.a.golpeados.push(im.clave); im.a.pausa = Math.max(im.a.pausa, pausa);
+        im.a.medidor = Math.min(CFG.MEDIDOR_MAX, im.a.medidor + Math.round(im.dano * 0.5));
+      }
+    }
+    this.evento("bloqueo", d.x, d.y - (this.pj(d).h >> 1), d.idx, total);
+    if (d.aguante <= 0) this.romperGuardia(d);
   }
 
   private parar(d: Luchador, suyos: Impacto[], destruidos: Set<number>): void {
@@ -760,6 +902,7 @@ export class Partida {
     }
     const pausa = Math.min(CFG.PAUSA_MAX, CFG.PAUSA_BASE + Math.floor(total * CFG.PAUSA_DANO)) + (fuerte.c.pausaExtra ?? 0);
     const ang = fuerte.dir === 1 ? fuerte.c.angulo : 180 - fuerte.c.angulo;
+    this.desligar(d);
     this.cambiar(d, "aturdido");
     d.pausa = pausa;
     d.lanzar = { vel, ang };
@@ -809,6 +952,7 @@ export class Partida {
       l.muertes++;
       if (this.porVidas || this.muerteSubita) l.vidas = Math.max(0, l.vidas - 1);
       this.evento("ko", Math.max(aU(lim.izq), Math.min(aU(lim.der), l.x)), Math.max(aU(lim.arr), Math.min(aU(lim.aba), l.y)), l.idx, credito ? 1 : 0, credito ? l.ultimoGolpeador : -1);
+      this.desligar(l);
       this.cambiar(l, "ko");
       l.espera = CFG.ESPERA_KO;
       l.pausa = 0; l.lanzar = null; l.aturdido = 0; l.volteo = false; l.ultimoGolpeador = -1;

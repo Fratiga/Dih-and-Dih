@@ -225,8 +225,19 @@ export class EscenaPelea extends Phaser.Scene {
         break;
       }
       case "parada":
-        this.destellos.push({ x, y, r: 26, vida: 14, max: 14, color: 0x8fd3ff, anillo: true });
+        this.destellos.push({ x, y, r: 26, vida: 14, max: 14, color: 0xffffff, anillo: true });
         this.chispas.explode(10, x, y);
+        break;
+      case "bloqueo":
+        this.destellos.push({ x, y, r: 10 + (e.fuerza ?? 0) * 0.6, vida: 8, max: 8, color: 0x8fd3ff, anillo: true });
+        break;
+      case "agarre":
+        this.destellos.push({ x, y, r: 12, vida: 8, max: 8, color: 0xfff1b8, anillo: true });
+        break;
+      case "guardiaRota":
+        this.destellos.push({ x, y, r: 40, vida: 20, max: 20, color: 0x8fd3ff, anillo: true });
+        this.chispas.explode(24, x, y);
+        cam.shake(160, 0.008);
         break;
       case "choque":
         this.destellos.push({ x, y, r: 14, vida: 10, max: 10, color: 0xfff1b8, anillo: true });
@@ -320,10 +331,23 @@ export class EscenaPelea extends Phaser.Scene {
     g.fillStyle(aclarar(cuerpo, 0.35), 1).fillRect(-w / 2, -h / 2, w, Math.round(h * 0.32));
     g.fillStyle(OSCURO, 0.35).fillRect(-w / 2, -h / 2 + Math.round(h * 0.58), w, 2);
     if (l.estado !== "tumbado") g.fillStyle(OSCURO, 1).fillRect(l.dir * (w / 2 - 6) - 1, -h / 2 + Math.round(h * 0.14), 3, 3);
-    // parada activa
-    if (l.estado === "parada") {
-      const activa = l.t >= 1 && l.t <= 6;
-      g.lineStyle(2, activa ? 0x8fd3ff : 0x4a6a80, activa ? 1 : 0.5).strokeCircle(0, 0, Math.max(w, h) * 0.62);
+    // guardia: burbuja que encoge con el aguante; los primeros ticks (bloqueo perfecto) brillan
+    if (l.estado === "guardia") {
+      const perfecta = l.t >= 1 && l.t <= 6 && l.aturdido === 0;
+      const k = Math.max(0.25, l.aguante / ((pj.def.aguante ?? 100) * 100));
+      const r = Math.max(w, h) * 0.62 * (0.55 + 0.45 * k);
+      g.fillStyle(perfecta ? 0xffffff : 0x8fd3ff, perfecta ? 0.35 : 0.18 + (l.aturdido > 0 ? 0.15 : 0)).fillCircle(0, 0, r);
+      g.lineStyle(2, perfecta ? 0xffffff : 0x8fd3ff, 0.9).strokeCircle(0, 0, r);
+    }
+    if (l.estado === "guardiaRota") {
+      for (let k = 0; k < 3; k++) {
+        const a = (p.tick * 0.12) + (k * Math.PI * 2) / 3;
+        g.fillStyle(0xfff1b8, 1).fillRect(Math.round(Math.cos(a) * 10) - 1, -h / 2 - 8 + Math.round(Math.sin(a) * 3), 3, 3);
+      }
+    }
+    if (l.estado === "agarrando" || (l.estado === "ataque" && l.golpe === "agarre" && l.golpeT >= 5)) {
+      g.lineStyle(4, aclarar(color, 0.5), 1).lineBetween(0, 0, l.dir * (w / 2 + 8), -2);
+      g.fillStyle(aclarar(color, 0.65), 1).fillRect(l.dir * (w / 2 + 6) - 3, -5, 6, 6);
     }
     // golpe: brazo hacia cada caja activa (y las cajas si están visibles)
     const golpe = p.golpeDe(l);

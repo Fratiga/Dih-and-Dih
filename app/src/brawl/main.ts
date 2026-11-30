@@ -162,14 +162,16 @@ function pintarMenu(): void {
       <summary>Controles</summary>
       <table>
         <tr><th></th><th>Teclado izquierda</th><th>Teclado derecha</th><th>Mando</th></tr>
-        <tr><td>Mover</td><td>W A S D</td><td>Flechas</td><td>Stick o cruceta</td></tr>
-        <tr><td>Ataque</td><td>J</td><td>1 del teclado numérico o ,</td><td>A</td></tr>
-        <tr><td>Fuerte</td><td>K</td><td>2 o .</td><td>LB o stick derecho</td></tr>
-        <tr><td>Especial</td><td>L</td><td>3 o -</td><td>B</td></tr>
-        <tr><td>Salto</td><td>Espacio</td><td>0 o Mayús derecha</td><td>X o Y</td></tr>
-        <tr><td>Defensa</td><td>Mayús izquierda o U</td><td>Punto del numérico o Ctrl derecha</td><td>RB, LT o RT</td></tr>
+        <tr><td>Mover</td><td>W A S D</td><td>Flechas</td><td>Stick izquierdo o cruceta</td></tr>
+        <tr><td>Ligero</td><td>U</td><td>4 del numérico</td><td>X</td></tr>
+        <tr><td>Medio</td><td>I</td><td>5</td><td>Y</td></tr>
+        <tr><td>Fuerte</td><td>O</td><td>6</td><td>RB o stick derecho</td></tr>
+        <tr><td>Especial</td><td>J</td><td>1</td><td>B</td></tr>
+        <tr><td>Agarre</td><td>K</td><td>2</td><td>LB</td></tr>
+        <tr><td>Bloqueo</td><td>L</td><td>3</td><td>LT o RT</td></tr>
+        <tr><td>Salto</td><td>Espacio</td><td>0</td><td>A</td></tr>
       </table>
-      <p>Fuerte + Especial: especial potenciado (1 segmento). Fuerte + Especial + Defensa: definitiva (3 segmentos). Defensa + Ataque tras acertar: cancelación (1 segmento).
+      <p>Especial + Fuerte: especial potenciado (1 segmento). Especial + Fuerte + Medio: definitiva (3 segmentos). Ligero + Medio tras acertar o ser bloqueado: cancelación (1 segmento). Bloqueo mantenido: guardia; sus primeros ticks son el bloqueo perfecto.
       Esc o Start: pausa. F2: cajas de golpe. F3: estados.</p>
     </details>`);
   ui.append(caja);

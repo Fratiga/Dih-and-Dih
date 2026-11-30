@@ -1,4 +1,5 @@
 /* Brawl: teclado y mandos. Convierte lo que está pulsado en la Entrada de un tick (sim/tipos.ts).
+   Siete botones para todos: Ligero, Medio, Fuerte, Especial, Agarre, Bloqueo y Salto.
    Dos jugadores pueden compartir un teclado; los mandos usan la API Gamepad (hasta 4).
    En el mando, el stick derecho hace el golpe Fuerte en su dirección, como los «strongs» de Rivals. */
 import { B } from "../sim/tipos.ts";
@@ -12,10 +13,10 @@ export const NOMBRE_FUENTE: Record<Fuente, string> = {
   ia1: "CPU fácil", ia2: "CPU normal", ia3: "CPU difícil", maniqui: "Maniquí quieto",
 };
 
-interface Mapa { izq: string[]; der: string[]; arr: string[]; aba: string[]; atq: string[]; fue: string[]; esp: string[]; sal: string[]; def: string[] }
+interface Mapa { izq: string[]; der: string[]; arr: string[]; aba: string[]; lig: string[]; med: string[]; fue: string[]; esp: string[]; aga: string[]; blo: string[]; sal: string[] }
 export const TECLAS: Record<"teclado1" | "teclado2", Mapa> = {
-  teclado1: { izq: ["KeyA"], der: ["KeyD"], arr: ["KeyW"], aba: ["KeyS"], atq: ["KeyJ"], fue: ["KeyK"], esp: ["KeyL"], sal: ["Space"], def: ["ShiftLeft", "KeyU"] },
-  teclado2: { izq: ["ArrowLeft"], der: ["ArrowRight"], arr: ["ArrowUp"], aba: ["ArrowDown"], atq: ["Numpad1", "Comma"], fue: ["Numpad2", "Period"], esp: ["Numpad3", "Slash"], sal: ["Numpad0", "ShiftRight"], def: ["NumpadDecimal", "ControlRight"] },
+  teclado1: { izq: ["KeyA"], der: ["KeyD"], arr: ["KeyW"], aba: ["KeyS"], lig: ["KeyU"], med: ["KeyI"], fue: ["KeyO"], esp: ["KeyJ"], aga: ["KeyK"], blo: ["KeyL"], sal: ["Space"] },
+  teclado2: { izq: ["ArrowLeft"], der: ["ArrowRight"], arr: ["ArrowUp"], aba: ["ArrowDown"], lig: ["Numpad4"], med: ["Numpad5"], fue: ["Numpad6"], esp: ["Numpad1"], aga: ["Numpad2"], blo: ["Numpad3"], sal: ["Numpad0"] },
 };
 
 const pulsadas = new Set<string>();
@@ -39,11 +40,13 @@ function teclado(m: Mapa): Entrada {
   if (alguna(m.der)) e |= B.DER;
   if (alguna(m.arr)) e |= B.ARR;
   if (alguna(m.aba)) e |= B.ABA;
-  if (alguna(m.atq)) e |= B.ATQ;
+  if (alguna(m.lig)) e |= B.LIG;
+  if (alguna(m.med)) e |= B.MED;
   if (alguna(m.fue)) e |= B.FUE;
   if (alguna(m.esp)) e |= B.ESP;
+  if (alguna(m.aga)) e |= B.AGA;
+  if (alguna(m.blo)) e |= B.BLO;
   if (alguna(m.sal)) e |= B.SAL;
-  if (alguna(m.def)) e |= B.DEF;
   if ((e & B.IZQ) && (e & B.DER)) e &= ~(B.IZQ | B.DER);
   if ((e & B.ARR) && (e & B.ABA)) e &= ~(B.ARR | B.ABA);
   return e;
@@ -61,11 +64,14 @@ function mando(i: number): Entrada {
   if (x > ZONA || bt(15)) e |= B.DER;
   if (y < -ZONA || bt(12)) e |= B.ARR;
   if (y > ZONA || bt(13)) e |= B.ABA;
-  if (bt(0)) e |= B.ATQ;
+  // mando estándar: A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7
+  if (bt(2)) e |= B.LIG;
+  if (bt(3)) e |= B.MED;
+  if (bt(5)) e |= B.FUE;
   if (bt(1)) e |= B.ESP;
-  if (bt(2) || bt(3)) e |= B.SAL;
-  if (bt(4)) e |= B.FUE;
-  if (bt(5) || bt(6) || bt(7)) e |= B.DEF;
+  if (bt(4)) e |= B.AGA;
+  if (bt(6) || bt(7)) e |= B.BLO;
+  if (bt(0)) e |= B.SAL;
   // stick derecho: golpe fuerte en esa dirección (manda sobre la del stick izquierdo en ese tick)
   const cx = ax(2), cy = ax(3);
   if (Math.abs(cx) > ZONA || Math.abs(cy) > ZONA) {

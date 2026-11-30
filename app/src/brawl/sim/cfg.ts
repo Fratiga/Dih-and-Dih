@@ -14,7 +14,12 @@ export const CFG = {
   PARED_DISTANCIA: 6 * U,             // a cuánto de una pared se puede saltar en ella
 
   // defensa
-  PARADA_TOTAL: 24, PARADA_INI: 1, PARADA_FIN: 6,
+  PARADA_INI: 1, PARADA_FIN: 6,        // bloqueo perfecto: los primeros ticks de la guardia
+  GUARDIA_MIN: 8,                      // ticks mínimos de guardia antes de poder soltarla
+  AGUANTE: 10000, AGUANTE_GASTO: 20, AGUANTE_RECUPERA: 25, AGUANTE_POR_DANO: 200,
+  GUARDIA_ATURDIDO_BASE: 4, GUARDIA_ATURDIDO_DANO: 0.5, GUARDIA_EMPUJE: 2,
+  GUARDIA_ROTA: 120,
+  AGARRE_MAX: 45, AGARRE_ESCAPE: 8,
   PARADA_PARALISIS: 40, PARADA_INVUL: 10,
   RODAR_TOTAL: 20, RODAR_INI: 4, RODAR_FIN: 14,
   ESQUIVA_TOTAL: 20, ESQUIVA_INI: 3, ESQUIVA_FIN: 14,

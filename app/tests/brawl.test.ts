@@ -99,7 +99,7 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
   const p = partida(2);
   const [a, d] = p.luchadores;
   poner(p, a, 300, 1); poner(p, d, 320, -1);
-  correr(p, 12, (t) => [t === 0 ? B.ATQ : 0, 0]);
+  correr(p, 12, (t) => [t === 0 ? B.LIG : 0, 0]);
   afirma(d.porcentaje === 3, `el jab suma 3 % (${d.porcentaje})`);
   afirma(a.medidor === 3 && d.medidor === 2, `el medidor sube al golpear y al recibir (${a.medidor}, ${d.medidor})`);
 }
@@ -142,7 +142,7 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
   const [a, d] = p.luchadores;
   poner(p, a, 300, 1); poner(p, d, 320, -1);
   // el jab golpea en su tick 3; la parada está activa del 1 al 6
-  correr(p, 30, (t) => [t === 0 ? B.ATQ : 0, t === 1 ? B.DEF : 0]);
+  correr(p, 30, (t) => [t === 0 ? B.LIG : 0, t === 1 ? B.BLO : 0]);
   afirma(d.porcentaje === 0, "la parada anula el daño");
   afirma(p.eventos.length >= 0 && a.estado === "paralizado", `el atacante queda paralizado (${a.estado})`);
 }
@@ -161,7 +161,7 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
   const p = new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj: MANIQUI_LIGERO, equipo: 0 }, { pj: MANIQUI_LIGERO, equipo: 0 }, { pj: MANIQUI_PESADO, equipo: 1 }], vidas: 3, tiempo: 0, fuegoAmigo: false, semilla: 1 });
   const [a, compa] = p.luchadores;
   poner(p, a, 300, 1); poner(p, compa, 320, -1);
-  correr(p, 20, (t) => [t === 0 ? B.ATQ : 0, 0, 0]);
+  correr(p, 20, (t) => [t === 0 ? B.LIG : 0, 0, 0]);
   afirma(compa.porcentaje === 0, "no se golpea al compañero");
 }
 
@@ -210,7 +210,7 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
   for (let t = 0; t < 60 && !paro; t++) {
     const pr = p.proyectiles[0];
     const cerca = pr && Math.abs(pr.x - d.x) < 36 * U;
-    p.paso([t === 0 ? B.ESP : 0, cerca ? B.DEF : 0]);
+    p.paso([t === 0 ? B.ESP : 0, cerca ? B.BLO : 0]);
     if (p.eventos.some((e) => e.tipo === "parada")) paro = true;
   }
   afirma(paro && p.proyectiles.length === 1 && p.proyectiles[0].dueno === 1 && p.proyectiles[0].vx < 0, "la parada devuelve el proyectil");
@@ -225,7 +225,7 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
   let tech = false, tumbado = false;
   for (let t = 0; t < 120; t++) {
     const cerca = d.estado === "aturdido" && d.volteo && d.suelo < 0 && d.y > 230 * U && d.vy + d.iy > 0;
-    p.paso([t === 0 ? B.ABA | B.ATQ : t === 4 ? 0 : 0, cerca ? B.DEF : 0]);
+    p.paso([t === 0 ? B.ABA | B.LIG : t === 4 ? 0 : 0, cerca ? B.BLO : 0]);
     if (p.eventos.some((e) => e.tipo === "tech")) tech = true;
     if (d.estado === "tumbado") tumbado = true;
   }
@@ -235,7 +235,7 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
     const e = q.luchadores[1];
     e.x = 320 * U; e.y = 200 * U; e.suelo = -1; e.estado = "aturdido"; e.volteo = true; e.aturdido = 60; e.iy = 6 * U;
     for (let t = 0; t < 40; t++) {
-      q.paso([0, e.y > 238 * U ? B.DEF : 0]);
+      q.paso([0, e.y > 238 * U ? B.BLO : 0]);
       if (q.eventos.some((ev) => ev.tipo === "tech")) tech = true;
     }
   }
@@ -250,10 +250,10 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
   l.x = 320 * U;
   correr(p, 5);
   correr(p, 12, (t) => [t < 8 ? B.SAL : 0]);
-  p.paso([B.DEF | B.DER]);
+  p.paso([B.BLO | B.DER]);
   afirma(l.estado === "esquivaAire" && l.vx > 0, "esquiva aérea con dirección");
   correr(p, 25);
-  p.paso([B.DEF]);
+  p.paso([B.BLO]);
   afirma(l.estado !== "esquivaAire", "no hay segunda esquiva aérea en el mismo vuelo");
 }
 
@@ -265,6 +265,61 @@ function poner(p: Partida, l: Luchador, x: number, dir: 1 | -1 = 1): void {
   let aterrizajes = 0;
   for (let t = 0; t < 30; t++) { p.paso([0, 0]); aterrizajes += p.eventos.filter((e) => e.tipo === "aterrizaje").length; }
   afirma(aterrizajes === 0 && l.suelo === 0, `se queda de pie en el borde (aterrizajes ${aterrizajes})`);
+}
+
+// 19. Guardia: el golpe no hace daño, gasta aguante y deja al defensor en guardia
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, d, 322, -1);
+  let bloqueo = false;
+  for (let t = 0; t < 30; t++) { p.paso([t === 10 ? B.MED : 0, B.BLO]); if (p.eventos.some((e) => e.tipo === "bloqueo")) bloqueo = true; }
+  afirma(bloqueo && d.porcentaje === 0, `la guardia bloquea sin daño (${d.porcentaje} %)`);
+  afirma(d.aguante < 10000, "bloquear gasta aguante");
+}
+
+// 20. Guardia rota cuando se acaba el aguante
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, d, 322, -1);
+  for (let t = 0; t < 10; t++) p.paso([0, B.BLO]);
+  d.aguante = 300;
+  for (let t = 0; t < 20; t++) p.paso([t === 0 ? B.FUE : 0, B.BLO]);
+  afirma(d.estado === "guardiaRota", `la guardia se rompe (${d.estado})`);
+}
+
+// 21. El agarre gana a la guardia y el lanzamiento hace daño
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, d, 322, -1);
+  for (let t = 0; t < 12; t++) p.paso([t === 0 ? B.AGA : 0, B.BLO]);
+  afirma(a.estado === "agarrando" && d.estado === "agarrado", `agarra a quien bloquea (${a.estado}, ${d.estado})`);
+  for (let t = 0; t < 30; t++) p.paso([t === 0 ? B.DER | B.MED : 0, 0]);
+  afirma(d.porcentaje === 8 && d.estado !== "agarrado", `el lanzamiento adelante hace 8 % (${d.porcentaje})`);
+}
+
+// 22. Escapar del agarre pulsando Agarre a tiempo
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, d, 322, -1);
+  let agarrado = -1;
+  for (let t = 0; t < 30; t++) {
+    p.paso([t === 0 ? B.AGA : 0, agarrado >= 0 && t === agarrado + 2 ? B.AGA : 0]);
+    if (agarrado < 0 && d.estado === "agarrado") agarrado = t;
+  }
+  afirma(agarrado >= 0 && d.porcentaje === 0 && a.estado !== "agarrando", `se suelta del agarre (${a.estado})`);
+}
+
+// 23. Un golpe gana al agarre
+{
+  const p = partida(2);
+  const [a, d] = p.luchadores;
+  poner(p, a, 300, 1); poner(p, d, 322, -1);
+  for (let t = 0; t < 20; t++) p.paso([t === 0 ? B.AGA : 0, t === 0 ? B.LIG : 0]);
+  afirma(a.porcentaje > 0 && a.estado !== "agarrando" && d.estado !== "agarrado", "el ligero interrumpe el agarre");
 }
 
 console.log(`${ok} bien, ${fallos} fallos`);

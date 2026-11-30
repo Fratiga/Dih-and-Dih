@@ -7,9 +7,10 @@
 export type Entrada = number;
 export const B = {
   IZQ: 1, DER: 2, ARR: 4, ABA: 8,
-  ATQ: 16, FUE: 32, ESP: 64, SAL: 128, DEF: 256,
+  LIG: 16, MED: 32, FUE: 64, ESP: 128, AGA: 256, BLO: 512, SAL: 1024,
 } as const;
-export const BOTONES = [B.ATQ, B.FUE, B.ESP, B.SAL, B.DEF] as const;
+export const BOTONES = [B.LIG, B.MED, B.FUE, B.ESP, B.AGA, B.BLO, B.SAL] as const;
+export const GOLPEAR = B.LIG | B.MED | B.FUE;
 
 /* Caja relativa a los pies del personaje mirando a la derecha: x hacia delante, y hacia abajo (negativo = arriba). En píxeles. */
 export interface Caja { x: number; y: number; w: number; h: number }
@@ -45,13 +46,17 @@ export interface Golpe {
   invulnerable?: [number, number];
   indefenso?: boolean;             // al terminar en el aire queda indefenso
   sinFriccion?: boolean;           // en el suelo conserva la velocidad (golpes con desplazamiento)
+  agarre?: boolean;                // sus cajas agarran en lugar de golpear (gana a la guardia)
+  lanzamiento?: { t: number; dano: number; angulo: number; base: number; escala: number }; // golpe al agarrado en el tick t
 }
 
 export type IdGolpe =
-  | "jab" | "adelante" | "arriba" | "abajo" | "carrera"
-  | "n_aire" | "adelante_aire" | "atras_aire" | "arriba_aire" | "abajo_aire"
-  | "fuerte_adelante" | "fuerte_arriba" | "fuerte_abajo"
+  | "ligero" | "medio" | "fuerte"
+  | "ligero_abajo" | "medio_abajo" | "fuerte_abajo"
+  | "antiaereo" | "carrera"
+  | "ligero_aire" | "medio_aire" | "fuerte_aire" | "abajo_aire"
   | "esp_neutral" | "esp_lado" | "esp_arriba" | "esp_abajo"
+  | "agarre" | "lanzar_adelante" | "lanzar_atras" | "lanzar_arriba" | "lanzar_abajo"
   | "levantarse" | "definitiva";
 
 export interface DefPersonaje {
@@ -65,6 +70,7 @@ export interface DefPersonaje {
   salto: number; saltoCorto: number; saltoAire: number; saltosAire: number;
   paredVx: number; paredVy: number;
   esquivaAire: number;             // distancia de la esquiva aérea (píxeles)
+  aguante?: number;                // aguante de la guardia (100 por defecto)
   rodar: number;                   // distancia al rodar (píxeles)
   golpes: Record<IdGolpe, Golpe>;
 }
@@ -90,7 +96,7 @@ export interface DefEscenario {
 
 export type IdEstado =
   | "quieto" | "caminar" | "correr" | "girar" | "agachado" | "presalto" | "aire" | "aterrizaje"
-  | "rodar" | "esquiva" | "esquivaAire" | "parada" | "paralizado" | "ataque" | "rebote"
+  | "rodar" | "esquiva" | "esquivaAire" | "guardia" | "guardiaRota" | "agarrando" | "agarrado" | "paralizado" | "ataque" | "rebote"
   | "aturdido" | "tumbado" | "levantar" | "tech" | "indefenso" | "ko" | "reaparicion" | "fuera";
 
 export interface Luchador {
@@ -116,6 +122,9 @@ export interface Luchador {
   golpeT: number;                  // tick del golpe (se congela al cargar)
   carga: number;
   acerto: boolean;
+  bloqueado: boolean;              // el golpe en curso dio en una guardia
+  agarrado: number;                // índice del rival agarrado (o de quien te agarra), -1 si nadie
+  aguante: number;                 // guardia, en centésimas (10000 = 100)
   ex: boolean;
   golpeados: number[];             // grupo * 8 + índice del rival ya alcanzado
   // daño
@@ -138,7 +147,7 @@ export interface Luchador {
   ent: Entrada;                    // entrada de este tick
   prev: Entrada;
   pulso: number[];                 // tick de la última pulsación de cada botón (índice en BOTONES)
-  ultimaDef: number;
+  ultimaBlo: number;
   ultimoLado: number; ultimoLadoTick: number;    // para el doble toque de correr
   esquivasSeguidas: number; ultimaEsquiva: number;
   saltoMantenido: boolean;
@@ -156,7 +165,7 @@ export interface Proyectil {
   dir: 1 | -1;
 }
 
-export type TipoEvento = "golpe" | "parada" | "choque" | "ko" | "tech" | "salto" | "aterrizaje" | "esquiva" | "definitiva" | "cancelacion" | "reaparicion" | "muerteSubita" | "fin";
+export type TipoEvento = "golpe" | "parada" | "bloqueo" | "agarre" | "guardiaRota" | "choque" | "ko" | "tech" | "salto" | "aterrizaje" | "esquiva" | "definitiva" | "cancelacion" | "reaparicion" | "muerteSubita" | "fin";
 export interface Evento { tipo: TipoEvento; x: number; y: number; idx: number; fuerza?: number; otro?: number }
 
 export interface ConfigJugador { pj: DefPersonaje; equipo: number }
