@@ -311,6 +311,17 @@ El nivel mínimo es el de Estocatta. Cada personaje necesita:
 - **Paletas:** al menos 4, para distinguir a cuatro jugadores con el mismo personaje.
 - **Iluminación:** mapas de normales generados desde el esqueleto, para que las luces del escenario y de los efectos los alumbren.
 
+### Editor de arte (herramienta local, 30-nov-2026)
+
+El usuario pidió poder tocar el arte sin pedirlo: pintar píxeles, mover huesos, capas y animaciones. No va en la página: es una herramienta aparte que vive solo en su carpeta (fuera de git).
+
+- **Abrirlo:** doble clic en `tools/brawl-editor.cmd`. Arranca un servidor local (puerto 5190) y abre el editor en el navegador. Ese servidor también sirve el juego en modo desarrollo («Abrir el juego»).
+- **Formato:** `app/src/brawl/arte/esqueleto.ts`. Un personaje son huesos (jerarquía), piezas de píxeles pegadas a un hueso con su capa, paletas (la normal y las de cada jugador) y animaciones por fotogramas clave (giro y desplazamiento de cada hueso, piezas ocultas y giro del cuerpo entero).
+- **Montaje:** pincel, borrador, cuentagotas y relleno sobre la pieza elegida; mover y girar huesos de la pose de reposo; crear y borrar huesos y piezas; ordenar capas; cambiar el tamaño y el pivote de una pieza; editar la paleta.
+- **Animación:** elegir la animación (cada estado y cada golpe por su nombre interno), línea de tiempo, girar huesos arrastrando y moverlos con Mayúsculas (crea o cambia la clave del fotograma), copiar y pegar claves, piezas visibles por clave, giro del cuerpo, papel cebolla, reproducir a 60 fotogramas por segundo.
+- **Guardar en el proyecto** escribe `app/src/brawl/arte/datos/<personaje>.json`. Si ese archivo existe, el juego lo usa en lugar del arte por código (`arte/indice.ts`); hay que recompilar dist-brawl para que llegue a la página.
+- **Torvrena** se genera desde el arte por código (pose de montaje + todas sus animaciones muestreadas). Lo que se pierde al pasar a piezas rígidas: la falda ya no se deforma con las piernas, las extremidades no se estiran, y no están la bocanada de humo, el crujido ni la brasa avivada.
+
 ### Referencias de aspecto
 
 - **Hooey Magoo** (`assets/protagonistas/magoo.png`): slime verde con forma de rana o perro sentado, sombrero de mago morado oscuro con cinta morada, capa negra. Lleva un martillo a dos manos (ficha).

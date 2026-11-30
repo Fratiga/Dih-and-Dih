@@ -9,7 +9,7 @@ import type { V } from "./pixel.ts";
 
 export const ANCHO = 128, ALTO = 112, OX = 64, OY = 104;
 
-interface Pose {
+export interface Pose {
   cad: V;          // cadera (desde los pies)
   hom: V;          // hombros, relativos a la cadera
   md: V; mt: V;    // mano delantera (hachuela) y trasera
@@ -30,7 +30,7 @@ interface Pose {
 }
 
 // En guardia: la hachuela apoyada en el hombro, la otra mano en la cadera, piernas abiertas y la barbilla alta
-const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [11, -42], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [10, -32], codoK: 1, cabGiro: 0 };
+export const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [11, -42], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [10, -32], codoK: 1, cabGiro: 0 };
 const AIRE: Pose = { ...BASE, cad: [0, -26], pd: [6, -7], pt: [-6, -4], md: [12, -33], hacha: -0.5, falda: 2, hoja: 1, cab: 0, codoK: 0 };
 const con = (b: Pose, p: Partial<Pose>): Pose => ({ ...b, ...p });
 
@@ -190,7 +190,7 @@ function esperando(b: Pose, t: number): Pose {
   return con(b, { mt, cabX, cab, cruje, cabGiro, ojos: k > 6 && k < 70 ? 1 : 0, hom: [cabX > 0 ? 0 : -2, -22] });
 }
 
-function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
+export function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
   const suelo = l.suelo >= 0;
   const respira = Math.round(Math.sin(tick / 26) * 0.6);
   let b = con(BASE, { cad: [0, -24 + (respira > 0 ? 1 : 0)], hom: [-1, -22 + (respira > 0 ? 1 : 0)] });
@@ -252,12 +252,12 @@ function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
 
 /* ---------- Colores ---------- */
 
-const PIEL = "#b07a55", PIEL_S = "#8a5a3c", PIEL_L = "#c99470";
-const PELO = "#3a2620", PELO_L = "#5a3a2c";
-const BLANCO = "#ece6da", BLANCO_S = "#b9b0a2";
-const METAL = "#c9ced6", METAL_S = "#7f8794", MADERA = "#6b4a2e", ORO = "#d8b24a";
-const PURO = "#6b3f22", BRASA = "#ff8a3a", BOTA = "#1a1820", OJO = "#140c08";
-const MEDIA = "#3a3546", MEDIA_S = "#2a2633", MEDIA_L = "#5c5570", BOTA_L = "#56506a";
+export const PIEL = "#b07a55", PIEL_S = "#8a5a3c", PIEL_L = "#c99470";
+export const PELO = "#3a2620", PELO_L = "#5a3a2c";
+export const BLANCO = "#ece6da", BLANCO_S = "#b9b0a2";
+export const METAL = "#c9ced6", METAL_S = "#7f8794", MADERA = "#6b4a2e", ORO = "#d8b24a";
+export const PURO = "#6b3f22", BRASA = "#ff8a3a", BOTA = "#1a1820", OJO = "#140c08";
+export const MEDIA = "#3a3546", MEDIA_S = "#2a2633", MEDIA_L = "#5c5570", BOTA_L = "#56506a";
 
 /* Lienzo aparte para la cabeza, que se dibuja derecha y luego se gira sobre el cuello */
 let cabezaCtx: CanvasRenderingContext2D | null = null;
@@ -271,7 +271,7 @@ function lienzoCabeza(): CanvasRenderingContext2D {
 }
 
 /* Hachuela: mango desde la mano en el ángulo dado y hoja hacia el lado izquierdo del mango */
-function hachuela(g: CanvasRenderingContext2D, mano: V, ang: number, largo: number): void {
+export function hachuela(g: CanvasRenderingContext2D, mano: V, ang: number, largo: number): void {
   const dx = Math.cos(ang), dy = Math.sin(ang);
   const fin: V = [mano[0] + dx * largo, mano[1] + dy * largo];
   linea(g, mano[0] - dx * 2, mano[1] - dy * 2, fin[0], fin[1], MADERA, 2);
@@ -282,7 +282,7 @@ function hachuela(g: CanvasRenderingContext2D, mano: V, ang: number, largo: numb
 }
 
 /* Pierna con media: muslo y pantorrilla con un filo de luz delante, y bota con caña y suela */
-function pierna(g: CanvasRenderingContext2D, cad: V, rod: V, pie: V, c: string, luz: string, bota: string): void {
+export function pierna(g: CanvasRenderingContext2D, cad: V, rod: V, pie: V, c: string, luz: string, bota: string): void {
   linea(g, cad[0], cad[1], rod[0], rod[1], c, 6);
   linea(g, rod[0], rod[1], pie[0], pie[1] - 2, c, 5);
   linea(g, cad[0] + 2, cad[1], rod[0] + 2, rod[1], luz, 1);

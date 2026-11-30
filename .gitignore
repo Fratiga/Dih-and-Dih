@@ -25,3 +25,9 @@ app/node_modules/
 *.apk
 *.xapk
 *.obb
+
+# Editor de arte del Brawl: herramienta local, no se publica (tools/brawl-editor.cmd)
+app/editor-brawl.html
+app/vite.editor-brawl.config.ts
+app/src/brawl-editor/
+tools/brawl-editor.cmd

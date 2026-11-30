@@ -1,6 +1,10 @@
-/* Brawl: arte de cada personaje. Los que no tienen arte todavía se dibujan como figuras de prueba. */
+/* Brawl: arte de cada personaje. Los que no tienen arte todavía se dibujan como figuras de prueba.
+   Si existe arte/datos/<personaje>.json (lo guarda el editor aparte, tools/brawl-editor.cmd), manda sobre
+   el arte por código: así lo que se dibuja y anima en el editor es lo que sale en el juego. */
 import type { Golpe, Luchador } from "../sim/tipos.ts";
 import * as torvrena from "./torvrena.ts";
+import { arteDeEsqueleto } from "./esqueleto.ts";
+import type { ArteDatos } from "./esqueleto.ts";
 
 export interface ArtePersonaje {
   ANCHO: number; ALTO: number; OX: number; OY: number;
@@ -10,3 +14,6 @@ export interface ArtePersonaje {
 }
 
 export const ARTE: Record<string, ArtePersonaje> = { torvrena };
+
+const DATOS = import.meta.glob("./datos/*.json", { eager: true, import: "default" }) as Record<string, ArteDatos>;
+for (const d of Object.values(DATOS)) if (d && d.version === 1 && d.id) ARTE[d.id] = arteDeEsqueleto(d);
