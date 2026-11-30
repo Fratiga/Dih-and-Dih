@@ -26,10 +26,11 @@ interface Pose {
   humo: number;    // ticks desde que suelta la bocanada (0: nada)
   brasa: number;   // 1: está dando una calada y la brasa se aviva
   cruje: number;   // ticks desde el último crujido del cuello (0: nada)
+  cabGiro: number; // la cabeza se inclina sobre el cuello (radianes; + hacia delante y abajo)
 }
 
 // En guardia: la hachuela apoyada en el hombro, la otra mano en la cadera, piernas abiertas y la barbilla alta
-const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [11, -42], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [10, -32], codoK: 1 };
+const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [11, -42], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [10, -32], codoK: 1, cabGiro: 0 };
 const AIRE: Pose = { ...BASE, cad: [0, -26], pd: [6, -7], pt: [-6, -4], md: [12, -33], hacha: -0.5, falda: 2, hoja: 1, cab: 0, codoK: 0 };
 const con = (b: Pose, p: Partial<Pose>): Pose => ({ ...b, ...p });
 
@@ -37,7 +38,7 @@ function mix(a: Pose, b: Pose, k: number): Pose {
   return {
     cad: mezclarV(a.cad, b.cad, k), hom: mezclarV(a.hom, b.hom, k), md: mezclarV(a.md, b.md, k), mt: mezclarV(a.mt, b.mt, k),
     pd: mezclarV(a.pd, b.pd, k), pt: mezclarV(a.pt, b.pt, k), hacha: mezclar(a.hacha, b.hacha, k), cab: mezclar(a.cab, b.cab, k),
-    falda: mezclar(a.falda, b.falda, k), cabX: mezclar(a.cabX, b.cabX, k), codo: mezclarV(a.codo, b.codo, k), codoK: mezclar(a.codoK, b.codoK, k), humo: k < 0.5 ? a.humo : b.humo,
+    falda: mezclar(a.falda, b.falda, k), cabX: mezclar(a.cabX, b.cabX, k), codo: mezclarV(a.codo, b.codo, k), codoK: mezclar(a.codoK, b.codoK, k), cabGiro: mezclar(a.cabGiro, b.cabGiro, k), humo: k < 0.5 ? a.humo : b.humo,
     brasa: k < 0.5 ? a.brasa : b.brasa, cruje: k < 0.5 ? a.cruje : b.cruje, ojos: k < 0.5 ? a.ojos : b.ojos, arpon: k < 0.5 ? a.arpon : b.arpon, hoja: k < 0.3 ? a.hoja : b.hoja,
   };
 }
@@ -63,7 +64,7 @@ const GOLPES: Partial<Record<IdGolpe, { prep: Partial<Pose>; act: Partial<Pose> 
   esp_lado_aire: { prep: { md: [12, -36], hacha: 0.2, ojos: 2, pd: [6, -14], pt: [-6, -12], cad: [0, -27] }, act: { md: [23, -44], hacha: -0.4, cabX: 2, ojos: 2, hom: [4, -21], pd: [6, -14], pt: [-6, -12], cad: [0, -27] } },   // señala a la presa
   esp_abajo_aire: { prep: { md: [2, -60], mt: [-2, -58], hacha: -1.57, hom: [-2, -22], pd: [6, -12], pt: [-6, -10] }, act: { md: [10, -14], mt: [8, -16], hacha: 1.57, hom: [6, -18], cad: [0, -27], pd: [6, -12], pt: [-6, -10] } },   // lanza la trampa
   // aéreos de Ligero: rápidos, con el cuerpo
-  aire_neutro_l: { prep: { hom: [-3, -22], cabX: -2, cab: -2 }, act: { hom: [8, -19], cabX: 3, cab: 1, ojos: 1, md: [10, -34], hacha: 1.6, pd: [6, -9], pt: [-8, -6] } },   // cabezazo
+  aire_neutro_l: { prep: { hom: [-3, -22], cabX: -2, cab: -2, cabGiro: -0.45 }, act: { hom: [8, -19], cabX: 3, cab: 1, ojos: 1, cabGiro: 0.7, md: [10, -34], hacha: 1.6, pd: [6, -9], pt: [-8, -6] } },   // cabezazo
   aire_adelante_l: { prep: { pd: [2, -14], cad: [-1, -27], hom: [-3, -22] }, act: { pd: [21, -24], pt: [-5, -4], hom: [-5, -21], cad: [-2, -27], md: [6, -40], hacha: -1.0 } },
   aire_atras_l: { prep: { mt: [-4, -32], hom: [3, -22] }, act: { mt: [-21, -40], hom: [5, -21], cab: -1, pt: [-4, -8] } },
   aire_arriba_l: { prep: { md: [12, -30], hacha: 0.2 }, act: { md: [6, -60], hacha: -1.57, cab: -1, pd: [5, -4], pt: [-4, -2] } },
@@ -166,11 +167,11 @@ function esperando(b: Pose, t: number): Pose {
   if (c < 300) return b;
   const k = c - 300;
   if (cual === 0) {                                                  // calada y bocanada hacia un lado
-    if (k < 22) return con(b, { cab: mezclar(-1, -2, suave(k / 10)), ojos: 1, brasa: 1, hom: [-2, -23] });
-    if (k < 32) return con(b, { cab: -2, ojos: 1, hom: [-2, -23] });
+    if (k < 22) return con(b, { cab: mezclar(-1, -2, suave(k / 10)), ojos: 1, brasa: 1, hom: [-2, -23], cabGiro: -0.3 * suave(k / 10) });
+    if (k < 32) return con(b, { cab: -2, ojos: 1, hom: [-2, -23], cabGiro: -0.3 });
     if (k < 100) {
       const v = suave(Math.min(1, (100 - k) / 20));
-      return con(b, { cab: mezclar(-1, -2, v), cabX: v, humo: k - 31, ojos: k < 70 ? 1 : 0 });
+      return con(b, { cab: mezclar(-1, -2, v), cabX: v, humo: k - 31, ojos: k < 70 ? 1 : 0, cabGiro: mezclar(0, -0.15, v) });
     }
     return b;
   }
@@ -180,12 +181,13 @@ function esperando(b: Pose, t: number): Pose {
   const nuca: V = [2, -45];
   const mt: V = [mezclar(b.mt[0], nuca[0], mano), mezclar(b.mt[1], nuca[1], mano)];
   let cabX = 0, cab = b.cab, cruje = 0;
-  if (k >= 10 && k < 34) { const u = suave(Math.min(1, (k - 10) / 8)); cabX = -2 * u; cab = mezclar(b.cab, 1, u); }
-  else if (k >= 34 && k < 60) { const u = suave(Math.min(1, (k - 34) / 6)); cabX = mezclar(-2, 2, u); cab = 1; }
-  else if (k >= 60) { const u = suave((k - 60) / 12); cabX = 2 * (1 - u); cab = mezclar(1, b.cab, u); }
+  let cabGiro = 0;
+  if (k >= 10 && k < 34) { const u = suave(Math.min(1, (k - 10) / 8)); cabX = -2 * u; cab = mezclar(b.cab, 1, u); cabGiro = -0.5 * u; }
+  else if (k >= 34 && k < 60) { const u = suave(Math.min(1, (k - 34) / 6)); cabX = mezclar(-2, 2, u); cab = 1; cabGiro = mezclar(-0.5, 0.55, u); }
+  else if (k >= 60) { const u = suave((k - 60) / 12); cabX = 2 * (1 - u); cab = mezclar(1, b.cab, u); cabGiro = 0.55 * (1 - u); }
   if (k >= 18 && k < 26) cruje = k - 17;
   if (k >= 40 && k < 48) cruje = k - 39;
-  return con(b, { mt, cabX, cab, cruje, ojos: k > 6 && k < 70 ? 1 : 0, hom: [cabX > 0 ? 0 : -2, -22] });
+  return con(b, { mt, cabX, cab, cruje, cabGiro, ojos: k > 6 && k < 70 ? 1 : 0, hom: [cabX > 0 ? 0 : -2, -22] });
 }
 
 function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
@@ -224,12 +226,12 @@ function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
     case "agachado": return con(b, { cad: [0, -16], hom: [3, -18], pd: [9, 0], pt: [-9, 0], md: [15, -17], mt: [-6, -18] });
     case "presalto": case "aterrizaje": case "tech": case "levantar":
       return con(b, { cad: [0, -19], hom: [3, -20], pd: [8, 0], pt: [-8, 0], md: [14, -22], falda: -1 });
-    case "guardia": return con(b, { md: [11, -39], hacha: -1.55, mt: [9, -33], cad: [-1, -23], hom: [1, -22] });
+    case "guardia": return con(b, { cabGiro: 0.2, md: [11, -39], hacha: -1.55, mt: [9, -33], cad: [-1, -23], hom: [1, -22] });
     case "guardiaRota": return con(b, { md: [9, -16], hacha: 1.7, mt: [-6, -16], hom: [-1, -21 + ((tick >> 3) & 1)], ojos: 1, cab: 1 });
     case "rodar": case "esquiva": case "esquivaAire":
       return con(b, { cad: [0, -15], hom: [7, -11], md: [10, -12], mt: [4, -10], pd: [5, -2], pt: [-5, -1], hacha: 2.4 });
     case "aturdido": case "paralizado": case "rebote":
-      return con(b, { hom: [-6, -20], md: [8, -15], hacha: 1.8, mt: [-15, -31], ojos: 1, cab: -1, falda: 3 });
+      return con(b, { hom: [-6, -20], md: [8, -15], hacha: 1.8, mt: [-15, -31], ojos: 1, cab: -1, falda: 3, cabGiro: -0.45 });
     case "tumbado":
       return con(b, { cad: [0, -6], hom: [-21, 2], md: [-6, -4], mt: [-16, -2], pd: [21, 0], pt: [17, 0], hacha: 0.3, ojos: 1 });
     case "agarrado":
@@ -256,6 +258,17 @@ const BLANCO = "#ece6da", BLANCO_S = "#b9b0a2";
 const METAL = "#c9ced6", METAL_S = "#7f8794", MADERA = "#6b4a2e", ORO = "#d8b24a";
 const PURO = "#6b3f22", BRASA = "#ff8a3a", BOTA = "#1a1820", OJO = "#140c08";
 const MEDIA = "#3a3546", MEDIA_S = "#2a2633", MEDIA_L = "#5c5570", BOTA_L = "#56506a";
+
+/* Lienzo aparte para la cabeza, que se dibuja derecha y luego se gira sobre el cuello */
+let cabezaCtx: CanvasRenderingContext2D | null = null;
+function lienzoCabeza(): CanvasRenderingContext2D {
+  if (!cabezaCtx) {
+    const c = document.createElement("canvas");
+    c.width = ANCHO; c.height = ALTO;
+    cabezaCtx = c.getContext("2d")!;
+  }
+  return cabezaCtx;
+}
 
 /* Hachuela: mango desde la mano en el ángulo dado y hoja hacia el lado izquierdo del mango */
 function hachuela(g: CanvasRenderingContext2D, mano: V, ang: number, largo: number): void {
@@ -397,49 +410,60 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   rect(g, cuello[0] - 5, cuello[1] - 1, 11, 3, BLANCO);
   // cara de tres cuartos: frente, mejillas y una mandíbula cuadrada, sin hocico
   const hx = Math.round(H[0]), hy = Math.round(H[1]);
-  rect(g, hx - 5, hy - 6, 12, 12, PIEL);
-  rect(g, hx - 4, hy + 6, 10, 2, PIEL);                             // mandíbula cuadrada
-  rect(g, hx - 5, hy - 6, 2, 13, PIEL_S);                           // lado en sombra
-  rect(g, hx - 3, hy + 7, 8, 1, PIEL_S);
-  rect(g, hx + 4, hy + 1, 2, 2, PIEL_L);                            // pómulo
-  rect(g, hx + 7, hy, 1, 3, PIEL);                                  // nariz
-  rect(g, hx + 7, hy + 2, 1, 1, PIEL_S);
+  const gh = lienzoCabeza();
+  gh.clearRect(0, 0, ANCHO, ALTO);
+  rect(gh, hx - 5, hy - 6, 12, 12, PIEL);
+  rect(gh, hx - 4, hy + 6, 10, 2, PIEL);                             // mandíbula cuadrada
+  rect(gh, hx - 5, hy - 6, 2, 13, PIEL_S);                           // lado en sombra
+  rect(gh, hx - 3, hy + 7, 8, 1, PIEL_S);
+  rect(gh, hx + 4, hy + 1, 2, 2, PIEL_L);                            // pómulo
+  rect(gh, hx + 7, hy, 1, 3, PIEL);                                  // nariz
+  rect(gh, hx + 7, hy + 2, 1, 1, PIEL_S);
   // pelo: masa de arriba, flequillo recto y mechones a los lados
-  rect(g, hx - 7, hy - 11, 15, 6, PELO);
-  for (let i = 0; i < 13; i += 2) rect(g, hx - 5 + i, hy - 5, 2, 1 + ((i >> 1) % 2), PELO);
-  rect(g, hx - 8, hy - 7, 4, 16, PELO);                             // mechón de atrás
-  rect(g, hx + 7, hy - 7, 2, 6, PELO);                              // mechón de delante
-  rect(g, hx - 6, hy - 10, 6, 1, PELO_L);
+  rect(gh, hx - 7, hy - 11, 15, 6, PELO);
+  for (let i = 0; i < 13; i += 2) rect(gh, hx - 5 + i, hy - 5, 2, 1 + ((i >> 1) % 2), PELO);
+  rect(gh, hx - 8, hy - 7, 4, 16, PELO);                             // mechón de atrás
+  rect(gh, hx + 7, hy - 7, 2, 6, PELO);                              // mechón de delante
+  rect(gh, hx - 6, hy - 10, 6, 1, PELO_L);
   // orejas de gato con el interior rosado
-  poligono(g, [[hx - 8, hy - 10], [hx - 2, hy - 10], [hx - 7, hy - 18]], PELO);
-  poligono(g, [[hx - 6, hy - 11], [hx - 4, hy - 11], [hx - 6, hy - 15]], pal.lazoS);
-  poligono(g, [[hx + 2, hy - 10], [hx + 8, hy - 10], [hx + 6, hy - 18]], PELO);
-  poligono(g, [[hx + 4, hy - 11], [hx + 6, hy - 11], [hx + 6, hy - 15]], pal.lazoS);
+  poligono(gh, [[hx - 8, hy - 10], [hx - 2, hy - 10], [hx - 7, hy - 18]], PELO);
+  poligono(gh, [[hx - 6, hy - 11], [hx - 4, hy - 11], [hx - 6, hy - 15]], pal.lazoS);
+  poligono(gh, [[hx + 2, hy - 10], [hx + 8, hy - 10], [hx + 6, hy - 18]], PELO);
+  poligono(gh, [[hx + 4, hy - 11], [hx + 6, hy - 11], [hx + 6, hy - 15]], pal.lazoS);
   // cofia de volantes
-  rect(g, hx - 5, hy - 12, 11, 2, BLANCO);
-  for (let i = -5; i < 6; i += 2) rect(g, hx + i, hy - 13, 1, 1, BLANCO);
-  rect(g, hx - 5, hy - 11, 11, 1, BLANCO_S);
+  rect(gh, hx - 5, hy - 12, 11, 2, BLANCO);
+  for (let i = -5; i < 6; i += 2) rect(gh, hx + i, hy - 13, 1, 1, BLANCO);
+  rect(gh, hx - 5, hy - 11, 11, 1, BLANCO_S);
   // dos ojos entornados y cejas de enfado
   const oy = hy - 1;
   for (const [ox, w] of [[hx - 2, 2], [hx + 3, 3]] as [number, number][]) {
-    if (P.ojos === 1) rect(g, ox, oy, w, 1, OJO);
+    if (P.ojos === 1) rect(gh, ox, oy, w, 1, OJO);
     else {
-      rect(g, ox, oy, w, P.ojos === 2 ? 2 : 1, OJO);
-      rect(g, ox, oy - 1, w, 1, PIEL_S);
+      rect(gh, ox, oy, w, P.ojos === 2 ? 2 : 1, OJO);
+      rect(gh, ox, oy - 1, w, 1, PIEL_S);
     }
   }
-  linea(g, hx - 3, oy - 3, hx, oy - 2, PELO, 1);
-  linea(g, hx + 2, oy - 2, hx + 6, oy - 4, PELO, 1);
-  rect(g, hx + 1, hy + 4, 4, 1, PIEL_S);                            // boca torcida
+  linea(gh, hx - 3, oy - 3, hx, oy - 2, PELO, 1);
+  linea(gh, hx + 2, oy - 2, hx + 6, oy - 4, PELO, 1);
+  rect(gh, hx + 1, hy + 4, 4, 1, PIEL_S);                            // boca torcida
   // puro en la comisura
-  linea(g, hx + 4, hy + 4, hx + 10, hy + 6, PURO, 2);
-  rect(g, hx + 10, hy + 6, 2, 2, BRASA);
-  if (P.brasa && (tick & 4)) { rect(g, hx + 11, hy + 5, 2, 2, "#ffd27a"); rect(g, hx + 12, hy + 6, 1, 1, "#fff2c8"); }
+  linea(gh, hx + 4, hy + 4, hx + 10, hy + 6, PURO, 2);
+  rect(gh, hx + 10, hy + 6, 2, 2, BRASA);
+  if (P.brasa && (tick & 4)) { rect(gh, hx + 11, hy + 5, 2, 2, "#ffd27a"); rect(gh, hx + 12, hy + 6, 1, 1, "#fff2c8"); }
   if (!P.humo) {
     const humo = (tick >> 2) % 14;
-    rect(g, hx + 11 + (humo >> 2), hy + 4 - humo, 1, 1, "#9a96a0");
-    rect(g, hx + 12 - ((humo + 7) >> 3), hy + 4 - ((humo + 7) % 14), 2, 1, "#7a7680");
-  } else {
+    rect(gh, hx + 11 + (humo >> 2), hy + 4 - humo, 1, 1, "#9a96a0");
+    rect(gh, hx + 12 - ((humo + 7) >> 3), hy + 4 - ((humo + 7) % 14), 2, 1, "#7a7680");
+  }
+  // la cabeza gira sobre el cuello: sigue la inclinación del torso y suma la suya propia (cabezazo, crujir el cuello...)
+  const pivote: V = [hx, hy + 8];
+  const inclina = Math.atan2(ux, -uy) * 0.8 + P.cabGiro;
+  g.save();
+  g.imageSmoothingEnabled = false;
+  g.translate(pivote[0], pivote[1]); g.rotate(inclina); g.translate(-pivote[0], -pivote[1]);
+  g.drawImage(gh.canvas, 0, 0);
+  g.restore();
+  if (P.humo) {
     // la bocanada: bolas de humo que salen de la boca hacia delante, suben, crecen y se deshacen
     for (let i = 0; i < 7; i++) {
       const edad = P.humo - i * 4;
