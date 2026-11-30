@@ -186,6 +186,38 @@ Son candidatos, no kits. Los kits se escriben siguiendo el proceso de arriba.
 
 Más adelante: Ryn, Eledar, Edge, Mattei, Torvrena, Darian, Ulis, el Coronel Tobi y Adam Kovacs. Dexter sería el jefe del Arcade.
 
+### Propuestas de kit (pendientes de tu aprobación)
+
+Cada elemento dice de dónde sale. Lo marcado **sin fuente** no está en la ficha ni en la crónica: necesito que decidas tú. No se empieza la fase 3 hasta que apruebes o corrijas estas dos propuestas.
+
+**Fuentes consultadas:** `data/personajes.js`, `data/razas.js` (Slimefolk), `data/cronologia-b.js`, las cartas de Triunfos (`js/cartas-datos.js`) y `data/stats.js`. La ficha de jugador de Hooey en Supabase no se pudo leer (el conector no respondía); conviene revisarla antes de cerrar su kit.
+
+#### Sigismund
+
+- **Peso y ritmo:** pesado y lento, salto bajo. *Fuente: bio, «jamás se lo ve sin la armadura pesada que carga incluso para dormir».*
+- **Mecánica propia, Armadura pesada:** cada golpe que recibe hace 1 % menos (mínimo 1) y los golpes de menos de 4 % no lo interrumpen. *Fuente: carta de Triunfos, «Duro: recibe 1 menos de daño», y la armadura de la bio.*
+- **Estilo:** golpes directos y sin fintas. *Fuente: bio, «bastante recto para su propio bien».*
+- **Especial neutral, Balista:** monta y dispara un virote pesado. Es lento de preparar y hace más daño a los rivales en el aire. *Fuente: crónica, la balista de la atalaya, y la carta, «inflige 2 de daño (4 si vuela)».*
+- **Especial abajo, Imposición de manos:** se concentra un segundo y se quita 8 %, una vez por vida. *Fuente: clase Paladín de su ficha.*
+- **Especial lateral, Castigo:** el siguiente golpe que acierte hace daño radiante extra. *Fuente: clase Paladín.*
+- **Especial arriba (recuperación):** **sin fuente.**
+- **Definitiva, La atalaya:** la balista dispara un virote que cruza el escenario. *Fuente: crónica, el disparo que hirió al dragón por primera vez.*
+- **Arma:** **sin fuente.** La ficha no dice qué arma usa.
+
+#### Hooey Magoo
+
+- **Peso y cuerpo:** peso medio, cuerpo elástico. *Fuente: raza, «piel translúcida y algo elástica».*
+- **Mecánica propia, Furia:** al recibir daño se llena una barra de furia. Llena, sus golpes hacen más daño y resiste el retroceso unos segundos. *Fuente: clase Bárbaro de su ficha.*
+- **Esquivas, Charco:** al rodar y al esquivar se deshace en una masa baja que pasa por debajo de los proyectiles. *Fuente: raza, «el cuerpo entero se relaja en una masa amorfa capaz de colarse por espacios».*
+- **Especial neutral, Tragar:** se traga un proyectil cercano y lo escupe después contra quien quiera. *Fuente: raza, conserva lo que consume.*
+- **Especial lateral, Hechizo de mentira:** hace los gestos de un conjuro, no pasa nada y remata con un manotazo. *Fuente: bio, «viste ropas de mago sin saber una sola palabra de magia».*
+- **Especial arriba (recuperación):** se estira hacia arriba. *Fuente: raza, cuerpo elástico.*
+- **Golpe fuerte adelante, Pulso:** el golpe de fuerza de las apuestas. *Fuente: crónica, «se dedicó a hacer fuerza frente a quien quisiera apostar».*
+- **Detalles de animación:** gestos de perro en espera y en la victoria. *Fuente: bio, «más de uno lo confunda con un perro».*
+- **Definitiva:** Furia total, la furia llena al instante y un golpe enorme. *Fuente: clase Bárbaro.* La alternativa ligada a Hubert Magnolia y a lo que el Último Apunte cree que lleva dentro toca lore sensible. **No la uso sin tu permiso.**
+- **Especial abajo:** **sin fuente.**
+
+
 Para las fases 1 a 3, Sigismund y Hooey. Son los dos extremos de peso y velocidad.
 
 ## Arte
