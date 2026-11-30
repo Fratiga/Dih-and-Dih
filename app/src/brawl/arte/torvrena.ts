@@ -20,6 +20,8 @@ interface Pose {
   ojos: number;    // 0 entornados, 1 cerrados, 2 atentos
   arpon: number;   // 1: lleva un arpón en la mano trasera
   hoja: number;    // 1: en la mano, delante; -1: apoyada en el hombro, por detrás del cuerpo
+  codo: V;         // codo delantero fijado a mano (la cinemática inversa no da «brazo colgando y mano al hombro»)
+  codoK: number;   // 0: codo por cinemática inversa; 1: el codo fijado
   cabX: number;    // la cabeza se inclina adelante (+) o atrás (-)
   humo: number;    // ticks desde que suelta la bocanada (0: nada)
   brasa: number;   // 1: está dando una calada y la brasa se aviva
@@ -27,15 +29,15 @@ interface Pose {
 }
 
 // En guardia: la hachuela apoyada en el hombro, la otra mano en la cadera, piernas abiertas y la barbilla alta
-const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [8, -39], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.5, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0 };
-const AIRE: Pose = { ...BASE, cad: [0, -26], pd: [6, -7], pt: [-6, -4], md: [12, -33], hacha: -0.5, falda: 2, hoja: 1, cab: 0 };
+const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [10, -40], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [9, -31], codoK: 1 };
+const AIRE: Pose = { ...BASE, cad: [0, -26], pd: [6, -7], pt: [-6, -4], md: [12, -33], hacha: -0.5, falda: 2, hoja: 1, cab: 0, codoK: 0 };
 const con = (b: Pose, p: Partial<Pose>): Pose => ({ ...b, ...p });
 
 function mix(a: Pose, b: Pose, k: number): Pose {
   return {
     cad: mezclarV(a.cad, b.cad, k), hom: mezclarV(a.hom, b.hom, k), md: mezclarV(a.md, b.md, k), mt: mezclarV(a.mt, b.mt, k),
     pd: mezclarV(a.pd, b.pd, k), pt: mezclarV(a.pt, b.pt, k), hacha: mezclar(a.hacha, b.hacha, k), cab: mezclar(a.cab, b.cab, k),
-    falda: mezclar(a.falda, b.falda, k), cabX: mezclar(a.cabX, b.cabX, k), humo: k < 0.5 ? a.humo : b.humo,
+    falda: mezclar(a.falda, b.falda, k), cabX: mezclar(a.cabX, b.cabX, k), codo: mezclarV(a.codo, b.codo, k), codoK: mezclar(a.codoK, b.codoK, k), humo: k < 0.5 ? a.humo : b.humo,
     brasa: k < 0.5 ? a.brasa : b.brasa, cruje: k < 0.5 ? a.cruje : b.cruje, ojos: k < 0.5 ? a.ojos : b.ojos, arpon: k < 0.5 ? a.arpon : b.arpon, hoja: k < 0.3 ? a.hoja : b.hoja,
   };
 }
@@ -98,7 +100,7 @@ function poseGolpe(base: Pose, id: IdGolpe, g: Golpe, t: number): Pose {
   // si el golpe mueve la hachuela, la hoja va por delante del mango; si no (arpones, trampas), sigue apoyada en el hombro
   const mueve = [k.prep, k.act].some((x) => x.md !== undefined || x.hacha !== undefined);
   const conHacha = [k.prep, k.act].some((x) => x.hacha !== undefined);
-  const b1 = mueve ? con(base, conHacha ? { hoja: 1 } : { hoja: 1, hacha: 1.15 }) : base;
+  const b1 = mueve ? con(base, conHacha ? { hoja: 1, codoK: 0 } : { hoja: 1, hacha: 1.15, codoK: 0 }) : base;
   const prep = con(b1, k.prep), act = con(b1, k.act);
   const [ini, fin] = ventana(id, g);
   if (t < ini) return mix(base, prep, suave(t / Math.max(1, ini)));
@@ -112,7 +114,7 @@ function esperando(b: Pose, t: number): Pose {
   const c = t % 420, cual = Math.floor(t / 420) % 2;
   if (c >= 150 && c < 174) {                                         // golpecitos con la hachuela
     const arriba = (c - 150) % 12 < 6;
-    return con(b, { md: [arriba ? 9 : 8, arriba ? -42 : -39], hacha: arriba ? -2.3 : -2.5 });
+    return con(b, { md: [arriba ? 11 : 10, arriba ? -43 : -40], codo: [arriba ? 10 : 9, arriba ? -33 : -31], hacha: arriba ? -2.6 : -2.75 });
   }
   if (c < 300) return b;
   const k = c - 300;
@@ -145,7 +147,7 @@ function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
   let b = con(BASE, { cad: [0, -24 + (respira > 0 ? 1 : 0)], hom: [-1, -22 + (respira > 0 ? 1 : 0)] });
   if (l.estado === "quieto" && suelo) b = esperando(b, l.t);
   if (!suelo) b = l.vy + l.iy > 0 ? con(AIRE, { pd: [6, -2], pt: [-6, -2], mt: [-12, -40], falda: -2, md: [13, -36] }) : AIRE;
-  if (l.estado !== "quieto" && l.estado !== "caminar" && l.estado !== "ataque") b = con(b, { hoja: 1, hacha: suelo ? 1.15 : b.hacha });
+  if (l.estado !== "quieto" && l.estado !== "caminar" && l.estado !== "ataque") b = con(b, { hoja: 1, hacha: suelo ? 1.15 : b.hacha, codoK: 0 });
   switch (l.estado) {
     case "caminar": case "correr": {
       // Ciclo de paso atado a la distancia recorrida: el pie apoyado retrocede justo lo que avanza
@@ -166,7 +168,8 @@ function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
         pd: [1 + fD[0], fD[1]], pt: [-1 + fT[0], fT[1]],
         cad: [corre ? 3 : 1, Math.round((corre ? -21 : -22) - arriba * (corre ? 2 : 1.5))],
         hom: [corre ? 7 : 3, corre ? -21 : -22],
-        md: corre ? [12 - vaiv * 7, -26 + Math.abs(vaiv)] : [8, -39 + Math.round(arriba)], hacha: corre ? 1.15 : -2.5, hoja: corre ? 1 : -1,
+        md: corre ? [12 - vaiv * 7, -26 + Math.abs(vaiv)] : [10, -40 + Math.round(arriba)], hacha: corre ? 1.15 : -2.75, hoja: corre ? 1 : -1, codoK: corre ? 0 : 1,
+        codo: [9 + Math.round(vaiv), -31 + Math.round(arriba)],
         mt: [-6 + vaiv * (corre ? 9 : 5), corre ? -32 : -28],
         falda: corre ? 4 : 1 + vaiv * 0.8,
       });
@@ -269,7 +272,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   rect(g, H[0] - 9, H[1] - 7, 8, 22, PELO);
 
   // apoyada en el hombro, la hachuela va por detrás del cuerpo y la cabeza: solo asoma la hoja
-  if (P.hoja < 0) hachuela(g, [OX + P.md[0], OY + P.md[1]], P.hacha, 19);
+  if (P.hoja < 0) hachuela(g, [OX + P.md[0], OY + P.md[1]], P.hacha, 22);
 
   // brazo trasero
   const hT = sobre(S, -2, -7);
@@ -418,22 +421,22 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   rect(g, lz[0] - 1, lz[1], 3, 1, pal.lazoS);
   rect(g, lz[0], lz[1] + 1, 1, 2, ORO);
 
-  // con la hachuela al hombro, el mango se ve por delante del pecho desde la mano hasta el hombro
-  if (P.hoja < 0) {
-    const m: V = [OX + P.md[0], OY + P.md[1]], dx = Math.cos(P.hacha), dy = Math.sin(P.hacha);
-    linea(g, m[0], m[1], m[0] + dx * 13, m[1] + dy * 13, MADERA, 2);
-    linea(g, m[0] + dx * 3 - dy, m[1] + dy * 3 + dx, m[0] + dx * 12 - dy, m[1] + dy * 12 + dx, "#8a6440", 1);
-  }
-
   // brazo delantero y hachuela
   const hD = sobre(S, -2, 7);
   const mD = alcance(hD, [OX + P.md[0], OY + P.md[1]], 19.5);
-  const cD = ik(hD, mD, 10, 10, 1);
+  const cIk = ik(hD, mD, 10, 10, 1);
+  const cD: V = P.codoK > 0 ? mezclarV(cIk, [OX + P.codo[0], OY + P.codo[1]], P.codoK) : cIk;
   disco(g, hD[0], hD[1], 4, pal.luz);
   linea(g, hD[0], hD[1], cD[0], cD[1], pal.vestido, 6);
   linea(g, cD[0], cD[1], mD[0], mD[1], PIEL, 5);
   linea(g, cD[0], cD[1] + 1, mD[0], mD[1] + 1, PIEL_S, 1);
   if (P.hoja > 0) hachuela(g, mD, P.hacha, 15);
+  else {
+    // al hombro: el tramo de mango entre la mano y el hombro va por encima del antebrazo; el resto, por detrás
+    const dx = Math.cos(P.hacha), dy = Math.sin(P.hacha);
+    linea(g, mD[0] - dx * 2, mD[1] - dy * 2, mD[0] + dx * 10, mD[1] + dy * 10, MADERA, 2);
+    linea(g, mD[0] + dx * 2, mD[1] + dy * 2 - 1, mD[0] + dx * 9, mD[1] + dy * 9 - 1, "#8a6440", 1);
+  }
   rect(g, cD[0] - 1, cD[1] + 3, 3, 2, BLANCO);                     // puño blanco
   disco(g, mD[0], mD[1], 2, PIEL);
 }
