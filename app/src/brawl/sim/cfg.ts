@@ -9,7 +9,7 @@ export const CFG = {
   PRESALTO: 4,
   SALTO_CORTO_SOLTAR: 4,              // si se suelta Salto antes de este tick del presalto, salto corto
   ATERRIZAJE: 4,
-  DOBLE_TOQUE: 12,
+  DOBLE_TOQUE: 24,                    // 0,4 s entre los dos toques para correr (pedido del usuario)
   GIRO: 8,
   PARED_DISTANCIA: 6 * U,             // a cuánto de una pared se puede saltar en ella
 

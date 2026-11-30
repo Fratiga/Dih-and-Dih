@@ -36,6 +36,7 @@ const GUIONES = {
       paso("caminar", B.DER, 40, 10, COLOCAR(180, 360)),
       paso("correr", B.DER, 1, 3, COLOCAR(140, 400)),
       paso("correr", 0, 2, 0), paso("correr", B.DER, 40, 20),
+      paso("correr con Q", B.DER | (1 << 11), 40, 20, COLOCAR(140, 400)),
       paso("ligero", B.LIG, 1, 35, COLOCAR()),
       paso("medio", B.MED, 1, 45, COLOCAR()),
       paso("fuerte", B.FUE, 1, 60, COLOCAR()),
@@ -44,10 +45,9 @@ const GUIONES = {
       paso("fuerte abajo", B.ABA | B.FUE, 1, 60, COLOCAR()),
       paso("antiaéreo", B.ARR | B.FUE, 1, 60, COLOCAR()),
       paso("salto", B.SAL, 6, 50, COLOCAR()),
-      paso("ligero aire", B.SAL, 6, 6, COLOCAR()), paso("", B.LIG, 1, 40),
-      paso("medio aire", B.SAL, 6, 6, COLOCAR()), paso("", B.MED, 1, 40),
-      paso("fuerte aire", B.SAL, 6, 6, COLOCAR()), paso("", B.FUE, 1, 45),
-      paso("abajo aire", B.SAL, 6, 6, COLOCAR()), paso("", B.ABA | B.FUE, 1, 45),
+      ...[["neutro", 0], ["adelante", B.DER], ["atrás", B.IZQ], ["arriba", B.ARR], ["abajo", B.ABA]].flatMap(([d, bt]) =>
+        [["ligero", B.LIG], ["medio", B.MED], ["fuerte", B.FUE]].flatMap(([f, bf]) =>
+          [paso(`aire ${d} ${f}`, B.SAL, 6, 5, COLOCAR()), paso("", bt | bf, 1, 45)])),
       paso("guardia", B.BLO, 40, 15, COLOCAR()),
       paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar adelante", B.DER, 1, 70),
       paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar abajo", B.ABA, 1, 70),

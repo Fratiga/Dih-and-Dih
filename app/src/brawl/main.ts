@@ -10,6 +10,7 @@ import { EscenaPelea, COLORES_CSS } from "./render/pelea.ts";
 import type { DatosPelea } from "./render/pelea.ts";
 import { NOMBRE_FUENTE, capturarTeclado, mandosConectados } from "./entrada/controles.ts";
 import type { Fuente } from "./entrada/controles.ts";
+import { panelControles } from "./entrada/configurar.ts";
 
 function permitido(): boolean {
   if (import.meta.env.DEV) return true;
@@ -120,7 +121,7 @@ function pintarMenu(): void {
   caja.innerHTML = `
     <header class="br-cabecera">
       <h1 class="br-titulo">BRAWL</h1>
-      <p class="br-sub">Prueba de las fases 1 y 2 · figuras de prueba en lugar de personajes</p>
+      <p class="br-sub">Prueba · Torvrena y dos maniquíes de prueba</p>
     </header>`;
   const ranuras = document.createElement("div");
   ranuras.className = "br-ranuras";
@@ -158,23 +159,7 @@ function pintarMenu(): void {
   empezar.disabled = !puede;
   empezar.onclick = () => { void empezarPartida(); };
   caja.append(aviso, empezar);
-  caja.insertAdjacentHTML("beforeend", `
-    <details class="br-teclas">
-      <summary>Controles</summary>
-      <table>
-        <tr><th></th><th>Teclado izquierda</th><th>Teclado derecha</th><th>Mando</th></tr>
-        <tr><td>Mover</td><td>W A S D</td><td>Flechas</td><td>Stick izquierdo o cruceta</td></tr>
-        <tr><td>Ligero</td><td>U</td><td>4 del numérico</td><td>X</td></tr>
-        <tr><td>Medio</td><td>I</td><td>5</td><td>Y</td></tr>
-        <tr><td>Fuerte</td><td>O</td><td>6</td><td>RB o stick derecho</td></tr>
-        <tr><td>Especial</td><td>J</td><td>1</td><td>B</td></tr>
-        <tr><td>Agarre</td><td>K</td><td>2</td><td>LB</td></tr>
-        <tr><td>Bloqueo</td><td>L</td><td>3</td><td>LT o RT</td></tr>
-        <tr><td>Salto</td><td>Espacio</td><td>0</td><td>A</td></tr>
-      </table>
-      <p>Especial + Fuerte: especial potenciado (1 segmento). Especial + Fuerte + Medio: definitiva (3 segmentos). Ligero + Medio tras acertar o ser bloqueado: cancelación (1 segmento). Bloqueo mantenido: guardia; sus primeros ticks son el bloqueo perfecto.
-      Esc o Start: pausa. F2: cajas de golpe. F3: estados.</p>
-    </details>`);
+  caja.append(panelControles());
   ui.append(caja);
 }
 

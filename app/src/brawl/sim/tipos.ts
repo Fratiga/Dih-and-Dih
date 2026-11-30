@@ -8,6 +8,7 @@ export type Entrada = number;
 export const B = {
   IZQ: 1, DER: 2, ARR: 4, ABA: 8,
   LIG: 16, MED: 32, FUE: 64, ESP: 128, AGA: 256, BLO: 512, SAL: 1024,
+  COR: 2048,                       // correr: mantenido con una dirección, corre sin el doble toque
 } as const;
 export const BOTONES = [B.LIG, B.MED, B.FUE, B.ESP, B.AGA, B.BLO, B.SAL] as const;
 export const GOLPEAR = B.LIG | B.MED | B.FUE;
@@ -57,12 +58,17 @@ export type IdGolpe =
   | "ligero" | "medio" | "fuerte"
   | "ligero_abajo" | "medio_abajo" | "fuerte_abajo"
   | "antiaereo" | "carrera"
-  | "ligero_aire" | "medio_aire" | "fuerte_aire" | "abajo_aire"
+  | IdAire | IdAireVariante
   | "esp_neutral" | "esp_lado" | "esp_arriba" | "esp_abajo"
   | "agarre" | "lanzar_adelante" | "lanzar_atras" | "lanzar_arriba" | "lanzar_abajo"
   | "levantarse" | "definitiva"
   | "esp_alt"                      // variante de un especial que decide el kit (p. ej. tirar de la cadena)
   | IdGolpeAgarre;
+/* Aéreos: la dirección elige el golpe (neutro, adelante, atrás, arriba, abajo) y el botón su fuerza.
+   Cada personaje define el de Medio; los de Ligero (_l) y Fuerte (_f) salen de él (sim/aereos.ts) salvo que los defina. */
+export type DirAire = "neutro" | "adelante" | "atras" | "arriba" | "abajo";
+export type IdAire = `aire_${DirAire}`;
+export type IdAireVariante = `aire_${DirAire}_${"l" | "f"}`;
 /* Lo que se hace con un rival agarrado además de lanzarlo: si un personaje no los define, usa los comunes (sim/agarres.ts) */
 export type IdGolpeAgarre = "agarre_ligero" | "agarre_medio" | "agarre_fuerte" | "agarre_especial";
 
@@ -81,7 +87,7 @@ export interface DefPersonaje {
   recursos?: Record<string, number>;   // contadores propios del kit (arpones, trampas...), se reponen al reaparecer
   kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
-  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | IdGolpeAgarre>, Golpe>;
+  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | IdGolpeAgarre | IdAireVariante>, Golpe>;
 }
 
 /* Marcas que un kit deja sobre un rival */

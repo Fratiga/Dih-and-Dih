@@ -35,6 +35,12 @@ html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--tex
 .br-teclas summary { cursor: pointer; color: var(--texto); font-weight: 800; }
 .br-teclas table { border-collapse: collapse; margin: 8px 0; width: 100%; }
 .br-teclas th, .br-teclas td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--borde); }
+.br-tecla { font: inherit; font-weight: 700; color: var(--texto); background: var(--panel2); border: 1px solid var(--borde); padding: 3px 10px; min-width: 64px; cursor: pointer; text-align: left; }
+.br-tecla:hover { border-color: var(--tenue); }
+.br-tecla:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.br-tecla.is-esperando { border-color: var(--acento); color: var(--acento); }
+.br-tecla-fija { color: var(--tenue); }
+.br-restablecer { font-size: 13px; padding: 5px 12px; margin: 4px 0 8px; }
 
 .br-panel { min-width: 300px; padding: 22px; background: var(--panel); border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
 .br-panel-titulo { font-family: "Pixelify Sans", monospace; font-size: 30px; margin: 0 0 8px; letter-spacing: 2px; }

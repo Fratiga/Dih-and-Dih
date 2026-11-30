@@ -118,6 +118,14 @@ Durante la pausa de impacto, el golpeado inclina el ángulo de lanzamiento hasta
 - **Esquivas seguidas:** cada esquiva en menos de 2 segundos desde la anterior pierde 3 ticks de invulnerabilidad, con un mínimo de 4.
 - **Agarre:** solo en el suelo y a corta distancia. Sale en el tick 7; si no agarra a nadie, deja 24 ticks expuesto. Gana a la guardia y pierde contra los golpes.
 - **Con un rival agarrado:** hasta 45 ticks para elegir. Dirección + cualquier botón de golpe da el lanzamiento adelante, atrás, arriba o abajo. Si no se elige, lo suelta.
+- **Correr** (30-nov-2026): dos toques en la misma dirección con menos de 0,4 s entre ellos, o mantener el botón Correr (Q, + del numérico, L3 en el mando) con la dirección.
+- **Aéreos** (30-nov-2026; reglas en `app/src/brawl/sim/aereos.ts`): como en Smash y Rivals, la dirección elige el golpe (neutro, adelante, atrás, arriba, abajo); como en Street Fighter y Guilty Gear, el botón elige la fuerza.
+  - Ligero: sale antes, pega menos, lanza poco y casi no tiene retraso al aterrizar. El abajo ligero no clava: levanta un poco, para seguir el combo.
+  - Medio: el golpe tal como lo define el personaje.
+  - Fuerte: tarda más, pega y lanza más, y aterrizar a medias cuesta caro. El abajo fuerte clava.
+  - Cada personaje define los cinco de Medio; los de Ligero y Fuerte salen de ellos salvo que el personaje defina los suyos.
+  - Torvrena: barrido con la hachuela alrededor (neutro), tajo (adelante), patada de bota hacia atrás (atrás), arco por encima de la cabeza (arriba) y pisotón (abajo).
+- **Controles configurables:** en el menú, «Controles»: se pulsa la casilla de una acción y luego la tecla o el botón del mando. Se guardan en el navegador.
 - **Con el rival agarrado** (pedido del usuario, 30-nov-2026; reglas en `app/src/brawl/sim/agarres.ts`):
   - Una dirección pulsada lo lanza hacia allí (adelante, atrás, arriba, abajo).
   - Ligero: golpe corto de 3 % que lo deja cerca y aturdido, para seguir el combo.

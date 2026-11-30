@@ -34,10 +34,12 @@ export const TORVRENA: DefPersonaje = {
     fuerte_abajo: { total: 42, carga: { t: 9, max: 60 }, cajas: [c(8, -16, 40, 16, 15, 18, 13, 30, 8, 0.95, 1, 2)] },
     antiaereo: { total: 42, carga: { t: 9, max: 60 }, cajas: [c(-14, -86, 34, 36, 13, 18, 13, 85, 8, 0.95)] },
     carrera: { total: 34, sinFriccion: true, impulsos: [{ t: 1, vx: 4 }, { t: 16, vx: 1 }], cajas: [c(8, -46, 30, 32, 7, 13, 9, 42, 7, 0.55)] },
-    ligero_aire: { total: 22, aereo: true, aterrizaje: 6, cajas: [c(-14, -54, 30, 42, 4, 10, 6, 45, 5.5, 0.4)] },
-    medio_aire: { total: 28, aereo: true, aterrizaje: 8, cajas: [c(8, -48, 26, 22, 7, 11, 9, 40, 7, 0.6)] },
-    fuerte_aire: { total: 34, aereo: true, aterrizaje: 11, cajas: [c(10, -52, 32, 26, 10, 14, 13, 35, 8, 0.85, 1, 2)] },
-    abajo_aire: { total: 34, aereo: true, aterrizaje: 13, cajas: [c(-12, -8, 26, 16, 10, 14, 11, 270, 5.5, 0.55)] },
+    // aéreos de Medio; los de Ligero y Fuerte salen de estos (sim/aereos.ts)
+    aire_neutro: { total: 28, aereo: true, aterrizaje: 8, cajas: [c(-22, -52, 46, 34, 6, 13, 8, 50, 6.5, 0.5)] },
+    aire_adelante: { total: 30, aereo: true, aterrizaje: 9, cajas: [c(8, -54, 28, 30, 8, 12, 10, 40, 7, 0.65)] },
+    aire_atras: { total: 26, aereo: true, aterrizaje: 8, cajas: [c(-38, -36, 26, 16, 6, 10, 11, 140, 7.5, 0.7)] },
+    aire_arriba: { total: 26, aereo: true, aterrizaje: 7, cajas: [c(-16, -84, 36, 28, 6, 12, 8, 85, 6.5, 0.55)] },
+    aire_abajo: { total: 34, aereo: true, aterrizaje: 12, cajas: [c(-12, -8, 26, 16, 10, 14, 11, 270, 5.5, 0.55)] },
     // especiales (las reglas de cada uno están en sim/kits.ts)
     esp_neutral: { total: 32, cajas: [], proyectil: { t: 10, def: arpon() } },              // Arpón encadenado
     esp_alt: { total: 24, cajas: [] },                                                      // tirar de la cadena (t 6)

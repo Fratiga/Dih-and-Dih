@@ -1,5 +1,6 @@
 /* Brawl: teclado y mandos. Convierte lo que está pulsado en la Entrada de un tick (sim/tipos.ts).
-   Siete botones para todos: Ligero, Medio, Fuerte, Especial, Agarre, Bloqueo y Salto.
+   Siete botones para todos: Ligero, Medio, Fuerte, Especial, Agarre, Bloqueo y Salto, más Correr.
+   Las teclas y los botones del mando se pueden cambiar desde el menú y se guardan en el navegador.
    Dos jugadores pueden compartir un teclado; los mandos usan la API Gamepad (hasta 4).
    En el mando, el stick derecho hace el golpe Fuerte en su dirección, como los «strongs» de Rivals. */
 import { B } from "../sim/tipos.ts";
@@ -13,14 +14,98 @@ export const NOMBRE_FUENTE: Record<Fuente, string> = {
   ia1: "CPU fácil", ia2: "CPU normal", ia3: "CPU difícil", maniqui: "Maniquí quieto",
 };
 
-interface Mapa { izq: string[]; der: string[]; arr: string[]; aba: string[]; lig: string[]; med: string[]; fue: string[]; esp: string[]; aga: string[]; blo: string[]; sal: string[] }
-export const TECLAS: Record<"teclado1" | "teclado2", Mapa> = {
-  teclado1: { izq: ["KeyA"], der: ["KeyD"], arr: ["KeyW"], aba: ["KeyS"], lig: ["KeyU"], med: ["KeyI"], fue: ["KeyO"], esp: ["KeyJ"], aga: ["KeyK"], blo: ["KeyL"], sal: ["Space"] },
-  teclado2: { izq: ["ArrowLeft"], der: ["ArrowRight"], arr: ["ArrowUp"], aba: ["ArrowDown"], lig: ["Numpad4"], med: ["Numpad5"], fue: ["Numpad6"], esp: ["Numpad1"], aga: ["Numpad2"], blo: ["Numpad3"], sal: ["Numpad0"] },
+/* Acciones que se pueden asignar. Las direcciones del mando son siempre el stick izquierdo y la cruceta. */
+export type Accion = "izq" | "der" | "arr" | "aba" | "lig" | "med" | "fue" | "esp" | "aga" | "blo" | "sal" | "cor";
+export const ACCIONES: { id: Accion; nombre: string; bit: number }[] = [
+  { id: "izq", nombre: "Izquierda", bit: B.IZQ }, { id: "der", nombre: "Derecha", bit: B.DER },
+  { id: "arr", nombre: "Arriba", bit: B.ARR }, { id: "aba", nombre: "Abajo", bit: B.ABA },
+  { id: "lig", nombre: "Ligero", bit: B.LIG }, { id: "med", nombre: "Medio", bit: B.MED }, { id: "fue", nombre: "Fuerte", bit: B.FUE },
+  { id: "esp", nombre: "Especial", bit: B.ESP }, { id: "aga", nombre: "Agarre", bit: B.AGA }, { id: "blo", nombre: "Bloqueo", bit: B.BLO },
+  { id: "sal", nombre: "Salto", bit: B.SAL }, { id: "cor", nombre: "Correr", bit: B.COR },
+];
+type Mapa = Record<Accion, string[]>;
+type Teclado = "teclado1" | "teclado2";
+const DEFECTO_TECLAS: Record<Teclado, Mapa> = {
+  teclado1: { izq: ["KeyA"], der: ["KeyD"], arr: ["KeyW"], aba: ["KeyS"], lig: ["KeyU"], med: ["KeyI"], fue: ["KeyO"], esp: ["KeyJ"], aga: ["KeyK"], blo: ["KeyL"], sal: ["Space"], cor: ["KeyQ"] },
+  teclado2: { izq: ["ArrowLeft"], der: ["ArrowRight"], arr: ["ArrowUp"], aba: ["ArrowDown"], lig: ["Numpad4"], med: ["Numpad5"], fue: ["Numpad6"], esp: ["Numpad1"], aga: ["Numpad2"], blo: ["Numpad3"], sal: ["Numpad0"], cor: ["NumpadAdd"] },
 };
+// mando estándar: A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, L3 10
+const DEFECTO_MANDO: Partial<Record<Accion, number[]>> = { lig: [2], med: [3], fue: [5], esp: [1], aga: [4], blo: [6, 7], sal: [0], cor: [10] };
+
+const copia = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+export let TECLAS: Record<Teclado, Mapa> = copia(DEFECTO_TECLAS);
+export let MANDO: Partial<Record<Accion, number[]>> = copia(DEFECTO_MANDO);
+try {
+  const g = JSON.parse(localStorage.getItem("brawlTeclas") || "null");
+  if (g?.teclas) for (const t of ["teclado1", "teclado2"] as Teclado[]) TECLAS[t] = { ...TECLAS[t], ...g.teclas[t] };
+  if (g?.mando) MANDO = { ...MANDO, ...g.mando };
+} catch { /* sin guardado */ }
 
 const pulsadas = new Set<string>();
-const TODAS = new Set(Object.values(TECLAS).flatMap((m) => Object.values(m).flat()));
+let TODAS = new Set<string>();
+const recalcular = () => { TODAS = new Set(Object.values(TECLAS).flatMap((m) => Object.values(m).flat())); };
+recalcular();
+function guardarTeclas(): void {
+  recalcular();
+  try { localStorage.setItem("brawlTeclas", JSON.stringify({ teclas: TECLAS, mando: MANDO })); } catch { /* sin almacenamiento */ }
+}
+
+/* Cambiar una tecla: si ya la usaba otra acción del mismo teclado, esa se queda sin ella */
+export function asignarTecla(t: Teclado, a: Accion, codigo: string): void {
+  for (const k of Object.keys(TECLAS[t]) as Accion[]) TECLAS[t][k] = TECLAS[t][k].filter((c) => c !== codigo);
+  TECLAS[t][a] = [codigo];
+  guardarTeclas();
+}
+export function asignarBotonMando(a: Accion, n: number): void {
+  for (const k of Object.keys(MANDO) as Accion[]) MANDO[k] = (MANDO[k] ?? []).filter((x) => x !== n);
+  MANDO[a] = [n];
+  guardarTeclas();
+}
+export function restablecerControles(): void {
+  TECLAS = copia(DEFECTO_TECLAS); MANDO = copia(DEFECTO_MANDO);
+  guardarTeclas();
+}
+
+const NOMBRES: Record<string, string> = {
+  Space: "Espacio", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Enter: "Intro", NumpadEnter: "Intro num.",
+  ShiftLeft: "Mayús izq.", ShiftRight: "Mayús der.", ControlLeft: "Ctrl izq.", ControlRight: "Ctrl der.", AltLeft: "Alt", AltRight: "Alt Gr",
+  Tab: "Tab", Backspace: "Retroceso", NumpadAdd: "+ num.", NumpadSubtract: "- num.", NumpadMultiply: "* num.", NumpadDivide: "/ num.", NumpadDecimal: ". num.",
+  Comma: ",", Period: ".", Semicolon: "Ñ", Slash: "-", IntlBackslash: "<",
+};
+export function nombreTecla(c: string): string {
+  if (NOMBRES[c]) return NOMBRES[c];
+  if (c.startsWith("Key")) return c.slice(3);
+  if (c.startsWith("Digit")) return c.slice(5);
+  if (c.startsWith("Numpad")) return c.slice(6) + " num.";
+  return c;
+}
+const NOMBRES_MANDO = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "Select", "Start", "L3", "R3", "↑", "↓", "←", "→"];
+export const nombreBotonMando = (n: number): string => NOMBRES_MANDO[n] ?? `Botón ${n}`;
+
+/* Espera al siguiente botón pulsado en cualquier mando (para asignarlo). Devuelve una función para cancelar. */
+export function esperarBotonMando(alPulsar: (n: number) => void): () => void {
+  let vivo = true;
+  const antes = new Set<string>();
+  const leerPulsados = () => {
+    const out: string[] = [];
+    for (const m of navigator.getGamepads ? navigator.getGamepads() : []) {
+      if (!m || !m.connected) continue;
+      m.buttons.forEach((b, n) => { if (b.pressed || b.value > 0.5) out.push(`${m.index}:${n}`); });
+    }
+    return out;
+  };
+  for (const k of leerPulsados()) antes.add(k);
+  const mirar = () => {
+    if (!vivo) return;
+    const ahora = leerPulsados();
+    const nuevo = ahora.find((k) => !antes.has(k));
+    if (nuevo && Number(nuevo.split(":")[1]) !== 9) { vivo = false; alPulsar(Number(nuevo.split(":")[1])); return; }
+    antes.clear(); for (const k of ahora) antes.add(k);
+    requestAnimationFrame(mirar);
+  };
+  requestAnimationFrame(mirar);
+  return () => { vivo = false; };
+}
 
 let capturando = false;
 export function capturarTeclado(si: boolean): void { capturando = si; if (!si) pulsadas.clear(); }
@@ -36,17 +121,7 @@ const alguna = (codigos: string[]) => codigos.some((c) => pulsadas.has(c));
 
 function teclado(m: Mapa): Entrada {
   let e = 0;
-  if (alguna(m.izq)) e |= B.IZQ;
-  if (alguna(m.der)) e |= B.DER;
-  if (alguna(m.arr)) e |= B.ARR;
-  if (alguna(m.aba)) e |= B.ABA;
-  if (alguna(m.lig)) e |= B.LIG;
-  if (alguna(m.med)) e |= B.MED;
-  if (alguna(m.fue)) e |= B.FUE;
-  if (alguna(m.esp)) e |= B.ESP;
-  if (alguna(m.aga)) e |= B.AGA;
-  if (alguna(m.blo)) e |= B.BLO;
-  if (alguna(m.sal)) e |= B.SAL;
+  for (const a of ACCIONES) if (alguna(m[a.id] ?? [])) e |= a.bit;
   if ((e & B.IZQ) && (e & B.DER)) e &= ~(B.IZQ | B.DER);
   if ((e & B.ARR) && (e & B.ABA)) e &= ~(B.ARR | B.ABA);
   return e;
@@ -64,14 +139,7 @@ function mando(i: number): Entrada {
   if (x > ZONA || bt(15)) e |= B.DER;
   if (y < -ZONA || bt(12)) e |= B.ARR;
   if (y > ZONA || bt(13)) e |= B.ABA;
-  // mando estándar: A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7
-  if (bt(2)) e |= B.LIG;
-  if (bt(3)) e |= B.MED;
-  if (bt(5)) e |= B.FUE;
-  if (bt(1)) e |= B.ESP;
-  if (bt(4)) e |= B.AGA;
-  if (bt(6) || bt(7)) e |= B.BLO;
-  if (bt(0)) e |= B.SAL;
+  for (const a of ACCIONES) if (["izq", "der", "arr", "aba"].indexOf(a.id) < 0 && (MANDO[a.id] ?? []).some(bt)) e |= a.bit;
   // stick derecho: golpe fuerte en esa dirección (manda sobre la del stick izquierdo en ese tick)
   const cx = ax(2), cy = ax(3);
   if (Math.abs(cx) > ZONA || Math.abs(cy) > ZONA) {

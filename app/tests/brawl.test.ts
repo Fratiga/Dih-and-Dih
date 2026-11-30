@@ -478,5 +478,42 @@ const conTorvrena = () => new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj
   afirma(alto > 15, `Escalada sin donde clavarse sube igual (${alto.toFixed(0)} px)`);
 }
 
+// 35. Aéreos: la dirección elige el golpe y el botón su fuerza (Ligero sale antes y pega menos, Fuerte al revés)
+{
+  const aereo = (botones: number) => {
+    const p = conTorvrena();
+    const [t] = p.luchadores;
+    poner(p, t, 320, 1);
+    for (let k = 0; k < 8; k++) p.paso([k < 6 ? B.SAL : 0, 0]);
+    p.paso([botones, 0]);
+    return { id: t.golpe, g: p.golpeDe(t) };
+  };
+  const casos: [number, string][] = [
+    [B.MED, "aire_neutro"], [B.DER | B.MED, "aire_adelante"], [B.IZQ | B.MED, "aire_atras"], [B.ARR | B.MED, "aire_arriba"], [B.ABA | B.MED, "aire_abajo"],
+    [B.LIG, "aire_neutro_l"], [B.ARR | B.FUE, "aire_arriba_f"], [B.ABA | B.LIG, "aire_abajo_l"],
+  ];
+  for (const [bt, id] of casos) { const r = aereo(bt); afirma(r.id === id, `${id} sale con su dirección y botón (${r.id})`); }
+  const l = aereo(B.DER | B.LIG).g!, m = aereo(B.DER | B.MED).g!, f = aereo(B.DER | B.FUE).g!;
+  afirma(l.cajas[0].ini < m.cajas[0].ini && m.cajas[0].ini < f.cajas[0].ini, `Ligero sale antes y Fuerte después (${l.cajas[0].ini}, ${m.cajas[0].ini}, ${f.cajas[0].ini})`);
+  afirma(l.cajas[0].dano < m.cajas[0].dano && m.cajas[0].dano < f.cajas[0].dano, `Fuerte pega más (${l.cajas[0].dano}, ${m.cajas[0].dano}, ${f.cajas[0].dano})`);
+  afirma((l.aterrizaje ?? 0) < (f.aterrizaje ?? 0), "Fuerte castiga más al aterrizar a medias");
+  afirma(aereo(B.ABA | B.LIG).g!.cajas[0].angulo < 180 && aereo(B.ABA | B.FUE).g!.cajas[0].angulo === 270, "abajo ligero levanta, abajo fuerte clava");
+}
+
+// 36. Correr: con dos toques en menos de 0,4 s o manteniendo Correr
+{
+  const p = conTorvrena();
+  const [t] = p.luchadores;
+  poner(p, t, 300, 1);
+  const toques = [B.DER, B.DER, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, B.DER, B.DER, B.DER];
+  for (const e of toques) p.paso([e, 0]);
+  afirma(t.estado === "correr", `dos toques separados por 0,3 s: corre (${t.estado})`);
+  const q = conTorvrena();
+  const [t2] = q.luchadores;
+  poner(q, t2, 300, 1);
+  for (let k = 0; k < 4; k++) q.paso([B.DER | B.COR, 0]);
+  afirma(t2.estado === "correr", `con Correr mantenido corre sin doble toque (${t2.estado})`);
+}
+
 console.log(`${ok} bien, ${fallos} fallos`);
 if (fallos) process.exit(1);

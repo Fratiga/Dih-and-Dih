@@ -8,6 +8,7 @@ import { B, BOTONES } from "./tipos.ts";
 import type { CajaGolpe, ConfigPartida, Construccion, DefPersonaje, DefProyectil, Entrada, Evento, Golpe, IdEstado, IdGolpe, Luchador, Marca, Proyectil, TipoEvento } from "./tipos.ts";
 import { KITS } from "./kits.ts";
 import { AGARRE_COMUN, CRUCE_ATURDIDO, CRUCE_RECUPERA } from "./agarres.ts";
+import { completarAereos } from "./aereos.ts";
 import type { Kit } from "./kits.ts";
 import { CFG, U } from "./cfg.ts";
 import { acercar, cos1024, direccion, sin1024 } from "./mates.ts";
@@ -27,8 +28,10 @@ interface PjU {
 }
 const aU = (v: number) => Math.round(v * U);
 function pjEnUnidades(d: DefPersonaje): PjU {
+  const golpes = { ...AGARRE_COMUN, ...d.golpes };
+  completarAereos(golpes);
   return {
-    def: { ...d, golpes: { ...AGARRE_COMUN, ...d.golpes } }, w: aU(d.ancho), h: aU(d.alto),
+    def: { ...d, golpes }, w: aU(d.ancho), h: aU(d.alto),
     caminar: aU(d.caminar), correr: aU(d.correr), accSuelo: aU(d.accSuelo), friccion: aU(d.friccion),
     accAire: aU(d.accAire), velAire: aU(d.velAire), friccionAire: aU(d.friccionAire),
     gravedad: aU(d.gravedad), caidaMax: aU(d.caidaMax), caidaRapida: aU(d.caidaRapida),
@@ -414,7 +417,9 @@ export class Partida {
     const boton = this.botonGolpe(l);
     if (boton) {
       this.consumir(l, boton);
-      this.iniciarGolpe(l, boton === B.LIG ? "ligero_aire" : boton === B.MED ? "medio_aire" : v < 0 ? "abajo_aire" : "fuerte_aire");
+      // la dirección elige el aéreo y el botón su fuerza (sim/aereos.ts)
+      const dir = v > 0 ? "arriba" : v < 0 ? "abajo" : h === l.dir ? "adelante" : h === -l.dir ? "atras" : "neutro";
+      this.iniciarGolpe(l, boton === B.LIG ? `aire_${dir}_l` : boton === B.FUE ? `aire_${dir}_f` : `aire_${dir}`);
       return true;
     }
     if (this.pulsado(l, B.SAL)) {
@@ -492,7 +497,7 @@ export class Partida {
         l.vx = acercar(l.vx, 0, p.friccion);
         if (h !== 0) {
           l.dir = h as 1 | -1;
-          this.cambiar(l, l.toqueDoble ? "correr" : "caminar");
+          this.cambiar(l, l.toqueDoble || (l.ent & B.COR) ? "correr" : "caminar");
         } else if (v < 0 && !enPasable) this.cambiar(l, "agachado");
         return;
       case "caminar":
@@ -500,7 +505,7 @@ export class Partida {
         if (h === 0) { this.cambiar(l, "quieto"); return; }
         if (v < 0 && !enPasable) { this.cambiar(l, "agachado"); return; }
         l.dir = h as 1 | -1;
-        if (l.toqueDoble) { this.cambiar(l, "correr"); return; }
+        if (l.toqueDoble || (l.ent & B.COR)) { this.cambiar(l, "correr"); return; }
         l.vx = acercar(l.vx, h * p.caminar, p.accSuelo);
         return;
       case "correr":

@@ -50,10 +50,12 @@ const GOLPES: Partial<Record<IdGolpe, { prep: Partial<Pose>; act: Partial<Pose> 
   fuerte_abajo: { prep: { md: [0, -58], hacha: -2.2, hom: [-2, -22] }, act: { md: [22, -12], hacha: 1.45, cad: [3, -18], hom: [7, -17], pd: [13, 0], pt: [-9, 0] } },
   antiaereo: { prep: { cad: [0, -18], hom: [3, -19], md: [9, -13], hacha: 2.6 }, act: { cad: [0, -27], hom: [1, -23], md: [7, -63], hacha: -1.45, pd: [5, -3], pt: [-6, 0] } },
   carrera: { prep: { hom: [5, -21], cad: [2, -23] }, act: { hom: [9, -19], cad: [4, -22], md: [7, -24], hacha: 1.8, mt: [11, -31], pd: [14, 0], pt: [-12, 0], falda: 4 } },
-  ligero_aire: { prep: { md: [-6, -44], hacha: -2.2 }, act: { md: [15, -46], hacha: -1.0, pd: [9, -11], pt: [-7, -6] } },
-  medio_aire: { prep: { md: [-7, -41], hacha: -2.6 }, act: { md: [23, -40], hacha: 0.2, hom: [5, -21] } },
-  fuerte_aire: { prep: { md: [-3, -63], hacha: -2.4, hom: [-3, -22] }, act: { md: [22, -32], hacha: 0.85, hom: [6, -20] } },
-  abajo_aire: { prep: { pd: [6, -12], pt: [-4, -10], cad: [0, -27] }, act: { pd: [3, 5], pt: [-3, 5], cad: [0, -25], md: [11, -42], hacha: -1.2, mt: [-10, -42] } },
+  // aéreos: un barrido alrededor, un tajo adelante, una patada atrás, un arco por encima y un pisotón
+  aire_neutro: { prep: { md: [-14, -36], hacha: 3.0, pd: [7, -8], pt: [-6, -6] }, act: { md: [22, -34], hacha: 0.1, pd: [8, -9], pt: [-7, -7], hom: [4, -21] } },
+  aire_adelante: { prep: { md: [-3, -62], hacha: -2.4, hom: [-3, -22] }, act: { md: [22, -34], hacha: 0.7, hom: [6, -20], pd: [9, -6] } },
+  aire_atras: { prep: { pt: [-4, -16], hom: [3, -22], md: [12, -36], hacha: -0.6 }, act: { pt: [-25, -24], pd: [7, -9], hom: [7, -19], cad: [1, -26], md: [14, -38], hacha: -0.6, falda: -3 } },
+  aire_arriba: { prep: { md: [13, -22], hacha: 2.6, cab: 0 }, act: { md: [1, -66], hacha: -1.7, cab: -2, hom: [-1, -23] } },
+  aire_abajo: { prep: { pd: [6, -12], pt: [-4, -10], cad: [0, -27] }, act: { pd: [3, 5], pt: [-3, 5], cad: [0, -25], md: [11, -42], hacha: -1.2, mt: [-10, -42] } },
   esp_neutral: { prep: { mt: [-14, -46], arpon: 1, hom: [-3, -22], md: [10, -24] }, act: { mt: [22, -44], arpon: 0, hom: [5, -21], pd: [11, 0] } },
   esp_alt: { prep: { md: [21, -38], mt: [18, -37] }, act: { md: [-4, -33], mt: [-9, -31], hom: [-5, -22], cad: [-3, -24], pt: [-10, 0] } },
   esp_lado: { prep: { mt: [9, -50], hom: [4, -21], ojos: 2 }, act: { mt: [10, -53], hom: [6, -20], ojos: 2, cab: 1 } },
@@ -90,7 +92,8 @@ function poseGolpe(base: Pose, id: IdGolpe, g: Golpe, t: number): Pose {
     if (t <= 50) return con(b1, hacha.act);
     return mix(con(b1, hacha.act), base, suave((t - 50) / (g.total - 50)));
   }
-  const k = GOLPES[id];
+  // las variantes de Ligero y Fuerte de un aéreo (aire_x_l, aire_x_f) usan las poses del de Medio
+  const k = GOLPES[id] ?? GOLPES[id.replace(/_[lf]$/, "") as IdGolpe];
   if (!k) return base;
   // si el golpe mueve la hachuela, la hoja va por delante del mango; si no (arpones, trampas), sigue apoyada en el hombro
   const mueve = [k.prep, k.act].some((x) => x.md !== undefined || x.hacha !== undefined);
@@ -414,6 +417,13 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   rect(g, lz[0] + 2, lz[1] - 1, 2, 3, pal.lazo);
   rect(g, lz[0] - 1, lz[1], 3, 1, pal.lazoS);
   rect(g, lz[0], lz[1] + 1, 1, 2, ORO);
+
+  // con la hachuela al hombro, el mango se ve por delante del pecho desde la mano hasta el hombro
+  if (P.hoja < 0) {
+    const m: V = [OX + P.md[0], OY + P.md[1]], dx = Math.cos(P.hacha), dy = Math.sin(P.hacha);
+    linea(g, m[0], m[1], m[0] + dx * 13, m[1] + dy * 13, MADERA, 2);
+    linea(g, m[0] + dx * 3 - dy, m[1] + dy * 3 + dx, m[0] + dx * 12 - dy, m[1] + dy * 12 + dx, "#8a6440", 1);
+  }
 
   // brazo delantero y hachuela
   const hD = sobre(S, -2, 7);
