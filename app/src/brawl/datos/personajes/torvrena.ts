@@ -40,12 +40,28 @@ export const TORVRENA: DefPersonaje = {
     aire_atras: { total: 26, aereo: true, aterrizaje: 8, cajas: [c(-38, -36, 26, 16, 6, 10, 11, 140, 7.5, 0.7)] },
     aire_arriba: { total: 26, aereo: true, aterrizaje: 7, cajas: [c(-16, -84, 36, 28, 6, 12, 8, 85, 6.5, 0.55)] },
     aire_abajo: { total: 34, aereo: true, aterrizaje: 12, cajas: [c(-12, -8, 26, 16, 10, 14, 11, 270, 5.5, 0.55)] },
+    // Ligero: rápidos y cortos, con el cuerpo más que con la hachuela
+    aire_neutro_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(6, -66, 18, 18, 3, 7, 5, 60, 5, 0.3)] },        // cabezazo
+    aire_adelante_l: { total: 22, aereo: true, aterrizaje: 5, cajas: [c(8, -36, 28, 14, 4, 8, 6, 35, 5.5, 0.35)] },     // patada frontal
+    aire_atras_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-28, -48, 20, 16, 4, 7, 6, 145, 6, 0.4)] },        // revés con el puño
+    aire_arriba_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-4, -86, 20, 28, 4, 8, 5, 90, 5.5, 0.35)] },      // estocada hacia arriba
+    aire_abajo_l: { total: 24, aereo: true, aterrizaje: 6, cajas: [c(-10, -10, 24, 14, 5, 9, 6, 75, 5, 0.3)] },         // rodillas abajo (levanta)
+    // Fuerte: lentos y grandes
+    aire_neutro_f: { total: 38, aereo: true, aterrizaje: 12, cajas: [c(-32, -60, 64, 46, 9, 20, 13, 45, 8, 0.8)] },    // doble giro con hachuela y arpón
+    aire_adelante_f: { total: 40, aereo: true, aterrizaje: 13, cajas: [c(6, -62, 36, 50, 12, 16, 15, 35, 8.5, 0.95, 1, 2)] }, // hendidura a dos manos
+    aire_atras_f: { total: 36, aereo: true, aterrizaje: 12, cajas: [c(-46, -52, 34, 28, 11, 15, 15, 145, 8.5, 0.95, 1, 2)] }, // revés con la hachuela
+    aire_arriba_f: { total: 36, aereo: true, aterrizaje: 11, cajas: [c(-10, -106, 26, 48, 10, 15, 13, 88, 8, 0.9)] },  // hachuela arriba a dos manos
+    aire_abajo_f: { total: 44, aereo: true, aterrizaje: 16, cajas: [c(-10, -14, 30, 28, 14, 18, 15, 270, 6.5, 0.8, 1, 2)] }, // hachazo en picado
     // especiales (las reglas de cada uno están en sim/kits.ts)
     esp_neutral: { total: 32, cajas: [], proyectil: { t: 10, def: arpon() } },              // Arpón encadenado
     esp_alt: { total: 24, cajas: [] },                                                      // tirar de la cadena (t 6)
     esp_lado: { total: 30, cajas: [] },                                                     // Estudiar a la presa (t 12)
     esp_arriba: { total: 30, indefenso: true, impulsos: [{ t: 4, vy: -4 }], cajas: [] },    // Escalada (t 8)
     esp_abajo: { total: 28, cajas: [] },                                                    // Trampa de mandíbula (t 14)
+    // especiales en el aire
+    esp_neutral_aire: { total: 32, aereo: true, aterrizaje: 10, cajas: [], proyectil: { t: 10, def: arpon(7, 5) } },  // Arpón en picado
+    esp_lado_aire: { total: 34, aereo: true, aterrizaje: 8, cajas: [] },                                              // Estudiar desde arriba (t 12)
+    esp_abajo_aire: { total: 30, aereo: true, aterrizaje: 10, cajas: [] },                                            // Trampa lanzada (t 10)
     // agarre y lanzamientos; abajo es la Presa contra el suelo
     agarre: { total: 32, agarre: true, cajas: [c(6, -48, 26, 40, 7, 9, 0, 0, 0, 0)] },
     lanzar_adelante: { total: 26, cajas: [], lanzamiento: { t: 9, dano: 9, angulo: 40, base: 8, escala: 0.65 } },

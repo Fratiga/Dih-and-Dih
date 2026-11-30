@@ -361,7 +361,8 @@ export class EscenaPelea extends Phaser.Scene {
       ctx.clearRect(0, 0, arte.ANCHO, arte.ALTO);
       contornear(sp.lz, ctx, "#0a0710");
       sp.tex.refresh();
-      const rotA = rot;
+      // el giro propio del golpe (volteretas) se suma al de salir despedido; hacia delante según a dónde mira
+      const rotA = rot || (arte.giro ? arte.giro(l, p.golpeDe(l)) * l.dir : 0);
       sp.img.setPosition(Math.round(fx + temblor), Math.round(fy) + (rotA ? -Math.round(h / 2) : 0)).setFlipX(l.dir < 0).setRotation(rotA)
         .setOrigin(arte.OX / arte.ANCHO, rotA ? (arte.OY - h / 2) / arte.ALTO : arte.OY / arte.ALTO)
         .setAlpha(invul && (p.tick >> 2) % 2 ? 0.45 : 1).setVisible(true);

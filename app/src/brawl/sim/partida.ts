@@ -181,6 +181,10 @@ export class Partida {
     const y = l.y;
     this.construcciones.push({ id: this.sigConstruccion++, tipo: "trampa", dueno: l.idx, equipo: l.equipo, x, y, w: 20 * U, h: 6 * U, vy: 0, cae: false, armada, vida: 1800 });
   }
+  /* Trampa lanzada desde el aire: cae y se arma donde aterriza */
+  lanzarTrampa(l: Luchador, x: number, y: number, armada: number): void {
+    this.construcciones.push({ id: this.sigConstruccion++, tipo: "trampa", dueno: l.idx, equipo: l.equipo, x, y, w: 20 * U, h: 6 * U, vy: 5 * U, cae: true, armada, vida: 1800 });
+  }
   private dejarArpon(p: Proyectil): void {
     this.construcciones.push({ id: this.sigConstruccion++, tipo: "arpon", dueno: p.origen, equipo: p.equipo, x: p.x, y: p.y, w: 14 * U, h: 10 * U, vy: 0, cae: !this.puntoSolido(p.x + Math.sign(p.vx) * 4 * U, p.y), armada: 0, vida: 480 });
   }
@@ -213,13 +217,15 @@ export class Partida {
     const lim = this.cfg.escenario.limites;
     this.construcciones = this.construcciones.filter((c) => {
       if (--c.vida <= 0) { this.devolver(c.dueno, c.tipo === "trampa" ? "trampas" : "arpones"); return false; }
+      // arpones sueltos y trampas lanzadas caen hasta posarse en una plataforma
+      if (c.cae) {
+        const prev = c.y;
+        c.vy = Math.min(c.vy + 40, 700); c.y += c.vy;
+        for (const p of this.plats) if (prev <= p.y1 && c.y >= p.y1 && c.x >= p.x1 && c.x <= p.x2) { c.y = p.y1; c.cae = false; c.vy = 0; }
+        if (c.y > lim.aba * U) { this.devolver(c.dueno, c.tipo === "trampa" ? "trampas" : "arpones"); return false; }
+        if (c.cae && c.tipo === "trampa") return true;               // en el aire todavía no muerde
+      }
       if (c.tipo === "arpon") {
-        if (c.cae) {
-          const prev = c.y;
-          c.vy = Math.min(c.vy + 40, 700); c.y += c.vy;
-          for (const p of this.plats) if (prev <= p.y1 && c.y >= p.y1 && c.x >= p.x1 && c.x <= p.x2) { c.y = p.y1; c.cae = false; c.vy = 0; }
-          if (c.y > lim.aba * U) { this.devolver(c.dueno, "arpones"); return false; }
-        }
         const o = this.luchadores[c.dueno];
         if (o && !FUERA_DE_JUEGO.has(o.estado)) {
           const [x1, y1, x2, y2] = this.cuerpo(o);
@@ -323,10 +329,14 @@ export class Partida {
 
   private especialPorDireccion(l: Luchador): IdGolpe {
     const h = this.dirH(l), v = this.dirV(l);
-    if (v > 0) return "esp_arriba";
-    if (v < 0) return "esp_abajo";
-    if (h !== 0) { l.dir = h as 1 | -1; return "esp_lado"; }
-    return "esp_neutral";
+    let id: IdGolpe = "esp_neutral";
+    if (v > 0) id = "esp_arriba";
+    else if (v < 0) id = "esp_abajo";
+    else if (h !== 0) { l.dir = h as 1 | -1; id = "esp_lado"; }
+    // en el aire, la versión aérea del especial si el personaje la tiene
+    const aire = `${id}_aire` as IdGolpe;
+    if (!this.enSuelo(l) && this.pj(l).def.golpes[aire]) id = aire;
+    return id;
   }
 
   /* Definitiva, especial potenciado y especial: comunes al suelo y al aire. Devuelve true si empezó algo. */

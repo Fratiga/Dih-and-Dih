@@ -515,5 +515,38 @@ const conTorvrena = () => new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj
   afirma(t2.estado === "correr", `con Correr mantenido corre sin doble toque (${t2.estado})`);
 }
 
+// 37. Especiales en el aire de Torvrena: arpón en picado, estudiar casi suspendida y trampa lanzada que cae y se arma
+{
+  const enElAire = () => {
+    const p = conTorvrena();
+    const [t, d] = p.luchadores;
+    poner(p, t, 300, 1); poner(p, d, 420, -1);
+    for (let k = 0; k < 8; k++) p.paso([k < 6 ? B.SAL : 0, 0]);
+    return { p, t, d };
+  };
+  {
+    const { p, t } = enElAire();
+    p.paso([B.ESP, 0]);
+    afirma(t.golpe === "esp_neutral_aire", `en el aire sale el arpón en picado (${t.golpe})`);
+    for (let k = 0; k < 12; k++) p.paso([0, 0]);
+    afirma(p.proyectiles.length === 1 && p.proyectiles[0].vy > 0, "el arpón va hacia abajo");
+  }
+  {
+    const { p, t } = enElAire();
+    const sinEstudiar = enElAire();
+    p.paso([B.DER | B.ESP, 0]); sinEstudiar.p.paso([0, 0]);
+    for (let k = 0; k < 20; k++) { p.paso([0, 0]); sinEstudiar.p.paso([0, 0]); }
+    afirma(t.golpe === "esp_lado_aire" && t.y < sinEstudiar.t.y, `estudiar desde arriba la deja más alta que caer sin más (${(t.y / U).toFixed(0)} contra ${(sinEstudiar.t.y / U).toFixed(0)})`);
+  }
+  {
+    const { p, t } = enElAire();
+    p.paso([B.ABA | B.ESP, 0]);
+    afirma(t.golpe === "esp_abajo_aire" && t.recursos.trampas === 1, `en el aire lanza la trampa (${t.golpe}, quedan ${t.recursos.trampas})`);
+    for (let k = 0; k < 80; k++) p.paso([0, 0]);
+    const tr = p.construcciones.find((c) => c.tipo === "trampa");
+    afirma(!!tr && !tr.cae && tr.y === 250 * U, `la trampa cae y queda en el suelo (${tr ? tr.y / U : "ninguna"})`);
+  }
+}
+
 console.log(`${ok} bien, ${fallos} fallos`);
 if (fallos) process.exit(1);

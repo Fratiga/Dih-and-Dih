@@ -47,7 +47,10 @@ const GUIONES = {
       paso("salto", B.SAL, 6, 50, COLOCAR()),
       ...[["neutro", 0], ["adelante", B.DER], ["atrás", B.IZQ], ["arriba", B.ARR], ["abajo", B.ABA]].flatMap(([d, bt]) =>
         [["ligero", B.LIG], ["medio", B.MED], ["fuerte", B.FUE]].flatMap(([f, bf]) =>
-          [paso(`aire ${d} ${f}`, B.SAL, 6, 5, COLOCAR()), paso("", bt | bf, 1, 45)])),
+          [paso(`aire ${d} ${f}`, B.SAL, 14, 2, COLOCAR(320, 420)), paso("", bt | bf, 1, 60)])),
+      paso("esp neutro aire", B.SAL, 14, 2, COLOCAR(320, 440)), paso("", B.ESP, 1, 50),
+      paso("esp lado aire", B.SAL, 14, 2, COLOCAR(320, 420)), paso("", B.DER | B.ESP, 1, 50),
+      paso("esp abajo aire", B.SAL, 14, 2, COLOCAR(320, 420)), paso("", B.ABA | B.ESP, 1, 70),
       paso("guardia", B.BLO, 40, 15, COLOCAR()),
       paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar adelante", B.DER, 1, 70),
       paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar abajo", B.ABA, 1, 70),

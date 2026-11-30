@@ -21,11 +21,16 @@ export interface Kit {
 
 const TORVRENA: Kit = {
   especial(p, l, id) {
-    if (id === "esp_neutral") {
+    if (id === "esp_neutral" || id === "esp_neutral_aire") {
       // con alguien enganchado, el especial tira de la cadena
       if (p.enganchadosDe(l).length) return "esp_alt";
       if ((l.recursos.arpones ?? 0) <= 0) return null;
       l.recursos.arpones--;
+      return id;
+    }
+    if (id === "esp_abajo_aire") {
+      if ((l.recursos.trampas ?? 0) <= 0) return null;
+      l.recursos.trampas--;
       return id;
     }
     if (id === "esp_abajo") {
@@ -37,7 +42,10 @@ const TORVRENA: Kit = {
   },
 
   tick(p, l, id, g, t) {
-    if (id === "esp_lado" && t === 12) {
+    // Estudiar desde arriba: casi se queda suspendida mientras mira
+    if (id === "esp_lado_aire" && t < 28) l.vy = Math.min(l.vy, Math.round(0.4 * U));
+    if (id === "esp_abajo_aire" && t === 10) p.lanzarTrampa(l, l.x + l.dir * 8 * U, l.y - 8 * U, 20);
+    if ((id === "esp_lado" || id === "esp_lado_aire") && t === 12) {
       const presa = p.rivalDelante(l, 320 * U);
       if (presa) {
         p.ponerMarca(presa, "estudiado", l.idx, 600);

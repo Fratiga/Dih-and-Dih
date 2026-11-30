@@ -59,6 +59,7 @@ export type IdGolpe =
   | "ligero_abajo" | "medio_abajo" | "fuerte_abajo"
   | "antiaereo" | "carrera"
   | IdAire | IdAireVariante
+  | IdEspecialAire
   | "esp_neutral" | "esp_lado" | "esp_arriba" | "esp_abajo"
   | "agarre" | "lanzar_adelante" | "lanzar_atras" | "lanzar_arriba" | "lanzar_abajo"
   | "levantarse" | "definitiva"
@@ -69,6 +70,8 @@ export type IdGolpe =
 export type DirAire = "neutro" | "adelante" | "atras" | "arriba" | "abajo";
 export type IdAire = `aire_${DirAire}`;
 export type IdAireVariante = `aire_${DirAire}_${"l" | "f"}`;
+/* Especiales en el aire: si el personaje los define, salen en lugar del de suelo (el de arriba es la recuperación y es el mismo) */
+export type IdEspecialAire = "esp_neutral_aire" | "esp_lado_aire" | "esp_abajo_aire";
 /* Lo que se hace con un rival agarrado además de lanzarlo: si un personaje no los define, usa los comunes (sim/agarres.ts) */
 export type IdGolpeAgarre = "agarre_ligero" | "agarre_medio" | "agarre_fuerte" | "agarre_especial";
 
@@ -87,7 +90,7 @@ export interface DefPersonaje {
   recursos?: Record<string, number>;   // contadores propios del kit (arpones, trampas...), se reponen al reaparecer
   kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
-  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | IdGolpeAgarre | IdAireVariante>, Golpe>;
+  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
 }
 
 /* Marcas que un kit deja sobre un rival */

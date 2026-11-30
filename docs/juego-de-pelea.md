@@ -124,7 +124,12 @@ Durante la pausa de impacto, el golpeado inclina el ángulo de lanzamiento hasta
   - Medio: el golpe tal como lo define el personaje.
   - Fuerte: tarda más, pega y lanza más, y aterrizar a medias cuesta caro. El abajo fuerte clava.
   - Cada personaje define los cinco de Medio; los de Ligero y Fuerte salen de ellos salvo que el personaje defina los suyos.
-  - Torvrena: barrido con la hachuela alrededor (neutro), tajo (adelante), patada de bota hacia atrás (atrás), arco por encima de la cabeza (arriba) y pisotón (abajo).
+  - Cada aéreo es un movimiento propio, distinto de su versión de suelo (pedido del usuario). Varios giran el cuerpo entero (volteretas, giros), cosa que en el suelo no pasa.
+  - Torvrena, Ligero: cabezazo (neutro), patada frontal (adelante), revés con el puño (atrás), estocada hacia arriba (arriba), golpe con el pomo hacia abajo (abajo).
+  - Torvrena, Medio: barrido girando con la hachuela (neutro), voltereta con tajo (adelante), patada de bota hacia atrás (atrás), voltereta hacia atrás con arco (arriba), pisotón (abajo).
+  - Torvrena, Fuerte: doble giro con hachuela y arpón (neutro), hendidura a dos manos en picado (adelante), revés con la hachuela (atrás), hachuela arriba a dos manos (arriba), hachazo en picado que clava (abajo).
+- **Especiales en el aire** (30-nov-2026): si el personaje los define, salen en lugar del de suelo; el de arriba es la recuperación y es el mismo en el suelo y en el aire.
+  - Torvrena: arpón en picado (neutro, el arpón con cadena sale en diagonal hacia abajo), estudiar desde arriba (lado, señala a la presa con la hachuela y casi se queda suspendida), trampa lanzada (abajo, la tira con las dos manos, cae y se arma donde aterriza).
 - **Controles configurables:** en el menú, «Controles»: se pulsa la casilla de una acción y luego la tecla o el botón del mando. Se guardan en el navegador.
 - **Con el rival agarrado** (pedido del usuario, 30-nov-2026; reglas en `app/src/brawl/sim/agarres.ts`):
   - Una dirección pulsada lo lanza hacia allí (adelante, atrás, arriba, abajo).
