@@ -1,160 +1,247 @@
-# Juego de pelea (nombre provisional: Trifulca)
+# Brawl (nombre provisional)
 
-Arena fighter 2D con los personajes de la campaña. Mezcla el movimiento y las plataformas de Smash y Rivals of Aether con los especiales, cancelaciones y medidor de Street Fighter. De 1 a 4 jugadores.
+Juego de pelea de plataformas 2D con los personajes de la campaña. Toma el movimiento y las plataformas de Smash, la profundidad mecánica de Rivals of Aether (paradas, influencia direccional, mecánicas propias por personaje) y el medidor y los especiales potenciados de Street Fighter. De 1 a 4 combatientes.
 
-Este documento recoge las decisiones de diseño y el plan por fases. Se actualiza al cerrar cada fase.
+**Estado:** diseño, sin código. El juego se mantiene oculto (solo admin) y avanza por fases. Ninguna fase empieza sin tu aprobación de la anterior.
 
 ## Decisiones tomadas
 
 | Tema | Decisión | Quién |
 |---|---|---|
-| Estética | Pixel art procedural como Estocatta: personajes con esqueleto e IK dibujados en código, lienzo bajo ampliado sin suavizado | Usuario |
-| Sides | Todo el roster es visible para todos. El juego no filtra por Side A o B | Usuario |
-| Prioridad | Local (1 a 4 en el mismo PC, teclado y mandos) y contra la IA primero. El online llega al final | Usuario |
-| Daño | Porcentaje, retroceso y vidas, como Smash y Rivals | Usuario |
-| Modos de combate | Un solo núcleo para Brawl (2 a 4) y Duel (1 contra 1). Lo que cambia es el escenario | Propuesta aceptada |
-| Tecnología | TypeScript en `app/` con Vite. Simulación determinista aparte. Dibujo con Canvas 2D, no con Phaser (ver «Técnica») | Claude |
-| Cámara | Fija por escenario, con un leve desplazamiento. Sin zoom en la primera versión | Claude |
+| Estética | Pixel art procedural al nivel de Estocatta: esqueleto, IK y poses dibujadas en código | Usuario |
+| Sides | Todo el roster es visible para todos | Usuario |
+| Prioridad | Local (1 a 4 en el mismo PC) y contra la IA primero. Online al final | Usuario |
+| Daño | Porcentaje, retroceso y vidas | Usuario |
+| Combatientes | La arquitectura admite 4 desde la primera línea de código | Usuario |
+| Modalidades | Brawl (2 a 4, caos) y Duel (1 contra 1, técnico), con escenarios propios para cada una y el mismo núcleo de combate | Usuario |
+| Motor | Phaser 4 para el dibujo, sobre una simulación propia en TypeScript | Usuario y Claude |
+| Defensa | Sin escudo ni agarre universal. Parada, esquivas e influencia direccional, como Rivals | Claude |
+| Bordes | Sin agarrarse al borde. Salto en pared y especial de recuperación, como Rivals | Claude |
+| Cámara | Fija por escenario, con un leve desplazamiento. Sin zoom | Claude |
+| Objetos | Sin objetos que aparezcan en el escenario. La interacción la ponen los escenarios y las mecánicas de los personajes | Claude |
 | Progresión | Solo cosmética (paletas, títulos). La habilidad decide quién gana | Propuesta aceptada |
+
+## Principios
+
+1. **Cuatro combatientes siempre.** Colisiones múltiples, golpes que alcanzan a varios, eliminaciones simultáneas, equipos y reapariciones forman parte del núcleo desde la fase 1. Una partida de dos es un caso particular.
+2. **Brawl y Duel son experiencias distintas.** Cada escenario se diseña para una de las dos (ver «Escenarios»).
+3. **Cada personaje tiene una mecánica propia**, como en Rivals. No basta con tener otro proyectil.
+4. **El arte mantiene el nivel de Estocatta.** Nada de animaciones compartidas o improvisadas para salir del paso.
+5. **Los kits salen de las fichas.** No se inventan habilidades ni personalidades para completar el roster. Si la ficha no da para un kit, ese personaje espera.
+6. **Oculto y por fases,** con tu prueba y aprobación antes de avanzar.
 
 ## Combate
 
+Los números de esta sección son valores iniciales. Viven en una tabla de configuración y se ajustan probando. Lo que no cambia sin tu aprobación son las reglas.
+
 ### Simulación
-- **60 ticks por segundo,** fijos. Todos los tiempos de los golpes se dan en ticks (fotogramas).
-- **Determinista.** Mismas entradas dan el mismo resultado. Las posiciones van en enteros (subpíxeles) y no se usan funciones trigonométricas dentro de la simulación, para que el online por rollback sea posible más adelante.
-- **Repeticiones gratis:** una partida es la lista de entradas. Sirve para depurar y para guardar jugadas.
-- **Pruebas automáticas** como en Estocatta (`node --test`): física, golpes, retroceso, vidas.
+- **60 ticks por segundo,** fijos. Todos los tiempos van en ticks.
+- **Determinista.** Posiciones y velocidades en enteros (1 píxel = 100 unidades). Sin trigonometría ni azar del sistema dentro de la simulación. El azar que necesite algún personaje sale de un generador con semilla guardado en el estado.
+- **Orden de cada tick:** leer entradas, actualizar estados, mover, resolver colisiones con el escenario, detectar golpes de todos contra todos, aplicarlos a la vez, comprobar eliminaciones.
+- **Golpes simultáneos.** Si dos combatientes se golpean en el mismo tick, ambos reciben el golpe (intercambio). El orden de los jugadores nunca da ventaja.
+- **Repeticiones:** una partida es su lista de entradas. Sirve para depurar y para guardar jugadas.
+- **Pruebas automáticas** en Node sobre la simulación, como en Estocatta.
 
 ### Controles
-Cinco botones más la dirección.
-
 | Botón | Uso |
 |---|---|
-| Ataque | Golpes normales. Con dirección cambia el golpe (adelante, arriba, abajo, en el aire) |
-| Fuerte | Golpe fuerte. Mantenerlo carga el golpe (el «smash») |
-| Especial | Cuatro especiales por personaje (neutral, lateral, arriba, abajo) |
-| Salto | Salto corto si se toca, completo si se mantiene. Doble salto en el aire |
-| Defensa | Guardia en el suelo. Con dirección, esquiva rodando. En el aire, esquiva aérea. Con Ataque, agarre |
+| Ataque | Golpes normales. La dirección elige el golpe (neutral, adelante, arriba, abajo, y los aéreos) |
+| Fuerte | Golpes fuertes en cuatro direcciones. Mantener el botón los carga hasta 1 segundo (+40 % de daño) |
+| Especial | Cuatro especiales (neutral, lateral, arriba, abajo) |
+| Salto | Tocar: salto corto. Mantener: salto completo. En el aire: saltos extra |
+| Defensa | En el suelo, parada. Con dirección, esquiva. En el aire, esquiva aérea con dirección |
 
-Los especiales salen con dirección más Especial, sin combinaciones difíciles. Como guiño a Street Fighter, el cuarto de círculo más Especial da la versión potenciada si hay medidor. Es opcional: quien no lo sepa hacer puede usar dirección más Especial más Fuerte.
+- **Combinaciones con medidor:** Fuerte + Especial a la vez da el especial potenciado. Fuerte + Especial + Defensa a la vez da la definitiva. El cuarto de círculo + Especial es un atajo opcional para el potenciado.
+- **Búfer de entrada:** 6 ticks. Saltar con «arriba» viene desactivado y se puede activar.
+- **Teclado y mandos:** hasta 2 jugadores en un teclado y 4 con mandos (API Gamepad). Teclas configurables.
 
-### Daño, retroceso y vidas
-- Cada golpe suma porcentaje. El retroceso crece con el porcentaje y baja con el peso del personaje.
-- El tiempo de aturdimiento al recibir un golpe depende del retroceso. Así hay combos a porcentaje bajo y lanzamientos a porcentaje alto.
-- **Pausa de impacto** (hitstop) de unos ticks en cada golpe, más larga en los fuertes. Es lo que hace que un golpe se sienta.
-- Pierdes una vida al cruzar los límites del escenario. Por defecto 3 vidas. También hay partida por tiempo.
+### Movimiento
+- Caminar, correr (doble toque o mantener), frenar y girar.
+- **Saltos:** 1 en el suelo y 1 en el aire por defecto. Algunos personajes tienen más.
+- **Caída rápida:** abajo en el punto más alto del salto o al caer.
+- **Plataformas atravesables:** abajo para bajar de ellas.
+- **Salto en pared:** uno por vuelo, en las paredes marcadas del escenario.
+- **Indefenso:** tras el especial de recuperación (arriba) no se puede atacar ni esquivar hasta tocar suelo o pared, salvo que el kit del personaje diga otra cosa.
+
+### Golpes
+Cada golpe tiene: ticks de preparación, impacto y recuperación; una o varias cajas de golpe; daño; ángulo; retroceso base y de escala; aturdimiento extra; pausa de impacto; si se puede cancelar.
+
+- **Grupos de golpe.** Cada golpe alcanza como mucho una vez a cada combatiente por grupo. Los golpes múltiples tienen varios grupos. Así un golpe en área alcanza a tres rivales sin golpear a ninguno dos veces.
+- **Choque.** Si dos golpes en el suelo se tocan y su daño difiere en 8 o menos, se anulan y ambos retroceden. Con más diferencia, el fuerte gana y el débil se anula. Los golpes aéreos no chocan, se intercambian.
+- **Proyectiles.** Dos proyectiles que se tocan se destruyen si su fuerza es parecida. Un golpe cuerpo a cuerpo destruye un proyectil más débil que él.
+
+### Retroceso y aturdimiento
+- **Velocidad de lanzamiento** = (base + escala × porcentaje tras el golpe × 0,12) × multiplicador de peso. El multiplicador va de 0,85 (los más pesados) a 1,15 (los más ligeros).
+- **Aturdimiento** en ticks = velocidad de lanzamiento × un factor común. Por encima de un umbral, el personaje sale girando y no puede actuar hasta que termina.
+- **Pausa de impacto** = 3 + daño × 0,5 ticks, con un tope de 20. La sufren el atacante y el golpeado. Los golpes de remate tienen pausa extra.
+- **Frenado:** la velocidad de lanzamiento baja cada tick. La gravedad sigue actuando.
+
+### Influencia direccional
+Durante la pausa de impacto, el golpeado inclina el ángulo de lanzamiento hasta 15° con la dirección que mantenga. El efecto es máximo cuando la dirección es perpendicular al lanzamiento. No hay ajuste de posición durante la pausa.
+
+### Recuperarse de un golpe (tech)
+- Si un personaje que sale girando choca con el suelo, una pared o el techo, puede recuperarse pulsando Defensa en los 10 ticks antes del choque. En el suelo, puede quedarse en el sitio o rodar a un lado.
+- Si no lo hace, rebota (si iba rápido) o queda tumbado 30 ticks. Desde el suelo puede levantarse, rodar o atacar al levantarse.
 
 ### Defensa
-- **Guardia:** bloquea, pero se desgasta. Si se rompe, quedas aturdido.
-- **Esquivas:** rodar en el suelo y esquiva aérea, con tiempo de recuperación.
-- **Parada:** tocar Defensa justo antes del golpe lo anula y deja al atacante expuesto (inspirado en Rivals).
-- **Agarres:** ganan a la guardia. Cada personaje tiene lanzamientos en cuatro direcciones.
+- **Parada:** Defensa en el suelo. Está activa del tick 1 al 6 y dura 24 en total. Si recibe un golpe cuerpo a cuerpo en ese margen, lo anula, el atacante queda paralizado 40 ticks y quien paró es invulnerable 10 ticks. Si para un proyectil, lo devuelve y pasa a ser suyo. Si no para nada, queda expuesto hasta el final.
+- **Esquivas en el suelo:** rodar a un lado (invulnerable del tick 4 al 14, 20 en total) y esquivar en el sitio (abajo).
+- **Esquiva aérea:** una por vuelo, en cualquier dirección, con un desplazamiento fijo. Invulnerable del tick 3 al 15, y 10 ticks sin poder actuar al terminar.
+- **Esquivas seguidas:** cada esquiva en menos de 2 segundos desde la anterior pierde 3 ticks de invulnerabilidad, con un mínimo de 4.
+- **Sin escudo y sin agarre universal.** Sin escudo, el agarre pierde su función, y el juego premia atacar y leer al rival. Los personajes cuya ficha lo justifique tienen un agarre como especial.
 
 ### Medidor
-Tres segmentos que se llenan al golpear y al recibir golpes.
-- 1 segmento: especial potenciado o cancelar la recuperación de un golpe.
-- 3 segmentos: definitiva, propia de cada personaje.
+- Tres segmentos de 100 puntos.
+- **Se gana:** 1 punto por cada 1 % de daño hecho, 0,6 por cada 1 % recibido y 30 por cada parada.
+- **Se conserva** al perder una vida.
+- **Usos:**
+  - 1 segmento: especial potenciado.
+  - 1 segmento: cancelar la recuperación de un golpe que ha impactado.
+  - 3 segmentos: definitiva. Congela la partida 20 ticks para mostrarla. Quien la lanza es invulnerable durante la preparación.
 
-### Choque de golpes
-Si dos golpes de fuerza parecida se tocan, se anulan con un destello y ambos retroceden. Un golpe mucho más fuerte gana. Los proyectiles se destruyen entre sí.
+### Eliminaciones, reaparición y fin de partida
+- **Eliminación** al cruzar los límites del escenario.
+- **Crédito:** la eliminación cuenta para el último que golpeó en los 6 segundos anteriores. Sin golpe reciente, es una caída propia.
+- **Reaparición:** en una plataforma sobre el centro. Invulnerable 2 segundos o hasta que actúe. Puede esperar hasta 3 segundos antes de bajar.
+- **Por vidas:** 3 por defecto. Gana el último jugador o equipo con vidas.
+- **Por tiempo:** puntos = eliminaciones menos caídas propias.
+- **Empates:** si los últimos pierden su última vida en el mismo tick, o hay empate a puntos, hay muerte súbita a 1 vida empezando al 150 %.
 
-### Fuera de la primera versión
-Agarrarse al borde, objetos, influencia direccional del retroceso. Se decide después de probar el núcleo.
+### Equipos
+- 2 contra 2 o 2 contra 1 contra 1.
+- **Fuego amigo** desactivado por defecto. Los golpes y proyectiles atraviesan a los compañeros.
+- Un equipo pierde cuando todos sus miembros se quedan sin vidas. No se pueden prestar vidas.
 
-## Personajes
+### Mecánicas propias de los personajes
+Cada personaje tiene una mecánica distintiva que sale de su ficha. El motor ofrece tres herramientas comunes para construirlas:
+- **Marcas:** efectos sobre un rival (por ejemplo, una saeta clavada que cambia otro golpe).
+- **Construcciones:** objetos que el personaje coloca, con dueño, vida, duración y un máximo a la vez.
+- **Reacciones con el escenario:** las partes del escenario tienen etiquetas (madera, carne, metal, agua, fuego...) y cada kit puede definir qué hace con ellas.
 
-### Cómo se definen
-Cada personaje es un archivo de datos con tres partes:
-- **Atributos:** peso, velocidades, altura de salto, número de saltos, gravedad.
-- **Golpes:** para cada golpe, ticks de preparación, impacto y recuperación; cajas de golpe; daño; ángulo y fuerza del retroceso; si se puede cancelar.
-- **Animación:** poses clave del esqueleto, paleta y accesorios (capa, sombrero, arma).
-
-El dibujo sale del mismo sistema que Estocatta (esqueleto, IK, píxeles enteros), ampliado a varios cuerpos y tamaños. El balance vive en los datos y no toca el dibujo.
-
-Cada personaje necesita: espera, caminar, correr, saltar, caer, agacharse, guardia, esquivas, recibir golpe, salir despedido, los golpes normales y fuertes, cuatro especiales, agarre y lanzamientos, definitiva, entrada, victoria y derrota.
-
-### Primera tanda (propuesta)
-Cada kit sale de la ficha y la historia del personaje. Antes de diseñar cada uno se revisa su ficha completa.
-
-| Personaje | Side | Papel | Idea |
-|---|---|---|---|
-| Sigismund | B | Todoterreno | Paladín. El personaje de referencia, fácil de aprender |
-| Hooey Magoo | B | Pesado | Bárbaro slime. Se estira, rebota y aguanta mucho retroceso |
-| Cassius Coldgrave | B | A distancia | Vaquero con ballesta. Las saetas modificadas de Dexter son sus especiales. Tiene una huida |
-| Laia | B | Técnico | Cambiante. Cambia de forma y de ritmo a mitad de combo |
-| Enzo | A | Combos | Monje. El más parecido a Street Fighter: cadenas y aturdidos |
-| Hornet | A | Control | Exploradora. Arco y trampas para controlar el espacio |
-| Orina | A | Ligero | Paladín goblin. Pequeño, se lanza a sí mismo como proyectil |
-| Sir Buffolet | A | Aéreo | Bardo aarakocra. Varios saltos y canciones malas que molestan |
-
-Más adelante: Ryn, Eledar, Edge, Mattei, Torvrena, Darian, Ulis (se transforma en monstruo ajolote), el Coronel Tobi y Adam Kovacs. Dexter sería el jefe del modo Arcade.
-
-**Para las fases 1 y 2:** Sigismund y Hooey. Son los dos extremos de peso y velocidad, y prueban bien la física.
+**Reglas:**
+- Toda mecánica se ve en pantalla.
+- Se puede contrarrestar (se destruye, se esquiva o tiene un límite).
+- Ningún escenario puede dar una ventaja exclusiva a un personaje.
 
 ## Escenarios
 
-Se definen por datos: plataformas (sólidas o atravesables), límites, puntos de aparición, partes móviles y peligros. Cada escenario interactivo tiene una versión neutral para quien quiera jugar sin sorpresas.
+### Duel
+- Plataforma principal de tamaño medio, con paredes laterales para saltar.
+- Entre 0 y 2 plataformas pequeñas, simétricas.
+- Límites moderados.
+- Sin peligros ni partes móviles.
+- Pensado para 2 jugadores, aunque admite 4.
 
-| Escenario | Tipo | Idea |
+### Brawl
+- Suelo ancho o partido, con 3 a 5 plataformas en dos o tres alturas.
+- Límites amplios para que haya persecuciones.
+- Partes interactivas (que se rompen, se mueven o reaccionan a las mecánicas) avisadas al menos 2 segundos antes.
+- Los peligros se pueden desactivar al crear la partida, y existe una versión neutral de cada escenario.
+- Puede ser asimétrico.
+
+### Formato
+Cada escenario es un archivo de datos: plataformas (sólidas o atravesables, fijas o móviles), paredes de salto, límites, cuatro puntos de aparición, plataforma de reaparición, partes interactivas con sus etiquetas y capas de fondo.
+
+### Lista
+| Escenario | Modalidad | Idea |
 |---|---|---|
 | La Taberna del Gigante | Brawl | Suelo y mesas como plataformas, Gareth detrás de la barra |
 | Claro de la Espesura | Duel | Una plataforma principal, sin distracciones |
-| El castillo y la balista | Brawl | Murallas y una atalaya con la balista que hirió al dragón |
-| El vientre de la bestia | Brawl, interactivo | Paredes de carne y corazones que laten |
-| Laboratorio de Dexter | Brawl, interactivo | El tanque de Viktor y la consola |
+| El castillo y la balista | Brawl | Murallas y la atalaya con la balista que hirió al dragón |
+| El vientre de la bestia | Brawl | Paredes de carne y corazones que laten |
+| Laboratorio de Dexter | Brawl | El tanque de Viktor y la consola |
 | Hipódromo | Brawl | Gradas y público |
 
-**Primera versión:** la Taberna (Brawl) y el Claro de la Espesura (Duel).
+Los dos primeros son los de la primera versión.
 
-## Modos
-- **Versus:** 1 a 4, vidas o tiempo, todos contra todos o por equipos (fuego amigo opcional).
-- **Entrenamiento:** maniquí configurable, cajas de golpe visibles, datos de cada golpe.
-- **Arcade:** seis combates contra la IA y Dexter como jefe.
-- **Torneo:** cuadro de 8, con jugadores o IA.
-- **Online:** al final. Primero Duel, después 4 jugadores.
+## Personajes
 
-## Presentación
-Portada, selección de personaje con retrato y animación de espera, pantalla de enfrentamiento, combate y resultados. Debe parecer un videojuego, no una página del compendio, como se hizo con Estocatta.
+### Cómo se diseña un kit
+1. Leo su ficha completa, su bio, su ficha de combate si existe y lo que la cronología cuenta de él.
+2. Escribo una propuesta: mecánica propia, especiales, definitiva, peso y estilo de pelea. Cada elemento cita de dónde sale.
+3. Tú la apruebas o la corriges.
+4. Animación y efectos.
+5. Pruebas y balance.
 
-- **HUD:** abajo, una ficha por jugador con retrato, porcentaje grande, vidas y medidor.
-- **Estilo:** superficies planas, sin degradados dorados ni brillos. Mismo criterio que el resto del sitio.
-- **Sonido:** efectos sintetizados en el navegador. La música, si se usa, pasa por AudioCache (ver `docs/ancho-de-banda.md`).
+### Atributos de cada personaje
+Peso, velocidades, saltos (número, altura, salto corto), gravedad, caída rápida, tamaño de su cuerpo para golpes, y la tabla de golpes.
+
+### Primera tanda
+Son candidatos, no kits. Los kits se escriben siguiendo el proceso de arriba.
+
+| Personaje | Side | Lo que dice su ficha |
+|---|---|---|
+| Sigismund | B | Paladín humano, antiguo discípulo de Ocevat |
+| Hooey Magoo | B | Bárbaro slimefolk que viste ropas de mago sin saber magia |
+| Cassius Coldgrave | B | Explorador, vaquero charlatán. Tiene saetas modificadas por Dexter |
+| Laia | B | Pícaro cambiante criado entre ladrones |
+| Enzo | A | Monje humano, cazarrecompensas |
+| Hornet | A | Exploradora semielfa |
+| Orina | A | Paladín goblin, usado como proyectil contra el dragón |
+| Sir Buffolet | A | Bardo aarakocra, el peor bufón de la corona |
+
+Más adelante: Ryn, Eledar, Edge, Mattei, Torvrena, Darian, Ulis, el Coronel Tobi y Adam Kovacs. Dexter sería el jefe del Arcade.
+
+Para las fases 1 a 3, Sigismund y Hooey. Son los dos extremos de peso y velocidad.
+
+## Arte
+
+El nivel mínimo es el de Estocatta. Cada personaje necesita:
+- **Silueta propia,** reconocible en negro. Hay esqueletos distintos según el cuerpo (humano, pequeño, aviar, slime).
+- **Poses dibujadas para cada golpe,** con anticipación, estela y recuperación. Solo se comparte la base de caminar y correr, y se ajusta a cada uno.
+- **Efectos propios:** forma y color de sus impactos, estelas y especiales, y efectos de golpe según la fuerza.
+- **Retratos:** busto en pixel art para la selección y uno grande para la pantalla de enfrentamiento.
+- **Paletas:** al menos 4, para distinguir a cuatro jugadores con el mismo personaje.
+- **Iluminación:** mapas de normales generados desde el esqueleto, para que las luces del escenario y de los efectos los alumbren.
+
+Escenarios con varias capas de fondo animadas. Efectos de pantalla: sacudida, destello, onda de choque, viñeta en las definitivas y cámara lenta en la última eliminación.
+
+Se mantiene el estilo del sitio: superficies planas, sin degradados dorados ni brillos de adorno.
 
 ## Técnica
 
-- **Dónde:** en `app/` (Vite y TypeScript), con su propia página. Se publica compilando `app/dist` como el resto de `app/`.
-- **Simulación:** TypeScript puro, sin dependencias del navegador. Se puede ejecutar en Node para las pruebas y, más adelante, en el servidor online.
-- **Dibujo con Canvas 2D:** el arte es procedural, píxel a píxel, como en Estocatta. Phaser no ayuda con ese tipo de dibujo, y una prueba de Phaser a pantalla completa ya dejó lento el PC del usuario. Lienzo de 640×360 ampliado sin suavizado.
-- **Rendimiento** (gráfica integrada): tope de 60 fps, bajar a unos 20 en menús quietos, dormir el bucle fuera de pantalla, medir los milisegundos de dibujo.
-- **Entrada:** teclado (hasta 2 jugadores en uno) y mandos con la API Gamepad (hasta 4). Teclas configurables.
-- **IA:** lee el estado de la simulación y decide como un jugador, con niveles de dificultad.
-- **Online:** con la simulación determinista se puede hacer rollback. Se decidirá entre servidor (como Estocatta, en Render gratis) o conexión directa con WebRTC cuando llegue la fase.
-- **Supabase:** solo estadísticas y récords. Pocas llamadas y sin sondeos frecuentes.
+### Por qué Phaser 4
+Un dibujo ambicioso pide WebGL: partículas, luces con mapas de normales, filtros (resplandor, onda de choque, viñeta, color) y muchos sprites a la vez. Phaser 4.2 trae todo eso. Canvas 2D obligaría a hacerlo a mano y en la CPU.
+
+El problema de rendimiento de La Fractura vino de la configuración, no de Phaser: dibujaba a la resolución completa de la pantalla, con MSAA y a más de 60 fps. Aquí se dibuja a la resolución nativa del pixel art y se amplía, así que cada efecto se calcula sobre 230.000 píxeles en lugar de dos millones.
+
+### Cómo se monta
+- **Resolución interna de 640×360,** con `pixelArt: true`. Se amplía a escala entera cuando cabe: ×3 en 1920×1080 y ×2 en 1280×720.
+- **Arte procedural horneado:** al cargar, el esqueleto de cada personaje dibuja todas sus poses en un canvas, igual que Estocatta, y se convierten en hojas de sprites y mapas de normales de Phaser. En partida, Phaser solo mueve sprites.
+- **Simulación separada:** TypeScript puro, sin Phaser ni navegador. Phaser lee el estado de cada tick y lo dibuja. Las pruebas corren en Node.
+- **Rendimiento:** tope de 60 fps, unos 20 en menús quietos, bucle dormido fuera de pantalla, medición de milisegundos por fotograma y una opción de «efectos bajos».
+- **Dónde:** `app/` (Vite, TypeScript, Phaser 4.2.1 ya instalado), con su propia página. Se publica compilando `app/dist`.
+- **Sonido:** efectos sintetizados. La música, si se usa, pasa por AudioCache (ver `docs/ancho-de-banda.md`).
+- **Supabase:** solo estadísticas y récords, sin sondeos frecuentes.
+- **Online (fase 8):** la simulación determinista permite rollback. Se elegirá entre servidor (como Estocatta) o conexión directa con WebRTC.
+
+### Carpetas
+`app/src/brawl/`: `sim/` (reglas), `datos/personajes/`, `datos/escenarios/`, `arte/` (esqueletos y horneado), `render/` (Phaser), `entrada/`, `ia/`, `escenas/` (menús).
 
 ## Plan por fases
 
-Cada fase termina cuando la pruebas tú. Nada se abre a los jugadores hasta que lo digas: mientras tanto va oculto, solo para admin.
+Cada fase termina cuando la pruebas tú y das el visto bueno.
 
-**Fase 1. Movimiento.**
-Simulación base, un escenario de prueba y dos personajes como figuras simples. Caminar, correr, salto corto y completo, doble salto, caída rápida, plataformas atravesables, esquivas.
-Hecho cuando: moverse se siente ágil y preciso con teclado y con mando.
+**Fase 1. Movimiento con 4 combatientes.**
+Simulación base, escenario de prueba y cuatro figuras simples. Caminar, correr, saltos, caída rápida, plataformas, salto en pared, esquivas. Teclado y mandos. Golpes todavía no.
+Hecho cuando: moverse se siente ágil y preciso.
 
-**Fase 2. Combate base.**
-Cajas de golpe, porcentaje, retroceso, aturdimiento, pausa de impacto, vidas, límites, guardia, parada y agarres. Modo entrenamiento con las cajas visibles.
-Hecho cuando: dos jugadores en un PC juegan una partida a 3 vidas y se siente bien.
+**Fase 2. Sistema de combate completo.**
+Golpes con grupos, choque, retroceso, aturdimiento, pausa de impacto, influencia direccional, tech, parada, medidor, eliminaciones simultáneas, reaparición, equipos, vidas y tiempo. Modo entrenamiento con cajas y datos visibles.
+Hecho cuando: cuatro jugadores juegan una partida con figuras simples y el combate se siente bien.
 
-**Fase 3. Primeros personajes de verdad.**
-Sigismund y Hooey con esqueleto, todas sus animaciones, especiales, medidor y definitiva. Efectos de impacto y sonido.
-Hecho cuando: los dos se sienten distintos y se juegan bien entre sí.
+**Fase 3. Arte y primeros personajes.**
+Primero tu aprobación de los kits de Sigismund y Hooey. Después el horneado de esqueletos, sus animaciones, retratos, efectos, luces y sonido.
+Hecho cuando: los dos están al nivel de Estocatta y se juegan bien.
 
-**Fase 4. Presentación y 4 jugadores.**
-Portada, selección, pantalla de enfrentamiento, HUD y resultados. La Taberna y el Claro de la Espesura. Partidas de 4 jugadores y por equipos.
+**Fase 4. Presentación.**
+Portada, selección, pantalla de enfrentamiento, HUD, resultados. La Taberna (Brawl) y el Claro de la Espesura (Duel).
 
 **Fase 5. IA y Arcade.**
-IA con tres niveles. Modo Arcade.
+IA con tres niveles y modo Arcade.
 
 **Fase 6. Roster y escenarios.**
-Los ocho de la primera tanda, dos o tres escenarios más y el Torneo.
+Los ocho de la primera tanda (cada kit aprobado antes), más escenarios y el Torneo.
 
 **Fase 7. El sitio.**
 Estadísticas, cosméticos, tarjeta en Minijuegos y en la sala recreativa.
@@ -162,9 +249,8 @@ Estadísticas, cosméticos, tarjeta en Minijuegos y en la sala recreativa.
 **Fase 8. Online.**
 Duel en línea y después 4 jugadores.
 
-## Dudas abiertas
-No bloquean la fase 1.
-- Nombre del juego.
-- Roster definitivo y kits, a revisar ficha por ficha.
-- Agarrarse al borde, objetos e influencia direccional del retroceso.
-- Fuego amigo por defecto en equipos.
+## Pendiente
+Son decisiones de contenido. Las reglas de combate están todas fijadas arriba.
+- Nombre definitivo del juego.
+- Kits de cada personaje, uno a uno.
+- Diseño visual de cada escenario.
