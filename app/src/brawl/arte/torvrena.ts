@@ -422,6 +422,21 @@ function poseSinSubir(l: Luchador, g: Golpe | null, tick: number): Pose {
   }
 }
 
+/* Muñeca con juego: un muelle que deja la hachuela atrás cuando el antebrazo gira deprisa y la suelta después */
+const munecas = new WeakMap<Luchador, { tick: number; ang: number; lag: number; vel: number }>();
+function muneca(l: Luchador, tick: number, angAntebrazo: number): number {
+  let w = munecas.get(l);
+  if (!w || tick - w.tick > 2 || tick < w.tick) { w = { tick, ang: angAntebrazo, lag: 0, vel: 0 }; munecas.set(l, w); return 0; }
+  if (tick === w.tick) return w.lag;
+  let d = angAntebrazo - w.ang;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  w.vel = (w.vel + (-d * 0.8 - w.lag) * 0.45) * 0.7;
+  w.lag = Math.max(-0.7, Math.min(0.7, w.lag + w.vel));
+  w.ang = angAntebrazo; w.tick = tick;
+  return w.lag;
+}
+
 /* Muelle de lo que cuelga (coletas, falda, cola): se queda atrás al moverse y sube al caer. Solo para el dibujo. */
 interface Muelle { tick: number; x: number; vx: number; y: number; vy: number }
 const muelles = new WeakMap<Luchador, Muelle>();
@@ -815,10 +830,17 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   rect(g, lz[0], lz[1] + 1, 1, 2, ORO);
 
   // brazo delantero y hachuela
-  const hD = sobre(S, -2, 7 + P.giro * 3);
-  const mD = alcance(hD, [OX + P.md[0], OY + P.md[1]], 19.5 * P.estira);
+  const objetivoD: V = [OX + P.md[0], OY + P.md[1]];
+  // el hombro se encoge un poco al levantar el brazo por encima de él
+  const hD0 = sobre(S, -2, 7 + P.giro * 3);
+  const encoge = Math.max(0, Math.min(2, (hD0[1] - objetivoD[1] - 6) / 8));
+  const hD: V = [hD0[0], hD0[1] - encoge];
+  // el brazo nunca llega del todo estirado: el codo siempre conserva algo de flexión (salvo en el estirón)
+  const mD = alcance(hD, objetivoD, (P.smear ? 19.5 : 18.2) * P.estira);
   const cIk = ik(hD, mD, 10 * P.estira, 10 * P.estira, 1);
   const cD: V = P.codoK > 0 ? mezclarV(cIk, [OX + P.codo[0], OY + P.codo[1]], P.codoK) : cIk;
+  // muñeca: la hachuela se queda atrás cuando el antebrazo acelera y luego se adelanta, como un látigo
+  const hachaVista = P.hacha + (P.hoja > 0 ? muneca(l, tick, Math.atan2(mD[1] - cD[1], mD[0] - cD[0])) : 0);
   miembro(g, hD, cD, 3.4, 2.6, pal.vestido, pal.sombra, pal.luz, 0.6, 1);
   disco(g, hD[0], hD[1], 4, pal.luz);
   disco(g, hD[0] - 1, hD[1] + 1, 2, pal.vestido);
@@ -826,9 +848,9 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   if (P.hoja > 0) {
     if (P.smear) {
       // estirón: la hachuela se alarga y deja una copia tenue algo atrás
-      g.save(); g.globalAlpha = 0.45; hachuela(g, mD, P.hacha + 0.35, 18); g.restore();
-      hachuela(g, mD, P.hacha, 19);
-    } else hachuela(g, mD, P.hacha, 15);
+      g.save(); g.globalAlpha = 0.45; hachuela(g, mD, hachaVista + 0.35, 18); g.restore();
+      hachuela(g, mD, hachaVista, 19);
+    } else hachuela(g, mD, hachaVista, 15);
   }
   else {
     // al hombro: el tramo de mango entre la mano y el hombro va por encima del antebrazo; el resto, por detrás
@@ -837,7 +859,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
     // solo el trozo entre la mano y el borde del cuello va por delante; el resto pasa por detrás de la nuca
   }
   rect(g, cD[0] - 1, cD[1] + 2, 3, 2, BLANCO);                     // puño blanco de la manga
-  mano(g, mD, P.hacha, "agarre", PIEL, PIEL_S);
+  mano(g, mD, hachaVista, "agarre", PIEL, PIEL_S);
 }
 
 /* Retrato de busto para el marcador (32×32): la cabeza y los hombros, mirando a la derecha */
