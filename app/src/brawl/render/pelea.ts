@@ -510,10 +510,26 @@ export class EscenaPelea extends Phaser.Scene {
     g.clear();
     const p = this.p;
     const manoDe = (l: Luchador): [number, number] => [l.x / U + l.dir * 14, l.y / U - p.pj(l).h / U * 0.7];
-    const cadena = (x0: number, y0: number, x1: number, y1: number) => {
+    const cadena = (x0: number, y0: number, x1: number, y1: number, largo = 150) => {
+      // floja se comba; cerca del largo máximo se tensa: recta, vibrando y con brillo en los eslabones
       const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.floor(d / 4));
-      for (let k = 0; k <= n; k++) { const t = k / n; g.fillStyle(k % 2 ? 0x7f8794 : 0xc9ced6, 1).fillRect(Math.round(x0 + (x1 - x0) * t) - 1, Math.round(y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * d * 0.06) - 1, 2, 2); }
+      const tension = Math.max(0, Math.min(1, (d - largo * 0.72) / (largo * 0.28)));
+      const nx = -(y1 - y0) / (d || 1), ny = (x1 - x0) / (d || 1);
+      for (let k = 0; k <= n; k++) {
+        const t = k / n, comba = Math.sin(t * Math.PI) * d * 0.06 * (1 - tension);
+        const vibra = tension > 0.5 ? Math.sin(t * Math.PI * 6 + p.tick * 1.7) * tension * 1.2 : 0;
+        const brillo = tension > 0.6 && (k + (p.tick >> 1)) % 5 === 0;
+        g.fillStyle(brillo ? 0xffffff : k % 2 ? 0x7f8794 : 0xc9ced6, 1).fillRect(Math.round(x0 + (x1 - x0) * t + nx * vibra) - 1, Math.round(y0 + (y1 - y0) * t + comba + ny * vibra) - 1, 2, 2);
+      }
     };
+    // escalada: la cuerda desde la mano hasta el arpón clavado en la cornisa
+    for (const l of p.luchadores) {
+      if (!l.ancla) continue;
+      const [x0, y0] = manoDe(l), ax = l.ancla[0] / U, ay = l.ancla[1] / U;
+      const d = Math.hypot(ax - x0, ay - y0), n = Math.max(1, Math.floor(d / 2));
+      for (let k = 0; k <= n; k++) { const t = k / n; g.fillStyle(k % 3 ? 0x8a6440 : 0x6b4a2e, 1).fillRect(Math.round(x0 + (ax - x0) * t), Math.round(y0 + (ay - y0) * t), 1, 1); }
+      g.fillStyle(0xc9ced6, 1).fillTriangle(ax - 3, ay + 2, ax + 3, ay + 2, ax, ay - 4);
+    }
     for (const d of p.luchadores) for (const m of d.marcas) {
       if (m.tipo !== "enganchado") continue;
       const o = p.luchadores[m.de];

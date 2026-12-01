@@ -401,9 +401,9 @@ Hecho cuando: los dos están al nivel de Estocatta y se juegan bien.
   - Efectos en pixel art (`render/efectos-px.ts`): impacto, impacto fuerte, tajo de la hachuela, bloqueo, parada, polvo, trampa, arpón clavado, marca de presa estudiada, aguantar y brillo al recoger.
   - Rebote del golpeado durante la pausa del impacto, con un destello blanco de solo dos fotogramas.
   - Sonido sintetizado (`render/sonido.ts`, sin archivos): golpes según su fuerza, tajo, silbido al soltar cada golpe, guardia, parada, cadena, trampa, arpón, estudiar, pasos, salto, aterrizaje y KO. Se apaga en el menú.
+  - El resto de golpes (bajos, antiaéreo, los 15 aéreos, especiales, agarres y lanzamientos) en poses clave: los que no tienen secuencia escrita a mano la sacan de su preparación e impacto con el mismo patrón (`secuenciaAuto` en arte/torvrena.ts). Escalada con secuencia propia.
+  - La cadena se tensa cerca de su largo máximo (recta, vibra y brilla) y la escalada dibuja su cuerda.
 - Falta:
-  - Pasar el resto de golpes (aéreos, especiales, agarres) a poses clave con el esqueleto nuevo.
-  - Tensión de la cadena y efecto de la escalada.
   - Adaptar el editor al esqueleto nuevo.
   - Repaso de cada golpe uno por uno con el usuario.
 
