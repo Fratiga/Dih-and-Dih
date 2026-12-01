@@ -1,6 +1,35 @@
-# Brawl: cancelaciones, cadenas y entradas guardadas (propuesta, 1-dic-2026)
+# Brawl: cancelaciones, cadenas y entradas guardadas
 
-Propuesta de arquitectura, pendiente de aprobación. Todavía no se ha tocado el combate. Ver también [juego-de-pelea.md](../juego-de-pelea.md) y el [estándar artístico](estandar-artistico.md), en particular las tres calidades: dibujo, animación y jugable.
+**Estado (1-dic-2026).** El usuario aprobó la propuesta.
+- **Hecho:** las etapas 1 (búfer de acciones) y 2 (infraestructura de ventanas y salidas tempranas), con sus pruebas en `app/tests/brawl-cancelaciones.test.ts`.
+- **Pendiente:** ningún personaje tiene todavía cadenas ni salidas tempranas. Se diseñarán para cada uno probándolas en combate, y cada cancelación se revisará visualmente con el estándar artístico (dibujos puente si hace falta).
+
+## Cómo se definen (para diseñar las cadenas de cada personaje)
+
+En `datos/personajes/<personaje>.ts`, cada golpe puede llevar:
+
+```ts
+cancelar: [
+  { desde: 7, si: "contacto", hacia: ["medio", "fuerte"] },   // cadena si acierta o se la bloquean
+  { desde: 30, hacia: ["guardia", "esquiva"] },               // salida temprana para cubrirse
+  { desde: 36, hasta: 40, hacia: ["mover", "salto"] },        // salida temprana para moverse o saltar
+],
+soloNeutral: true,   // en otro golpe: no puede empezar cancelando
+```
+
+- Condiciones (`si`): `siempre`, que es la de por defecto; `contacto`, si acertó o se lo bloquearon; `acierto` o `bloqueo`.
+- Salidas (`hacia`):
+  - golpes por categoría: `ligero`, `medio`, `fuerte`, `especial`, `agarre` o `definitiva`;
+  - acciones: `salto`, `guardia`, `esquiva` o `mover`;
+  - o el nombre de un golpe concreto (`"esp_lado"`).
+- Reglas del personaje: `cadenas: { max: 3, repetir: false }`. `max` es el número de golpes por cadena contando el primero. `repetir` es si un golpe puede volver a salir en la misma cadena (por defecto no).
+- Los aéreos derivados (ligero y fuerte) y el maniquí pesado escalan sus ventanas a su duración.
+
+El búfer guarda 9 ticks propios (`CFG.BUFER`), que no corren en la pausa de impacto ni en la congelación de una definitiva. Gana el último botón pulsado; si dos llegan en el mismo tick, gana el orden de siempre: Especial, Agarre, Fuerte, Medio, Ligero, Salto, Bloqueo. Los comandos de varios botones (definitiva, especial potenciado, cancelación con medidor) se miran antes. Al terminar un golpe, lo guardado sale en ese mismo tick.
+
+## Propuesta original
+
+Lo que sigue es la propuesta tal como se aprobó. Ver también [juego-de-pelea.md](../juego-de-pelea.md) y el [estándar artístico](estandar-artistico.md), en particular las tres calidades: dibujo, animación y jugable.
 
 Dos conceptos distintos:
 - **Cancelación:** interrumpir una acción para empezar otra antes de que termine.

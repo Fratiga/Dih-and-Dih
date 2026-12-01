@@ -4,7 +4,7 @@ export const U = 100;                 // unidades por píxel
 
 export const CFG = {
   TICKS: 60,
-  BUFER: 6,                           // ticks que se guarda una pulsación
+  BUFER: 9,                           // ticks propios que se guarda una pulsación (no corren en la pausa de impacto)
   SIMULTANEO: 3,                      // ticks para considerar dos botones pulsados a la vez
   PRESALTO: 4,
   SALTO_CORTO_SOLTAR: 4,              // si se suelta Salto antes de este tick del presalto, salto corto

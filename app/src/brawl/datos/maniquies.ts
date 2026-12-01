@@ -15,6 +15,7 @@ function escalar(g: Golpe, k: number, kd: number, kt: number): Golpe {
     aterrizaje: g.aterrizaje ? Math.round(g.aterrizaje * kt) : undefined,
     cajas: g.cajas.map((b) => ({ ...b, x: Math.round(b.x * k), y: Math.round(b.y * k), w: Math.round(b.w * k), h: Math.round(b.h * k), ini: Math.round(b.ini * kt), fin: Math.round(b.fin * kt), dano: Math.round(b.dano * kd), base: b.base * 1.05 })),
     impulsos: g.impulsos?.map((i) => ({ ...i, t: Math.round(i.t * kt) })),
+    cancelar: g.cancelar?.map((v) => ({ ...v, desde: Math.round(v.desde * kt), hasta: v.hasta === undefined ? undefined : Math.round(v.hasta * kt) })),
     carga: g.carga ? { t: Math.round(g.carga.t * kt), max: g.carga.max } : undefined,
     lanzamiento: g.lanzamiento ? { ...g.lanzamiento, t: Math.round(g.lanzamiento.t * kt), dano: Math.round(g.lanzamiento.dano * kd) } : undefined,
     proyectil: g.proyectil ? { t: Math.round(g.proyectil.t * kt), def: { ...g.proyectil.def, w: g.proyectil.def.w * k, h: g.proyectil.def.h * k, dano: Math.round(g.proyectil.def.dano * kd), x: g.proyectil.def.x * k, y: g.proyectil.def.y * k } } : undefined,

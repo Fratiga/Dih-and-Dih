@@ -52,6 +52,28 @@ export interface Golpe {
   sinFriccion?: boolean;           // en el suelo conserva la velocidad (golpes con desplazamiento)
   agarre?: boolean;                // sus cajas agarran en lugar de golpear (gana a la guardia)
   lanzamiento?: { t: number; dano: number; angulo: number; base: number; escala: number; tumbar?: boolean }; // golpe al agarrado en el tick t; tumbar: lo deja en el suelo
+  cancelar?: VentanaCancelacion[]; // desde qué fotogramas se puede salir de este golpe y hacia qué (docs/brawl/cancelaciones.md)
+  soloNeutral?: boolean;           // no puede empezar cancelando otro golpe, solo desde una postura neutral
+}
+
+/* Cancelaciones (docs/brawl/cancelaciones.md). Una ventana abre unas salidas entre dos fotogramas del golpe (golpeT),
+   siempre o según lo que pasó con el golpe. Sirve para las cadenas (de un golpe a otro) y para las salidas tempranas
+   (poder moverse, saltar o cubrirse antes de que termine la animación). Fuera de las ventanas, el golpe bloquea hasta
+   su último fotograma, como siempre. */
+export type CondicionVentana = "siempre" | "contacto" | "acierto" | "bloqueo";   // contacto = acertó o fue bloqueado
+export type Salida =
+  | "ligero" | "medio" | "fuerte" | "especial" | "agarre" | "definitiva"      // golpes por categoría
+  | "salto" | "guardia" | "esquiva" | "mover"                                    // acciones que no son golpes
+  | IdGolpe;                                                                     // o un golpe concreto
+export interface VentanaCancelacion {
+  desde: number; hasta?: number;   // fotogramas del golpe; hasta, por defecto, el último
+  si?: CondicionVentana;           // por defecto, siempre
+  hacia: Salida[];
+}
+/* Restricciones de las cadenas de cada personaje */
+export interface ReglasCadena {
+  max?: number;                    // golpes como máximo en una cadena (contando el primero)
+  repetir?: boolean;               // si un golpe puede volver a salir en la misma cadena (por defecto no)
 }
 
 export type IdGolpe =
@@ -91,6 +113,7 @@ export interface DefPersonaje {
   kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
   golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
+  cadenas?: ReglasCadena;          // restricciones propias de sus cadenas (docs/brawl/cancelaciones.md)
 }
 
 /* Marcas que un kit deja sobre un rival */
@@ -176,7 +199,9 @@ export interface Luchador {
   // entradas
   ent: Entrada;                    // entrada de este tick
   prev: Entrada;
-  pulso: number[];                 // tick de la última pulsación de cada botón (índice en BOTONES)
+  pulso: number[];                 // reloj propio en la última pulsación de cada botón (índice en BOTONES)
+  reloj: number;                   // ticks propios: no avanza en la pausa de impacto ni en la congelación (cuenta el búfer)
+  cadena: IdGolpe[];               // golpes de la cadena en curso (el primero y los que salieron cancelando)
   ultimaBlo: number;
   ultimoLado: number; ultimoLadoTick: number;    // para el doble toque de correr
   esquivasSeguidas: number; ultimaEsquiva: number;

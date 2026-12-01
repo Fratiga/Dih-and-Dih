@@ -33,6 +33,8 @@ export function variante(g: Golpe, f: "l" | "f", dir: DirAire): Golpe {
       };
     }),
     impulsos: g.impulsos?.map((i) => ({ ...i, t: Math.round(i.t * k.t) })),
+    // las ventanas de cancelación siguen al golpe en su nueva duración
+    cancelar: g.cancelar?.map((v) => ({ ...v, desde: Math.round(v.desde * k.t), hasta: v.hasta === undefined ? undefined : Math.round(v.hasta * k.t) })),
   };
 }
 

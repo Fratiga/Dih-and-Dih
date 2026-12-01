@@ -5,7 +5,7 @@
    Orden de un tick: entradas, estados y movimiento de cada luchador, proyectiles, choques,
    golpes (todos se detectan y luego se aplican a la vez), eliminaciones, reloj y final. */
 import { B, BOTONES } from "./tipos.ts";
-import type { CajaGolpe, ConfigPartida, Construccion, DefPersonaje, DefProyectil, Entrada, Evento, Golpe, IdEstado, IdGolpe, Luchador, Marca, Proyectil, TipoEvento } from "./tipos.ts";
+import type { CajaGolpe, CondicionVentana, ConfigPartida, Construccion, DefPersonaje, DefProyectil, Entrada, Evento, Golpe, IdEstado, IdGolpe, Luchador, Marca, Proyectil, Salida, TipoEvento } from "./tipos.ts";
 import { KITS } from "./kits.ts";
 import { AGARRE_COMUN, CRUCE_ATURDIDO, CRUCE_RECUPERA } from "./agarres.ts";
 import { completarAereos } from "./aereos.ts";
@@ -46,6 +46,21 @@ const EN_SUELO: ReadonlySet<IdEstado> = new Set<IdEstado>([
 ]);
 const FUERA_DE_JUEGO: ReadonlySet<IdEstado> = new Set<IdEstado>(["ko", "fuera", "reaparicion"]);
 const NUNCA = -1e9;
+/* Botones que piden una acción, en el orden que gana si dos llegan en el mismo tick */
+const ORDEN_ACCIONES = [B.ESP, B.AGA, B.FUE, B.MED, B.LIG, B.SAL, B.BLO];
+/* Lo que deja hacer una ventana de cancelación: una salida (y el golpe concreto, si lo es) */
+type Permite = (s: Salida, id?: IdGolpe) => boolean;
+const TODO: Permite = () => true;
+/* Categoría de un golpe para las ventanas de cancelación */
+export function categoriaGolpe(id: IdGolpe): Salida {
+  if (id === "definitiva") return "definitiva";
+  if (id.startsWith("esp_")) return "especial";
+  if (id.startsWith("agarre") || id.startsWith("lanzar")) return "agarre";
+  if (id.startsWith("aire_")) return id.endsWith("_l") ? "ligero" : id.endsWith("_f") ? "fuerte" : "medio";
+  if (id.startsWith("ligero")) return "ligero";
+  if (id.startsWith("medio") || id === "carrera") return "medio";
+  return "fuerte";
+}
 
 /* Una caja de golpe activa este tick, ya en el mundo */
 interface Activa { a: Luchador; c: CajaGolpe; x1: number; y1: number; x2: number; y2: number; dano: number; mult: number; aereo: boolean; agarre: boolean }
@@ -60,6 +75,7 @@ export class Partida {
   proyectiles: Proyectil[] = [];
   construcciones: Construccion[] = [];
   congelado = 0;
+  private cancelando = false;                // dentro de una ventana de cancelación: el golpe que empiece sigue la cadena
   muerteSubita = false;
   porVidas: boolean;
   fin: { ganadores: number[] } | null = null;
@@ -86,7 +102,7 @@ export class Partida {
         porcentaje: 0, pausa: 0, aturdido: 0, volteo: false, lanzar: null,
         invul: 0, invulIni: 0, invulFin: 0, ultimoGolpeador: -1, tickGolpe: NUNCA,
         vidas: this.porVidas ? cfg.vidas : 0, medidor: 0, kos: 0, muertes: 0, espera: 0,
-        ent: 0, prev: 0, pulso: BOTONES.map(() => NUNCA), ultimaBlo: NUNCA,
+        ent: 0, prev: 0, pulso: BOTONES.map(() => NUNCA), reloj: 0, cadena: [], ultimaBlo: NUNCA,
         ultimoLado: 0, ultimoLadoTick: NUNCA, esquivasSeguidas: 0, ultimaEsquiva: NUNCA,
         saltoMantenido: false, toqueDoble: false,
         recursos: { ...(j.pj.recursos ?? {}) }, recargas: [], marcas: [], ancla: null,
@@ -257,9 +273,12 @@ export class Partida {
   /* ---------- Entradas ---------- */
 
   private leerEntrada(l: Luchador, e: Entrada): void {
+    // el reloj propio solo avanza cuando el luchador puede actuar: en la pausa de impacto y en la congelación de una
+    // definitiva lo que se pulsa queda guardado sin caducar
+    if (l.pausa <= 0 && this.congelado <= 0) l.reloj++;
     l.prev = l.ent;
     l.ent = e;
-    BOTONES.forEach((b, k) => { if ((e & b) && !(l.prev & b)) l.pulso[k] = this.tick; });
+    BOTONES.forEach((b, k) => { if ((e & b) && !(l.prev & b)) l.pulso[k] = l.reloj; });
     if ((e & B.BLO) && !(l.prev & B.BLO)) l.ultimaBlo = this.tick;
     l.toqueDoble = false;
     for (const [b, lado] of [[B.IZQ, -1], [B.DER, 1]] as const) {
@@ -270,15 +289,22 @@ export class Partida {
     }
   }
   private pulsado(l: Luchador, b: number, ventana: number = CFG.BUFER): boolean {
-    const k = BOTONES.indexOf(b as (typeof BOTONES)[number]);
-    return this.tick - l.pulso[k] <= ventana;
+    return l.reloj - this.pulsoDe(l, b) <= ventana;
+  }
+  private pulsoDe = (l: Luchador, b: number) => l.pulso[BOTONES.indexOf(b as (typeof BOTONES)[number])];
+  /* Botones guardados en el búfer que piden una acción, del último pulsado al primero. Si dos llegaron a la vez gana el
+     orden de siempre: Especial, Agarre, Fuerte, Medio, Ligero, Salto, Bloqueo. Los comandos de varios botones a la vez
+     (definitiva, especial potenciado) se miran antes, aparte. */
+  private guardados(l: Luchador): number[] {
+    return ORDEN_ACCIONES.filter((b) => this.pulsado(l, b))
+      .sort((a, b) => this.pulsoDe(l, b) - this.pulsoDe(l, a) || ORDEN_ACCIONES.indexOf(a) - ORDEN_ACCIONES.indexOf(b));
   }
   private consumir(l: Luchador, ...bs: number[]): void {
     for (const b of bs) l.pulso[BOTONES.indexOf(b as (typeof BOTONES)[number])] = NUNCA;
   }
   private juntos(l: Luchador, ...bs: number[]): boolean {
     const ts = bs.map((b) => l.pulso[BOTONES.indexOf(b as (typeof BOTONES)[number])]);
-    return ts.every((t) => this.tick - t <= CFG.BUFER) && Math.max(...ts) - Math.min(...ts) <= CFG.SIMULTANEO;
+    return ts.every((t) => l.reloj - t <= CFG.BUFER) && Math.max(...ts) - Math.min(...ts) <= CFG.SIMULTANEO;
   }
   private dirH = (l: Luchador) => ((l.ent & B.DER) ? 1 : 0) - ((l.ent & B.IZQ) ? 1 : 0);
   private dirV = (l: Luchador) => ((l.ent & B.ARR) ? 1 : 0) - ((l.ent & B.ABA) ? 1 : 0);
@@ -321,6 +347,7 @@ export class Partida {
     const g = this.pj(l).def.golpes[id]!;
     this.cambiar(l, "ataque");
     l.golpe = id; l.golpeN++; l.golpeT = 0; l.carga = 0; l.acerto = false; l.bloqueado = false; l.ex = ex; l.golpeados = [];
+    l.cadena = this.cancelando ? [...l.cadena, id] : [id];
     l.invul = 0;
     if (g.invulnerable) { l.invulIni = g.invulnerable[0]; l.invulFin = g.invulnerable[1]; }
   }
@@ -339,9 +366,10 @@ export class Partida {
     return id;
   }
 
-  /* Definitiva, especial potenciado y especial: comunes al suelo y al aire. Devuelve true si empezó algo. */
-  private accionesDeMedidor(l: Luchador): boolean {
-    if (l.medidor >= CFG.SEGMENTO * 3 && this.juntos(l, B.FUE, B.ESP, B.MED)) {
+  /* Comandos de varios botones a la vez (definitiva y especial potenciado): van antes que cualquier botón suelto.
+     Devuelve true si empezó algo. permite: lo que deja hacer una ventana de cancelación (si no, todo). */
+  private combosDeMedidor(l: Luchador, permite: Permite = TODO): boolean {
+    if (l.medidor >= CFG.SEGMENTO * 3 && this.juntos(l, B.FUE, B.ESP, B.MED) && permite("definitiva", "definitiva")) {
       this.consumir(l, B.FUE, B.ESP, B.MED);
       l.medidor -= CFG.SEGMENTO * 3;
       this.iniciarGolpe(l, "definitiva");
@@ -350,32 +378,29 @@ export class Partida {
       return true;
     }
     if (l.medidor >= CFG.SEGMENTO && this.juntos(l, B.FUE, B.ESP)) {
-      this.consumir(l, B.FUE, B.ESP);
       const id = this.especialDelKit(l, this.especialPorDireccion(l));
+      if (id && !permite("especial", id)) return false;
+      this.consumir(l, B.FUE, B.ESP);
       if (!id) return false;
       l.medidor -= CFG.SEGMENTO;
       this.iniciarGolpe(l, id, true);
       return true;
     }
-    if (this.pulsado(l, B.ESP)) {
-      this.consumir(l, B.ESP);
-      const id = this.especialDelKit(l, this.especialPorDireccion(l));
-      if (id) this.iniciarGolpe(l, id);
-      return true;
-    }
     return false;
+  }
+  /* Especial suelto (Especial sin otro botón) */
+  private especialSuelto(l: Luchador, permite: Permite): boolean {
+    const id = this.especialDelKit(l, this.especialPorDireccion(l));
+    if (id && !permite("especial", id)) return false;
+    this.consumir(l, B.ESP);
+    if (id) this.iniciarGolpe(l, id);
+    return true;
   }
 
   private especialDelKit(l: Luchador, id: IdGolpe): IdGolpe | null {
     const k = this.kit(l);
     const real = k?.especial ? k.especial(this, l, id) : id;
     return real && this.pj(l).def.golpes[real] ? real : null;
-  }
-
-  /* El botón de golpe pulsado (Fuerte manda sobre Medio y Medio sobre Ligero si llegan juntos), o 0 */
-  private botonGolpe(l: Luchador): number {
-    for (const b of [B.FUE, B.MED, B.LIG]) if (this.pulsado(l, b)) return b;
-    return 0;
   }
 
   private empezarAgarre(l: Luchador): void {
@@ -385,33 +410,39 @@ export class Partida {
     this.iniciarGolpe(l, "agarre");
   }
 
-  private accionSuelo(l: Luchador): boolean {
+  /* Acción en el suelo con lo guardado en el búfer: primero los comandos de varios botones y después el último botón
+     pulsado. permite: lo que deja hacer una ventana de cancelación; lo que no permite se queda guardado para luego. */
+  private accionSuelo(l: Luchador, permite: Permite = TODO): boolean {
     const h = this.dirH(l), v = this.dirV(l);
-    if (this.accionesDeMedidor(l)) return true;
-    if (this.pulsado(l, B.AGA)) { this.empezarAgarre(l); return true; }
-    const boton = this.botonGolpe(l);
-    if (boton) {
-      this.consumir(l, boton);
-      if (l.estado === "correr") { this.iniciarGolpe(l, "carrera"); return true; }
-      if (boton === B.FUE && v > 0) { this.iniciarGolpe(l, "antiaereo"); return true; }
-      if (h !== 0) l.dir = h as 1 | -1;
-      const abajo = v < 0;
-      const id: IdGolpe = boton === B.LIG ? (abajo ? "ligero_abajo" : "ligero") : boton === B.MED ? (abajo ? "medio_abajo" : "medio") : (abajo ? "fuerte_abajo" : "fuerte");
-      this.iniciarGolpe(l, id);
-      return true;
-    }
-    if (this.pulsado(l, B.SAL)) {
-      this.consumir(l, B.SAL);
-      this.cambiar(l, "presalto");
-      l.saltoMantenido = true;
-      return true;
-    }
-    if (this.pulsado(l, B.BLO)) {
-      this.consumir(l, B.BLO);
-      if (h !== 0) this.rodar(l, h);
-      else if (v < 0) { this.esquivar(l, "esquiva", CFG.ESQUIVA_INI, CFG.ESQUIVA_FIN); l.vx = 0; }
-      else this.cambiar(l, "guardia");
-      return true;
+    if (this.combosDeMedidor(l, permite)) return true;
+    for (const b of this.guardados(l)) {
+      if (b === B.ESP) { if (this.especialSuelto(l, permite)) return true; continue; }
+      if (b === B.AGA) { if (!permite("agarre", "agarre")) continue; this.empezarAgarre(l); return true; }
+      if (b === B.FUE || b === B.MED || b === B.LIG) {
+        const especial = l.estado === "correr" ? "carrera" : b === B.FUE && v > 0 ? "antiaereo" : null;
+        const abajo = v < 0;
+        const id: IdGolpe = especial ?? (b === B.LIG ? (abajo ? "ligero_abajo" : "ligero") : b === B.MED ? (abajo ? "medio_abajo" : "medio") : (abajo ? "fuerte_abajo" : "fuerte"));
+        if (!permite(categoriaGolpe(id), id)) continue;
+        this.consumir(l, b);
+        if (!especial && h !== 0) l.dir = h as 1 | -1;
+        this.iniciarGolpe(l, id);
+        return true;
+      }
+      if (b === B.SAL) {
+        if (!permite("salto")) continue;
+        this.consumir(l, B.SAL);
+        this.cambiar(l, "presalto");
+        l.saltoMantenido = true;
+        return true;
+      }
+      if (b === B.BLO) {
+        if (!permite(h !== 0 || v < 0 ? "esquiva" : "guardia")) continue;
+        this.consumir(l, B.BLO);
+        if (h !== 0) this.rodar(l, h);
+        else if (v < 0) { this.esquivar(l, "esquiva", CFG.ESQUIVA_INI, CFG.ESQUIVA_FIN); l.vx = 0; }
+        else this.cambiar(l, "guardia");
+        return true;
+      }
     }
     return false;
   }
@@ -421,18 +452,28 @@ export class Partida {
     l.vx = Math.round((h * this.pj(l).rodar) / CFG.RODAR_TOTAL);
   }
 
-  private accionAire(l: Luchador): boolean {
+  private accionAire(l: Luchador, permite: Permite = TODO): boolean {
     const p = this.pj(l), h = this.dirH(l), v = this.dirV(l);
-    if (this.accionesDeMedidor(l)) return true;
-    const boton = this.botonGolpe(l);
-    if (boton) {
-      this.consumir(l, boton);
-      // la dirección elige el aéreo y el botón su fuerza (sim/aereos.ts)
-      const dir = v > 0 ? "arriba" : v < 0 ? "abajo" : h === l.dir ? "adelante" : h === -l.dir ? "atras" : "neutro";
-      this.iniciarGolpe(l, boton === B.LIG ? `aire_${dir}_l` : boton === B.FUE ? `aire_${dir}_f` : `aire_${dir}`);
-      return true;
+    if (this.combosDeMedidor(l, permite)) return true;
+    for (const b of this.guardados(l)) {
+      if (b === B.ESP) { if (this.especialSuelto(l, permite)) return true; continue; }
+      if (b === B.FUE || b === B.MED || b === B.LIG) {
+        // la dirección elige el aéreo y el botón su fuerza (sim/aereos.ts)
+        const dir = v > 0 ? "arriba" : v < 0 ? "abajo" : h === l.dir ? "adelante" : h === -l.dir ? "atras" : "neutro";
+        const id: IdGolpe = b === B.LIG ? `aire_${dir}_l` : b === B.FUE ? `aire_${dir}_f` : `aire_${dir}`;
+        if (!permite(categoriaGolpe(id), id)) continue;
+        this.consumir(l, b);
+        this.iniciarGolpe(l, id);
+        return true;
+      }
+      if (b === B.SAL) { if (permite("salto") && this.saltoAire(l, p, h)) return true; continue; }
+      if (b === B.BLO) { if (permite("esquiva") && this.esquivaAire(l, p, h, v)) return true; continue; }
     }
-    if (this.pulsado(l, B.SAL)) {
+    return false;
+  }
+
+  private saltoAire(l: Luchador, p: PjU, h: number): boolean {
+    {
       const pc = paredCercana(l.x, l.y, p.w, p.h, this.plats);
       if (pc !== 0 && !l.paredUsada && h !== pc) {
         this.consumir(l, B.SAL);
@@ -454,7 +495,11 @@ export class Partida {
         return true;
       }
     }
-    if (this.pulsado(l, B.BLO) && !l.esquivaAireUsada) {
+    return false;
+  }
+
+  private esquivaAire(l: Luchador, p: PjU, h: number, v: number): boolean {
+    if (!l.esquivaAireUsada) {
       this.consumir(l, B.BLO);
       l.esquivaAireUsada = true;
       this.esquivar(l, "esquivaAire", CFG.ESQUIVA_AIRE_INI, CFG.ESQUIVA_AIRE_FIN);
@@ -592,7 +637,7 @@ export class Partida {
       case "tumbado":
         l.vx = acercar(l.vx, 0, p.friccion * 2);
         if (l.t >= CFG.TUMBADO) {
-          if (this.botonGolpe(l)) { this.consumir(l, B.LIG, B.MED, B.FUE); this.iniciarGolpe(l, "levantarse"); l.invulIni = 1; l.invulFin = 8; return; }
+          if (this.pulsado(l, B.LIG) || this.pulsado(l, B.MED) || this.pulsado(l, B.FUE)) { this.consumir(l, B.LIG, B.MED, B.FUE); this.iniciarGolpe(l, "levantarse"); l.invulIni = 1; l.invulFin = 8; return; }
           if (h !== 0) { this.esquivar(l, "rodar", 1, CFG.RODAR_FIN); l.vx = Math.round((h * p.rodar) / CFG.RODAR_TOTAL); return; }
           if (l.ent !== 0 || l.t >= CFG.TUMBADO_MAX) { this.cambiar(l, "levantar"); l.invulIni = 1; l.invulFin = CFG.LEVANTAR - 5; }
         }
@@ -748,6 +793,8 @@ export class Partida {
       this.cambiar(l, this.enSuelo(l) ? "quieto" : "aire");
       return;
     }
+    // ventanas de cancelación del golpe: cadenas y salidas tempranas (docs/brawl/cancelaciones.md)
+    if (g.cancelar && this.cancelar(l, g, t)) return;
     for (const im of g.impulsos ?? []) {
       if (im.t !== t) continue;
       if (im.vx !== undefined) l.vx = aU(im.vx) * l.dir;
@@ -771,9 +818,38 @@ export class Partida {
     if (this.enSuelo(l)) { if (!g.sinFriccion) l.vx = acercar(l.vx, 0, p.friccion); }
     else this.controlAire(l, p.velAire, p.accAire >> 1);
     if (t >= g.total) {
-      if (this.enSuelo(l)) this.cambiar(l, "quieto");
-      else this.cambiar(l, g.indefenso ? "indefenso" : "aire");
+      // al terminar, lo guardado en el búfer sale en este mismo tick (sin un tick perdido en reposo)
+      if (this.enSuelo(l)) { this.cambiar(l, "quieto"); this.accionSuelo(l); }
+      else if (g.indefenso) this.cambiar(l, "indefenso");
+      else { this.cambiar(l, "aire"); this.accionAire(l); }
     }
+  }
+
+  /* Ventanas abiertas en el fotograma t: si lo guardado en el búfer es una salida permitida, empieza ya. «mover» deja
+     volver a la postura neutral si se mantiene una dirección. Devuelve true si salió del golpe. */
+  private cancelar(l: Luchador, g: Golpe, t: number): boolean {
+    const cumple = (si: CondicionVentana) => si === "siempre" || (si === "contacto" ? l.acerto || l.bloqueado : si === "acierto" ? l.acerto : l.bloqueado);
+    const abiertas = g.cancelar!.filter((v) => t >= v.desde && t <= (v.hasta ?? g.total) && cumple(v.si ?? "siempre"));
+    if (!abiertas.length) return false;
+    const salidas = new Set<Salida>(abiertas.flatMap((v) => v.hacia));
+    const reglas = this.pj(l).def.cadenas ?? {};
+    const permite: Permite = (s, id) => {
+      if (!salidas.has(s) && !(id && salidas.has(id))) return false;
+      if (!id) return true;
+      if (this.pj(l).def.golpes[id]?.soloNeutral) return false;
+      if (!reglas.repetir && l.cadena.includes(id)) return false;
+      if (reglas.max !== undefined && l.cadena.length >= reglas.max) return false;
+      return true;
+    };
+    this.cancelando = true;
+    const hecho = this.enSuelo(l) ? this.accionSuelo(l, permite) : this.accionAire(l, permite);
+    this.cancelando = false;
+    if (hecho) return true;
+    if (salidas.has("mover") && (this.dirH(l) !== 0 || (this.enSuelo(l) && this.dirV(l) < 0))) {
+      this.cambiar(l, this.enSuelo(l) ? "quieto" : "aire");
+      return true;
+    }
+    return false;
   }
 
   /* ---------- Física ---------- */
