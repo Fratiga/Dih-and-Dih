@@ -378,8 +378,11 @@ export class Partida {
       return true;
     }
     if (l.medidor >= CFG.SEGMENTO && this.juntos(l, B.FUE, B.ESP)) {
-      const id = this.especialDelKit(l, this.especialPorDireccion(l));
-      if (id && !permite("especial", id)) return false;
+      // se pregunta a la ventana antes que al kit: el kit puede gastar recursos (un arpón) al elegir el especial
+      const pedido = this.especialPorDireccion(l);
+      if (!permite("especial", pedido)) return false;
+      const id = this.especialDelKit(l, pedido);
+      if (id && id !== pedido && !permite("especial", id)) return false;
       this.consumir(l, B.FUE, B.ESP);
       if (!id) return false;
       l.medidor -= CFG.SEGMENTO;
@@ -390,8 +393,11 @@ export class Partida {
   }
   /* Especial suelto (Especial sin otro botón) */
   private especialSuelto(l: Luchador, permite: Permite): boolean {
-    const id = this.especialDelKit(l, this.especialPorDireccion(l));
-    if (id && !permite("especial", id)) return false;
+    // se pregunta a la ventana antes que al kit: el kit puede gastar recursos (un arpón) al elegir el especial
+    const pedido = this.especialPorDireccion(l);
+    if (!permite("especial", pedido)) return false;
+    const id = this.especialDelKit(l, pedido);
+    if (id && id !== pedido && !permite("especial", id)) return false;
     this.consumir(l, B.ESP);
     if (id) this.iniciarGolpe(l, id);
     return true;

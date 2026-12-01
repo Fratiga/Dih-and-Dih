@@ -5,6 +5,7 @@ import Phaser from "phaser";
 import { Partida } from "./sim/partida.ts";
 import type { ConfigPartida, DefEscenario, DefPersonaje } from "./sim/tipos.ts";
 import { PERSONAJES } from "./datos/maniquies.ts";
+import { VARIANTES_FUERTE, torvrenaConVariante } from "./datos/personajes/torvrena-pruebas.ts";
 import { ESCENARIOS_PRUEBA } from "./datos/escenarios.ts";
 import { EscenaPelea, COLORES_CSS } from "./render/pelea.ts";
 import type { DatosPelea } from "./render/pelea.ts";
@@ -45,6 +46,7 @@ const estado = {
   equipos: false,
   fuegoAmigo: false,
   cajas: false,
+  fuerteTorvrena: 0,   // variante de prueba de las salidas del fuerte de Torvrena (0: sus datos de siempre)
 };
 try {
   const g = JSON.parse(localStorage.getItem("brawlMenu") || "null");
@@ -148,6 +150,9 @@ function pintarMenu(): void {
     selector("Fuego amigo", () => (estado.fuegoAmigo ? "Sí" : "No"), () => { estado.fuegoAmigo = !estado.fuegoAmigo; }),
     selector("Cajas visibles", () => (estado.cajas ? "Sí" : "No"), () => { estado.cajas = !estado.cajas; }),
     selector("Sonido", () => (sonidoActivo() ? "Sí" : "No"), () => { ponerSonido(!sonidoActivo()); }),
+    // prueba: salidas del fuerte de Torvrena (docs/brawl/torvrena-fuerte-salidas.md); no cambia sus datos de siempre
+    selector("Fuerte de Torvrena", () => (estado.fuerteTorvrena ? VARIANTES_FUERTE[estado.fuerteTorvrena - 1].nombre : "Sin salidas (datos actuales)"),
+      (p) => { estado.fuerteTorvrena = ciclo(estado.fuerteTorvrena ?? 0, VARIANTES_FUERTE.length + 1, p); }),
   );
   caja.append(opciones);
   const activos = estado.ranuras.filter((r) => r.fuente !== "nadie");
@@ -171,7 +176,9 @@ async function empezarPartida(revancha = false): Promise<void> {
     const regla = REGLAS[estado.reglas];
     const activos = estado.ranuras.map((r, i) => ({ r, i })).filter(({ r }) => r.fuente !== "nadie");
     const esc: DefEscenario = ESCENARIOS_PRUEBA[estado.escenario];
-    const jugadores = activos.map(({ r, i }) => ({ pj: PERSONAJES[r.pj] as DefPersonaje, equipo: estado.equipos ? r.equipo : i }));
+    const variante = estado.fuerteTorvrena ? VARIANTES_FUERTE[estado.fuerteTorvrena - 1] : null;
+    const defDe = (pj: DefPersonaje) => (variante && pj.id === "torvrena" ? torvrenaConVariante(variante.acierto, variante.bloqueo) : pj);
+    const jugadores = activos.map(({ r, i }) => ({ pj: defDe(PERSONAJES[r.pj] as DefPersonaje), equipo: estado.equipos ? r.equipo : i }));
     ultimaConfig = {
       cfg: { escenario: esc, jugadores, vidas: regla.vidas, tiempo: regla.tiempo, fuegoAmigo: estado.fuegoAmigo, semilla: Date.now() & 0xffff },
       fuentes: activos.map(({ r }) => r.fuente),

@@ -51,8 +51,30 @@ Fotogramas del golpe y dibujos: impacto (15–16) y empuje (17–19), arrastre (
 
 Hasta que esas acciones tengan arte nuevo, cancelar hacia ellas saltará al estilo antiguo. Se puede probar el ritmo de juego, pero la transición no se aprueba hasta que esté dibujada.
 
-## Cómo probarlo
+## Prototipo (aprobado el 1-dic-2026, montado)
 
-1. **Variantes de datos sin tocar a la Torvrena real:** A1 o A2 al acertar, B1 o B2 al ser bloqueado, y libre desde el 40.
-2. **Pruebas y grabaciones contra los maniquíes** en las tres situaciones (acierto, bloqueo y fallo), con la ventaja medida de cada una.
-3. **Variantes elegibles en tu Brawl de administración** (oculto) para jugarlas tú.
+- **Variantes aisladas** en `app/src/brawl/datos/personajes/torvrena-pruebas.ts`. Se aplican a una copia de Torvrena al empezar la partida. `torvrena.ts` no cambia, y una prueba lo vigila.
+  - A1·B1, A1·B2, A2·B1 y A2·B2. Las cuatro son libres desde el 40 en cualquier resultado, y ninguna tiene salida temprana al fallar.
+  - A2: Especial entre los fotogramas 20 y 24, solo si acierta, hacia el arpón (`esp_neutral`).
+  - B2: Bloqueo desde el 32, solo si se lo bloquean, hacia la guardia.
+- **En el Brawl de administración:** opción «Fuerte de Torvrena» del menú de partida. Por defecto, «Sin salidas (datos actuales)».
+- **Pruebas:** `app/tests/brawl-torvrena-fuerte.test.ts` (45). Al final imprime las mediciones.
+- **Arreglo de paso:** pulsar Especial durante un golpe gastaba un arpón aunque la ventana no permitiera cancelar. Ahora se pregunta antes de gastar.
+
+### Mediciones
+
+**Bloqueado** (el rival pulsa Ligero en cuanto puede):
+- B1: Torvrena puede actuar 14 ticks después de que el rival empieza su ligero.
+- B2: 3 ticks después. Los golpes rápidos todavía la alcanzan, como se quería. No se recorta más.
+
+**A2: ¿el arpón alcanza al rival despedido?**
+- Engancha al maniquí ligero a 0 % si no se defiende. Si esquiva en el aire, escapa.
+- A partir de 40 % el rival sale entre 120 y 240 px por delante y entre 50 y 125 px más alto, y el arpón no llega. Solo un caso suelto (pesado a 40 %) quedó enganchado.
+- Adelantar la ventana a los fotogramas 16 o 18 casi no cambia esto.
+- Conclusión: tal como está, A2 no es dominante ni da una continuación gratis. Fuera del porcentaje bajo suele ser un arpón tirado. Opciones para decidir después de jugarlo:
+  - dejarlo así, como apuesta;
+  - un arpón inclinado hacia arriba, solo en esta salida, para seguir al rival que vuela;
+  - descartarlo y quedarse con A1.
+
+### Visual
+Las salidas tempranas saltan todavía al arte antiguo (arpón, guardia, reposo). Sirven para probar el ritmo. Los dibujos puente se harán con la variante elegida.
