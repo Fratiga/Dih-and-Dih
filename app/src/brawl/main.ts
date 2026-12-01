@@ -11,6 +11,7 @@ import type { DatosPelea } from "./render/pelea.ts";
 import { NOMBRE_FUENTE, capturarTeclado, mandosConectados } from "./entrada/controles.ts";
 import type { Fuente } from "./entrada/controles.ts";
 import { panelControles } from "./entrada/configurar.ts";
+import { despertarAudio, ponerSonido, sonidoActivo } from "./render/sonido.ts";
 
 function permitido(): boolean {
   if (import.meta.env.DEV) return true;
@@ -146,6 +147,7 @@ function pintarMenu(): void {
     selector("Equipos", () => (estado.equipos ? "Sí" : "No"), () => { estado.equipos = !estado.equipos; }),
     selector("Fuego amigo", () => (estado.fuegoAmigo ? "Sí" : "No"), () => { estado.fuegoAmigo = !estado.fuegoAmigo; }),
     selector("Cajas visibles", () => (estado.cajas ? "Sí" : "No"), () => { estado.cajas = !estado.cajas; }),
+    selector("Sonido", () => (sonidoActivo() ? "Sí" : "No"), () => { ponerSonido(!sonidoActivo()); }),
   );
   caja.append(opciones);
   const activos = estado.ranuras.filter((r) => r.fuente !== "nadie");
@@ -164,6 +166,7 @@ function pintarMenu(): void {
 }
 
 async function empezarPartida(revancha = false): Promise<void> {
+  despertarAudio();
   if (!revancha || !ultimaConfig) {
     const regla = REGLAS[estado.reglas];
     const activos = estado.ranuras.map((r, i) => ({ r, i })).filter(({ r }) => r.fuente !== "nadie");

@@ -394,11 +394,17 @@ Hecho cuando: los dos están al nivel de Estocatta y se juegan bien.
   - Estela de la hachuela por detrás del cuerpo.
   - Polvo al correr y al dar la vuelta.
   - La hachuela vuelve colgando y sube al hombro por detrás.
+- Hecho después (esqueleto y efectos):
+  - Esqueleto mejorado: columna en dos partes que se dobla, giro de hombros, brazos y piernas con volumen y tres tonos, manos con forma (agarre, puño, abierta) y botas que giran con el pie.
+  - Ligero, medio y fuerte por poses clave mantenidas (anticipación, estirón, contacto, inercia, recuperación), como en los juegos de pelea de pixel art.
+  - Poses nuevas: aplastarse antes de saltar y al aterrizar, estirada al subir, encogida en lo alto, abierta al caer, carrera inclinada con puños, retroceso al recibir y abierta al salir despedida.
+  - Efectos en pixel art (`render/efectos-px.ts`): impacto, impacto fuerte, tajo de la hachuela, bloqueo, parada, polvo, trampa, arpón clavado, marca de presa estudiada, aguantar y brillo al recoger.
+  - Rebote del golpeado durante la pausa del impacto, con un destello blanco de solo dos fotogramas.
+  - Sonido sintetizado (`render/sonido.ts`, sin archivos): golpes según su fuerza, tajo, silbido al soltar cada golpe, guardia, parada, cadena, trampa, arpón, estudiar, pasos, salto, aterrizaje y KO. Se apaga en el menú.
 - Falta:
-  - Efectos propios del kit: chispas y tensión de la cadena, cierre de la trampa, marca de «estudiada», arpón que se clava, escalada.
-  - Chispas de impacto y destellos en pixel art en lugar de los círculos genéricos.
-  - Fotogramas de impacto (deformación del golpeado).
-  - Sonido: golpes, hachuela, cadena, trampa, pasos, calada.
+  - Pasar el resto de golpes (aéreos, especiales, agarres) a poses clave con el esqueleto nuevo.
+  - Tensión de la cadena y efecto de la escalada.
+  - Adaptar el editor al esqueleto nuevo.
   - Repaso de cada golpe uno por uno con el usuario.
 
 **Fase 4. Presentación.**

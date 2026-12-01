@@ -12,6 +12,7 @@ import { IABasica } from "../ia/basica.ts";
 import { ARTE } from "../arte/indice.ts";
 import { contornear, crearLienzos } from "../arte/pixel.ts";
 import { EFECTOS, crearTexturasEfectos } from "./efectos-px.ts";
+import { SON, sonidoGolpe } from "./sonido.ts";
 import type { Lienzos } from "../arte/pixel.ts";
 import type { NivelIA } from "../ia/basica.ts";
 
@@ -238,10 +239,17 @@ export class EscenaPelea extends Phaser.Scene {
     });
     if (this.oscurecer > 0) this.oscurecer--;
     if (this.avisoCentro.vida > 0) this.avisoCentro.vida--;
+    // silbido al soltar un golpe: un poco antes de que pegue, más grave cuanto más fuerte
+    for (const l of this.p.luchadores) {
+      if (l.estado !== "ataque" || !l.golpe) continue;
+      const g = this.p.golpeDe(l);
+      const ini = g && g.cajas.length ? Math.min(...g.cajas.map((c) => c.ini)) : g?.proyectil?.t ?? 0;
+      if (ini > 0 && l.golpeT === Math.max(1, ini - 2)) SON.silbido(/fuerte|_f$/.test(l.golpe) ? 1 : /medio|antiaereo/.test(l.golpe) ? 0.5 : 0);
+    }
     // polvo bajo los pies al correr y al dar la vuelta en carrera
     for (const l of this.p.luchadores) {
       if (l.suelo < 0) continue;
-      if (l.estado === "correr" && this.p.tick % 9 === 0) this.polvo.explode(2, l.x / U - l.dir * 6, l.y / U);
+      if (l.estado === "correr" && this.p.tick % 9 === 0) { this.polvo.explode(2, l.x / U - l.dir * 6, l.y / U); SON.paso(); }
       if (l.estado === "girar" && l.t === 1) this.polvo.explode(6, l.x / U, l.y / U);
     }
   }
@@ -265,60 +273,79 @@ export class EscenaPelea extends Phaser.Scene {
         this.inicioGolpe[e.idx] = this.p.tick;
         this.chispas.explode(Math.round(6 + f * 2), x, y);
         this.fx(f >= 7 ? "impactoFuerte" : "impacto", x, y);
+        sonidoGolpe(f);
         const a = e.otro !== undefined ? this.p.luchadores[e.otro] : null;
+        if (a && a.pj === "torvrena" && a.estado === "ataque" && a.golpe && !/^esp|^lanzar|^agarre/.test(a.golpe) && a.golpe !== "aire_neutro_l") SON.tajo();
         if (a && a.pj === "torvrena" && a.estado === "ataque" && a.golpe && !/^esp|^lanzar|^agarre/.test(a.golpe)) this.fx("corte", x, y, a.dir, (a.golpe.includes("abajo") ? 0.7 : a.golpe.includes("arriba") || a.golpe === "antiaereo" ? -0.7 : 0) * a.dir);
         if (f > 5) cam.shake(60 + f * 8, Math.min(0.012, 0.0015 * f));
         break;
       }
       case "parada":
         this.fx("parada", x, y);
+        SON.parada();
         this.chispas.explode(10, x, y);
         break;
       case "bloqueo":
         this.fx("bloqueo", x, y);
+        SON.bloqueo();
         break;
       case "enganche":
         this.fx("enganche", x, y);
+        SON.enganche();
         this.chispas.explode(4, x, y);
         break;
       case "trampa":
         this.fx("trampa", x, y - 10);
+        SON.trampa();
         this.chispas.explode(8, x, y - 4);
         cam.shake(90, 0.004);
         break;
       case "estudio":
         this.fx(e.fuerza ? "brillo" : "estudio", x, y);
+        SON.estudio();
         break;
       case "armadura":
         this.fx("armadura", x, y);
+        SON.armadura();
         break;
       case "recoger":
         this.fx("brillo", x, y - 6);
+        SON.recoger();
+        break;
+      case "tirar":
+        SON.cadena();
         break;
       case "agarre":
+        SON.agarre();
         this.destellos.push({ x, y, r: 12, vida: 8, max: 8, color: 0xfff1b8, anillo: true });
         break;
       case "guardiaRota":
+        SON.guardiaRota();
         this.destellos.push({ x, y, r: 40, vida: 20, max: 20, color: 0x8fd3ff, anillo: true });
         this.chispas.explode(24, x, y);
         cam.shake(160, 0.008);
         break;
       case "choque":
+        SON.choque();
         this.destellos.push({ x, y, r: 14, vida: 10, max: 10, color: 0xfff1b8, anillo: true });
         this.chispas.explode(8, x, y);
         break;
       case "tech":
+        SON.tech();
         this.destellos.push({ x, y: y - 10, r: 18, vida: 10, max: 10, color: 0xffffff, anillo: true });
         this.polvo.explode(8, x, y);
         break;
       case "salto":
         if ((e.fuerza ?? 0) === 0) { this.polvo.explode(5, x, y); this.fx("polvo", x, y - 9, 1, 0, true); }
+        SON.salto();
         break;
       case "aterrizaje":
         this.polvo.explode(e.fuerza ? 10 : 4, x, y);
         this.fx("polvo", x, y - 9, 1, 0, true);
+        SON.aterrizaje(!!e.fuerza);
         break;
       case "ko": {
+        SON.ko();
         const cx = Math.max(10, Math.min(630, x)), cy = Math.max(10, Math.min(350, y));
         this.estallido.explode(60, cx, cy);
         this.destellos.push({ x: cx, y: cy, r: 70, vida: 22, max: 22, color: COLORES[e.idx % 4], anillo: true });
@@ -327,11 +354,13 @@ export class EscenaPelea extends Phaser.Scene {
         break;
       }
       case "definitiva":
+        SON.definitiva();
         cam.flash(160, 255, 255, 255);
         this.oscurecer = 24;
         this.destellos.push({ x, y, r: 60, vida: 24, max: 24, color: COLORES[e.idx % 4], anillo: true });
         break;
       case "cancelacion":
+        SON.cancelacion();
         this.destellos.push({ x, y, r: 24, vida: 12, max: 12, color: 0xb98cff, anillo: true });
         break;
       case "muerteSubita":
