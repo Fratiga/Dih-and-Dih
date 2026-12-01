@@ -40,7 +40,8 @@ export const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [11, -42], mt: [-
 const AIRE: Pose = { ...BASE, cad: [0, -26], pd: [6, -7], pt: [-6, -4], md: [12, -33], hacha: -0.5, falda: 2, hoja: 1, cab: 0, codoK: 0, puntaD: 0.5, puntaT: 0.6 };
 const con = (b: Pose, p: Partial<Pose>): Pose => ({ ...b, ...p });
 const COLGANDO: Partial<Pose> = { md: [12, -30], hacha: 1.15, hoja: 1, codoK: 0 };
-const SUBIR = 16;                                                   // fotogramas para subirse la hachuela al hombro
+const SUBIR = 12;                                                   // fotogramas para subirse la hachuela al hombro
+const EN_GUARDIA = 90;                                              // tras un golpe, fotogramas con la hachuela en la mano antes de subirla
 /* Último fotograma en que cada luchadora llevaba la hachuela en la mano (solo para el dibujo) */
 const enMano = new WeakMap<Luchador, number>();
 
@@ -152,11 +153,11 @@ interface ClavePose { t: number; p: Partial<Pose>; paso?: "fijo" | "corto" | "su
 const SECUENCIAS: Partial<Record<IdGolpe, ClavePose[]>> = {
   // ligero (activo 4-6, total 15): recoge, estirón, golpe corto con el hombro por delante, inercia y vuelta
   ligero: [
-    { t: 0, p: { md: [5, -31], hacha: 1.3, giro: -0.4, hom: [-2, -22], curva: -0.1 }, paso: "corto" },
-    { t: 3, p: { md: [18, -34], hacha: 0.5, giro: 0.4, estira: 1.2, smear: 1, hom: [3, -22] }, paso: "fijo" },
-    { t: 4, p: { md: [22, -35], hacha: 0.15, giro: 0.8, hom: [5, -22], pd: [11, 0], curva: 0.15 }, paso: "fijo" },
-    { t: 7, p: { md: [23, -33], hacha: 0.45, giro: 0.9, hom: [6, -21], pd: [11, 0], curva: 0.2 }, paso: "corto" },
-    { t: 10, p: { md: [16, -31], hacha: 0.9, giro: 0.3, curva: 0.05 }, paso: "suave" },
+    { t: 0, p: { md: [9, -44], hacha: -2.2, giro: -0.3, hom: [-2, -22], curva: -0.08, hoja: -1 }, paso: "corto" },   // arriba, por detrás de la cabeza
+    { t: 3, p: { md: [20, -40], hacha: -0.5, giro: 0.4, estira: 1.15, smear: 1, hom: [3, -22] }, paso: "fijo" },
+    { t: 4, p: { md: [22, -33], hacha: 0.55, giro: 0.8, hom: [5, -22], pd: [11, 0], curva: 0.15 }, paso: "fijo" },
+    { t: 7, p: { md: [21, -29], hacha: 0.95, giro: 0.85, hom: [5, -21], pd: [11, 0], curva: 0.2 }, paso: "corto" },
+    { t: 10, p: { md: [15, -29], hacha: 1.1, giro: 0.3, curva: 0.05 }, paso: "suave" },
   ],
   // medio (activo 7-10, total 24): se lleva el hacha atrás girando los hombros, tajo horizontal y sigue de largo
   medio: [
@@ -330,10 +331,13 @@ function poseConSubida(l: Luchador, g: Golpe | null, tick: number): Pose {
   if (P.hoja > 0) { enMano.set(l, tick); return P; }
   // acaba de soltar un golpe: la hachuela pasa de colgar de la mano a apoyarse en el hombro por detrás del cuerpo
   const dt = tick - (enMano.get(l) ?? -1e9);
-  if (dt > 0 && dt < SUBIR) {
-    const desde = con(P, { ...COLGANDO, codo: P.codo });
-    const hasta = con(P, { hacha: P.hacha + 2 * Math.PI });     // gira por detrás (pasando por abajo), no por delante de la cara
-    return mix(desde, hasta, suave(dt / SUBIR));
+  const guardia = con(P, { ...COLGANDO, codo: P.codo });
+  if (dt > 0 && dt < EN_GUARDIA) return guardia;                 // en guardia de combate, con la hachuela en la mano
+  if (dt >= EN_GUARDIA && dt < EN_GUARDIA + SUBIR) {
+    // se la sube al hombro girándola por detrás (pasando por abajo); en cuanto pasa a la espalda se dibuja detrás
+    const k = suave((dt - EN_GUARDIA) / SUBIR);
+    const m = mix(guardia, con(P, { hacha: P.hacha + 2 * Math.PI }), k);
+    return { ...m, hoja: k > 0.2 ? -1 : 1 };
   }
   return P;
 }
@@ -650,35 +654,54 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   miembro(g, rD, [aD[0], aD[1] - 5], 2.8, 1.8, MEDIA, MEDIA_S, MEDIA_L, 1, -1);
   bota(g, aD, P.puntaD);
 
-  // falda: de la cintura a un bajo ondulado, con pliegues, enagua de volantes y el delantal por delante
-  const pieMedio: V = [(pieT[0] + pieD[0]) / 2, (pieT[1] + pieD[1]) / 2];
-  let fx = pieMedio[0] - C[0], fy = pieMedio[1] - C[1];
-  const fl = Math.hypot(fx, fy) || 1; fx /= fl; fy /= fl;
-  const fnx = fy, fny = -fx;                                       // n > 0: hacia delante
-  const vuelo = P.falda + m.x * 0.45 - Math.min(0, m.y) * 0.2;      // la falda se queda atrás al moverse
-  const enF = (a: number, n: number): V => [C[0] + fx * a + fnx * n - vuelo * (a / 11), C[1] + fy * a + fny * n + Math.min(0, m.y) * 0.25 * (a / 11)];
-  const ondaT = tick / 10 + vuelo;
-  const bajo = (n: number): number => 11 + Math.sin(n * 0.7 + ondaT) * 0.7 + (Math.abs(n) > 12 ? -0.8 : 0);
-  const anchoF = (a: number): number => 7.5 + (a / 11) * 7;
-  const borde: V[] = [];
-  for (let n = 14.5; n >= -14.5; n -= 1.45) borde.push(enF(bajo(n), n));
-  for (let n = -14.5; n <= 14.5; n += 1) {                            // enagua blanca con ondas
-    const p = enF(bajo(n) + 0.5, n);
-    rect(g, p[0], p[1], 1, 2 + (Math.round(n) % 3 === 0 ? 1 : 0), BLANCO);
+  // falda de tela por paneles: cada panel cuelga de la cintura y su bajo sigue al muslo de su lado cuando la
+  // pierna se levanta (patadas, rodillazos), se queda atrás con la velocidad, se abre al caer y ondea un poco.
+  // Así deja ver las piernas en las patadas y se mueve como una tela, no como una pieza rígida.
+  const dx0 = -px, dy0 = -py;                                       // hacia abajo desde la cadera
+  const adelante: V = [dy0, -dx0];
+  const abajoAng = Math.atan2(dy0, dx0);
+  const angD = Math.atan2(rD[1] - caderaD[1], rD[0] - caderaD[0]), angT = Math.atan2(rT[1] - caderaT[1], rT[0] - caderaT[0]);
+  const subeD = Math.max(0, Math.min(1.6, abajoAng - angD - 0.25));    // muslo delantero hacia delante o arriba
+  const subeT = Math.max(0, Math.min(1.6, angT - abajoAng - 0.25));    // muslo trasero hacia atrás
+  const ondaT = tick / 10;
+  const panel = (n: number) => {
+    const wD = Math.pow(Math.max(0, Math.min(1, (n + 2) / 16.5)), 0.7), wT = Math.pow(Math.max(0, Math.min(1, (2 - n) / 16.5)), 0.7);
+    const sube = subeD * wD - subeT * wT;
+    let ang = abajoAng - (n / 14.5) * 0.5 - sube * 1.1;
+    ang += m.x * 0.035 + P.falda * 0.05 + Math.sin(tick / 6 + n * 0.6) * (0.02 + Math.abs(m.x) * 0.01);
+    if (m.y > 0) ang -= Math.sign(n) * m.y * 0.05 * (Math.abs(n) / 14.5);
+    const largo = 10.5 + Math.sin(n * 0.7 + ondaT) * 0.6 - (Math.abs(n) > 12 ? 0.8 : 0) - (subeD * wD + subeT * wT) * 2.2;
+    return { ang, largo };
+  };
+  const enF = (n: number, f: number): V => {
+    const { ang, largo } = panel(n);
+    const top: V = [C[0] + adelante[0] * n * (7.5 / 14.5), C[1] + adelante[1] * n * (7.5 / 14.5)];
+    const a = mezclar(abajoAng - (n / 14.5) * 0.5, ang, Math.pow(f, 0.8));   // la tela se curva desde la cintura
+    return [top[0] + Math.cos(a) * largo * f, top[1] + Math.sin(a) * largo * f];
+  };
+  const ns: number[] = [];
+  for (let n = 14.5; n >= -14.5; n -= 1.45) ns.push(n);
+  // enagua: una banda blanca que asoma bajo el bajo, con ondas
+  poligono(g, [...ns.map((n) => enF(n, 0.9)), ...[...ns].reverse().map((n) => enF(n, 1.1))], BLANCO);
+  for (let n = -14.5; n <= 14.5; n += 2) { const q = enF(n, 1.1); rect(g, q[0], q[1], 1, 1, BLANCO_S); }
+  // la falda
+  poligono(g, [enF(14.5, 0), ...ns.map((n) => enF(n, 1)), enF(-14.5, 0)], pal.vestido);
+  const atras = ns.filter((n) => n <= -5);
+  poligono(g, [enF(-5, 0), ...atras.map((n) => enF(n, 1)), enF(-14.5, 0)], pal.sombra);
+  if (subeD > 0.3) {
+    // con la pierna delantera arriba se ve el forro por dentro, más oscuro
+    const frente = ns.filter((n) => n >= 8);
+    poligono(g, [...frente.map((n) => enF(n, 0.55)), ...[...frente].reverse().map((n) => enF(n, 1))], pal.sombra);
   }
-  poligono(g, [enF(0, anchoF(0)), ...borde, enF(0, -anchoF(0))], pal.vestido);
-  poligono(g, [enF(0, -anchoF(0)), enF(0, -3), ...borde.filter((_, k) => k >= borde.length - 7)], pal.sombra);
   for (const n of [-9, -3.5, 2, 7.5]) {                               // pliegues
-    const k = anchoF(0) / anchoF(11);
-    linea(g, ...enF(2, n * k), ...enF(bajo(n) - 1, n), pal.sombra, 1);
-    if (n > 0) linea(g, ...enF(3, n * k + 1), ...enF(bajo(n) - 2, n + 1), pal.luz, 1);
+    linea(g, ...enF(n, 0.15), ...enF(n, 0.95), pal.sombra, 1);
+    if (n > 0) linea(g, ...enF(n + 1, 0.25), ...enF(n + 1, 0.9), pal.luz, 1);
   }
-  // delantal: estrecho en la cintura, ancho y redondeado abajo, con puntilla
-  const del: V[] = [enF(0, 1), enF(0, 7.5), enF(6, 11), enF(8.5, 11), enF(9.5, 9), enF(9.5, 3.5), enF(8.5, 1.5), enF(6, 0.5)];
-  poligono(g, del, BLANCO);
-  linea(g, ...enF(1, 6.5), ...enF(8.5, 10), BLANCO_S, 1);
-  linea(g, ...enF(2, 3), ...enF(8.5, 4), BLANCO_S, 1);
-  for (let n = 2; n <= 10; n += 2) { const p = enF(10.3, n); rect(g, p[0], p[1], 1, 1, BLANCO_S); }
+  // delantal: estrecho en la cintura, ancho y redondeado abajo, con puntilla; se levanta con la falda
+  poligono(g, [enF(2, 0), enF(14.5, 0), enF(14, 0.62), enF(13, 0.8), enF(11, 0.86), enF(6, 0.86), enF(3.5, 0.8), enF(2.2, 0.6)], BLANCO);
+  linea(g, ...enF(12, 0.1), ...enF(12, 0.78), BLANCO_S, 1);
+  linea(g, ...enF(6, 0.15), ...enF(6, 0.8), BLANCO_S, 1);
+  for (let n = 4; n <= 12; n += 2) { const q = enF(n, 0.9); rect(g, q[0], q[1], 1, 1, BLANCO_S); }
 
   // torso: hombros anchos y redondos, pecho, cintura de corsé
   const gd = P.giro * 1.5, gt = P.giro * 1.2;                    // con el giro, el pecho asoma más por delante y menos por detrás
