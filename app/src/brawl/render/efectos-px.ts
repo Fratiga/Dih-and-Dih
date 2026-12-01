@@ -1,0 +1,156 @@
+/* Brawl: efectos en pixel art. Cada efecto es una tira de fotogramas pintada por código con las mismas
+   herramientas que los personajes (arte/pixel.ts) y guardada como textura de Phaser con un fotograma por
+   dibujo. La escena los pone en el mundo y avanza un fotograma cada «ritmo» ticks.
+   Paleta: blancos y amarillos para impactos, azules para la guardia, metal para arpones y trampas,
+   oro para la marca de presa estudiada. */
+import Phaser from "phaser";
+import { disco, linea, poligono, rect } from "../arte/pixel.ts";
+
+type Pintor = (g: CanvasRenderingContext2D, f: number, n: number, w: number, h: number) => void;
+interface DefEfecto { w: number; h: number; n: number; ritmo: number; pintar: Pintor }
+
+const BLANCO = "#ffffff", CREMA = "#fff1b8", AMARILLO = "#ffd27a", NARANJA = "#ff9a4a", ROJO = "#e85a3a";
+const AZUL = "#8fd3ff", AZUL_O = "#4f8fc0", METAL = "#c9ced6", METAL_O = "#7f8794", ORO = "#f2c94c", ORO_O = "#b8892a";
+const POLVO = "#c9c2b4", POLVO_O = "#9a9384";
+
+/* Estrella de puntas: n puntas, radio largo r1 y corto r2, girada ang */
+function estrella(g: CanvasRenderingContext2D, cx: number, cy: number, puntas: number, r1: number, r2: number, ang: number, c: string): void {
+  const pts: [number, number][] = [];
+  for (let i = 0; i < puntas * 2; i++) {
+    const r = i % 2 ? r2 : r1, a = ang + (i * Math.PI) / puntas;
+    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  poligono(g, pts, c);
+}
+/* Anillo de píxeles (sin relleno), con huecos si hueco > 0 */
+function anillo(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, c: string, hueco = 0, grosor = 1): void {
+  const n = Math.max(8, Math.round(r * 6));
+  for (let i = 0; i < n; i++) {
+    if (hueco && (i % hueco) === 0) continue;
+    const a = (i / n) * Math.PI * 2;
+    rect(g, Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), grosor, grosor, c);
+  }
+}
+/* Rayas que salen del centro */
+function rayas(g: CanvasRenderingContext2D, cx: number, cy: number, n: number, r0: number, r1: number, ang: number, c: string, grosor = 1): void {
+  for (let i = 0; i < n; i++) {
+    const a = ang + (i / n) * Math.PI * 2;
+    linea(g, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, c, grosor);
+  }
+}
+
+export const EFECTOS: Record<string, DefEfecto> = {
+  // golpe normal: estrella blanca que se abre, anillo roto y chispas que se apagan
+  impacto: { w: 40, h: 40, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    if (f === 0) { estrella(g, cx, cy, 4, 12, 3, Math.PI / 4, BLANCO); disco(g, cx, cy, 3, BLANCO); }
+    if (f === 1) { estrella(g, cx, cy, 4, 16, 4, 0, CREMA); estrella(g, cx, cy, 4, 11, 3, Math.PI / 4, BLANCO); }
+    if (f === 2) { anillo(g, cx, cy, 10, BLANCO, 0, 2); rayas(g, cx, cy, 8, 12, 17, 0.2, CREMA); }
+    if (f === 3) { anillo(g, cx, cy, 13, CREMA, 3); rayas(g, cx, cy, 8, 15, 19, 0.2, AMARILLO); }
+    if (f === 4) { anillo(g, cx, cy, 15, AMARILLO, 2); }
+    if (f === 5) { rayas(g, cx, cy, 6, 16, 18, 0.5, NARANJA); }
+  } },
+  // golpe fuerte: estallido irregular, onda expansiva y esquirlas
+  impactoFuerte: { w: 72, h: 72, n: 8, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    if (f === 0) { disco(g, cx, cy, 10, BLANCO); estrella(g, cx, cy, 8, 22, 8, 0.1, BLANCO); }
+    if (f === 1) { estrella(g, cx, cy, 8, 28, 10, 0.3, CREMA); estrella(g, cx, cy, 8, 20, 7, 0.1, BLANCO); disco(g, cx, cy, 6, BLANCO); }
+    if (f === 2) { estrella(g, cx, cy, 6, 30, 14, 0.5, AMARILLO); disco(g, cx, cy, 11, CREMA); anillo(g, cx, cy, 24, BLANCO, 0, 2); }
+    if (f === 3) { anillo(g, cx, cy, 27, CREMA, 0, 2); rayas(g, cx, cy, 10, 18, 31, 0.15, AMARILLO, 2); disco(g, cx, cy, 6, AMARILLO); }
+    if (f === 4) { anillo(g, cx, cy, 30, AMARILLO, 4, 2); rayas(g, cx, cy, 10, 24, 33, 0.15, NARANJA); }
+    if (f === 5) { anillo(g, cx, cy, 32, NARANJA, 3); rayas(g, cx, cy, 7, 28, 34, 0.6, ROJO); }
+    if (f === 6) { anillo(g, cx, cy, 33, ROJO, 2); }
+    if (f === 7) { for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; rect(g, cx + Math.cos(a) * 33, cy + Math.sin(a) * 33, 2, 2, ROJO); } }
+  } },
+  // tajo de la hachuela al acertar: una raya brillante en diagonal que se abre y se apaga
+  corte: { w: 56, h: 56, n: 5, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2, a = -0.6, dx = Math.cos(a), dy = Math.sin(a);
+    const largo = [14, 24, 26, 24, 18][f], grosor = [2, 4, 3, 2, 1][f];
+    const col = [BLANCO, BLANCO, CREMA, AMARILLO, NARANJA][f];
+    poligono(g, [[cx - dx * largo, cy - dy * largo], [cx - dy * grosor, cy + dx * grosor], [cx + dx * largo, cy + dy * largo], [cx + dy * grosor, cy - dx * grosor]], col);
+    if (f >= 1 && f <= 3) linea(g, cx - dx * (largo - 4), cy - dy * (largo - 4), cx + dx * (largo - 4), cy + dy * (largo - 4), BLANCO, 1);
+    if (f >= 2) for (let i = 0; i < 4; i++) rect(g, cx + Math.cos(i * 1.6 + f) * (6 + f * 3), cy + Math.sin(i * 1.6 + f) * (6 + f * 3), 1, 1, AMARILLO);
+  } },
+  // golpe contra la guardia: esquirlas azules hexagonales
+  bloqueo: { w: 36, h: 36, n: 5, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    if (f === 0) { estrella(g, cx, cy, 6, 9, 6, 0, AZUL); disco(g, cx, cy, 3, BLANCO); }
+    if (f === 1) { anillo(g, cx, cy, 9, AZUL, 0, 2); estrella(g, cx, cy, 6, 6, 4, 0.5, BLANCO); }
+    if (f >= 2) for (let i = 0; i < 6; i++) { const a = i * (Math.PI / 3) + 0.25, r = 8 + f * 3; poligono(g, [[cx + Math.cos(a) * r, cy + Math.sin(a) * r], [cx + Math.cos(a + 0.25) * (r + 3), cy + Math.sin(a + 0.25) * (r + 3)], [cx + Math.cos(a - 0.2) * (r + 4), cy + Math.sin(a - 0.2) * (r + 4)]], f < 4 ? AZUL : AZUL_O); }
+  } },
+  // bloqueo perfecto: rombo blanco que se abre en un destello
+  parada: { w: 56, h: 56, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2, r = [6, 12, 18, 22, 25, 27][f];
+    const c = [BLANCO, BLANCO, BLANCO, CREMA, AZUL, AZUL_O][f];
+    poligono(g, [[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]], c);
+    g.clearRect(cx - r / 2, cy - r / 2, r, r);
+    if (f < 3) rayas(g, cx, cy, 4, r + 2, r + 8, 0, BLANCO);
+  } },
+  // bocanada de polvo: bolitas que crecen, se separan y se deshacen
+  polvo: { w: 32, h: 20, n: 6, ritmo: 3, pintar: (g, f, _n, w, h) => {
+    const base = h - 3;
+    for (let i = 0; i < 5; i++) {
+      const x = w / 2 + (i - 2) * (3 + f * 1.6), y = base - f * 1.3 - (i % 2) * 2, r = Math.max(1, Math.round(2 + f * 0.6 - Math.abs(i - 2) * 0.5));
+      if (f >= 4 && (i + f) % 2) continue;
+      disco(g, x, y, r, f < 3 ? POLVO : POLVO_O);
+      if (f < 3 && r > 1) disco(g, x - 1, y - 1, r - 1, "#ddd6c8");
+    }
+  } },
+  // trampa que se cierra: dientes que se juntan, chispas y rayas de golpe metálico
+  trampa: { w: 40, h: 32, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, y = h - 6, abre = [8, 3, 0, 0, 0, 0][f];
+    for (let k = -10; k <= 6; k += 4) {
+      poligono(g, [[cx + k, y - abre], [cx + k + 2, y - abre - 5], [cx + k + 4, y - abre]], METAL);
+      poligono(g, [[cx + k + 2, y + abre - 1], [cx + k + 4, y + abre - 6], [cx + k + 6, y + abre - 1]], METAL_O);
+    }
+    if (f >= 1 && f <= 3) { rayas(g, cx, y - 3, 7, 10 + f * 2, 14 + f * 3, -0.4, f === 1 ? BLANCO : CREMA, 1); estrella(g, cx, y - 3, 4, 5 - f, 2, 0.3, BLANCO); }
+    if (f >= 3) for (let i = 0; i < 5; i++) rect(g, cx - 12 + i * 6, y - 8 - (f - 3) * 3 - (i % 2) * 2, 1, 1, AMARILLO);
+  } },
+  // arpón que se clava: chispa metálica y un par de eslabones que saltan
+  enganche: { w: 28, h: 28, n: 5, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    if (f === 0) { estrella(g, cx, cy, 4, 8, 2, 0, BLANCO); }
+    if (f === 1) { estrella(g, cx, cy, 4, 11, 2, 0.4, METAL); disco(g, cx, cy, 2, BLANCO); }
+    if (f >= 2) { rayas(g, cx, cy, 5, 4 + f * 2, 7 + f * 2, 0.6, f < 4 ? METAL : METAL_O); rect(g, cx - 1 + f, cy - 6 - f, 2, 3, METAL_O); }
+  } },
+  // presa estudiada: una mira dorada que se cierra sobre el objetivo y parpadea
+  estudio: { w: 40, h: 40, n: 8, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2, r = [18, 14, 11, 9, 9, 9, 9, 9][f];
+    if (f >= 6 && f % 2) return;
+    anillo(g, cx, cy, r, f < 3 ? ORO : ORO_O, 0, 1);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) linea(g, cx + dx * (r - 3), cy + dy * (r - 3), cx + dx * (r + 4), cy + dy * (r + 4), ORO, 1);
+    if (f >= 3) { rect(g, cx - 1, cy - 1, 2, 2, ORO); }
+  } },
+  // aguantar el impacto: chevrones naranjas que se abren alrededor del cuerpo
+  armadura: { w: 48, h: 64, n: 5, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2, r = 12 + f * 4, c = [BLANCO, CREMA, NARANJA, NARANJA, ROJO][f];
+    for (const s of [-1, 1]) {
+      linea(g, cx + s * r, cy - 14, cx + s * (r + 5), cy, c, 2);
+      linea(g, cx + s * (r + 5), cy, cx + s * r, cy + 14, c, 2);
+    }
+  } },
+  // recoger un arpón: destello pequeño
+  brillo: { w: 16, h: 16, n: 4, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    estrella(g, cx, cy, 4, [3, 7, 5, 3][f], 1, f * 0.3, f < 2 ? BLANCO : CREMA);
+  } },
+};
+
+/* Crea las texturas de todos los efectos (una vez por juego) */
+export function crearTexturasEfectos(escena: Phaser.Scene): void {
+  for (const [id, d] of Object.entries(EFECTOS)) {
+    const clave = `brawl-fx-${id}`;
+    if (escena.textures.exists(clave)) continue;
+    const tex = escena.textures.createCanvas(clave, d.w * d.n, d.h)!;
+    const g = tex.getContext();
+    for (let f = 0; f < d.n; f++) {
+      g.save();
+      g.beginPath(); g.rect(f * d.w, 0, d.w, d.h); g.clip();
+      g.translate(f * d.w, 0);
+      d.pintar(g, f, d.n, d.w, d.h);
+      g.restore();
+      tex.add(f, 0, f * d.w, 0, d.w, d.h);
+    }
+    tex.refresh();
+  }
+}

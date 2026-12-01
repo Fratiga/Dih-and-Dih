@@ -11,6 +11,7 @@ import { anchoTexto, dibujarTexto } from "./letra.ts";
 import { IABasica } from "../ia/basica.ts";
 import { ARTE } from "../arte/indice.ts";
 import { contornear, crearLienzos } from "../arte/pixel.ts";
+import { EFECTOS, crearTexturasEfectos } from "./efectos-px.ts";
 import type { Lienzos } from "../arte/pixel.ts";
 import type { NivelIA } from "../ia/basica.ts";
 
@@ -83,6 +84,8 @@ export class EscenaPelea extends Phaser.Scene {
   private polvo!: Phaser.GameObjects.Particles.ParticleEmitter;
   private estallido!: Phaser.GameObjects.Particles.ParticleEmitter;
   private destellos: { x: number; y: number; r: number; vida: number; max: number; color: number; anillo: boolean }[] = [];
+  private efectosPx: { img: Phaser.GameObjects.Image; tipo: string; t: number }[] = [];
+  private inicioGolpe: number[] = [];                 // tick en que cada luchador recibió el último golpe (destello breve)
   private avisoCentro = { texto: "", vida: 0, color: "#f4efe6" };
   private oscurecer = 0;
   private vineta: { strength: number } | null = null;
@@ -98,7 +101,7 @@ export class EscenaPelea extends Phaser.Scene {
     this.acumulado = 0; this.cuenta = d.entrenamiento ? 0 : 150; this.finTicks = -1; this.pausado = false;
     this.ias = d.fuentes.map((f) => (f.startsWith("ia") ? new IABasica(Number(f.slice(2)) as NivelIA) : null));
     this.sprites = []; this.retratos = [];
-    this.gLuchadores = []; this.marcas = []; this.fichas = []; this.textoDatos = []; this.destellos = [];
+    this.gLuchadores = []; this.marcas = []; this.fichas = []; this.textoDatos = []; this.destellos = []; this.efectosPx = [];
   }
 
   create(): void {
@@ -110,6 +113,7 @@ export class EscenaPelea extends Phaser.Scene {
     } catch { this.vineta = null; }
     this.dibujarEscenario();
 
+    crearTexturasEfectos(this);
     if (!this.textures.exists("brawl-px")) {
       const t = this.textures.createCanvas("brawl-px", 2, 2)!;
       const c = t.getContext(); c.fillStyle = "#ffffff"; c.fillRect(0, 0, 2, 2); t.refresh();
@@ -226,6 +230,12 @@ export class EscenaPelea extends Phaser.Scene {
   /* Los destellos y avisos duran ticks de simulación, no fotogramas de dibujo */
   private envejecerEfectos(): void {
     for (const d of this.destellos) d.vida--;
+    this.efectosPx = this.efectosPx.filter((e) => {
+      const d = EFECTOS[e.tipo], f = Math.floor(++e.t / d.ritmo);
+      if (f >= d.n) { e.img.destroy(); return false; }
+      e.img.setFrame(f);
+      return true;
+    });
     if (this.oscurecer > 0) this.oscurecer--;
     if (this.avisoCentro.vida > 0) this.avisoCentro.vida--;
     // polvo bajo los pies al correr y al dar la vuelta en carrera
@@ -238,6 +248,13 @@ export class EscenaPelea extends Phaser.Scene {
 
   private aviso(texto: string, color: string, vida: number): void { this.avisoCentro = { texto, vida, color }; }
 
+  /* Un efecto de pixel art en el mundo (efectos-px.ts), mirando a dir y girado rot */
+  private fx(tipo: string, x: number, y: number, dir = 1, rot = 0, fondo = false): void {
+    if (!EFECTOS[tipo]) return;
+    const img = this.add.image(Math.round(x), Math.round(y), `brawl-fx-${tipo}`, 0).setDepth(fondo ? 8 : 32).setFlipX(dir < 0).setRotation(rot);
+    this.efectosPx.push({ img, tipo, t: 0 });
+  }
+
   /* ---------- Efectos de los eventos ---------- */
 
   private efecto(e: Evento): void {
@@ -245,17 +262,38 @@ export class EscenaPelea extends Phaser.Scene {
     switch (e.tipo) {
       case "golpe": {
         const f = e.fuerza ?? 0;
+        this.inicioGolpe[e.idx] = this.p.tick;
         this.chispas.explode(Math.round(6 + f * 2), x, y);
-        this.destellos.push({ x, y, r: 6 + f * 1.5, vida: 8, max: 8, color: 0xffffff, anillo: false });
+        this.fx(f >= 7 ? "impactoFuerte" : "impacto", x, y);
+        const a = e.otro !== undefined ? this.p.luchadores[e.otro] : null;
+        if (a && a.pj === "torvrena" && a.estado === "ataque" && a.golpe && !/^esp|^lanzar|^agarre/.test(a.golpe)) this.fx("corte", x, y, a.dir, (a.golpe.includes("abajo") ? 0.7 : a.golpe.includes("arriba") || a.golpe === "antiaereo" ? -0.7 : 0) * a.dir);
         if (f > 5) cam.shake(60 + f * 8, Math.min(0.012, 0.0015 * f));
         break;
       }
       case "parada":
-        this.destellos.push({ x, y, r: 26, vida: 14, max: 14, color: 0xffffff, anillo: true });
+        this.fx("parada", x, y);
         this.chispas.explode(10, x, y);
         break;
       case "bloqueo":
-        this.destellos.push({ x, y, r: 10 + (e.fuerza ?? 0) * 0.6, vida: 8, max: 8, color: 0x8fd3ff, anillo: true });
+        this.fx("bloqueo", x, y);
+        break;
+      case "enganche":
+        this.fx("enganche", x, y);
+        this.chispas.explode(4, x, y);
+        break;
+      case "trampa":
+        this.fx("trampa", x, y - 10);
+        this.chispas.explode(8, x, y - 4);
+        cam.shake(90, 0.004);
+        break;
+      case "estudio":
+        this.fx(e.fuerza ? "brillo" : "estudio", x, y);
+        break;
+      case "armadura":
+        this.fx("armadura", x, y);
+        break;
+      case "recoger":
+        this.fx("brillo", x, y - 6);
         break;
       case "agarre":
         this.destellos.push({ x, y, r: 12, vida: 8, max: 8, color: 0xfff1b8, anillo: true });
@@ -274,10 +312,11 @@ export class EscenaPelea extends Phaser.Scene {
         this.polvo.explode(8, x, y);
         break;
       case "salto":
-        if ((e.fuerza ?? 0) === 0) this.polvo.explode(5, x, y);
+        if ((e.fuerza ?? 0) === 0) { this.polvo.explode(5, x, y); this.fx("polvo", x, y - 9, 1, 0, true); }
         break;
       case "aterrizaje":
         this.polvo.explode(e.fuerza ? 10 : 4, x, y);
+        this.fx("polvo", x, y - 9, 1, 0, true);
         break;
       case "ko": {
         const cx = Math.max(10, Math.min(630, x)), cy = Math.max(10, Math.min(350, y));
@@ -357,9 +396,11 @@ export class EscenaPelea extends Phaser.Scene {
       const ga = sp.lz.ga;
       ga.clearRect(0, 0, arte.ANCHO, arte.ALTO);
       arte.dibujar(ga, l, p.golpeDe(l), p.tick, i);
-      if (golpeado || (l.estado === "paralizado" && p.tick & 4)) {
+      // el destello blanco dura dos fotogramas; el resto de la pausa se ve la pose de daño con la sacudida
+      const blanco = golpeado && p.tick - (this.inicioGolpe[i] ?? -99) < 2;
+      if (blanco || (l.estado === "paralizado" && p.tick & 4)) {
         ga.globalCompositeOperation = "source-atop";
-        ga.fillStyle = golpeado ? "#ffffff" : "rgba(150,155,170,0.6)";
+        ga.fillStyle = blanco ? "#ffffff" : "rgba(150,155,170,0.6)";
         ga.fillRect(0, 0, arte.ANCHO, arte.ALTO);
         ga.globalCompositeOperation = "source-over";
       }
@@ -372,6 +413,9 @@ export class EscenaPelea extends Phaser.Scene {
       sp.img.setPosition(Math.round(fx + temblor), Math.round(fy) + (rotA ? -Math.round(h / 2) : 0)).setFlipX(l.dir < 0).setRotation(rotA)
         .setOrigin(arte.OX / arte.ANCHO, rotA ? (arte.OY - h / 2) / arte.ALTO : arte.OY / arte.ALTO)
         .setAlpha(invul && (p.tick >> 2) % 2 ? 0.45 : 1).setVisible(true);
+      // fotogramas de impacto: quien recibe se aplasta y se estira alternando durante la pausa del golpe
+      if (golpeado) { const k = (l.pausa >> 1) & 1; sp.img.setScale(k ? 1.1 : 0.94, k ? 0.9 : 1.06); }
+      else sp.img.setScale(1, 1);
     } else {
       const cuerpo = golpeado ? 0xffffff : l.estado === "paralizado" ? (p.tick & 4 ? 0x8a8f9a : color) : color;
       // figura de prueba: cuerpo, cabeza y ojo
