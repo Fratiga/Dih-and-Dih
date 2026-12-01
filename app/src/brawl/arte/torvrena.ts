@@ -629,7 +629,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
 
   {
     // estela de la hoja mientras golpea con la hachuela: por detrás del cuerpo, que la tapa donde se cruzan
-    const hD0 = sobre(S, -2, 9 + P.giro * 3), mD0 = alcance(hD0, [OX + P.md[0], OY + P.md[1]], 19.5 * P.estira);
+    const hD0 = sobre(S, -2, 9 + P.giro * 5.5), mD0 = alcance(hD0, [OX + P.md[0], OY + P.md[1]], 19.5 * P.estira);
     const dx = Math.cos(P.hacha), dy = Math.sin(P.hacha);
     const punta: V = [mD0[0] + dx * 15 - dy * 6, mD0[1] + dy * 15 + dx * 6];
     const activa = P.hoja > 0 && l.estado === "ataque" && !!golpe && !!l.golpe && (() => { const [a, b] = ventana(l.golpe!, golpe!); return l.golpeT >= a - 2 && l.golpeT <= b + 1; })();
@@ -658,7 +658,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   if (P.hoja < 0) hachuela(g, [OX + P.md[0], OY + P.md[1]], P.hacha, 22);
 
   // brazo trasero
-  const hT = sobre(S, -2, -11 + P.giro * 2);
+  const hT = sobre(S, -2, -11 + P.giro * 4.5);
   const mT = alcance(hT, [OX + P.mt[0], OY + P.mt[1]], 19.5);
   const cT = ik(hT, mT, 10, 10, 1);
   miembro(g, hT, cT, 3.2, 2.5, pal.sombra, "#0d0b12", null, 0.8, -1);
@@ -732,39 +732,46 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   for (let n = -1; n <= 9; n += 2) { const q = enF(n, 0.91); rect(g, q[0], q[1], 1, 1, BLANCO_S); }
 
   // torso: hombros anchos y redondos, pecho, cintura de corsé
-  const gd = P.giro * 1.5, gt = P.giro * 1.2;                    // con el giro, el pecho asoma más por delante y menos por detrás
+  // el torso gira entre vistas: con giro -1 se pone de espaldas (preparando un golpe), con 0 a tres cuartos y con +1
+  // casi de perfil hacia el rival (al soltar el golpe). Todo lo del pecho se desplaza con el giro; la cadera, la mitad.
+  const vistaN = (n: number) => n * (1 - Math.abs(P.giro) * 0.12) + P.giro * 3.5;
+  const sobreT = (p: V, a: number, n: number) => sobre(p, a, vistaN(n));
+  const sobreK = (p: V, a: number, n: number) => sobre(p, a, n + P.giro * 1.5);
+  const gd = 0, gt = 0;
   const torso: V[] = [
-    sobre(S, 1, 7 + gd), sobre(S, -1, 10.5 + gd), sobre(S, -6, 11.5 + gd), sobre(S, -11, 10.5 + gd * 0.6), sobre(W, 0, 7), sobre(C, 4, 7), sobre(C, 0, 7.5),
-    sobre(C, 0, -7.5), sobre(C, 4, -7), sobre(W, 0, -7), sobre(S, -8, -10.5 + gt), sobre(S, -2, -11.5 + gt), sobre(S, 1, -8 + gt),
+    sobreT(S, 1, 7 + gd), sobreT(S, -1, 10.5 + gd), sobreT(S, -6, 11.5 + gd), sobreT(S, -11, 10.5 + gd * 0.6), sobreT(W, 0, 7), sobreK(C, 4, 7), sobreK(C, 0, 7.5),
+    sobreK(C, 0, -7.5), sobreK(C, 4, -7), sobreT(W, 0, -7), sobreT(S, -8, -10.5 + gt), sobreT(S, -2, -11.5 + gt), sobreT(S, 1, -8 + gt),
   ];
   poligono(g, torso, pal.vestido);
-  poligono(g, [sobre(S, -2, -11.5 + gt), sobre(S, 1, -8 + gt), sobre(S, 0, -5 + gt), sobre(W, 0, -4), sobre(C, 4, -4), sobre(C, 0, -4.5), sobre(C, 0, -7.5), sobre(C, 4, -7), sobre(W, 0, -7), sobre(S, -8, -10.5 + gt)], pal.sombra);
-  poligono(g, [sobre(S, -2, 10 + gd), sobre(S, -6, 11 + gd), sobre(S, -10, 10 + gd), sobre(S, -9, 6 + gd * 0.5), sobre(S, -3, 6 + gd * 0.5)], pal.luz);   // luz del pecho, del lado cercano
+  poligono(g, [sobreT(S, -2, -11.5 + gt), sobreT(S, 1, -8 + gt), sobreT(S, 0, -5 + gt), sobreT(W, 0, -4), sobreK(C, 4, -4), sobreK(C, 0, -4.5), sobreK(C, 0, -7.5), sobreK(C, 4, -7), sobreT(W, 0, -7), sobreT(S, -8, -10.5 + gt)], pal.sombra);
+  poligono(g, [sobreT(S, -2, 10 + gd), sobreT(S, -6, 11 + gd), sobreT(S, -10, 10 + gd), sobreT(S, -9, 6 + gd * 0.5), sobreT(S, -3, 6 + gd * 0.5)], pal.luz);   // luz del pecho, del lado cercano
   // pecho a tres cuartos: las dos curvas bajo el busto, la lejana más corta
-  linea(g, ...sobre(S, -10, -6), ...sobre(S, -12, -1), pal.sombra, 1);
-  linea(g, ...sobre(S, -11, 1), ...sobre(S, -12, 9), pal.sombra, 1);
+  linea(g, ...sobreT(S, -10, -6), ...sobreT(S, -12, -1), pal.sombra, 1);
+  linea(g, ...sobreT(S, -11, 1), ...sobreT(S, -12, 9), pal.sombra, 1);
   // peto del delantal, centrado en el pecho, con sus dos tirantes
-  poligono(g, [sobre(C, 4, -2), sobre(C, 4, 5), sobre(W, 1, 5.5), sobre(S, -9, 6 + gd * 0.5), sobre(S, -9, -3 + gt * 0.5)], BLANCO);
-  linea(g, ...sobre(S, -9, -3), ...sobre(S, 0, -6), BLANCO, 1);
-  linea(g, ...sobre(S, -9, 6), ...sobre(S, 0, 7), BLANCO, 1);
-  linea(g, ...sobre(C, 5, 2), ...sobre(S, -9, 1.5), BLANCO_S, 1);
+  poligono(g, [sobreK(C, 4, -2), sobreK(C, 4, 5), sobreT(W, 1, 5.5), sobreT(S, -9, 6 + gd * 0.5), sobreT(S, -9, -3 + gt * 0.5)], BLANCO);
+  linea(g, ...sobreT(S, -9, -3), ...sobreT(S, 0, -6), BLANCO, 1);
+  linea(g, ...sobreT(S, -9, 6), ...sobreT(S, 0, 7), BLANCO, 1);
+  linea(g, ...sobreK(C, 5, 2), ...sobreT(S, -9, 1.5), BLANCO_S, 1);
   // corsé: cinta oscura con cordones, y la cinta del delantal atada atrás en lazo
-  poligono(g, [sobre(C, 0, -7.5), sobre(C, 0, 7.5), sobre(C, 4, 7), sobre(C, 4, -7)], pal.sombra);
-  for (let k = 0; k < 3; k++) { const b = sobre(C, 1 + k * 1.2, -1 + (k & 1)); rect(g, b[0], b[1], 2, 1, pal.lazoS); }
-  linea(g, ...sobre(C, 1, -7.5), ...sobre(C, 1, 7.5), BLANCO, 1);
-  const nudo = sobre(C, 1, -8), ondea = Math.round(Math.sin(tick / 9) + P.falda * 0.4);
+  poligono(g, [sobreK(C, 0, -7.5), sobreK(C, 0, 7.5), sobreK(C, 4, 7), sobreK(C, 4, -7)], pal.sombra);
+  for (let k = 0; k < 3; k++) { const b = sobreK(C, 1 + k * 1.2, -1 + (k & 1)); rect(g, b[0], b[1], 2, 1, pal.lazoS); }
+  linea(g, ...sobreK(C, 1, -7.5), ...sobreK(C, 1, 7.5), BLANCO, 1);
+  const nudo = sobreK(C, 1, -8), ondea = Math.round(Math.sin(tick / 9) + P.falda * 0.4);
   rect(g, nudo[0] - 3, nudo[1] - 2, 3, 3, BLANCO); rect(g, nudo[0] - 1, nudo[1] - 1, 1, 1, BLANCO_S);
   linea(g, nudo[0] - 1, nudo[1] + 1, nudo[0] - 3 - ondea, nudo[1] + 6, BLANCO, 1);
   linea(g, nudo[0], nudo[1] + 1, nudo[0] - 1 - ondea, nudo[1] + 7, BLANCO_S, 1);
-  for (let i = 0; i < 2; i++) { const b = sobre(S, -2 - i * 3, 1.5); rect(g, b[0], b[1], 1, 1, ORO); }      // botones sobre el peto
-  // hombro lejano: su manga abullonada asoma por el costado de atrás
-  const hL = sobre(S, -1, -10 + gt);
+  for (let i = 0; i < 2; i++) { const b = sobreT(S, -2 - i * 3, 1.5); rect(g, b[0], b[1], 1, 1, ORO); }      // botones sobre el peto
+  // hombro lejano: su manga abullonada asoma por el costado de atrás (de perfil queda tapado por el pecho)
+  const hL = sobreT(S, -1, -10 + gt);
+  if (P.giro < 0.55) {
   disco(g, hL[0], hL[1], 4, "#0a0710");
   disco(g, hL[0], hL[1], 3, aclarar(pal.vestido, 0.1));
   rect(g, hL[0] - 1, hL[1] - 2, 2, 1, aclarar(pal.luz, 0.2));
+  }
 
   // cuello, cabeza, orejas, cofia y puro
-  const cuello = sobre(S, 2, 1);
+  const cuello = sobre(S, 2, 1 + P.giro * 2);
   rect(g, cuello[0] - 5, cuello[1] - 1, 11, 3, BLANCO);
   // cara de tres cuartos: frente, mejillas y una mandíbula cuadrada, sin hocico
   const hx = Math.round(H[0]), hy = Math.round(H[1]);
@@ -851,7 +858,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   // brazo delantero y hachuela
   const objetivoD: V = [OX + P.md[0], OY + P.md[1]];
   // el hombro se encoge un poco al levantar el brazo por encima de él
-  const hD0 = sobre(S, -2, 9 + P.giro * 3);
+  const hD0 = sobre(S, -2, 9 + P.giro * 5.5);
   const encoge = Math.max(0, Math.min(2, (hD0[1] - objetivoD[1] - 6) / 8));
   const hD: V = [hD0[0], hD0[1] - encoge];
   // el brazo nunca llega del todo estirado: el codo siempre conserva algo de flexión (salvo en el estirón)
