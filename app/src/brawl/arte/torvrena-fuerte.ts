@@ -1,0 +1,905 @@
+/* Brawl: el ataque fuerte de Torvrena dibujado a mano, pose a pose (animación de referencia de Brawl; ver
+   docs/brawl/estandar-artistico.md). Cada dibujo es una ilustración propia con su vista del cuerpo, su silueta y
+   su orden de capas; SECUENCIA dice qué dibujo se ve en cada fotograma del golpe. Lo usa el juego
+   (arte/indice.ts) y la página local de revisión (src/brawl-visor/concepto.ts).
+
+   Rotación del golpe (con el brazo de la hachuela, el derecho, que es el cercano a la cámara mirando a la derecha):
+   al cargar, el hombro derecho se va atrás y el pecho queda DE FRENTE a la cámara; al golpear, el pecho queda de
+   perfil hacia el rival; al seguir, el giro continúa y la vemos DE ESPALDAS. */
+import { contornear, crearLienzos, disco, linea, poligono, rect } from "./pixel.ts";
+import {
+  ALTO, ANCHO, BLANCO, BLANCO_S, BOTA, BOTA_L, BRASA, MADERA, MEDIA, MEDIA_L, MEDIA_S, METAL, OJO, ORO, OX, OY, PALETAS,
+  PELO, PELO_L, PIEL, PIEL_S, PURO, hachuela,
+} from "./torvrena.ts";
+import { aclarar, miembro } from "../cuerpo/dibujo.ts";
+
+type V = [number, number];
+const PIEL_L = "#c99470";
+export const CONTORNO = "#0a0710";
+let pal = PALETAS[0];
+export function usarPaleta(i: number): void { pal = PALETAS[i % PALETAS.length]; }
+const Q = (p: V): V => [OX + p[0], OY + p[1]];
+const sum = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1]];
+const res = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1]];
+const por = (a: V, k: number): V => [a[0] * k, a[1] * k];
+const uni = (a: V): V => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+const lerp = (a: V, b: V, k: number): V => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+const dir = (gr: number): V => [Math.cos((gr * Math.PI) / 180), Math.sin((gr * Math.PI) / 180)];
+
+/* ---------- Piezas ---------- */
+
+/* Filo de luz: una línea clara por dentro de las aristas de una forma que miran a la luz (arriba y a la derecha).
+   Separa el vestido oscuro de lo que tiene detrás y le da volumen. */
+const LUZ: V = uni([0.45, -0.9]);
+function filoLuz(g: CanvasRenderingContext2D, pts: V[], color: string, umbral = 0.35): void {
+  const c: V = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const d = uni(res(b, a));
+    let n: V = [d[1], -d[0]];
+    const m = lerp(a, b, 0.5);
+    if (n[0] * (m[0] - c[0]) + n[1] * (m[1] - c[1]) < 0) n = [-n[0], -n[1]];
+    if (n[0] * LUZ[0] + n[1] * LUZ[1] < umbral) continue;
+    const ad = sum(a, por(n, -0.7)), bd = sum(b, por(n, -0.7));
+    linea(g, ...ad, ...bd, color, 1);
+  }
+}
+
+/* Bota: caña en el tobillo y pie hacia la punta */
+function bota(g: CanvasRenderingContext2D, tob: V, punta: V, cerca: boolean): void {
+  const d = uni(res(punta, tob)), n: V = [-d[1], d[0]];
+  const c = cerca ? BOTA : "#121017";
+  disco(g, tob[0], tob[1], 3, c);
+  poligono(g, [sum(tob, por(n, -3)), sum(tob, por(n, 3)), sum(punta, por(n, 2)), sum(punta, por(n, -2))], c);
+  disco(g, punta[0], punta[1], 2, c);
+  if (cerca) linea(g, tob[0] - 1, tob[1] - 2, tob[0] + 1, tob[1] - 3, BOTA_L, 1);
+}
+
+function pierna(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, cerca: boolean): void {
+  const [c, cs, cl] = cerca ? [MEDIA, MEDIA_S, MEDIA_L] : [MEDIA_S, "#1d1a24", null];
+  if (cerca) { miembro(g, cad, rod, 4.8, 4, CONTORNO, CONTORNO, null, 0.7, -1); miembro(g, rod, tob, 4, 3, CONTORNO, CONTORNO, null, 1, -1); }
+  miembro(g, cad, rod, 3.8, 3, c, cs, null, 0.7, -1);
+  miembro(g, rod, tob, 3, 2, c, cs, cl, 1, -1);
+  bota(g, tob, punta, cerca);
+}
+
+type TipoMano = "agarre" | "abierta" | "puno";
+
+/* Caja orientada: centro, eje largo d, eje corto n, medidas a lo largo de d [desde, hasta] y de n [desde, hasta] */
+function caja(c: V, d: V, n: V, a0: number, a1: number, b0: number, b1: number): V[] {
+  return [sum(sum(c, por(d, a0)), por(n, b0)), sum(sum(c, por(d, a1)), por(n, b0)), sum(sum(c, por(d, a1)), por(n, b1)), sum(sum(c, por(d, a0)), por(n, b1))];
+}
+
+/* Puño que agarra un mango. La muñeca entra por un costado (hacia el codo), los dedos rodean el mango por el
+   otro costado con los nudillos en fila a lo largo de él y el pulgar lo cierra por encima. El mango asoma por los
+   dos extremos del puño: así se ve que lo atraviesa y que la mano aprieta. */
+function manoAgarre(g: CanvasRenderingContext2D, m: V, angMango: number, haciaCodo: V, piel: string, pielS: string, pielL: string | null): void {
+  const d: V = [Math.cos(angMango), Math.sin(angMango)];
+  let n: V = [-d[1], d[0]];
+  if (n[0] * haciaCodo[0] + n[1] * haciaCodo[1] < 0) n = [-n[0], -n[1]];
+  // contorno propio: el puño se separa de la muñeca y del pelo
+  poligono(g, caja(m, d, n, -3.8, 3.8, -3.4, 3.8), CONTORNO);
+  // dorso (del lado de la muñeca) y dedos cerrados (del otro lado del mango), en sombra, con sus separaciones
+  poligono(g, caja(m, d, n, -3, 3, -2.6, 3), piel);
+  poligono(g, caja(m, d, n, -3, 3, -2.6, -0.8), pielS);
+  for (const k of [-1.5, 0, 1.5]) { const a = sum(sum(m, por(d, k)), por(n, -2.6)), b = sum(sum(m, por(d, k)), por(n, -0.9)); linea(g, a[0], a[1], b[0], b[1], "#5c3a26", 1); }
+  // nudillos con luz y pulgar apretado por encima del mango, hacia la hoja
+  if (pielL) { const a = sum(sum(m, por(d, -2.2)), por(n, 2)), b = sum(sum(m, por(d, 1.8)), por(n, 2)); linea(g, a[0], a[1], b[0], b[1], pielL, 1); }
+  const pulgar = sum(sum(m, por(d, 2.6)), por(n, 0.6));
+  disco(g, pulgar[0], pulgar[1], 1, piel);
+}
+
+/* Mano abierta: palma y cuatro dedos separados en la dirección dir, con el pulgar hacia un lado */
+function manoAbierta(g: CanvasRenderingContext2D, m: V, dir: V, piel: string, pielS: string): void {
+  const n: V = [-dir[1], dir[0]];
+  poligono(g, caja(m, dir, n, -1.5, 1.8, -2, 2), piel);
+  for (const k of [-1.5, -0.5, 0.5, 1.5]) {
+    const base = sum(sum(m, por(dir, 1.6)), por(n, k * 1.1)), punta = sum(base, sum(por(dir, 3.2 - Math.abs(k) * 0.6), por(n, k * 0.7)));
+    linea(g, base[0], base[1], punta[0], punta[1], piel, 1);
+  }
+  const pul = sum(m, por(n, -2.4)), pulP = sum(pul, sum(por(dir, 1.6), por(n, -1.6)));
+  linea(g, pul[0], pul[1], pulP[0], pulP[1], piel, 1);
+  const s0 = sum(sum(m, por(dir, -1)), por(n, 1.6)), s1 = sum(sum(m, por(dir, 1.2)), por(n, 1.6));
+  linea(g, s0[0], s0[1], s1[0], s1[1], pielS, 1);
+}
+
+/* Puño cerrado: bloque con la fila de nudillos delante y el pulgar cruzado */
+function manoPuno(g: CanvasRenderingContext2D, m: V, dir: V, piel: string, pielS: string, pielL: string | null): void {
+  const n: V = [-dir[1], dir[0]];
+  poligono(g, caja(m, dir, n, -1.8, 2.2, -2.3, 2.3), piel);
+  const a = sum(sum(m, por(dir, 2.2)), por(n, -2)), b = sum(sum(m, por(dir, 2.2)), por(n, 2));
+  linea(g, a[0], a[1], b[0], b[1], pielS, 1);
+  const c = sum(sum(m, por(dir, 0.6)), por(n, -2)), e = sum(sum(m, por(dir, 0.6)), por(n, 1));
+  linea(g, c[0], c[1], e[0], e[1], pielS, 1);
+  if (pielL) rect(g, m[0] - 1, m[1] - 2, 2, 1, pielL);
+}
+
+/* Marcas del último dibujo (centro de la hoja, cadera, cuello), para analizar el espaciado del movimiento */
+export const marcas: { hoja?: V; cadera?: V; cuello?: V } = {};
+
+/* Hachuela en la mano: el pomo asoma por detrás del puño */
+function hachuelaEnMano(g: CanvasRenderingContext2D, m: V, ang: number, largo: number): void {
+  const d: V = [Math.cos(ang), Math.sin(ang)];
+  marcas.hoja = [m[0] + d[0] * largo - d[1] * 4.5, m[1] + d[1] * largo + d[0] * 4.5];
+  const pomo = sum(m, por(d, -5.6));
+  linea(g, pomo[0], pomo[1], m[0], m[1], "#8a6340", 2);
+  rect(g, Math.round(pomo[0]) - 1, Math.round(pomo[1]) - 1, 3, 3, CONTORNO);
+  rect(g, Math.round(pomo[0]), Math.round(pomo[1]), 2, 2, METAL);
+  hachuela(g, m, ang, largo);
+}
+
+/* Brazo: manga abullonada en el hombro, brazo de tela, puño blanco en el codo, antebrazo musculoso y mano.
+   m es el centro de la mano; el antebrazo termina en la muñeca, que se coloca según el tipo de mano. */
+function brazo(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cerca: boolean, tipo: TipoMano, angMano?: number): void {
+  const manga = cerca ? aclarar(pal.vestido, 0.2) : pal.sombra, mangaS = cerca ? pal.vestido : "#0d0b12", mangaL = cerca ? aclarar(pal.luz, 0.35) : null;
+  const piel = cerca ? PIEL : PIEL_S, pielS = cerca ? PIEL_S : "#6f4630", pielL = cerca ? PIEL_L : null;
+  if (cerca) miembro(g, hom, codo, 4.4, 3.6, CONTORNO, CONTORNO, null, 0.6, 1);
+  miembro(g, hom, codo, 3.4, 2.7, manga, mangaS, mangaL, 0.6, 1);
+  disco(g, hom[0], hom[1], 4, cerca ? CONTORNO : "#08060c");
+  disco(g, hom[0], hom[1], 3, manga);
+  if (mangaL) rect(g, hom[0] - 1, hom[1] - 3, 3, 1, mangaL);
+  const dc = uni(res(m, codo));
+  let muneca: V;
+  if (tipo === "agarre") {
+    // la muñeca entra por el costado del puño que mira al codo
+    const d: V = [Math.cos(angMano ?? 0), Math.sin(angMano ?? 0)];
+    let n: V = [-d[1], d[0]];
+    if (n[0] * (codo[0] - m[0]) + n[1] * (codo[1] - m[1]) < 0) n = [-n[0], -n[1]];
+    muneca = sum(m, por(n, 3.9));
+  } else muneca = sum(m, por(dc, -2.2));
+  if (cerca) miembro(g, codo, muneca, 3.9, 2.9, CONTORNO, CONTORNO, null, 1.3, 1);
+  miembro(g, codo, muneca, 3.1, 2.1, piel, pielS, pielL, 1.3, 1);
+  const puno = sum(codo, por(dc, 1.5));
+  disco(g, puno[0], puno[1], 2, cerca ? BLANCO : BLANCO_S);
+  if (tipo === "agarre") manoAgarre(g, m, angMano ?? 0, res(codo, m), piel, pielS, pielL);
+  else if (tipo === "abierta") manoAbierta(g, sum(muneca, por(dc, 1.6)), dc, piel, pielS);
+  else manoPuno(g, sum(muneca, por(dc, 1.8)), dc, piel, pielS, pielL);
+}
+
+/* Torso por vistas. N cuello, W cintura, C centro de la cadera. Lado + = derecha de la pantalla (con el tronco derecho). */
+type Vista = "tres" | "frente" | "perfil" | "espalda" | "tresEspalda";
+function torso(g: CanvasRenderingContext2D, vista: Vista, N: V, W: V, C: V): void {
+  const a1 = uni(res(W, N)), l1: V = [a1[1], -a1[0]];
+  const a2 = uni(res(C, W)), l2: V = [a2[1], -a2[0]];
+  const L1 = Math.hypot(W[0] - N[0], W[1] - N[1]), L2 = Math.hypot(C[0] - W[0], C[1] - W[1]);
+  // en tres cuartos el lado de la derecha (el que se aleja) se estrecha y los rasgos se corren hacia allí
+  const vv = (v: number) => (vista === "tres" || vista === "tresEspalda" ? (v > 0 ? v * 0.74 : v) : v);
+  const fv = (v: number) => (vista === "tres" ? v * 0.85 + 2.2 : v);
+  const ch = (u: number, v: number): V => sum(sum(N, por(a1, L1 * u)), por(l1, v));
+  const hp = (u: number, v: number): V => sum(sum(W, por(a2, L2 * u)), por(l2, v));
+  const chV = (u: number, v: number) => ch(u, vv(v)), chF = (u: number, v: number) => ch(u, fv(v));
+  const hpV = (u: number, v: number) => hp(u, vv(v)), hpF = (u: number, v: number) => hp(u, fv(v));
+
+  if (vista === "perfil") {
+    // de perfil mirando a la derecha: espalda recta detrás, pecho y busto delante
+    const sil = [ch(0, -5), ch(0, 4), ch(0.15, 6.5), ch(0.36, 9), ch(0.56, 8), ch(1, 5.5), hp(1, 7), hp(1, -7), ch(1, -6), ch(0.5, -6.8), ch(0.1, -6.5)];
+    poligono(g, sil, pal.vestido);
+    poligono(g, [ch(0.05, -6.5), ch(0.05, -3), ch(1, -3), hp(1, -3.5), hp(1, -7), ch(1, -6), ch(0.5, -6.8)], pal.sombra);
+    filoLuz(g, sil, aclarar(pal.luz, 0.25));
+    // peto del delantal por delante, siguiendo el busto
+    poligono(g, [ch(0.36, 4), ch(0.34, 8.4), ch(0.56, 7.7), ch(1, 5.2), hp(0.55, 6.6), hp(0.55, 3), ch(1, 2.5)], BLANCO);
+    linea(g, ...ch(0.36, 4.5), ...ch(0.02, 2), BLANCO, 1);
+    // cuello blanco y lazo delante
+    poligono(g, [ch(-0.02, -2), ch(-0.02, 5), ch(0.13, 6.5), ch(0.13, -1)], BLANCO);
+    const lz = ch(0.17, 6.5);
+    rect(g, lz[0] - 1, lz[1] - 1, 3, 3, pal.lazo); rect(g, lz[0], lz[1] + 1, 1, 2, ORO);
+    poligono(g, [ch(0.94, -6), ch(0.94, 5.5), hp(0.42, 7), hp(0.42, -7)], pal.sombra);
+    for (let k = 0; k < 3; k++) { const b = ch(0.97, 1 + k * 1.3); rect(g, b[0], b[1], 1, 1, pal.lazoS); }
+    return;
+  }
+  // de frente, de tres cuartos y de espaldas: hombros anchos y redondos, cintura de corsé, cadera
+  const sil = [chV(0.06, -10.5), chV(0, -5.5), chV(0, 5.5), chV(0.06, 10.5), chV(0.25, 11.5), chV(0.55, 10), chV(1, 7), hpV(1, 8.5), hpV(1, -8.5), chV(1, -7), chV(0.55, -10), chV(0.25, -11.5)];
+  poligono(g, sil, pal.vestido);
+  filoLuz(g, sil, aclarar(pal.luz, 0.25));
+  if (vista === "espalda" || vista === "tresEspalda") {
+    // espalda: costura central, tirantes del delantal en aspa, cordones del corsé y el gran lazo del delantal
+    poligono(g, [chV(0.06, -10.5), chV(0.25, -11.5), chV(0.55, -10), chV(1, -7), hpV(1, -8.5), hpV(1, -4), chV(0.6, -5), chV(0.1, -6)], pal.sombra);
+    // en tres cuartos de espaldas la costura y el lazo se corren hacia el lado que se aleja (la derecha)
+    const cx = vista === "tresEspalda" ? 2 : 0;
+    linea(g, ...ch(0.1, cx), ...ch(0.85, cx), pal.sombra, 1);
+    poligono(g, [ch(-0.02, -5 + cx), ch(-0.02, 4 + cx), ch(0.08, 3.5 + cx), ch(0.08, -4.5 + cx)], BLANCO);
+    linea(g, ...ch(0.06, -8), ...hp(0.25, 4 + cx), BLANCO, 1);
+    linea(g, ...ch(0.06, 7), ...hp(0.25, -4 + cx), BLANCO, 1);
+    poligono(g, [ch(0.92, -7), ch(0.92, 7), hp(0.42, 8), hp(0.42, -8)], pal.sombra);
+    for (let k = 0; k < 4; k++) { const a = ch(0.6 + k * 0.1, -1.5 + cx), b = ch(0.65 + k * 0.1, 1.5 + cx); linea(g, a[0], a[1], b[0], b[1], pal.lazoS, 1); }
+    const nudo = hp(0.3, cx);
+    poligono(g, [nudo, sum(nudo, por(l2, -7)), sum(sum(nudo, por(l2, -8)), por(a2, 3)), sum(nudo, por(a2, 1))], BLANCO);
+    poligono(g, [nudo, sum(nudo, por(l2, 7)), sum(sum(nudo, por(l2, 8)), por(a2, 3)), sum(nudo, por(a2, 1))], BLANCO);
+    rect(g, nudo[0] - 1, nudo[1] - 1, 3, 3, BLANCO_S);
+    linea(g, ...nudo, ...sum(sum(nudo, por(a2, 10)), por(l2, -4)), BLANCO, 2);
+    linea(g, ...nudo, ...sum(sum(nudo, por(a2, 9)), por(l2, 3)), BLANCO_S, 2);
+    return;
+  }
+  // de frente o tres cuartos: el lado izquierdo en sombra, luz en el derecho
+  poligono(g, [chV(0.06, -10.5), chV(0.25, -11.5), chV(0.55, -10), chV(1, -7), hpV(1, -8.5), hpV(1, -5), chV(0.6, -6.5), chV(0.1, -7)], pal.sombra);
+  poligono(g, [chV(0.12, 8), chV(0.25, 10.5), chV(0.5, 9.5), chV(0.45, 6.5)], pal.luz);
+  linea(g, ...chF(0.42, -8), ...chF(0.45, -3), pal.sombra, 1);
+  linea(g, ...chF(0.45, 3), ...chF(0.42, 8), pal.sombra, 1);
+  // peto, tirantes, cuello, lazo y botones
+  poligono(g, [chF(0.4, -4.5), chF(0.4, 4.5), hpF(0.55, 5), hpF(0.55, -5)], BLANCO);
+  linea(g, ...chF(0.4, -4.5), ...chF(0.04, -7.5), BLANCO, 1);
+  linea(g, ...chF(0.4, 4.5), ...chF(0.04, 7.5), BLANCO, 1);
+  linea(g, ...chF(0.42, -4), ...hpF(0.5, -4.5), BLANCO_S, 1);
+  poligono(g, [chF(-0.02, -5), chF(-0.02, 5), chF(0.13, 4), chF(0.13, -4)], BLANCO);
+  const lz = chF(0.17, 0);
+  rect(g, lz[0] - 3, lz[1] - 1, 2, 3, pal.lazo); rect(g, lz[0] + 2, lz[1] - 1, 2, 3, pal.lazo);
+  rect(g, lz[0] - 1, lz[1], 3, 1, pal.lazoS); rect(g, lz[0], lz[1] + 1, 1, 2, ORO);
+  for (const u of [0.5, 0.65]) { const b = chF(u, 0); rect(g, b[0], b[1], 1, 1, ORO); }
+  poligono(g, [chV(0.94, -7.2), chV(0.94, 7.2), hpV(0.42, 8), hpV(0.42, -8)], pal.sombra);
+  linea(g, ...chF(0.97, -7), ...chF(0.97, 7), BLANCO, 1);
+}
+
+/* Curva suave (Catmull-Rom) que pasa por los puntos dados */
+function curvaSuave(ps: V[], porTramo = 5): V[] {
+  const out: V[] = [];
+  for (let i = 0; i + 1 < ps.length; i++) {
+    const p0 = ps[Math.max(0, i - 1)], p1 = ps[i], p2 = ps[i + 1], p3 = ps[Math.min(ps.length - 1, i + 2)];
+    for (let k = 0; k < porTramo; k++) {
+      const t = k / porTramo, t2 = t * t, t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(ps[ps.length - 1]);
+  return out;
+}
+
+/* Falda de tela. Cuelga de la cadera y se apoya en los muslos: el bajo cruza cada muslo justo donde la tela lo
+   alcanza (el muslo queda dentro y la pierna sale por debajo, nunca a través), entre los dos muslos la tela cae
+   en curva por su peso y por fuera cuelga suelta. Los pliegues tiran desde la cintura hacia cada muslo.
+   vuelo desplaza la tela suelta (inercia: se queda atrás o se pasa de largo); lo apoyado en los muslos se mueve menos. */
+interface Muslo { cad: V; rod: V }
+interface OpcionesFalda { largo?: number; vuelo?: V; caida?: V; colgar?: number }
+function falda(g: CanvasRenderingContext2D, vista: Vista, W: V, C: V, muslos: [Muslo, Muslo], o: OpcionesFalda = {}): void {
+  marcas.cadera = C;
+  const a = o.caida ? uni(o.caida) : uni(res(C, W)), l: V = [a[1], -a[0]];
+  const L = o.largo ?? 12.5, vuelo = o.vuelo ?? [0, 0], colgar = o.colgar ?? 3;
+  const grav = uni(sum(por([0, 1], 0.65), por(a, 0.35)));
+  const lado = (p: V) => (p[0] - C[0]) * l[0] + (p[1] - C[1]) * l[1];
+  // dónde cruza la tela cada muslo y sus dos bordes
+  const cruces = muslos.map((m) => {
+    let t = 0.85;
+    for (let k = 0.15; k <= 0.85; k += 0.02) { const p = lerp(m.cad, m.rod, k); if (Math.hypot(p[0] - C[0], p[1] - C[1]) >= L) { t = k; break; } }
+    const p = lerp(m.cad, m.rod, t), d = uni(res(m.rod, m.cad));
+    const n: V = [-d[1], d[0]];
+    const e1 = sum(p, por(n, 4.4)), e2 = sum(p, por(n, -4.4));
+    return lado(e1) < lado(e2) ? [e1, e2] : [e2, e1];
+  }).sort((x, y) => lado(x[0]) - lado(y[0]));
+  const [izq, der] = cruces;
+  // tramo de tela sobre cada muslo, de la cadera al cruce: ningún muslo asoma por encima de la falda
+  const sobreMuslo = muslos.map((m) => {
+    let t = 0.85;
+    for (let k = 0.15; k <= 0.85; k += 0.02) { const p = lerp(m.cad, m.rod, k); if (Math.hypot(p[0] - C[0], p[1] - C[1]) >= L) { t = k; break; } }
+    const p = lerp(m.cad, m.rod, t), d = uni(res(m.rod, m.cad)), n: V = [-d[1], d[0]];
+    return [sum(m.cad, por(n, 5.2)), sum(p, por(n, 4.6)), sum(p, por(n, -4.6)), sum(m.cad, por(n, -5.2))] as V[];
+  });
+  const mueve = (p: V, k: number): V => sum(p, por(vuelo, k));
+  // bajo: suelto por fuera, apoyado en los muslos, combado entre ellos
+  const fueraI = mueve(sum(sum(izq[0], por(grav, colgar)), por(l, -1.5)), 1);
+  const fueraD = mueve(sum(sum(der[1], por(grav, colgar)), por(l, 1.5)), 1);
+  const separa = Math.hypot(der[0][0] - izq[1][0], der[0][1] - izq[1][1]);
+  const medio = mueve(sum(lerp(izq[1], der[0], 0.5), por(grav, Math.min(6, 1 + separa * 0.3))), 0.6);
+  const bajo = curvaSuave([fueraI, mueve(izq[0], 0.3), mueve(izq[1], 0.3), medio, mueve(der[0], 0.3), mueve(der[1], 0.3), fueraD], 4);
+  const arribaI = sum(C, por(l, -8.5)), arribaD = sum(C, por(l, 8.5));
+  // enagua blanca asomando bajo el bajo, con su puntilla
+  const enagua = bajo.map((p, i) => sum(p, por(grav, 2 + (i % 2))));
+  poligono(g, [...bajo, ...[...enagua].reverse()], BLANCO);
+  for (let i = 0; i < enagua.length; i += 2) rect(g, enagua[i][0], enagua[i][1], 1, 1, BLANCO_S);
+  // la falda
+  const contorno: V[] = [arribaI, arribaD, ...[...bajo].reverse()];
+  poligono(g, contorno, pal.vestido);
+  for (const t of sobreMuslo) poligono(g, t, pal.vestido);
+  // sombra del lado que se aleja de la luz (la izquierda)
+  poligono(g, [arribaI, lerp(arribaI, arribaD, 0.25), lerp(izq[1], medio, 0.3), izq[0], fueraI], pal.sombra);
+  // pliegues de tensión: de la cintura a cada muslo; pliegue que cuelga entre los dos; pliegues de los vuelos
+  const plieg: [V, V][] = [[lerp(arribaI, arribaD, 0.3), izq[1]], [lerp(arribaI, arribaD, 0.7), der[0]], [lerp(arribaI, arribaD, 0.5), medio], [lerp(arribaI, arribaD, 0.12), fueraI], [lerp(arribaI, arribaD, 0.88), fueraD]];
+  for (const [desde, hasta] of plieg) { const p0 = lerp(desde, hasta, 0.2), p1 = lerp(desde, hasta, 0.92); linea(g, p0[0], p0[1], p1[0], p1[1], pal.sombra, 1); }
+  filoLuz(g, contorno, pal.luz, 0.45);
+  for (const t of sobreMuslo) filoLuz(g, t, pal.luz, 0.5);
+  // donde el bajo cruza cada muslo asoma la puntilla de la enagua
+  for (const t of sobreMuslo) { const a = sum(t[1], por(grav, 1)), b = sum(t[2], por(grav, 1)); linea(g, a[0], a[1], b[0], b[1], BLANCO, 2); linea(g, a[0], a[1] + 1, b[0], b[1] + 1, BLANCO_S, 1); }
+  if (vista === "espalda" || vista === "tresEspalda") return;
+  // delantal: más corto que la falda, en la parte de delante según la vista, y sigue la misma forma del bajo
+  const [f0, f1] = vista === "frente" ? [-5.5, 5.5] : vista === "tres" ? [-2, 8] : [3, 9];
+  const dentro = bajo.filter((p) => { const v = lado(p); return v >= f0 - 1 && v <= f1 + 1; }).map((p) => sum(lerp(C, p, 0.86), por(grav, 0.5)));
+  if (dentro.length >= 2) {
+    const ap: V[] = [sum(C, por(l, f0)), sum(C, por(l, f1)), ...[...dentro].reverse()];
+    poligono(g, ap, BLANCO);
+    for (let k = 0; k < dentro.length; k += 2) rect(g, dentro[k][0], dentro[k][1] + 1, 1, 1, BLANCO_S);
+    const mid = dentro[Math.floor(dentro.length / 2)], c0 = sum(C, por(l, (f0 + f1) / 2));
+    const p0 = lerp(c0, mid, 0.15), p1 = lerp(c0, mid, 0.9);
+    linea(g, p0[0], p0[1], p1[0], p1[1], BLANCO_S, 1);
+  }
+}
+
+/* Cabeza por vistas, dibujada derecha en su lienzo y girada sobre el cuello */
+type VistaCabeza = "tres" | "perfil" | "espalda";
+interface Cara { ojos?: "entornados" | "atentos" | "furia"; boca?: "puro" | "dientes"; brasa?: boolean }
+let lienzoCab: CanvasRenderingContext2D | null = null;
+/* piv: punto del cuello sobre el que gira la cabeza; el centro de la cabeza queda 8 px por encima, girado con ella */
+function cabeza(g: CanvasRenderingContext2D, piv: V, inclina: number, vista: VistaCabeza, cara: Cara = {}, N?: V): void {
+  if (!lienzoCab) { const c = document.createElement("canvas"); c.width = 48; c.height = 48; lienzoCab = c.getContext("2d")!; }
+  const h = lienzoCab, X = 24, Y = 24;
+  h.clearRect(0, 0, 48, 48);
+  const ojo = (x: number, w: number) => {
+    if (cara.ojos === "atentos") { rect(h, x, Y - 2, w, 2, OJO); rect(h, x + w - 1, Y - 2, 1, 1, "#ffffff"); }
+    else if (cara.ojos === "furia") { rect(h, x, Y - 1, w, 1, OJO); rect(h, x, Y - 2, w, 1, PIEL_S); }
+    else { rect(h, x, Y - 1, w, 1, OJO); rect(h, x, Y - 2, w, 1, PIEL_S); }
+  };
+  const orejas = (izq: number, der: number) => {
+    poligono(h, [[X + izq - 3, Y - 10], [X + izq + 3, Y - 10], [X + izq - 2, Y - 18]], PELO);
+    poligono(h, [[X + izq - 1, Y - 11], [X + izq + 1, Y - 11], [X + izq - 1, Y - 15]], pal.lazoS);
+    poligono(h, [[X + der - 3, Y - 10], [X + der + 3, Y - 10], [X + der + 1, Y - 18]], PELO);
+    poligono(h, [[X + der - 1, Y - 11], [X + der + 1, Y - 11], [X + der + 1, Y - 15]], pal.lazoS);
+  };
+  const cofia = (x0: number, w: number) => {
+    rect(h, x0, Y - 12, w, 2, BLANCO);
+    for (let i = 0; i < w; i += 2) rect(h, x0 + i, Y - 13, 1, 1, BLANCO);
+    rect(h, x0, Y - 11, w, 1, BLANCO_S);
+  };
+  const puro = (x: number, y: number) => {
+    linea(h, x, y, x + 6, y + 2, PURO, 2);
+    rect(h, x + 6, y + 2, 2, 2, BRASA);
+    if (cara.brasa) { rect(h, x + 7, y + 1, 2, 2, "#ffd27a"); rect(h, x + 8, y + 2, 1, 1, "#fff2c8"); }
+  };
+  if (vista === "tres") {
+    rect(h, X - 5, Y - 6, 12, 12, PIEL); rect(h, X - 4, Y + 6, 10, 2, PIEL);
+    rect(h, X - 5, Y - 6, 2, 13, PIEL_S); rect(h, X - 3, Y + 7, 8, 1, PIEL_S);
+    rect(h, X - 7, Y - 11, 15, 6, PELO);
+    for (let i = 0; i < 13; i += 2) rect(h, X - 5 + i, Y - 5, 2, 1 + ((i >> 1) % 2), PELO);
+    rect(h, X - 8, Y - 7, 4, 16, PELO); rect(h, X + 7, Y - 7, 2, 6, PELO); rect(h, X - 6, Y - 10, 6, 1, PELO_L);
+    orejas(-5, 5); cofia(X - 5, 11);
+    ojo(X - 2, 2); ojo(X + 3, 3);
+    linea(h, X - 3, Y - 4, X, Y - 3, PELO, 1); linea(h, X + 2, Y - 3, X + 6, Y - 5, PELO, 1);
+    if (cara.boca === "dientes") { rect(h, X + 1, Y + 3, 4, 2, "#2a1712"); rect(h, X + 1, Y + 3, 4, 1, BLANCO); }
+    else rect(h, X + 1, Y + 4, 4, 1, PIEL_S);
+    puro(X + 4, Y + 4);
+  } else if (vista === "perfil") {
+    // de perfil mirando a la derecha: la cara es la parte de delante; el pelo cubre la nuca
+    rect(h, X - 2, Y - 6, 9, 12, PIEL); rect(h, X - 1, Y + 6, 7, 2, PIEL);
+    rect(h, X + 7, Y - 1, 1, 2, PIEL);                                // nariz, sin hocico
+    rect(h, X - 1, Y + 7, 6, 1, PIEL_S);
+    rect(h, X - 8, Y - 11, 15, 6, PELO);
+    rect(h, X - 9, Y - 7, 9, 17, PELO);                               // nuca y melena
+    rect(h, X - 7, Y - 4, 1, 10, PELO_L);
+    rect(h, X + 1, Y - 6, 6, 2, PELO);                                // flequillo
+    rect(h, X - 6, Y - 10, 7, 1, PELO_L);
+    orejas(-4, 2); cofia(X - 6, 12);
+    ojo(X + 3, 3);
+    linea(h, X + 2, Y - 3, X + 6, Y - 5, PELO, 1);
+    if (cara.boca === "dientes") { rect(h, X + 3, Y + 3, 4, 2, "#2a1712"); rect(h, X + 3, Y + 3, 4, 1, BLANCO); }
+    else rect(h, X + 3, Y + 4, 3, 1, PIEL_S);
+    puro(X + 5, Y + 4);
+  } else {
+    // de espaldas: casi todo pelo; asoma el filo de la mejilla y el puro por la derecha
+    // nuca redonda con la melena cayendo; asoma el filo de la mejilla a la derecha
+    rect(h, X + 4, Y - 1, 3, 8, PIEL_S);
+    disco(h, X, Y - 4, 7, PELO);
+    rect(h, X - 7, Y - 4, 13, 9, PELO);
+    rect(h, X - 6, Y + 5, 11, 1, PELO);
+    linea(h, X - 4, Y - 8, X - 5, Y + 6, PELO_L, 1); linea(h, X + 1, Y - 9, X + 2, Y + 7, PELO_L, 1);
+    orejas(-4, 4); cofia(X - 6, 12);
+    rect(h, X - 1, Y - 10, 2, 2, pal.lazoS);                          // nudo de la cofia por detrás
+    puro(X + 6, Y + 4);
+  }
+  piv = [Math.round(piv[0]), Math.round(piv[1])];
+  marcas.cuello = piv;
+  // cuello: une el pecho (N) con la cabeza; sin él la cabeza flota
+  if (N) miembro(g, N, piv, 3.4, 3, PIEL_S, "#6f4630", null, 0, 1);
+  g.save();
+  g.imageSmoothingEnabled = false;
+  g.translate(piv[0], piv[1]); g.rotate(inclina); g.translate(-X, -(Y + 8));
+  g.drawImage(h.canvas, 0, 0);
+  g.restore();
+}
+
+/* Coleta: mechón grueso que nace en raiz, sale en la dirección ang (grados) y se curva */
+function coleta(g: CanvasRenderingContext2D, raiz: V, ang: number, curva: number, largo = 18): void {
+  let p = raiz, a = ang;
+  const pts: V[] = [p];
+  for (let i = 0; i < 6; i++) { p = sum(p, por(dir(a), largo / 6)); a += curva; pts.push(p); }
+  for (let i = 0; i + 1 < pts.length; i++) linea(g, ...pts[i], ...pts[i + 1], PELO, i < 3 ? 4 : i < 5 ? 3 : 2);
+  for (let i = 1; i + 1 < pts.length - 1; i++) linea(g, pts[i][0] + 1, pts[i][1] - 1, pts[i + 1][0] + 1, pts[i + 1][1] - 1, PELO_L, 1);
+  rect(g, raiz[0] - 2, raiz[1] - 1, 5, 3, pal.lazo);
+}
+
+/* Cola de gata en S: sale en la dirección ang, la primera mitad se dobla con curva1 (cae con su peso) y la
+   segunda con curva2 (la punta se enrosca); gruesa en la base y fina en la punta */
+function colaGata(g: CanvasRenderingContext2D, base: V, ang: number, curva1: number, curva2: number): void {
+  let p = base, a = ang;
+  const pts: V[] = [p];
+  for (let i = 0; i < 10; i++) { p = sum(p, por(dir(a), 2.6)); a += i < 5 ? curva1 : curva2; pts.push(p); }
+  for (let i = 0; i + 1 < pts.length; i++) linea(g, ...pts[i], ...pts[i + 1], PELO, i < 3 ? 4 : i < 7 ? 3 : 2);
+  for (let i = 1; i + 1 < pts.length - 2; i++) linea(g, pts[i][0], pts[i][1] - 1, pts[i + 1][0], pts[i + 1][1] - 1, PELO_L, 1);
+}
+
+/* Arpones atados a la espalda */
+function arpones(g: CanvasRenderingContext2D, desde: V, hacia: V, sep: V): void {
+  for (let i = 0; i < 3; i++) {
+    const a = sum(desde, por(sep, i)), b = sum(hacia, por(sep, i));
+    linea(g, ...a, ...b, MADERA, 2);
+    rect(g, b[0] - 1, b[1] - 2, 3, 3, METAL);
+  }
+}
+
+/* ---------- Efectos (sin contorno, encima del personaje) ---------- */
+
+function arco(g: CanvasRenderingContext2D, c: V, r0: number, r1: number, a0: number, a1: number): void {
+  const n = 16, fuera: V[] = [], dentro: V[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, a = a0 + (a1 - a0) * t;
+    fuera.push(sum(c, por(dir(a), r1)));
+    dentro.push(sum(c, por(dir(a), r1 - (r1 - r0) * (0.15 + 0.85 * t))));
+  }
+  g.save(); g.globalAlpha = 0.22; poligono(g, [...fuera, ...[...dentro].reverse()], "#e6ecf4"); g.restore();
+  g.save(); g.globalAlpha = 0.4; poligono(g, [...fuera.slice(n / 2), ...[...dentro.slice(n / 2)].reverse()], "#ffffff"); g.restore();
+  for (let i = 0; i < n; i++) linea(g, ...fuera[i], ...fuera[i + 1], i > n / 2 ? "#ffffff" : "#c9d2de", i > n * 0.6 ? 2 : 1);
+}
+function polvo(g: CanvasRenderingContext2D, p: V, haciaX: number, n = 5): void {
+  for (let i = 0; i < n; i++) {
+    const x = p[0] + haciaX * (2 + i * 3), y = p[1] - 1 - (i % 2) * 2 - i * 0.6;
+    disco(g, x, y, 1 + (i % 3 === 0 ? 1 : 0) + (i > 2 ? 1 : 0), i % 2 ? "#8e8a96" : "#b4b0ba");
+  }
+}
+function humo(g: CanvasRenderingContext2D, p: V): void {
+  for (const [dx, dy, r] of [[0, 0, 1], [2, -3, 2], [5, -6, 2]] as [number, number, number][]) { disco(g, p[0] + dx, p[1] + dy, r, "#a8a4b0"); disco(g, p[0] + dx - 1, p[1] + dy - 1, r - 1, "#cfccd6"); }
+}
+/* Bocanada: nube redonda de humo que sale de la boca y sube */
+function bocanada(g: CanvasRenderingContext2D, p: V): void {
+  for (const [dx, dy, r] of [[0, 0, 2], [3, -3, 3], [7, -4, 3], [10, -8, 2]] as [number, number, number][]) {
+    disco(g, p[0] + dx, p[1] + dy + 1, r, "#8e8a96");
+    disco(g, p[0] + dx, p[1] + dy, r, "#c8c4ce");
+    disco(g, p[0] + dx - 1, p[1] + dy - 1, Math.max(1, r - 1), "#e2dfe6");
+  }
+}
+function rayas(g: CanvasRenderingContext2D, ps: [V, V][]): void {
+  for (const [a, b] of ps) linea(g, ...a, ...b, "#cfd6e2", 1);
+}
+
+/* Copias tenues de la hachuela en posiciones anteriores: el borrón de un golpe rápido */
+function fantasmas(g: CanvasRenderingContext2D, copias: [V, number, number][]): void {
+  for (const [m, ang, alfa] of copias) { g.save(); g.globalAlpha = alfa; hachuela(g, m, (ang * Math.PI) / 180, 15); g.restore(); }
+}
+
+/* ---------- Las cuatro poses ---------- */
+
+export interface Concepto { nombre: string; texto: string; cuerpo: (g: CanvasRenderingContext2D) => void; fondo?: (g: CanvasRenderingContext2D) => void; efectos?: (g: CanvasRenderingContext2D) => void; dx?: number }
+const q = (x: number, y: number): V => Q([x, y]);
+
+export const CONCEPTOS: Concepto[] = [
+  {
+    nombre: "1. Preparación",
+    texto: "Recoge el peso en la pierna de atrás y levanta la rodilla de delante; alza la hachuela por encima del hombro y apunta al rival con la otra mano. Silueta alta y estrecha.",
+    cuerpo: (g) => {
+      const C = q(-3, -25), W = q(-4, -34), N = q(-6, -46);
+      // brazo izquierdo (lejano): apunta al rival, por detrás del pecho
+      brazo(g, q(4, -44), q(13, -46), q(22, -49), false, "abierta");
+      coleta(g, q(-11, -60), 112, 6, 17); coleta(g, q(-8, -57), 100, 5, 17);
+      arpones(g, q(-10, -40), q(-2, -64), [2, -1]);
+      colaGata(g, q(-8, -21), 140, 7, 15);
+      // pierna izquierda (lejana) levantada, rodilla al frente; pierna derecha de apoyo
+      pierna(g, q(0, -25), q(11, -31), q(10, -20), q(14, -15), false);
+      pierna(g, q(-7, -24), q(-7, -12), q(-6, -3), q(2, -2), true);
+      falda(g, "tres", W, C, [{ cad: q(0, -25), rod: q(11, -31) }, { cad: q(-7, -24), rod: q(-7, -12) }], { vuelo: [-1, 0] });
+      torso(g, "tres", N, W, C);
+      // brazo derecho (cercano) alzando la hachuela por encima de la cabeza, con el puño a la vista
+      cabeza(g, q(-6, -49), -0.08, "tres", { ojos: "atentos" }, N);
+      hachuelaEnMano(g, q(-15, -68), (-115 * Math.PI) / 180, 15);
+      brazo(g, q(-15, -44), q(-23, -55), q(-15, -68), true, "agarre", (-115 * Math.PI) / 180);
+    },
+  },
+  {
+    nombre: "2. Carga",
+    texto: "Pecho de frente a la cámara, girado del todo: el hombro de la hachuela atrás y arriba, el otro brazo estirado hacia el rival. Muy abierta y agachada, el peso sobre la pierna de atrás, la cabeza girada de perfil mirando al rival. Silueta ancha y baja en aspa.",
+    cuerpo: (g) => {
+      const C = q(-4, -18), W = q(-6, -27), N = q(-10, -39);
+      colaGata(g, q(-9, -16), 145, 7, 15);
+      coleta(g, q(-15, -50), 118, 6, 15); coleta(g, q(-12, -48), 108, 5, 15);
+      pierna(g, q(1, -18), q(10, -11), q(17, -3), q(24, -2), false);
+      pierna(g, q(-9, -17), q(-18, -10), q(-15, -3), q(-8, -1), true);
+      falda(g, "frente", W, C, [{ cad: q(1, -18), rod: q(10, -11) }, { cad: q(-9, -17), rod: q(-18, -10) }], { vuelo: [-2, 0] });
+      torso(g, "frente", N, W, C);
+      // brazo izquierdo estirado hacia el rival (por delante del pecho, que está de frente)
+      brazo(g, q(1, -40), q(10, -43), q(19, -46), true, "abierta");
+      // brazo derecho cargado atrás: el codo abajo y atrás, el puño a la vista junto a la cabeza, sobre el hombro, y
+      // la hachuela alzada hacia atrás, lejos del codo
+      cabeza(g, q(-8, -43), 0.12, "perfil", { ojos: "furia", boca: "dientes", brasa: true }, N);
+      hachuelaEnMano(g, q(-24, -57), (-130 * Math.PI) / 180, 15);
+      brazo(g, q(-21, -34), q(-32, -44), q(-24, -57), true, "agarre", (-130 * Math.PI) / 180);
+    },
+    efectos: (g) => { humo(g, q(5, -57)); polvo(g, q(24, 0), 1, 3); },
+  },
+  {
+    nombre: "3. Impacto",
+    texto: "Explota hacia delante: zancada larga, la cadera y el pecho de perfil hacia el rival, el tronco estirado y volcado sobre el golpe, la pierna de atrás estirada de puntillas y el otro brazo lanzado atrás de contrapeso. Silueta larga en diagonal.",
+    cuerpo: (g) => {
+      const C = q(3, -20), W = q(9, -29), N = q(18, -40);
+      // brazo izquierdo (lejano) lanzado atrás de contrapeso
+      brazo(g, q(13, -41), q(4, -37), q(-5, -33), false, "puno");
+      coleta(g, q(18, -52), 176, -2, 19); coleta(g, q(19, -50), 168, -2, 18);
+      colaGata(g, q(-2, -22), 180, -3, 7);
+      // pierna izquierda delante, rodilla sobre el pie; derecha estirada atrás de puntillas
+      pierna(g, q(7, -20), q(18, -12), q(23, -3), q(29, -1), false);
+      pierna(g, q(1, -19), q(-9, -12), q(-19, -5), q(-14, -1), true);
+      falda(g, "perfil", W, C, [{ cad: q(7, -20), rod: q(18, -12) }, { cad: q(1, -19), rod: q(-9, -12) }], { vuelo: [-7, -3] });
+      torso(g, "perfil", N, W, C);
+      cabeza(g, q(22, -42), 0.32, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      // antebrazo estirado hacia delante, mango casi vertical y el filo de cara al rival: hachazo horizontal
+      hachuelaEnMano(g, q(35, -33), (-65 * Math.PI) / 180, 15);
+      brazo(g, q(16, -38), q(25, -36), q(35, -33), true, "agarre", (-65 * Math.PI) / 180);
+    },
+    fondo: (g) => arco(g, q(16, -38), 22, 32, -165, -20),
+    efectos: (g) => {
+      polvo(g, q(29, 0), 1, 5); polvo(g, q(-14, 0), -1, 3);
+      rayas(g, [[q(-32, -34), q(-20, -34)], [q(-36, -27), q(-24, -27)], [q(-30, -18), q(-22, -18)]]);
+    },
+  },
+  {
+    nombre: "4. Seguimiento",
+    dx: 6,
+    texto: "La inercia se la lleva: el giro sigue y queda de tres cuartos de espaldas, doblada sobre la pierna de delante, con la hachuela clavada en el suelo; el brazo que la sujeta cae recto, el otro sale hacia arriba para no caerse, la pierna de atrás llega arrastrándose, la cola sube de contrapeso y las coletas caen hacia delante.",
+    cuerpo: (g) => {
+      const C = q(4, -20), W = q(11, -27), N = q(20, -36);
+      const piv = q(25, -36), inc = 0.95;
+      const H: V = [piv[0] + 8 * Math.sin(inc), piv[1] - 8 * Math.cos(inc)];
+      const enCab = (x: number, y: number): V => [H[0] + x * Math.cos(inc) - y * Math.sin(inc), H[1] + x * Math.sin(inc) + y * Math.cos(inc)];
+      // el brazo izquierdo arriba y atrás, por detrás del cuerpo
+      brazo(g, q(12, -43), q(5, -51), q(-1, -58), false, "puno");
+      // la pierna de delante (lejana) aguanta el peso; la de atrás llega arrastrándose de puntillas
+      pierna(g, q(7, -20), q(15, -12), q(17, -3), q(22, -1), false);
+      pierna(g, q(1, -19), q(-6, -11), q(-13, -4), q(-9, 0), true);
+      // la falda cae por su peso aunque el cuerpo se doble, y se va un poco hacia delante con la inercia
+      falda(g, "espalda", W, C, [{ cad: q(7, -20), rod: q(15, -12) }, { cad: q(1, -19), rod: q(-6, -11) }], { vuelo: [4, 0], caida: [-0.35, 1] });
+      torso(g, "tresEspalda", N, W, C);
+      // de espaldas, la cola nace en el centro, bajo el lazo del delantal, cruza a la altura de la cadera y se enrosca hacia arriba
+      colaGata(g, q(6, -19), 165, 3, 16);
+      // coletas: cuelgan de la nuca hacia el suelo
+      coleta(g, enCab(-7, 1), 100, -4, 15); coleta(g, enCab(-5, 4), 88, -4, 14);
+      // la cabeza se gira hacia la hachuela: de perfil, mirando abajo, con los dientes apretados
+      cabeza(g, piv, inc, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      // el brazo derecho cuelga del peso de la hachuela: brazo y antebrazo enteros, la muñeca entra al puño por
+      // arriba y el mango sale hacia delante; la hoja se apoya de filo en el suelo, delante del pie
+      hachuelaEnMano(g, q(31, -8), (-8 * Math.PI) / 180, 15);
+      brazo(g, q(26, -29), q(29, -18), q(31, -8), true, "agarre", (-8 * Math.PI) / 180);
+    },
+    efectos: (g) => {
+      // grietas bajo el filo y polvo a los lados; polvo del pie arrastrado
+      for (const [x0, x1, y1] of [[41, 38, 2], [44, 45, 3], [47, 51, 2]] as [number, number, number][]) linea(g, ...q(x0, 0), ...q(x1, y1), "#141220", 1);
+      polvo(g, q(38, 0), -1, 3); polvo(g, q(50, 0), 1, 3); polvo(g, q(-10, 0), -1, 4);
+      rayas(g, [[q(-24, -10), q(-16, -10)], [q(-26, -5), q(-18, -5)]]);
+    },
+  },
+];
+
+/* ---------- Dibujos intermedios del fuerte ---------- */
+
+export const INTERMEDIOS: Concepto[] = [
+  {
+    nombre: "Pisada",
+    texto: "La rodilla baja y el pie de delante aterriza de talón, adelantado; el cuerpo cae hacia la carga y el pecho empieza a girarse hacia la cámara mientras la hachuela se va atrás. La falda se queda arriba un instante.",
+    cuerpo: (g) => {
+      const C = q(-3, -21), W = q(-5, -30), N = q(-8, -42);
+      colaGata(g, q(-9, -19), 150, 7, 15);
+      coleta(g, q(-15, -54), 125, 8, 16); coleta(g, q(-12, -52), 115, 7, 15);
+      pierna(g, q(1, -21), q(10, -15), q(16, -4), q(22, -6), false);
+      pierna(g, q(-8, -20), q(-15, -12), q(-13, -3), q(-6, -1), true);
+      falda(g, "frente", W, C, [{ cad: q(1, -21), rod: q(10, -15) }, { cad: q(-8, -20), rod: q(-15, -12) }], { vuelo: [1, -2] });
+      torso(g, "frente", N, W, C);
+      brazo(g, q(0, -41), q(9, -44), q(18, -47), true, "abierta");
+      cabeza(g, q(-9, -45), 0.05, "perfil", { ojos: "atentos" }, N);
+      hachuelaEnMano(g, q(-21, -63), (-120 * Math.PI) / 180, 15);
+      brazo(g, q(-19, -38), q(-29, -47), q(-21, -63), true, "agarre", (-120 * Math.PI) / 180);
+    },
+    efectos: (g) => polvo(g, q(18, 0), 1, 2),
+  },
+  {
+    nombre: "Carga máxima",
+    texto: "Sigue enroscándose mientras carga: más agachada y arqueada hacia atrás, la hachuela todavía más lejos, el brazo libre estirado al máximo hacia el rival y la brasa del puro encendida por el esfuerzo. Es la pose que aguanta mientras se mantiene el botón.",
+    cuerpo: (g) => {
+      const C = q(-5, -16), W = q(-8, -25), N = q(-13, -37);
+      colaGata(g, q(-10, -14), 142, 7, 15);
+      coleta(g, q(-18, -48), 122, 6, 15); coleta(g, q(-15, -46), 112, 5, 15);
+      pierna(g, q(0, -16), q(9, -10), q(17, -3), q(24, -2), false);
+      pierna(g, q(-10, -15), q(-19, -9), q(-15, -3), q(-8, -1), true);
+      falda(g, "frente", W, C, [{ cad: q(0, -16), rod: q(9, -10) }, { cad: q(-10, -15), rod: q(-19, -9) }], { vuelo: [-2, 0] });
+      torso(g, "frente", N, W, C);
+      brazo(g, q(-2, -38), q(8, -42), q(18, -45), true, "abierta");
+      cabeza(g, q(-11, -41), 0.15, "perfil", { ojos: "furia", boca: "dientes", brasa: true }, N);
+      hachuelaEnMano(g, q(-28, -55), (-125 * Math.PI) / 180, 15);
+      brazo(g, q(-24, -32), q(-35, -41), q(-28, -55), true, "agarre", (-125 * Math.PI) / 180);
+    },
+    efectos: (g) => { humo(g, q(2, -55)); polvo(g, q(24, 0), 1, 2); },
+  },
+  {
+    nombre: "Tirón",
+    texto: "Arranca la cadera: el pie de delante se clava más adelante, la pierna de atrás empuja estirada, la cadera y la cabeza se lanzan hacia el rival mientras el pecho sigue de tres cuartos y la hachuela se queda atrás, rezagada, como la punta de un látigo. El brazo libre se recoge.",
+    cuerpo: (g) => {
+      const C = q(-1, -20), W = q(1, -29), N = q(3, -41);
+      brazo(g, q(9, -40), q(15, -33), q(12, -27), false, "puno");
+      colaGata(g, q(-6, -19), 165, 4, 12);
+      coleta(g, q(-3, -52), 140, 4, 16); coleta(g, q(-1, -50), 130, 4, 15);
+      pierna(g, q(3, -20), q(13, -14), q(21, -3), q(27, -2), false);
+      pierna(g, q(-5, -19), q(-11, -10), q(-16, -4), q(-11, -1), true);
+      falda(g, "tres", W, C, [{ cad: q(3, -20), rod: q(13, -14) }, { cad: q(-5, -19), rod: q(-11, -10) }], { vuelo: [-3, -1] });
+      torso(g, "tres", N, W, C);
+      cabeza(g, q(4, -44), 0.3, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      hachuelaEnMano(g, q(-21, -60), (-120 * Math.PI) / 180, 15);
+      brazo(g, q(-12, -39), q(-23, -46), q(-21, -60), true, "agarre", (-120 * Math.PI) / 180);
+    },
+    efectos: (g) => polvo(g, q(-11, 0), -1, 3),
+  },
+  {
+    nombre: "Descarga",
+    texto: "Se desenrosca: la pierna de atrás empuja, el pie de delante avanza en el aire, el pecho pasa de frente a tres cuartos y la hachuela cruza por encima de la cabeza a la zaga del brazo, con su borrón. El brazo libre recoge hacia el cuerpo.",
+    cuerpo: (g) => {
+      const C = q(0, -21), W = q(4, -30), N = q(10, -41);
+      brazo(g, q(14, -40), q(12, -32), q(5, -28), false, "puno");
+      colaGata(g, q(-4, -21), 175, -2, 6);
+      coleta(g, q(6, -53), 172, -3, 18); coleta(g, q(8, -51), 165, -3, 17);
+      pierna(g, q(4, -21), q(14, -15), q(20, -6), q(26, -6), false);
+      pierna(g, q(-3, -20), q(-9, -11), q(-15, -4), q(-10, -1), true);
+      falda(g, "tres", W, C, [{ cad: q(4, -21), rod: q(14, -15) }, { cad: q(-3, -20), rod: q(-9, -11) }], { vuelo: [-4, -1] });
+      torso(g, "tres", N, W, C);
+      cabeza(g, q(13, -41), 0.45, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      hachuelaEnMano(g, q(9, -67), (-150 * Math.PI) / 180, 16);
+      brazo(g, q(1, -39), q(2, -55), q(9, -67), true, "agarre", (-150 * Math.PI) / 180);
+    },
+    fondo: (g) => { arco(g, q(1, -39), 20, 30, -160, -95); fantasmas(g, [[q(-4, -64), -130, 0.18], [q(2, -67), -140, 0.3]]); },
+    efectos: (g) => polvo(g, q(-10, 0), -1, 3),
+  },
+  {
+    nombre: "Empuje",
+    texto: "El golpe no se congela: el cuerpo sigue empujando a través del rival, la hoja avanza un poco más por su arco, el talón de atrás empieza a bajar y las coletas a caer.",
+    cuerpo: (g) => {
+      const C = q(4, -19), W = q(10, -28), N = q(19, -38);
+      brazo(g, q(14, -40), q(5, -35), q(-4, -30), false, "puno");
+      coleta(g, q(19, -50), 172, 2, 19); coleta(g, q(20, -48), 164, 2, 18);
+      colaGata(g, q(-1, -21), 182, -1, 8);
+      pierna(g, q(8, -19), q(18, -11), q(23, -3), q(29, -1), false);
+      pierna(g, q(2, -18), q(-8, -11), q(-18, -4), q(-13, -1), true);
+      falda(g, "perfil", W, C, [{ cad: q(8, -19), rod: q(18, -11) }, { cad: q(2, -18), rod: q(-8, -11) }], { vuelo: [-6, -2] });
+      torso(g, "perfil", N, W, C);
+      cabeza(g, q(23, -40), 0.4, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      hachuelaEnMano(g, q(36, -30), (-48 * Math.PI) / 180, 15);
+      brazo(g, q(17, -36), q(26, -33), q(36, -30), true, "agarre", (-48 * Math.PI) / 180);
+    },
+    fondo: (g) => arco(g, q(17, -36), 22, 32, -150, -5),
+    efectos: (g) => { polvo(g, q(30, 0), 1, 4); polvo(g, q(-13, 0), -1, 2); },
+  },
+  {
+    nombre: "Arrastre",
+    texto: "Pasado el golpe, la hachuela sigue hacia abajo por delante con su borrón; el cuerpo se vuelca y sigue girando, el pie de atrás empieza a arrastrarse y el brazo libre sube hacia atrás. Las coletas empiezan a caer.",
+    cuerpo: (g) => {
+      const C = q(6, -20), W = q(13, -28), N = q(22, -37);
+      brazo(g, q(17, -39), q(9, -34), q(0, -30), false, "puno");
+      coleta(g, q(21, -48), 172, 4, 18); coleta(g, q(23, -46), 165, 4, 17);
+      colaGata(g, q(2, -22), 190, 3, 10);
+      pierna(g, q(10, -20), q(19, -12), q(23, -3), q(29, -1), false);
+      pierna(g, q(4, -19), q(-5, -11), q(-14, -5), q(-9, -1), true);
+      falda(g, "perfil", W, C, [{ cad: q(10, -20), rod: q(19, -12) }, { cad: q(4, -19), rod: q(-5, -11) }], { vuelo: [-3, -1] });
+      torso(g, "perfil", N, W, C);
+      cabeza(g, q(27, -39), 0.6, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      hachuelaEnMano(g, q(36, -22), (35 * Math.PI) / 180, 15);
+      brazo(g, q(20, -35), q(28, -31), q(36, -22), true, "agarre", (35 * Math.PI) / 180);
+    },
+    fondo: (g) => { arco(g, q(20, -35), 18, 27, -40, 45); fantasmas(g, [[q(36, -30), -10, 0.18], [q(37, -27), 12, 0.3]]); },
+    efectos: (g) => polvo(g, q(-9, 0), -1, 3),
+  },
+  {
+    nombre: "Asentado",
+    dx: 6,
+    texto: "La hoja ya se ha clavado, pero el peso del cuerpo sigue bajando un poco: las rodillas ceden, la cabeza cae, el brazo libre baja y las coletas y la falda terminan de asentarse.",
+    cuerpo: (g) => {
+      const C = q(4, -18), W = q(11, -25), N = q(20, -34);
+      const piv = q(25, -34), inc = 1.0;
+      const H: V = [piv[0] + 8 * Math.sin(inc), piv[1] - 8 * Math.cos(inc)];
+      const enCab = (x: number, y: number): V => [H[0] + x * Math.cos(inc) - y * Math.sin(inc), H[1] + x * Math.sin(inc) + y * Math.cos(inc)];
+      brazo(g, q(12, -41), q(6, -47), q(1, -52), false, "puno");
+      pierna(g, q(7, -18), q(15, -10), q(17, -3), q(22, -1), false);
+      pierna(g, q(1, -17), q(-6, -10), q(-13, -4), q(-9, 0), true);
+      falda(g, "espalda", W, C, [{ cad: q(7, -18), rod: q(15, -10) }, { cad: q(1, -17), rod: q(-6, -10) }], { vuelo: [2, 0], caida: [-0.3, 1] });
+      torso(g, "tresEspalda", N, W, C);
+      colaGata(g, q(6, -17), 160, 4, 14);
+      coleta(g, enCab(-7, 1), 95, -3, 15); coleta(g, enCab(-5, 4), 85, -3, 14);
+      cabeza(g, piv, inc, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      hachuelaEnMano(g, q(31, -8), (-8 * Math.PI) / 180, 15);
+      brazo(g, q(26, -27), q(29, -17), q(31, -8), true, "agarre", (-8 * Math.PI) / 180);
+    },
+    efectos: (g) => {
+      for (const [x0, x1, y1] of [[41, 38, 2], [44, 45, 3], [47, 51, 2]] as [number, number, number][]) { const a = q(x0, 0), b = q(x1, y1); linea(g, a[0], a[1], b[0], b[1], "#141220", 1); }
+      polvo(g, q(37, 0), -1, 2); polvo(g, q(51, 0), 1, 2);
+    },
+  },
+  {
+    nombre: "Tirón del arma",
+    texto: "Echa el peso atrás y saca la hoja del suelo con esfuerzo: el pie de atrás se planta debajo del cuerpo para hacer palanca, el tronco se endereza a medias girando de vuelta al perfil, el brazo tira estirado y la hoja se levanta apenas del suelo. Dientes apretados.",
+    cuerpo: (g) => {
+      const C = q(9, -21), W = q(13, -30), N = q(16, -40);
+      brazo(g, q(13, -40), q(6, -36), q(-1, -33), false, "puno");
+      coleta(g, q(14, -51), 100, -3, 16); coleta(g, q(16, -49), 92, -3, 15);
+      colaGata(g, q(5, -22), 175, 5, 14);
+      pierna(g, q(13, -21), q(20, -12), q(23, -3), q(28, -1), false);
+      pierna(g, q(7, -20), q(2, -11), q(-2, -3), q(4, -1), true);
+      falda(g, "perfil", W, C, [{ cad: q(13, -21), rod: q(20, -12) }, { cad: q(7, -20), rod: q(2, -11) }], { vuelo: [3, -1] });
+      torso(g, "perfil", N, W, C);
+      cabeza(g, q(19, -43), 0.25, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      hachuelaEnMano(g, q(34, -20), (40 * Math.PI) / 180, 15);
+      brazo(g, q(17, -38), q(26, -30), q(34, -20), true, "agarre", (40 * Math.PI) / 180);
+    },
+    efectos: (g) => {
+      for (const [x0, x1, y1] of [[47, 44, 2], [50, 51, 3], [53, 57, 2]] as [number, number, number][]) { const a = q(x0, 0), b = q(x1, y1); linea(g, a[0], a[1], b[0], b[1], "#141220", 1); }
+      polvo(g, q(46, 0), 1, 2);
+    },
+  },
+  {
+    nombre: "Rastra",
+    texto: "Todavía no puede con ella: da un paso atrás hacia su sitio arrastrando la hachuela por el suelo, erguida de perfil, con el pie de delante en el aire y el brazo libre atrás para compensar el peso.",
+    cuerpo: (g) => {
+      const C = q(5, -23), W = q(6, -32), N = q(6, -44);
+      brazo(g, q(3, -42), q(-3, -35), q(-8, -31), false, "puno");
+      coleta(g, q(2, -54), 110, -3, 16); coleta(g, q(4, -52), 102, -3, 15);
+      colaGata(g, q(-1, -22), 170, 5, 13);
+      pierna(g, q(8, -23), q(14, -15), q(13, -7), q(18, -7), false);
+      pierna(g, q(2, -22), q(0, -12), q(-2, -3), q(4, -1), true);
+      falda(g, "perfil", W, C, [{ cad: q(8, -23), rod: q(14, -15) }, { cad: q(2, -22), rod: q(0, -12) }], { vuelo: [2, 0] });
+      torso(g, "perfil", N, W, C);
+      cabeza(g, q(9, -46), 0.05, "perfil", { ojos: "entornados" }, N);
+      hachuelaEnMano(g, q(21, -22), (45 * Math.PI) / 180, 15);
+      brazo(g, q(8, -41), q(15, -32), q(21, -22), true, "agarre", (45 * Math.PI) / 180);
+    },
+    efectos: (g) => {
+      for (const [x0, x1, y1] of [[47, 44, 2], [50, 51, 3], [53, 57, 2]] as [number, number, number][]) { const a = q(x0, 0), b = q(x1, y1); linea(g, a[0], a[1], b[0], b[1], "#141220", 1); }
+      // surco que deja la hoja al arrastrarse
+      { const a = q(30, 0), b = q(44, 0); linea(g, a[0], a[1], b[0], b[1], "#141220", 1); }
+    },
+  },
+  {
+    nombre: "Barrido",
+    texto: "Impulso para subírsela al hombro: la hachuela pasa en péndulo por abajo y hacia atrás, por el costado de atrás del cuerpo, mientras el cuerpo gira a tres cuartos y el pie de delante aterriza. El brazo libre sale hacia delante para equilibrar el balanceo. Dientes apretados.",
+    cuerpo: (g) => {
+      const C = q(2, -22), W = q(1, -31), N = q(-1, -43);
+      brazo(g, q(8, -41), q(14, -35), q(19, -31), false, "abierta");
+      coleta(g, q(-8, -54), 82, -3, 16); coleta(g, q(-5, -52), 74, -3, 15);
+      colaGata(g, q(-5, -21), 150, 7, 14);
+      pierna(g, q(5, -22), q(10, -12), q(10, -3), q(16, -1), false);
+      pierna(g, q(-3, -21), q(-5, -11), q(-6, -3), q(1, -1), true);
+      falda(g, "tres", W, C, [{ cad: q(5, -22), rod: q(10, -12) }, { cad: q(-3, -21), rod: q(-5, -11) }], { vuelo: [-2, 0] });
+      torso(g, "tres", N, W, C);
+      cabeza(g, q(-2, -45), -0.05, "tres", { ojos: "furia", boca: "dientes" }, N);
+      hachuelaEnMano(g, q(-18, -22), (165 * Math.PI) / 180, 15);
+      brazo(g, q(-9, -41), q(-14, -31), q(-18, -22), true, "agarre", (165 * Math.PI) / 180);
+    },
+    // el recorrido del péndulo, de delante abajo hacia atrás, por detrás de la figura
+    fondo: (g) => { arco(g, q(-9, -41), 26, 36, 72, 150); fantasmas(g, [[q(-10, -19), 120, 0.24]]); },
+    efectos: (g) => {
+      for (const [x0, x1, y1] of [[47, 44, 2], [50, 51, 3], [53, 57, 2]] as [number, number, number][]) { const a = q(x0, 0), b = q(x1, y1); linea(g, a[0], a[1], b[0], b[1], "#141220", 1); }
+      { const a = q(30, 0), b = q(44, 0); linea(g, a[0], a[1], b[0], b[1], "#141220", 1); }
+    },
+  },
+  {
+    nombre: "Arranque",
+    texto: "Al final del péndulo la hachuela sube por el costado camino del hombro; los dos pies ya apoyados, el peso atrás para no perder el equilibrio. La falda todavía se balancea hacia delante y aviva la brasa del puro con una calada.",
+    cuerpo: (g) => {
+      const C = q(2, -23), W = q(2, -32), N = q(0, -44);
+      // el brazo libre vuelve hacia la cadera, por el lado de delante
+      brazo(g, q(9, -42), q(15, -35), q(11, -29), false, "puno");
+      coleta(g, q(-7, -56), 100, -3, 16); coleta(g, q(-4, -54), 92, -3, 15);
+      colaGata(g, q(-5, -21), 160, 6, 14);
+      // paso atrás: el pie de delante en el aire, el de atrás aguanta
+      pierna(g, q(5, -23), q(9, -12), q(9, -3), q(15, -1), false);
+      pierna(g, q(-3, -22), q(-5, -12), q(-6, -3), q(1, -1), true);
+      falda(g, "tres", W, C, [{ cad: q(5, -23), rod: q(9, -12) }, { cad: q(-3, -22), rod: q(-5, -12) }], { vuelo: [3, 0] });
+      torso(g, "tres", N, W, C);
+      cabeza(g, q(-1, -46), -0.05, "tres", { ojos: "entornados", brasa: true }, N);
+      // la hachuela sube por el costado izquierdo: el codo abajo, el puño a la altura del hombro, la hoja arriba
+      hachuelaEnMano(g, q(-15, -44), (-100 * Math.PI) / 180, 15);
+      brazo(g, q(-11, -42), q(-16, -33), q(-15, -44), true, "agarre", (-100 * Math.PI) / 180);
+    },
+    // la subida desde atrás abajo hasta el hombro
+    fondo: (g) => { arco(g, q(-11, -42), 20, 30, 160, 255); fantasmas(g, [[q(-20, -30), 175, 0.18]]); },
+    efectos: (g) => {
+      // las grietas que dejó la hoja siguen en el suelo
+      for (const [x0, x1, y1] of [[47, 44, 2], [50, 51, 3], [53, 57, 2]] as [number, number, number][]) { const a = q(x0, 0), b = q(x1, y1); linea(g, a[0], a[1], b[0], b[1], "#141220", 1); }
+      polvo(g, q(48, 0), 1, 2);
+    },
+  },
+  {
+    nombre: "Acomodo",
+    texto: "La hachuela cae sobre el hombro y el cuerpo cede bajo el peso: las rodillas se doblan, el hombro baja, la barbilla también y las coletas rebotan hacia delante. Le da una calada al puro antes de soltar el humo.",
+    cuerpo: (g) => {
+      const C = q(-1, -22), W = q(-1, -31), N = q(-2, -43);
+      hachuelaEnMano(g, q(-13, -41), (-128 * Math.PI) / 180, 15);
+      brazo(g, q(8, -41), q(13, -34), q(11, -27), false, "puno");
+      coleta(g, q(-8, -56), 80, -3, 16); coleta(g, q(-5, -54), 72, -3, 15);
+      colaGata(g, q(-6, -20), 150, 6, 15);
+      pierna(g, q(3, -22), q(7, -11), q(8, -3), q(14, -1), false);
+      pierna(g, q(-5, -22), q(-8, -11), q(-8, -3), q(-2, -1), true);
+      falda(g, "tres", W, C, [{ cad: q(3, -22), rod: q(7, -11) }, { cad: q(-5, -22), rod: q(-8, -11) }], { vuelo: [1, 1] });
+      torso(g, "tres", N, W, C);
+      brazo(g, q(-11, -40), q(-16, -30), q(-13, -41), true, "agarre", (-128 * Math.PI) / 180);
+      cabeza(g, q(-3, -45), 0.12, "tres", { ojos: "entornados", brasa: true }, N);
+    },
+  },
+  {
+    nombre: "Guardia",
+    texto: "Vuelve a su postura: plantada y pesada, la hachuela apoyada en el hombro con la hoja a la espalda, la otra mano en la cadera, la barbilla alta, y suelta el humo del puro.",
+    cuerpo: (g) => {
+      const C = q(-1, -24), W = q(-1, -33), N = q(-2, -45);
+      // la hachuela al hombro va por detrás del cuerpo y de la cabeza
+      hachuelaEnMano(g, q(-13, -43), (-120 * Math.PI) / 180, 15);
+      brazo(g, q(8, -43), q(14, -35), q(8, -29), false, "puno");
+      coleta(g, q(-8, -58), 105, -3, 16); coleta(g, q(-5, -56), 96, -3, 15);
+      colaGata(g, q(-6, -22), 150, 6, 15);
+      pierna(g, q(3, -24), q(6, -12), q(8, -3), q(14, -1), false);
+      pierna(g, q(-5, -24), q(-7, -12), q(-8, -3), q(-2, -1), true);
+      falda(g, "tres", W, C, [{ cad: q(3, -24), rod: q(6, -12) }, { cad: q(-5, -24), rod: q(-7, -12) }], { vuelo: [1, 0] });
+      torso(g, "tres", N, W, C);
+      // el brazo baja vertical por el costado y sube el antebrazo: el puño a la altura del hombro, el mango encima
+      brazo(g, q(-11, -42), q(-15, -32), q(-13, -43), true, "agarre", (-120 * Math.PI) / 180);
+      cabeza(g, q(-3, -48), -0.1, "tres", { ojos: "entornados" }, N);
+    },
+    efectos: (g) => bocanada(g, q(8, -50)),
+  },
+];
+
+/* Temporización del fuerte (60 fotogramas por segundo; golpea del 15 al 19; se puede cargar en el 9) */
+export const TODOS = [...CONCEPTOS, ...INTERMEDIOS];
+export const porNombre = (n: string) => TODOS.find((c) => c.nombre.replace(/^\d\. /, "") === n)!;
+export const SECUENCIA: { dibujo: string; desde: number; hasta: number; clave: boolean }[] = [
+  { dibujo: "Preparación", desde: 0, hasta: 3, clave: true },
+  { dibujo: "Pisada", desde: 4, hasta: 6, clave: false },
+  { dibujo: "Carga", desde: 7, hasta: 8, clave: true },
+  { dibujo: "Carga máxima", desde: 9, hasta: 12, clave: false },
+  { dibujo: "Tirón", desde: 13, hasta: 13, clave: false },
+  { dibujo: "Descarga", desde: 14, hasta: 14, clave: false },
+  { dibujo: "Impacto", desde: 15, hasta: 16, clave: true },
+  { dibujo: "Empuje", desde: 17, hasta: 19, clave: false },
+  { dibujo: "Arrastre", desde: 20, hasta: 20, clave: false },
+  { dibujo: "Seguimiento", desde: 21, hasta: 24, clave: true },
+  { dibujo: "Asentado", desde: 25, hasta: 28, clave: false },
+  { dibujo: "Tirón del arma", desde: 29, hasta: 31, clave: false },
+  { dibujo: "Rastra", desde: 32, hasta: 34, clave: false },
+  { dibujo: "Barrido", desde: 35, hasta: 35, clave: false },
+  { dibujo: "Arranque", desde: 36, hasta: 36, clave: false },
+  { dibujo: "Acomodo", desde: 37, hasta: 39, clave: false },
+  { dibujo: "Guardia", desde: 40, hasta: 43, clave: false },
+];
+
+/* ---------- Dibujar ---------- */
+
+/* Un dibujo completo en su propio lienzo, con contorno, estela detrás y efectos encima (para revisar) */
+export function dibujarConcepto(c: Concepto): HTMLCanvasElement {
+  const lz = crearLienzos(ANCHO, ALTO);
+  const dx = c.dx ?? 0;
+  lz.ga.save(); lz.ga.translate(dx, 0); c.cuerpo(lz.ga); lz.ga.restore();
+  const out = document.createElement("canvas"); out.width = ANCHO; out.height = ALTO;
+  const g = out.getContext("2d")!;
+  g.save(); g.translate(dx, 0); c.fondo?.(g); g.restore();
+  contornear(lz, g, CONTORNO);
+  g.save(); g.translate(dx, 0); c.efectos?.(g); g.restore();
+  return out;
+}
+
+/* En el juego: qué dibujo toca en el fotograma f del golpe (el juego lo sostiene en la carga y en la pausa de impacto) */
+export function dibujoFuerte(f: number): Concepto {
+  const sq = SECUENCIA.find((x) => f >= x.desde && f <= x.hasta) ?? (f < 0 ? SECUENCIA[0] : SECUENCIA[SECUENCIA.length - 1]);
+  return porNombre(sq.dibujo);
+}
+/* El cuerpo (al lienzo que luego se contornea), la estela por detrás y los efectos por encima, sin contorno */
+export function fuerteCuerpo(g: CanvasRenderingContext2D, f: number, paleta: number): void {
+  usarPaleta(paleta);
+  const c = dibujoFuerte(f);
+  g.save(); g.translate(c.dx ?? 0, 0); c.cuerpo(g); g.restore();
+}
+export function fuerteDetras(g: CanvasRenderingContext2D, f: number, paleta: number): void {
+  usarPaleta(paleta);
+  const c = dibujoFuerte(f);
+  if (!c.fondo) return;
+  g.save(); g.translate(c.dx ?? 0, 0); c.fondo(g); g.restore();
+}
+export function fuerteEncima(g: CanvasRenderingContext2D, f: number, paleta: number): void {
+  usarPaleta(paleta);
+  const c = dibujoFuerte(f);
+  if (!c.efectos) return;
+  g.save(); g.translate(c.dx ?? 0, 0); c.efectos(g); g.restore();
+}

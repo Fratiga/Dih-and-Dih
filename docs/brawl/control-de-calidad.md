@@ -55,6 +55,8 @@ Ver también el [estándar artístico](estandar-artistico.md) y las [soluciones 
 - [ ] La caja de golpe coincide con la zona que golpea en el dibujo.
 
 ### Solo en animaciones
+Las mediciones (cuánto se mueve la hoja, la cadera o la cabeza de un fotograma a otro) sirven para detectar paradas, saltos y frenazos. No son el objetivo: una trayectoria matemáticamente suave puede ser aburrida, y un salto grande puede ser justo el impulso que pide el momento. Manda cómo se ve.
+
 - [ ] Continuidad: ninguna pieza salta de sitio entre fotogramas sin un motivo de movimiento.
 - [ ] La temporización tiene ritmo propio: anticipación legible, impacto sostenido y recuperación que devuelve el equilibrio.
 - [ ] El movimiento secundario (tela, pelo, cola) va con retraso y se pasa de largo, sin repetir la pose del cuerpo.

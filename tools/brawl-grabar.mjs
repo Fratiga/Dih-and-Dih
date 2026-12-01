@@ -53,6 +53,9 @@ const GUIONES = {
       paso("esp abajo aire", B.SAL, 14, 2, COLOCAR(320, 420)), paso("", B.ABA | B.ESP, 1, 70),
       paso("pega medio", B.MED, 1, 40, COLOCAR(290, 322)),
       paso("pega fuerte", B.FUE, 1, 60, COLOCAR(290, 325) + "e.p.luchadores[1].porcentaje = 90;"),
+      // el fuerte en combate: repetido sin pausa (el segundo entra en cuanto se puede) y cargado manteniendo el botón
+      paso("fuerte repetido", B.FUE, 1, 54, COLOCAR(290, 325)), paso("", B.FUE, 4, 70),
+      paso("fuerte cargado", B.FUE, 40, 60, COLOCAR(290, 325) + "e.p.luchadores[1].porcentaje = 60;"),
       paso("contra guardia", B.MED, 1, 40, COLOCAR(290, 322), B.BLO),
       paso("trampa atrapa", B.ABA | B.ESP, 1, 80, COLOCAR(298, 320)),
       paso("arpón engancha", B.ESP, 1, 50, COLOCAR(240, 330)),

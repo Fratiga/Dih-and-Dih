@@ -435,7 +435,9 @@ export class EscenaPelea extends Phaser.Scene {
       }
       const ctx = sp.tex.getContext();
       ctx.clearRect(0, 0, arte.ANCHO, arte.ALTO);
+      arte.detras?.(ctx, l, p.golpeDe(l), p.tick, i);
       contornear(sp.lz, ctx, "#0a0710");
+      arte.encima?.(ctx, l, p.golpeDe(l), p.tick, i);
       sp.tex.refresh();
       // el giro propio del golpe (volteretas) se suma al de salir despedido; hacia delante según a dónde mira
       const rotA = rot || (arte.giro ? arte.giro(l, p.golpeDe(l)) * l.dir : 0);

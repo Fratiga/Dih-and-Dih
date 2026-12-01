@@ -11,6 +11,13 @@ Documentos relacionados:
 - [Soluciones visuales](soluciones-visuales.md): técnicas concretas para manos, articulaciones, ropa, pelo, armas, colas, perspectivas y capas.
 - [Juego de pelea](../juego-de-pelea.md), sección «Filosofía de animación»: las decisiones de dirección del usuario.
 
+## Tres calidades distintas
+
+Cada animación se juzga en tres planos por separado. Que una cumpla no garantiza las otras:
+- **Calidad del dibujo:** anatomía, perspectiva, silueta, ropa, manos y detalles de cada pose.
+- **Calidad de la animación:** ritmo, peso, aceleración, anticipación, inercia y continuidad entre poses.
+- **Calidad jugable:** respuesta al botón, duración del ataque, ventanas de impacto, recuperación y cancelaciones. Esto es de los datos del golpe (`sim/`), y el dibujo se ajusta a ellos o propone cambiarlos con motivo.
+
 ## Principio
 
 Cada pose es una ilustración que funciona sola. Si se mira sin contexto, tiene que entenderse qué momento de la acción es. La tecnología (esqueletos, interpolación, código) es una herramienta. Nunca decide cómo se ve el resultado.
