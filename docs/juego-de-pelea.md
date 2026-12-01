@@ -322,6 +322,26 @@ El usuario pidió poder tocar el arte sin pedirlo: pintar píxeles, mover huesos
 - **Guardar en el proyecto** escribe `app/src/brawl/arte/datos/<personaje>.json`. Si ese archivo existe, el juego lo usa en lugar del arte por código (`arte/indice.ts`); hay que recompilar dist-brawl para que llegue a la página.
 - **Torvrena** se genera desde el arte por código (pose de montaje + todas sus animaciones muestreadas). La cola sale quieta: su vaivén se hace con claves. Lo que se pierde al pasar a piezas rígidas: la falda ya no se deforma con las piernas, las extremidades no se estiran, y no están la bocanada de humo, el crujido ni la brasa avivada.
 
+### Filosofía de animación (decisión del usuario, 1-dic-2026)
+
+Brawl no prioriza la facilidad de producción ni la reutilización de animaciones. Prioriza la calidad y la identidad de cada personaje, y el tiempo de producción no se optimiza. Es mejor tener pocos personajes extraordinariamente animados que muchos mediocres.
+
+- **Poses únicas:** cada personaje tiene poses diseñadas para su anatomía, personalidad, tamaño, arma, ropa y estilo de combate. No hay plantillas de poses que se adapten a otros cuerpos.
+- **Cuerpo completo:** cabeza, torso, cadera, piernas, brazos, cola, pelo, ropa y accesorios reaccionan al movimiento cuando corresponde.
+- **Exageración y personalidad:** siluetas expresivas, anticipaciones claras, impactos contundentes, deformación y seguimiento. No hace falta una anatomía rígida ni un movimiento realista.
+- **Trabajo individual:** cada personaje puede necesitar sus propias soluciones técnicas, poses y deformaciones. La tecnología puede ser compartida; la animación, no. Ningún personaje está obligado a parecerse a otro por culpa del sistema. Torvrena transmite mucho peso; otro personaje puede moverse ligero y atacar casi al instante.
+- **El sistema sirve al arte:** esqueletos, herramientas procedurales e interpolación son apoyo. Sus límites no deciden cómo se ve una animación. Si hace falta cambiar la arquitectura, se cambia.
+- **Regla:** ningún personaje está terminado hasta que sus animaciones tengan tanta personalidad como su diseño visual.
+
+Orden de trabajo actual: solo Torvrena, empezando por el ataque fuerte como animación de referencia.
+1. Las cuatro poses, como ilustraciones independientes, hasta que se aprueben.
+2. Los fotogramas intermedios.
+3. Temporización, aceleración, anticipación, impacto, seguimiento y recuperación.
+4. Detalles secundarios.
+5. Revisión a la resolución real del juego.
+
+No se generaliza el sistema ni se avanza con el resto del repertorio hasta entonces. La prueba vive en `app/src/brawl-visor/concepto.ts` (página local `concepto-brawl.html`).
+
 ### Sistema de cuerpo (1-dic-2026)
 
 El usuario pidió animación de cuerpo completo para todos los personajes, no una pose base con un brazo que se estira. Las condiciones que puso:
