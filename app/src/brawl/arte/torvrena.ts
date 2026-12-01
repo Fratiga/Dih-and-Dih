@@ -629,7 +629,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
 
   {
     // estela de la hoja mientras golpea con la hachuela: por detrás del cuerpo, que la tapa donde se cruzan
-    const hD0 = sobre(S, -2, 7 + P.giro * 3), mD0 = alcance(hD0, [OX + P.md[0], OY + P.md[1]], 19.5 * P.estira);
+    const hD0 = sobre(S, -2, 9 + P.giro * 3), mD0 = alcance(hD0, [OX + P.md[0], OY + P.md[1]], 19.5 * P.estira);
     const dx = Math.cos(P.hacha), dy = Math.sin(P.hacha);
     const punta: V = [mD0[0] + dx * 15 - dy * 6, mD0[1] + dy * 15 + dx * 6];
     const activa = P.hoja > 0 && l.estado === "ataque" && !!golpe && !!l.golpe && (() => { const [a, b] = ventana(l.golpe!, golpe!); return l.golpeT >= a - 2 && l.golpeT <= b + 1; })();
@@ -658,7 +658,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   if (P.hoja < 0) hachuela(g, [OX + P.md[0], OY + P.md[1]], P.hacha, 22);
 
   // brazo trasero
-  const hT = sobre(S, -2, -7 + P.giro * 2);
+  const hT = sobre(S, -2, -11 + P.giro * 2);
   const mT = alcance(hT, [OX + P.mt[0], OY + P.mt[1]], 19.5);
   const cT = ik(hT, mT, 10, 10, 1);
   miembro(g, hT, cT, 3.2, 2.5, pal.sombra, "#0d0b12", null, 0.8, -1);
@@ -726,10 +726,10 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
     if (n > 0) linea(g, ...enF(n + 1, 0.25), ...enF(n + 1, 0.9), pal.luz, 1);
   }
   // delantal: estrecho en la cintura, ancho y redondeado abajo, con puntilla; se levanta con la falda
-  poligono(g, [enF(2, 0), enF(14.5, 0), enF(14, 0.62), enF(13, 0.8), enF(11, 0.86), enF(6, 0.86), enF(3.5, 0.8), enF(2.2, 0.6)], BLANCO);
-  linea(g, ...enF(12, 0.1), ...enF(12, 0.78), BLANCO_S, 1);
-  linea(g, ...enF(6, 0.15), ...enF(6, 0.8), BLANCO_S, 1);
-  for (let n = 4; n <= 12; n += 2) { const q = enF(n, 0.9); rect(g, q[0], q[1], 1, 1, BLANCO_S); }
+  poligono(g, [enF(-3, 0), enF(11, 0), enF(11.5, 0.6), enF(10.5, 0.8), enF(8, 0.87), enF(1, 0.87), enF(-2, 0.8), enF(-3.5, 0.6)], BLANCO);
+  linea(g, ...enF(8.5, 0.1), ...enF(8.5, 0.8), BLANCO_S, 1);
+  linea(g, ...enF(1.5, 0.15), ...enF(1.5, 0.82), BLANCO_S, 1);
+  for (let n = -1; n <= 9; n += 2) { const q = enF(n, 0.91); rect(g, q[0], q[1], 1, 1, BLANCO_S); }
 
   // torso: hombros anchos y redondos, pecho, cintura de corsé
   const gd = P.giro * 1.5, gt = P.giro * 1.2;                    // con el giro, el pecho asoma más por delante y menos por detrás
@@ -739,12 +739,15 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   ];
   poligono(g, torso, pal.vestido);
   poligono(g, [sobre(S, -2, -11.5 + gt), sobre(S, 1, -8 + gt), sobre(S, 0, -5 + gt), sobre(W, 0, -4), sobre(C, 4, -4), sobre(C, 0, -4.5), sobre(C, 0, -7.5), sobre(C, 4, -7), sobre(W, 0, -7), sobre(S, -8, -10.5 + gt)], pal.sombra);
-  poligono(g, [sobre(S, -3, 9 + gd), sobre(S, -6, 10.5 + gd), sobre(S, -10, 9.5 + gd), sobre(S, -9, 5 + gd * 0.5)], pal.luz);        // luz del pecho
-  linea(g, ...sobre(S, -11, 9.5), ...sobre(S, -12, 4), pal.sombra, 1);                                     // pliegue bajo el pecho
-  // peto del delantal con su tirante
-  poligono(g, [sobre(C, 4, 1.5), sobre(C, 4, 6.5), sobre(W, 1, 6.5), sobre(S, -9, 9 + gd), sobre(S, -8, 3 + gd * 0.5)], BLANCO);
-  linea(g, ...sobre(S, -8, 3), ...sobre(S, 0, 5), BLANCO, 1);
-  linea(g, ...sobre(C, 5, 2), ...sobre(S, -9, 4), BLANCO_S, 1);
+  poligono(g, [sobre(S, -2, 10 + gd), sobre(S, -6, 11 + gd), sobre(S, -10, 10 + gd), sobre(S, -9, 6 + gd * 0.5), sobre(S, -3, 6 + gd * 0.5)], pal.luz);   // luz del pecho, del lado cercano
+  // pecho a tres cuartos: las dos curvas bajo el busto, la lejana más corta
+  linea(g, ...sobre(S, -10, -6), ...sobre(S, -12, -1), pal.sombra, 1);
+  linea(g, ...sobre(S, -11, 1), ...sobre(S, -12, 9), pal.sombra, 1);
+  // peto del delantal, centrado en el pecho, con sus dos tirantes
+  poligono(g, [sobre(C, 4, -2), sobre(C, 4, 5), sobre(W, 1, 5.5), sobre(S, -9, 6 + gd * 0.5), sobre(S, -9, -3 + gt * 0.5)], BLANCO);
+  linea(g, ...sobre(S, -9, -3), ...sobre(S, 0, -6), BLANCO, 1);
+  linea(g, ...sobre(S, -9, 6), ...sobre(S, 0, 7), BLANCO, 1);
+  linea(g, ...sobre(C, 5, 2), ...sobre(S, -9, 1.5), BLANCO_S, 1);
   // corsé: cinta oscura con cordones, y la cinta del delantal atada atrás en lazo
   poligono(g, [sobre(C, 0, -7.5), sobre(C, 0, 7.5), sobre(C, 4, 7), sobre(C, 4, -7)], pal.sombra);
   for (let k = 0; k < 3; k++) { const b = sobre(C, 1 + k * 1.2, -1 + (k & 1)); rect(g, b[0], b[1], 2, 1, pal.lazoS); }
@@ -753,9 +756,12 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   rect(g, nudo[0] - 3, nudo[1] - 2, 3, 3, BLANCO); rect(g, nudo[0] - 1, nudo[1] - 1, 1, 1, BLANCO_S);
   linea(g, nudo[0] - 1, nudo[1] + 1, nudo[0] - 3 - ondea, nudo[1] + 6, BLANCO, 1);
   linea(g, nudo[0], nudo[1] + 1, nudo[0] - 1 - ondea, nudo[1] + 7, BLANCO_S, 1);
-  for (let i = 0; i < 3; i++) { const b = sobre(S, -3 - i * 3, 2.5); rect(g, b[0], b[1], 1, 1, ORO); }      // botones
-  disco(g, ...sobre(S, -1, -8), 4, pal.luz);                                                                 // manga abullonada de atrás
-  disco(g, ...sobre(S, -2, -9), 2, pal.vestido);
+  for (let i = 0; i < 2; i++) { const b = sobre(S, -2 - i * 3, 1.5); rect(g, b[0], b[1], 1, 1, ORO); }      // botones sobre el peto
+  // hombro lejano: su manga abullonada asoma por el costado de atrás
+  const hL = sobre(S, -1, -10 + gt);
+  disco(g, hL[0], hL[1], 4, "#0a0710");
+  disco(g, hL[0], hL[1], 3, aclarar(pal.vestido, 0.1));
+  rect(g, hL[0] - 1, hL[1] - 2, 2, 1, aclarar(pal.luz, 0.2));
 
   // cuello, cabeza, orejas, cofia y puro
   const cuello = sobre(S, 2, 1);
@@ -845,7 +851,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   // brazo delantero y hachuela
   const objetivoD: V = [OX + P.md[0], OY + P.md[1]];
   // el hombro se encoge un poco al levantar el brazo por encima de él
-  const hD0 = sobre(S, -2, 7 + P.giro * 3);
+  const hD0 = sobre(S, -2, 9 + P.giro * 3);
   const encoge = Math.max(0, Math.min(2, (hD0[1] - objetivoD[1] - 6) / 8));
   const hD: V = [hD0[0], hD0[1] - encoge];
   // el brazo nunca llega del todo estirado: el codo siempre conserva algo de flexión (salvo en el estirón)
