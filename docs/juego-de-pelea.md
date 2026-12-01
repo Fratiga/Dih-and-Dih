@@ -342,6 +342,11 @@ Orden de trabajo actual: solo Torvrena, empezando por el ataque fuerte como anim
 
 No se generaliza el sistema ni se avanza con el resto del repertorio hasta entonces. La prueba vive en `app/src/brawl-visor/concepto.ts` (página local `concepto-brawl.html`).
 
+**Estándar y revisión.** Hay tres documentos en `docs/brawl/`:
+- [estándar artístico](brawl/estandar-artistico.md), con las cuatro poses de referencia;
+- [control de calidad](brawl/control-de-calidad.md), una lista obligatoria antes de presentar nada;
+- [soluciones visuales](brawl/soluciones-visuales.md), las técnicas para manos, ropa, capas y perspectivas.
+
 ### Sistema de cuerpo (1-dic-2026)
 
 El usuario pidió animación de cuerpo completo para todos los personajes, no una pose base con un brazo que se estira. Las condiciones que puso:

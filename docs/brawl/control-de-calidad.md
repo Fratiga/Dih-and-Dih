@@ -1,0 +1,61 @@
+# Brawl: control de calidad de poses y animaciones
+
+Revisión obligatoria antes de presentar al usuario cualquier pose, fotograma o animación. Si un punto falla, se corrige y se vuelve a revisar. Nada se enseña como terminado con un fallo conocido. Si queda algo que no se ha podido resolver, se dice de forma explícita al presentarlo.
+
+Ver también el [estándar artístico](estandar-artistico.md) y las [soluciones visuales](soluciones-visuales.md).
+
+## Cómo se revisa
+
+1. **Intención.** Antes de dibujar, escribir en una frase qué momento es, hacia dónde va la fuerza y cuál es la silueta.
+2. **Dos escalas, siempre.**
+   - A tamaño real (×1) y a ×2: ¿se lee la pose?
+   - Ampliado ×8 entero, y ×12 a ×20 en cada zona de contacto. Las hojas de fotogramas pequeñas no sirven para ver detalles de 1 o 2 píxeles.
+3. **Zona por zona,** con la lista de abajo. No se da nada por bueno por haberlo mirado en conjunto.
+4. **Corregir y repetir** hasta que pase entera. Cada corrección se vuelve a mirar ampliada. «Arreglado» solo se dice tras ver la zona ampliada.
+5. **Al presentar,** decir qué se revisó, qué se corrigió y qué queda dudoso.
+
+## Lista
+
+### Construcción del cuerpo
+- [ ] Cada articulación está unida: hombro con brazo, codo con antebrazo, muñeca con mano, cadera con muslo, rodilla con pierna, tobillo con bota.
+- [ ] La cabeza está unida al cuerpo por un cuello visible. No flota.
+- [ ] Los largos de los miembros son coherentes con las otras poses. Si se exageran, es a propósito y se nota.
+- [ ] Ninguna extremidad parece salir del sitio equivocado (un antebrazo que nace del hombro, un brazo clavado en el pecho).
+- [ ] Las rodillas y los codos doblan hacia el lado posible, salvo deformación buscada.
+
+### Manos y armas
+- [ ] Cada mano tiene construcción reconocible: puño, mano abierta con dedos o agarre.
+- [ ] El agarre es real:
+  - los dedos rodean el mango y el mango asoma por los dos lados del puño;
+  - la muñeca entra por el costado que mira al codo;
+  - hay un ángulo de muñeca, de modo que el mango no continúa recto el antebrazo.
+- [ ] La mano que sujeta un arma está a la vista, o el arma no parece salir de otra pieza (la cabeza, el pelo, el codo).
+- [ ] El pomo y la hoja contrastan con lo que tienen detrás.
+- [ ] La hoja no nace de una articulación ni pisa el pie. Si toca el suelo, es a propósito (grietas, polvo).
+
+### Ropa y tela
+- [ ] Ninguna pierna atraviesa la falda y la falda no atraviesa ninguna pierna. Los muslos quedan dentro de la tela y la pierna sale por debajo del bajo.
+- [ ] La falda se adapta a las piernas: se apoya en los muslos, cae entre ellos y sube con una rodilla levantada.
+- [ ] La tela tiene pliegues que explican de dónde tira y reacciona a la inercia, con retraso en los movimientos bruscos.
+- [ ] El delantal, los lazos, el cuello blanco y los puños siguen en su sitio y con la forma propia de la vista.
+- [ ] El pelo, las coletas y la cola nacen del sitio correcto en esa vista. De espaldas, la cola sale del centro; de frente, asoma por detrás.
+
+### Perspectiva y capas
+- [ ] La vista del torso, la cadera y la cabeza es coherente en cada pieza y con la regla de giro del golpe.
+- [ ] El orden de capas responde a la profundidad: lo que está detrás queda tapado, y lo cercano lleva contorno interior.
+- [ ] No hay piezas flotantes, uniones extrañas ni intersecciones involuntarias (lazos sueltos, puntas que asoman fuera de sitio).
+- [ ] Lo oscuro sobre lo oscuro se separa con contorno interior, filo de luz o un tono distinto.
+
+### Lectura y acción
+- [ ] La silueta se entiende a tamaño real. Rellenada de negro seguiría leyéndose.
+- [ ] La pose es distinta de las demás de la secuencia. No es la misma postura con el brazo en otro sitio.
+- [ ] El peso y la dirección de la fuerza se perciben en las piernas, la cadera y el tronco, no solo en el brazo.
+- [ ] La identidad del personaje está completa: rasgos, accesorios y expresión.
+- [ ] Ningún detalle importante se pierde o se confunde a ×1 (arma, manos, cara, pies).
+- [ ] La caja de golpe coincide con la zona que golpea en el dibujo.
+
+### Solo en animaciones
+- [ ] Continuidad: ninguna pieza salta de sitio entre fotogramas sin un motivo de movimiento.
+- [ ] La temporización tiene ritmo propio: anticipación legible, impacto sostenido y recuperación que devuelve el equilibrio.
+- [ ] El movimiento secundario (tela, pelo, cola) va con retraso y se pasa de largo, sin repetir la pose del cuerpo.
+- [ ] Revisada reproduciéndola a velocidad real y fotograma a fotograma.
