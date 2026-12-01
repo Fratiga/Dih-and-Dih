@@ -33,20 +33,27 @@ export interface Pose {
 export const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [11, -42], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [10, -32], codoK: 1, cabGiro: 0 };
 const AIRE: Pose = { ...BASE, cad: [0, -26], pd: [6, -7], pt: [-6, -4], md: [12, -33], hacha: -0.5, falda: 2, hoja: 1, cab: 0, codoK: 0 };
 const con = (b: Pose, p: Partial<Pose>): Pose => ({ ...b, ...p });
+const COLGANDO: Partial<Pose> = { md: [12, -30], hacha: 1.15, hoja: 1, codoK: 0 };
+const SUBIR = 16;                                                   // fotogramas para subirse la hachuela al hombro
+/* Último fotograma en que cada luchadora llevaba la hachuela en la mano (solo para el dibujo) */
+const enMano = new WeakMap<Luchador, number>();
 
-function mix(a: Pose, b: Pose, k: number): Pose {
+function mix(a: Pose, b: Pose, k: number, corto = false): Pose {
+  let hb = b.hacha;
+  if (corto) { while (hb - a.hacha > Math.PI) hb -= 2 * Math.PI; while (hb - a.hacha < -Math.PI) hb += 2 * Math.PI; }
+  b = hb === b.hacha ? b : { ...b, hacha: hb };
   return {
     cad: mezclarV(a.cad, b.cad, k), hom: mezclarV(a.hom, b.hom, k), md: mezclarV(a.md, b.md, k), mt: mezclarV(a.mt, b.mt, k),
     pd: mezclarV(a.pd, b.pd, k), pt: mezclarV(a.pt, b.pt, k), hacha: mezclar(a.hacha, b.hacha, k), cab: mezclar(a.cab, b.cab, k),
     falda: mezclar(a.falda, b.falda, k), cabX: mezclar(a.cabX, b.cabX, k), codo: mezclarV(a.codo, b.codo, k), codoK: mezclar(a.codoK, b.codoK, k), cabGiro: mezclar(a.cabGiro, b.cabGiro, k), humo: k < 0.5 ? a.humo : b.humo,
-    brasa: k < 0.5 ? a.brasa : b.brasa, cruje: k < 0.5 ? a.cruje : b.cruje, ojos: k < 0.5 ? a.ojos : b.ojos, arpon: k < 0.5 ? a.arpon : b.arpon, hoja: k < 0.3 ? a.hoja : b.hoja,
+    brasa: k < 0.5 ? a.brasa : b.brasa, cruje: k < 0.5 ? a.cruje : b.cruje, ojos: k < 0.5 ? a.ojos : b.ojos, arpon: k < 0.5 ? a.arpon : b.arpon, hoja: k < 0.55 ? a.hoja : b.hoja,
   };
 }
 
 /* Para cada golpe: la pose de preparación y la del impacto (la recuperación vuelve a la base) */
 const GOLPES: Partial<Record<IdGolpe, { prep: Partial<Pose>; act: Partial<Pose> }>> = {
-  ligero: { prep: { md: [7, -33], hacha: -0.5 }, act: { md: [21, -35], hacha: 0.25, hom: [4, -22] } },
-  medio: { prep: { md: [-7, -37], hacha: -2.6, hom: [-1, -22] }, act: { md: [23, -34], hacha: 0.05, hom: [5, -21], pd: [10, 0] } },
+  ligero: { prep: { md: [7, -30], hacha: 1.0 }, act: { md: [21, -35], hacha: 0.25, hom: [4, -22] } },
+  medio: { prep: { md: [-6, -30], hacha: 3.0, hom: [-2, -22] }, act: { md: [23, -34], hacha: 0.05, hom: [5, -21], pd: [10, 0] } },
   fuerte: { prep: { md: [-3, -60], hacha: -2.4, hom: [-3, -22], cad: [-2, -24] }, act: { md: [21, -26], hacha: 1.0, hom: [6, -19], cad: [3, -21], pd: [13, 0], falda: 3 } },
   ligero_abajo: { prep: { pd: [9, -7], cad: [-1, -23] }, act: { pd: [22, -9], cad: [-3, -23], hom: [-3, -22], falda: -3 } },
   medio_abajo: { prep: { cad: [0, -16], hom: [4, -18], md: [-3, -18], hacha: -2.8, pd: [9, 0], pt: [-9, 0] }, act: { cad: [1, -15], hom: [7, -17], md: [25, -9], hacha: 0.25, pd: [11, 0], pt: [-10, 0] } },
@@ -151,9 +158,10 @@ function poseGolpe(base: Pose, id: IdGolpe, g: Golpe, t: number): Pose {
   const b1 = mueve ? con(base, conHacha ? { hoja: 1, codoK: 0 } : { hoja: 1, hacha: 1.15, codoK: 0 }) : base;
   const prep = con(b1, k.prep), act = con(b1, k.act);
   const [ini, fin] = ventana(id, g);
-  if (t < ini) return mix(base, prep, suave(t / Math.max(1, ini)));
+  if (t < ini) return mix(base, prep, suave(t / Math.max(1, ini)), true);
   if (t <= fin) return mix(prep, act, Math.min(1, (t - ini + 1) / 2));
-  return mix(act, base, suave((t - fin) / Math.max(1, g.total - fin)));
+  const vuelta = mueve && base.hoja < 0 ? con(base, COLGANDO) : base;
+  return mix(act, vuelta, suave((t - fin) / Math.max(1, g.total - fin)), true);
 }
 
 /* Animaciones de espera: tras un rato quieta, alterna una calada con bocanada de humo y crujirse el
@@ -191,6 +199,19 @@ function esperando(b: Pose, t: number): Pose {
 }
 
 export function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
+  const P = poseSinSubir(l, g, tick);
+  if (P.hoja > 0) { enMano.set(l, tick); return P; }
+  // acaba de soltar un golpe: la hachuela pasa de colgar de la mano a apoyarse en el hombro por detrás del cuerpo
+  const dt = tick - (enMano.get(l) ?? -1e9);
+  if (dt > 0 && dt < SUBIR) {
+    const desde = con(P, { ...COLGANDO, codo: P.codo });
+    const hasta = con(P, { hacha: P.hacha + 2 * Math.PI });     // gira por detrás (pasando por abajo), no por delante de la cara
+    return mix(desde, hasta, suave(dt / SUBIR));
+  }
+  return P;
+}
+
+function poseSinSubir(l: Luchador, g: Golpe | null, tick: number): Pose {
   const suelo = l.suelo >= 0;
   const respira = Math.round(Math.sin(tick / 26) * 0.6);
   let b = con(BASE, { cad: [0, -24 + (respira > 0 ? 1 : 0)], hom: [-1, -22 + (respira > 0 ? 1 : 0)] });
