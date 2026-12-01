@@ -36,10 +36,12 @@ export interface Pose {
 }
 
 // En guardia: la hachuela apoyada en el hombro, la otra mano en la cadera, piernas abiertas y la barbilla alta
-export const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [11, -42], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [10, -32], codoK: 1, cabGiro: 0, curva: 0, giro: 0.1, estira: 1, smear: 0, manoT: 0, puntaD: 0, puntaT: 0 };
+export const BASE: Pose = { cad: [0, -24], hom: [-1, -22], md: [11, -42], mt: [-8, -27], pd: [9, 0], pt: [-9, 0], hacha: -2.75, cab: -1, falda: 0, ojos: 0, arpon: 0, hoja: -1, cabX: 0, humo: 0, brasa: 0, cruje: 0, codo: [15, -34], codoK: 1, cabGiro: 0, curva: 0, giro: 0.1, estira: 1, smear: 0, manoT: 0, puntaD: 0, puntaT: 0 };
 const AIRE: Pose = { ...BASE, cad: [0, -26], pd: [6, -7], pt: [-6, -4], md: [12, -33], hacha: -0.5, falda: 2, hoja: 1, cab: 0, codoK: 0, puntaD: 0.5, puntaT: 0.6 };
 const con = (b: Pose, p: Partial<Pose>): Pose => ({ ...b, ...p });
-const COLGANDO: Partial<Pose> = { md: [12, -30], hacha: 1.15, hoja: 1, codoK: 0 };
+// guardia de combate tras golpear: codo doblado y bajo, antebrazo adelante a la altura del pecho, hachuela alzada
+// con la hoja hacia el rival, algo agachada y con el peso delante
+const COLGANDO: Partial<Pose> = { md: [17, -37], hacha: -0.95, hoja: 1, codoK: 1, codo: [4, -31], giro: 0.25, curva: 0.12, cad: [1, -23], hom: [1, -22], pd: [10, 0], pt: [-9, 0], mt: [-6, -30], manoT: 0 };
 const SUBIR = 12;                                                   // fotogramas para subirse la hachuela al hombro
 const EN_GUARDIA = 90;                                              // tras un golpe, fotogramas con la hachuela en la mano antes de subirla
 /* Último fotograma en que cada luchadora llevaba la hachuela en la mano (solo para el dibujo) */
@@ -281,7 +283,7 @@ function esperando(b: Pose, t: number): Pose {
   const c = t % 420, cual = Math.floor(t / 420) % 2;
   if (c >= 150 && c < 174) {                                         // golpecitos con la hachuela
     const arriba = (c - 150) % 12 < 6;
-    return con(b, { md: [arriba ? 12 : 11, arriba ? -45 : -42], codo: [arriba ? 11 : 10, arriba ? -34 : -32], hacha: arriba ? -2.6 : -2.75 });
+    return con(b, { md: [arriba ? 12 : 11, arriba ? -45 : -42], codo: [arriba ? 16 : 15, arriba ? -36 : -34], hacha: arriba ? -2.6 : -2.75 });
   }
   if (c < 300) return b;
   const k = c - 300;
@@ -331,13 +333,18 @@ function poseConSubida(l: Luchador, g: Golpe | null, tick: number): Pose {
   if (P.hoja > 0) { enMano.set(l, tick); return P; }
   // acaba de soltar un golpe: la hachuela pasa de colgar de la mano a apoyarse en el hombro por detrás del cuerpo
   const dt = tick - (enMano.get(l) ?? -1e9);
-  const guardia = con(P, { ...COLGANDO, codo: P.codo });
+  const respiraG = Math.round(Math.sin(tick / 20) * 0.7);
+  // quieta: la guardia entera, respirando; caminando o en otro estado: solo los brazos y el torso de la guardia
+  const guardia = l.estado === "quieto" && l.suelo >= 0
+    ? con(P, { ...COLGANDO, md: [17, -37 + respiraG], codo: [4, -31 + respiraG * 0.5] })
+    : con(P, { md: COLGANDO.md!, hacha: COLGANDO.hacha!, hoja: 1, codoK: 1, codo: COLGANDO.codo!, mt: P.mt });
   if (dt > 0 && dt < EN_GUARDIA) return guardia;                 // en guardia de combate, con la hachuela en la mano
   if (dt >= EN_GUARDIA && dt < EN_GUARDIA + SUBIR) {
     // se la sube al hombro girándola por detrás (pasando por abajo); en cuanto pasa a la espalda se dibuja detrás
     const k = suave((dt - EN_GUARDIA) / SUBIR);
-    const m = mix(guardia, con(P, { hacha: P.hacha + 2 * Math.PI }), k);
-    return { ...m, hoja: k > 0.2 ? -1 : 1 };
+    // se la carga al hombro pasándola por encima, como quien se echa un hacha a la espalda
+    const m = mix(guardia, P, k, true);
+    return { ...m, hoja: k > 0.5 ? -1 : 1 };
   }
   return P;
 }
@@ -380,7 +387,7 @@ function poseSinSubir(l: Luchador, g: Golpe | null, tick: number): Pose {
         curva: corre ? 0.35 : 0.1, giro: vaiv * (corre ? 0.4 : 0.2), cab: -1 + arriba * 0.6, manoT: 0,
         puntaD: corre && fD[1] < -1 ? 0.5 : 0, puntaT: corre && fT[1] < -1 ? 0.6 : fT[1] < -1 ? 0.25 : 0,
         md: corre ? [12 - vaiv * 7, -26 + Math.abs(vaiv)] : [14, -43 + Math.round(arriba)], hacha: corre ? 1.15 : -2.75, hoja: corre ? 1 : -1, codoK: corre ? 0 : 1,
-        codo: [13 + Math.round(vaiv), -33 + Math.round(arriba)],
+        codo: [16 + Math.round(vaiv), -35 + Math.round(arriba)],
         mt: corre ? [-4 + vaiv * 11, -31 + Math.abs(vaiv) * 3] : [-6 + vaiv * 5, -28],
         falda: corre ? 4 : 1 + vaiv * 0.8,
       });
@@ -420,6 +427,12 @@ function poseSinSubir(l: Luchador, g: Golpe | null, tick: number): Pose {
     }
     default: return b;
   }
+}
+
+/* Un color más claro, mezclado con blanco en la proporción k */
+function aclarar(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * k));
+  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 
 /* Muñeca con juego: un muelle que deja la hachuela atrás cuando el antebrazo gira deprisa y la suelta después */
@@ -841,8 +854,14 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   const cD: V = P.codoK > 0 ? mezclarV(cIk, [OX + P.codo[0], OY + P.codo[1]], P.codoK) : cIk;
   // muñeca: la hachuela se queda atrás cuando el antebrazo acelera y luego se adelanta, como un látigo
   const hachaVista = P.hacha + (P.hoja > 0 ? muneca(l, tick, Math.atan2(mD[1] - cD[1], mD[0] - cD[0])) : 0);
-  miembro(g, hD, cD, 3.4, 2.6, pal.vestido, pal.sombra, pal.luz, 0.6, 1);
-  disco(g, hD[0], hD[1], 4, pal.luz);
+  // la manga delantera lleva borde oscuro y es algo más clara que el vestido: si no, el brazo se funde con el torso
+  // y el antebrazo parece salir del pecho
+  miembro(g, hD, cD, 4.4, 3.6, "#0a0710", "#0a0710", null, 0.6, 1);
+  const manga = aclarar(pal.vestido, 0.2), mangaLuz = aclarar(pal.luz, 0.35);
+  miembro(g, hD, cD, 3.4, 2.6, manga, pal.vestido, mangaLuz, 0.6, 1);
+  disco(g, hD[0], hD[1], 4, "#0a0710");
+  disco(g, hD[0], hD[1], 3, manga);
+  rect(g, hD[0] - 1, hD[1] - 3, 3, 1, mangaLuz);
   disco(g, hD[0] - 1, hD[1] + 1, 2, pal.vestido);
   miembro(g, cD, mD, 2.8, 1.9, PIEL, PIEL_S, PIEL_L, 1.1, 1);
   if (P.hoja > 0) {
