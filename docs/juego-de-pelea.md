@@ -322,6 +322,37 @@ El usuario pidió poder tocar el arte sin pedirlo: pintar píxeles, mover huesos
 - **Guardar en el proyecto** escribe `app/src/brawl/arte/datos/<personaje>.json`. Si ese archivo existe, el juego lo usa en lugar del arte por código (`arte/indice.ts`); hay que recompilar dist-brawl para que llegue a la página.
 - **Torvrena** se genera desde el arte por código (pose de montaje + todas sus animaciones muestreadas). La cola sale quieta: su vaivén se hace con claves. Lo que se pierde al pasar a piezas rígidas: la falda ya no se deforma con las piernas, las extremidades no se estiran, y no están la bocanada de humo, el crujido ni la brasa avivada.
 
+### Sistema de cuerpo (1-dic-2026)
+
+El usuario pidió animación de cuerpo completo para todos los personajes, no una pose base con un brazo que se estira. Las condiciones que puso:
+- El esqueleto ayuda a construir la pose, pero no limita la silueta.
+- Las cuatro fases de un golpe son una referencia, no una plantilla.
+- Los avisos señalan problemas, no imponen nada.
+- Manda la aprobación visual: primero la hoja de poses y después la animación completa.
+- El sistema no puede depender de un solo cuerpo.
+- Se podrá retocar a mano una pose.
+
+Cómo está hecho (`app/src/brawl/cuerpo/`):
+- **Común:** tipos, resolución de poses y animaciones, avisos y piezas de dibujo.
+  - Cada personaje tiene su esqueleto (huesos y cadenas de dos huesos), su pose de reposo, sus límites para los avisos y su piel (el dibujo).
+  - Una **pose** da, para cada hueso, el ángulo absoluto, el largo, el grosor, la torsión y el desplazamiento de su nacimiento. También da los brazos y las piernas por punta o por dirección y alcance, el giro en profundidad de cada zona (pecho, cadera, cabeza), una escala de toda la silueta desde los pies, valores propios de la piel y el orden de dibujo.
+  - Una **animación** es una lista de poses clave. Cada clave hereda lo que no cambia de la anterior, se sostiene («corte») o se interpola («suave», «lineal», «entrada», «salida»), y puede ir a dos o a tres fotogramas (`cada`). Las notas («anticipación», «impacto»...) son solo etiquetas.
+- **Avisos** (`cuerpo/avisos.ts`): codos y rodillas plegados del todo, rodillas al revés, cuello o cintura muy girados, pies o arma bajo el suelo, deformaciones fuertes y posible rigidez. Esto último salta si el tronco, la cadera, la cabeza y la raíz casi no cambian entre poses clave. Nada de esto bloquea.
+- **Retoques a mano:** cada clave tiene un campo `retoque` previsto para un dibujo encima. Aún no se carga.
+- **Torvrena** es el primer caso (`cuerpo/personajes/torvrena/`). Su piel conserva el aspecto del arte anterior, pero cada pieza va pegada a su hueso.
+  - Al girar hacia el perfil, la línea de los hombros se acorta. Antes, el hombro de la hachuela se iba aún más adelante, y eso empujaba el brazo contra el pecho.
+  - La estela del tajo es un arco alrededor del hombro.
+  - Hecho por ahora: el ligero, pendiente de aprobación.
+- **El juego aún no lo usa.** Cada golpe pasa al juego cuando se aprueba en el visor.
+
+**Visor** (herramienta local, fuera de git): doble clic en `tools/brawl-visor.cmd` (puerto 5192).
+- Muestra la animación ampliada y la reproduce a velocidad real, ½, ¼ u ⅛.
+- Avanza y retrocede fotograma a fotograma o de clave en clave.
+- Tiene hoja de poses clave, piel de cebolla, esqueleto, cajas de golpe y del cuerpo, avisos y comparación con el arte anterior en el mismo fotograma.
+- «Guardar PNG» deja la hoja y todos los fotogramas en `app/visor-capturas/`.
+
+Informe por consola: `node tests/brawl-cuerpo.ts [personaje] [animación]`.
+
 ### Referencias de aspecto
 
 - **Hooey Magoo** (`assets/protagonistas/magoo.png`): slime verde con forma de rana o perro sentado, sombrero de mago morado oscuro con cinta morada, capa negra. Lleva un martillo a dos manos (ficha).

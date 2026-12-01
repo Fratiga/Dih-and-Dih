@@ -31,3 +31,9 @@ app/editor-brawl.html
 app/vite.editor-brawl.config.ts
 app/src/brawl-editor/
 tools/brawl-editor.cmd
+# Visor de animaciones del Brawl: herramienta local, no se publica (tools/brawl-visor.cmd)
+app/visor-brawl.html
+app/vite.visor-brawl.config.ts
+app/src/brawl-visor/
+app/visor-capturas/
+tools/brawl-visor.cmd
