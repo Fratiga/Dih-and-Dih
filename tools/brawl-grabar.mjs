@@ -23,7 +23,7 @@ const B = { IZQ: 1, DER: 2, ARR: 4, ABA: 8, LIG: 16, MED: 32, FUE: 64, ESP: 128,
 
 /* Un paso: botones mantenidos durante «mantener» ticks y luego «esperar» ticks sueltos.
    «antes» corre en la página antes del paso (colocar luchadores, dar medidor...). */
-const paso = (nombre, botones, mantener = 1, esperar = 50, antes = "") => ({ nombre, botones, mantener, esperar, antes });
+const paso = (nombre, botones, mantener = 1, esperar = 50, antes = "", rival = 0) => ({ nombre, botones, mantener, esperar, antes, rival });
 const COLOCAR = (x1 = 250, x2 = 320) => `colocar(0, ${x1}, 1); colocar(1, ${x2}, -1);`;
 
 const GUIONES = {
@@ -51,6 +51,8 @@ const GUIONES = {
       paso("esp neutro aire", B.SAL, 14, 2, COLOCAR(320, 440)), paso("", B.ESP, 1, 50),
       paso("esp lado aire", B.SAL, 14, 2, COLOCAR(320, 420)), paso("", B.DER | B.ESP, 1, 50),
       paso("esp abajo aire", B.SAL, 14, 2, COLOCAR(320, 420)), paso("", B.ABA | B.ESP, 1, 70),
+      paso("recibir", 0, 1, 50, COLOCAR(300, 322), B.MED),
+      paso("salir despedida", 0, 1, 70, COLOCAR(300, 322) + "e.p.luchadores[0].porcentaje = 140;", B.FUE),
       paso("guardia", B.BLO, 40, 15, COLOCAR()),
       paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar adelante", B.DER, 1, 70),
       paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar abajo", B.ABA, 1, 70),
@@ -199,8 +201,8 @@ try {
     let dentro = true;
     const pasos = G.pasos.filter((p) => { if (p.nombre) dentro = !FILTRO || FILTRO.includes(p.nombre); return dentro; });
     for (const p of pasos) {
-      if (p.antes) await evaluar(`(() => { const { colocar, medidor } = __g; ${p.antes} return true; })()`);
-      for (let t = 0; t < p.mantener + p.esperar; t++) await grabar([t < p.mantener ? p.botones : 0, 0], p.nombre);
+      if (p.antes) await evaluar(`(() => { const e = brawl.escena(); const { colocar, medidor } = __g; ${p.antes} return true; })()`);
+      for (let t = 0; t < p.mantener + p.esperar; t++) await grabar([t < p.mantener ? p.botones : 0, t < p.mantener ? p.rival : 0], p.nombre);
     }
   } else {
     for (let t = 0; t < G.ticks; t++) await grabar(null, "");
