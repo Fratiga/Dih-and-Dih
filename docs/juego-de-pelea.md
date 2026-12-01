@@ -320,7 +320,7 @@ El usuario pidió poder tocar el arte sin pedirlo: pintar píxeles, mover huesos
 - **Montaje:** pincel, borrador, cuentagotas y relleno sobre la pieza elegida; mover y girar huesos de la pose de reposo; crear y borrar huesos y piezas; ordenar capas; cambiar el tamaño y el pivote de una pieza; editar la paleta.
 - **Animación:** elegir la animación (cada estado y cada golpe por su nombre interno), línea de tiempo, girar huesos arrastrando y moverlos con Mayúsculas (crea o cambia la clave del fotograma), copiar y pegar claves, piezas visibles por clave, giro del cuerpo, papel cebolla, reproducir a 60 fotogramas por segundo.
 - **Guardar en el proyecto** escribe `app/src/brawl/arte/datos/<personaje>.json`. Si ese archivo existe, el juego lo usa en lugar del arte por código (`arte/indice.ts`); hay que recompilar dist-brawl para que llegue a la página.
-- **Torvrena** se genera desde el arte por código (pose de montaje + todas sus animaciones muestreadas). Lo que se pierde al pasar a piezas rígidas: la falda ya no se deforma con las piernas, las extremidades no se estiran, y no están la bocanada de humo, el crujido ni la brasa avivada.
+- **Torvrena** se genera desde el arte por código (pose de montaje + todas sus animaciones muestreadas). La cola sale quieta: su vaivén se hace con claves. Lo que se pierde al pasar a piezas rígidas: la falda ya no se deforma con las piernas, las extremidades no se estiran, y no están la bocanada de humo, el crujido ni la brasa avivada.
 
 ### Referencias de aspecto
 
@@ -383,6 +383,23 @@ Hecho cuando: cuatro jugadores juegan una partida con figuras simples y el comba
 **Fase 3. Arte y primeros personajes.**
 Primero tu aprobación de los kits (Torvrena la primera). Después el horneado de esqueletos, sus animaciones, retratos, efectos, luces y sonido.
 Hecho cuando: los dos están al nivel de Estocatta y se juegan bien.
+
+**Pulido de Torvrena (30-nov-2026, pedido del usuario).** Cassius, Hooey y el resto quedan en pausa hasta que Torvrena esté pulida, fluida y lista.
+- Hecho:
+  - Nariz sin hocico.
+  - Cola de gata que se mece y reacciona al movimiento.
+  - Fundido entre poses al cambiar de estado; los fotogramas que pegan se quedan secos.
+  - Inercia después de cada golpe.
+  - Coletas, falda y cola con muelle que sigue a la velocidad.
+  - Estela de la hachuela por detrás del cuerpo.
+  - Polvo al correr y al dar la vuelta.
+  - La hachuela vuelve colgando y sube al hombro por detrás.
+- Falta:
+  - Efectos propios del kit: chispas y tensión de la cadena, cierre de la trampa, marca de «estudiada», arpón que se clava, escalada.
+  - Chispas de impacto y destellos en pixel art en lugar de los círculos genéricos.
+  - Fotogramas de impacto (deformación del golpeado).
+  - Sonido: golpes, hachuela, cadena, trampa, pasos, calada.
+  - Repaso de cada golpe uno por uno con el usuario.
 
 **Fase 4. Presentación.**
 Portada, selección, pantalla de enfrentamiento, HUD, resultados. La Taberna (Brawl) y el Claro de la Espesura (Duel).

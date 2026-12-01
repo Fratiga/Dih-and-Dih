@@ -161,7 +161,11 @@ function poseGolpe(base: Pose, id: IdGolpe, g: Golpe, t: number): Pose {
   if (t < ini) return mix(base, prep, suave(t / Math.max(1, ini)), true);
   if (t <= fin) return mix(prep, act, Math.min(1, (t - ini + 1) / 2));
   const vuelta = mueve && base.hoja < 0 ? con(base, COLGANDO) : base;
-  return mix(act, vuelta, suave((t - fin) / Math.max(1, g.total - fin)), true);
+  // inercia: unos fotogramas después de golpear, el cuerpo y la hachuela siguen un poco más allá
+  const SIGUE = Math.min(5, Math.max(2, Math.round((g.total - fin) / 4)));
+  const mas = mix(prep, act, 1.15);
+  if (t <= fin + SIGUE) return mix(act, mas, suave((t - fin) / SIGUE));
+  return mix(mas, vuelta, suave((t - fin - SIGUE) / Math.max(1, g.total - fin - SIGUE)), true);
 }
 
 /* Animaciones de espera: tras un rato quieta, alterna una calada con bocanada de humo y crujirse el
@@ -198,7 +202,24 @@ function esperando(b: Pose, t: number): Pose {
   return con(b, { mt, cabX, cab, cruje, cabGiro, ojos: k > 6 && k < 70 ? 1 : 0, hom: [cabX > 0 ? 0 : -2, -22] });
 }
 
+/* Última pose dibujada de cada luchadora, para fundir las transiciones (solo para el dibujo) */
+const ultima = new WeakMap<Luchador, { P: Pose; tick: number; estado: string }>();
 export function pose(l: Luchador, g: Golpe | null, tick: number): Pose {
+  const P = poseConSubida(l, g, tick);
+  const antes = ultima.get(l);
+  let out = P;
+  if (antes && tick === antes.tick) return antes.P;
+  if (antes && tick - antes.tick === 1) {
+    // mientras pega, sin fundido (el golpe tiene que verse seco); al cambiar de estado, más suave
+    const pegando = l.estado === "ataque" && !!g && !!l.golpe && (() => { const [a, b] = ventana(l.golpe!, g!); return l.golpeT >= a && l.golpeT <= b + 1; })();
+    const k = pegando ? 1 : antes.estado !== l.estado ? 0.4 : 0.6;
+    if (k < 1) out = mix(antes.P, P, k, true);
+  }
+  ultima.set(l, { P: out, tick, estado: l.estado });
+  return out;
+}
+
+function poseConSubida(l: Luchador, g: Golpe | null, tick: number): Pose {
   const P = poseSinSubir(l, g, tick);
   if (P.hoja > 0) { enMano.set(l, tick); return P; }
   // acaba de soltar un golpe: la hachuela pasa de colgar de la mano a apoyarse en el hombro por detrás del cuerpo
@@ -271,9 +292,64 @@ function poseSinSubir(l: Luchador, g: Golpe | null, tick: number): Pose {
   }
 }
 
+/* Muelle de lo que cuelga (coletas, falda, cola): se queda atrás al moverse y sube al caer. Solo para el dibujo. */
+interface Muelle { tick: number; x: number; vx: number; y: number; vy: number }
+const muelles = new WeakMap<Luchador, Muelle>();
+function muelle(l: Luchador, tick: number): Muelle {
+  let m = muelles.get(l);
+  if (!m) { m = { tick, x: 0, vx: 0, y: 0, vy: 0 }; muelles.set(l, m); }
+  if (tick !== m.tick) {
+    const pasos = Math.min(4, Math.max(1, tick - m.tick));
+    for (let i = 0; i < pasos; i++) {
+      const objX = Math.max(-6, Math.min(6, ((l.vx + l.ix) / U) * l.dir));       // hacia delante, positivo
+      const objY = Math.max(-5, Math.min(5, (l.vy + l.iy) / U));
+      m.vx = (m.vx + (objX - m.x) * 0.18) * 0.78; m.x += m.vx;
+      m.vy = (m.vy + (objY - m.y) * 0.18) * 0.78; m.y += m.vy;
+    }
+    m.tick = tick;
+  }
+  return m;
+}
+
+/* Cola de gata: sale de la parte baja de la espalda, por debajo de la falda, y se curva hacia arriba y atrás */
+function cola(g: CanvasRenderingContext2D, base: V, tick: number, m: Muelle): void {
+  let p: V = base;
+  const pts: V[] = [p];
+  for (let i = 1; i <= 9; i++) {
+    // empieza hacia atrás y algo abajo y se va curvando hacia arriba, con la punta doblada
+    const a = 2.5 + i * 0.3 + Math.sin(tick / 24 + i * 0.55) * 0.14 - m.x * 0.03 * i - m.y * 0.025 * i;
+    p = [p[0] + Math.cos(a) * 2.8, p[1] + Math.sin(a) * 2.8];
+    pts.push(p);
+  }
+  for (let i = 0; i + 1 < pts.length; i++) linea(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], PELO, i < 5 ? 3 : 2);
+  for (let i = 1; i + 1 < pts.length - 2; i++) linea(g, pts[i][0], pts[i][1] - 1, pts[i + 1][0], pts[i + 1][1] - 1, PELO_L, 1);
+}
+
+/* Estela de la hachuela: las últimas posiciones de la hoja durante el golpe, de más clara a más oscura */
+const estelas = new WeakMap<Luchador, { tick: number; puntas: [V, V][] }>();
+function estela(g: CanvasRenderingContext2D, l: Luchador, tick: number, mano: V, punta: V, activa: boolean): void {
+  let e = estelas.get(l);
+  if (!e || tick - e.tick !== 1) e = { tick, puntas: [] };
+  e.tick = tick;
+  if (activa) e.puntas.unshift([mano, punta]); else e.puntas.length = Math.max(0, e.puntas.length - 2);
+  e.puntas.length = Math.min(e.puntas.length, 5);
+  estelas.set(l, e);
+  const ps = e.puntas;
+  for (let i = 0; i + 1 < ps.length; i++) {
+    const [m0, p0] = ps[i], [m1, p1] = ps[i + 1];
+    if (Math.hypot(p0[0] - p1[0], p0[1] - p1[1]) < 3) continue;
+    // abanico entre la mano y la punta (tenue) y el filo de la estela (más claro cuanto más reciente)
+    const mi0: V = [mezclar(m0[0], p0[0], 0.72), mezclar(m0[1], p0[1], 0.72)], mi1: V = [mezclar(m1[0], p1[0], 0.72), mezclar(m1[1], p1[1], 0.72)];
+    g.save(); g.globalAlpha = 0.2 - i * 0.045;
+    poligono(g, [mi0, p0, p1, mi1], "#dfe6f0");
+    g.restore();
+    linea(g, p0[0], p0[1], p1[0], p1[1], ["#ffffff", "#e6ebf2", "#c9ced6", "#9aa2ae"][i] ?? "#9aa2ae", i < 2 ? 2 : 1);
+  }
+}
+
 /* ---------- Colores ---------- */
 
-export const PIEL = "#b07a55", PIEL_S = "#8a5a3c", PIEL_L = "#c99470";
+export const PIEL = "#b07a55", PIEL_S = "#8a5a3c";
 export const PELO = "#3a2620", PELO_L = "#5a3a2c";
 export const BLANCO = "#ece6da", BLANCO_S = "#b9b0a2";
 export const METAL = "#c9ced6", METAL_S = "#7f8794", MADERA = "#6b4a2e", ORO = "#d8b24a";
@@ -331,8 +407,18 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   const largo = Math.hypot(ux, uy) || 1; ux /= largo; uy /= largo;   // eje cadera → hombros
   const nx = -uy, ny = ux;                                            // perpendicular hacia delante
   const sobre = (p: V, a: number, n: number): V => [p[0] + ux * a + nx * n, p[1] + uy * a + ny * n];
-  const vaiven = Math.sin(tick / 15) * 1.5;
+  const m = muelle(l, tick);
+  const vaiven = Math.sin(tick / 15) * 1.5 - m.x * 0.9;
   const H: V = sobre(S, 9 + P.cab * -1, 1 + P.cabX);                           // centro de la cabeza
+
+  {
+    // estela de la hoja mientras golpea con la hachuela: por detrás del cuerpo, que la tapa donde se cruzan
+    const hD0 = sobre(S, -2, 7), mD0 = alcance(hD0, [OX + P.md[0], OY + P.md[1]], 19.5);
+    const dx = Math.cos(P.hacha), dy = Math.sin(P.hacha);
+    const punta: V = [mD0[0] + dx * 15 - dy * 6, mD0[1] + dy * 15 + dx * 6];
+    const activa = P.hoja > 0 && l.estado === "ataque" && !!golpe && !!l.golpe && (() => { const [a, b] = ventana(l.golpe!, golpe!); return l.golpeT >= a - 2 && l.golpeT <= b + 1; })();
+    estela(g, l, tick, mD0, punta, activa);
+  }
 
   // arpones que le quedan, a la espalda
   const arpones = l.recursos.arpones ?? 0;
@@ -344,7 +430,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   // coletas (detrás)
   for (const [dx, dy] of [[-8, 0], [-5, 2]]) {
     const raiz: V = [H[0] + dx, H[1] - 5 + dy];
-    const punta: V = [raiz[0] - 5 - P.falda * 0.6 + vaiven, raiz[1] + 20];
+    const punta: V = [raiz[0] - 5 - P.falda * 0.6 + vaiven, raiz[1] + 20 - Math.max(-4, m.y * 1.6)];
     linea(g, raiz[0], raiz[1], punta[0], punta[1], PELO, 4);
     linea(g, raiz[0] + 1, raiz[1] + 2, punta[0] + 1, punta[1] - 2, PELO_L, 1);
     rect(g, raiz[0] - 2, raiz[1] - 1, 5, 3, pal.lazo);
@@ -364,6 +450,9 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   disco(g, mT[0], mT[1], 2, PIEL_S);
   if (P.arpon) { linea(g, mT[0] - 10, mT[1] + 2, mT[0] + 10, mT[1] - 2, MADERA, 2); rect(g, mT[0] + 9, mT[1] - 4, 4, 3, METAL); }
 
+  // cola de gata, por detrás de todo lo de abajo; nace bajo la falda
+  cola(g, sobre(C, 2, -6), tick, m);
+
   // piernas: las dos por detrás de la falda, así ningún muslo la atraviesa; bajo el volante asoman rodillas y botas
   const caderaT = sobre(C, -1, -4), caderaD = sobre(C, -1, 4);
   const pieT: V = [OX + P.pt[0], OY + P.pt[1]], pieD: V = [OX + P.pd[0], OY + P.pd[1]];
@@ -377,8 +466,9 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   let fx = pieMedio[0] - C[0], fy = pieMedio[1] - C[1];
   const fl = Math.hypot(fx, fy) || 1; fx /= fl; fy /= fl;
   const fnx = fy, fny = -fx;                                       // n > 0: hacia delante
-  const enF = (a: number, n: number): V => [C[0] + fx * a + fnx * n - P.falda * (a / 11), C[1] + fy * a + fny * n];
-  const ondaT = tick / 10 + P.falda;
+  const vuelo = P.falda + m.x * 0.45 - Math.min(0, m.y) * 0.2;      // la falda se queda atrás al moverse
+  const enF = (a: number, n: number): V => [C[0] + fx * a + fnx * n - vuelo * (a / 11), C[1] + fy * a + fny * n + Math.min(0, m.y) * 0.25 * (a / 11)];
+  const ondaT = tick / 10 + vuelo;
   const bajo = (n: number): number => 11 + Math.sin(n * 0.7 + ondaT) * 0.7 + (Math.abs(n) > 12 ? -0.8 : 0);
   const anchoF = (a: number): number => 7.5 + (a / 11) * 7;
   const borde: V[] = [];
@@ -437,9 +527,7 @@ export function dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe |
   rect(gh, hx - 4, hy + 6, 10, 2, PIEL);                             // mandíbula cuadrada
   rect(gh, hx - 5, hy - 6, 2, 13, PIEL_S);                           // lado en sombra
   rect(gh, hx - 3, hy + 7, 8, 1, PIEL_S);
-  rect(gh, hx + 4, hy + 1, 2, 2, PIEL_L);                            // pómulo
-  rect(gh, hx + 7, hy, 1, 3, PIEL);                                  // nariz
-  rect(gh, hx + 7, hy + 2, 1, 1, PIEL_S);
+  rect(gh, hx + 6, hy + 2, 1, 1, PIEL_S);                            // sombra de la nariz, sin sobresalir
   // pelo: masa de arriba, flequillo recto y mechones a los lados
   rect(gh, hx - 7, hy - 11, 15, 6, PELO);
   for (let i = 0; i < 13; i += 2) rect(gh, hx - 5 + i, hy - 5, 2, 1 + ((i >> 1) % 2), PELO);

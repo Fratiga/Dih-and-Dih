@@ -228,6 +228,12 @@ export class EscenaPelea extends Phaser.Scene {
     for (const d of this.destellos) d.vida--;
     if (this.oscurecer > 0) this.oscurecer--;
     if (this.avisoCentro.vida > 0) this.avisoCentro.vida--;
+    // polvo bajo los pies al correr y al dar la vuelta en carrera
+    for (const l of this.p.luchadores) {
+      if (l.suelo < 0) continue;
+      if (l.estado === "correr" && this.p.tick % 9 === 0) this.polvo.explode(2, l.x / U - l.dir * 6, l.y / U);
+      if (l.estado === "girar" && l.t === 1) this.polvo.explode(6, l.x / U, l.y / U);
+    }
   }
 
   private aviso(texto: string, color: string, vida: number): void { this.avisoCentro = { texto, vida, color }; }
