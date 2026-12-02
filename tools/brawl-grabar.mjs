@@ -87,6 +87,17 @@ const GUIONES = {
       paso("correr", B.DER, 1, 3, COLOCAR(140, 560)), paso("", 0, 2, 0), paso("", B.DER, 70, 30),
     ],
   },
+  // reposo de Torvrena: solo y conectado con sus vecinos (el fuerte que falla y el arpón de caza terminan en él)
+  reposo: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    menu: { fuerteTorvrena: 5 },
+    pasos: [
+      paso("reposo", 0, 1, 420, COLOCAR(250, 480)),
+      paso("fuerte y reposo", B.FUE, 1, 110, COLOCAR(250, 480)),
+      paso("caza y reposo", B.FUE, 1, 22, COLOCAR(250, 280)), paso("", B.ESP, 6, 80),
+    ],
+  },
   // salidas de prueba del fuerte de Torvrena (datos/personajes/torvrena-pruebas.ts): el arpón de caza al acertar
   caza: {
     luchadores: [0, 1],

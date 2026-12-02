@@ -1088,3 +1088,49 @@ export const fuerteEncima = (g: CanvasRenderingContext2D, f: number, paleta: num
 export const cazaCuerpo = (g: CanvasRenderingContext2D, f: number, paleta: number) => pintarCuerpo(g, dibujoCaza(f), paleta);
 export const cazaDetras = (g: CanvasRenderingContext2D, f: number, paleta: number) => pintarCapa(g, dibujoCaza(f), "fondo", paleta);
 export const cazaEncima = (g: CanvasRenderingContext2D, f: number, paleta: number) => pintarCapa(g, dibujoCaza(f), "efectos", paleta);
+
+/* ---------- Reposo (2-dic-2026, docs/brawl/torvrena-animacion.md, etapa 2) ----------
+   La guardia del fuerte, viva: respira con el pecho y los hombros (la hachuela sube y baja con el hombro que la
+   lleva), la cadera y los pies quietos, plantada; la cola se mece despacio, las coletas caen con la respiración y de
+   vez en cuando le da una calada al puro y suelta el humo. Los arpones de la espalda se dibujarán a la vez en todos los
+   dibujos nuevos (etapa de especiales), para que no aparezcan y desaparezcan entre un dibujo y otro.
+   Respiración por escalones de un píxel, como dibujos sostenidos: así nada tiembla. t: ticks en reposo. */
+const RESPIRA = 100;
+function aliento(t: number): number {
+  const p = t % RESPIRA;
+  return p < 35 ? 0 : p < 47 ? 1 : p < 78 ? 2 : p < 90 ? 1 : 0;
+}
+const CALADA = 360;   // cada cuánto fuma: calada (brasa encendida) y luego la bocanada
+export function dibujoReposo(t: number, humoAlEntrar: boolean): Concepto {
+  const b = aliento(t), bw = b >> 1;
+  const up = (x: number, y: number, d: number): V => q(x, y - d);
+  const cola = [0, 1, 2, 1][Math.floor(t / 45) % 4];
+  const pc = t % CALADA;
+  const calada = pc >= 210 && pc < 250;
+  const bocanada = pc >= 250 && pc < 300 ? (pc - 250) / 50 : humoAlEntrar && t < 40 ? 0.12 + (t / 40) * 0.88 : -1;
+  return {
+    nombre: "Reposo",
+    texto: "La guardia respirando: pesada y plantada, la hachuela al hombro y la mano en la cadera.",
+    cuerpo: (g) => {
+      const C = q(-1, -24), W = up(-1, -33, bw), N = up(-2, -45, b);
+      hachuelaEnMano(g, up(-13, -43, b), (-120 * Math.PI) / 180, 15);
+      brazo(g, up(8, -43, b), up(14, -35, bw), up(8, -29, bw), false, "puno");
+      coleta(g, up(-8, -58, b), 105 + b, -3, 16); coleta(g, up(-5, -56, b), 96 + b, -3, 15);
+      colaGata(g, q(-6, -22), 148 + cola * 3, 6, 15 - cola);
+      pierna(g, q(3, -24), q(6, -12), q(8, -3), q(14, -1), false);
+      pierna(g, q(-5, -24), q(-7, -12), q(-8, -3), q(-2, -1), true);
+      falda(g, "tres", W, C, [{ cad: q(3, -24), rod: q(6, -12) }, { cad: q(-5, -24), rod: q(-7, -12) }], { vuelo: [1, 0] });
+      torso(g, "tres", N, W, C);
+      brazo(g, up(-11, -42, b), up(-15, -32, bw), up(-13, -43, b), true, "agarre", (-120 * Math.PI) / 180);
+      cabeza(g, up(-3, -48, b), calada ? -0.16 : -0.1, "tres", { ojos: "entornados", brasa: calada }, N);
+    },
+    efectos: bocanada >= 0 ? (g) => humoQueSube(g, up(8, -50, b), bocanada) : undefined,
+  };
+}
+/* La bocanada sube, se abre y se deshace (k de 0 a 1) */
+function humoQueSube(g: CanvasRenderingContext2D, p: V, k: number): void {
+  g.save();
+  g.globalAlpha = Math.max(0, 1 - k * k);
+  bocanada(g, [p[0] + k * 5, p[1] - k * 12]);
+  g.restore();
+}
