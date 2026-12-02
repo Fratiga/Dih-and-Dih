@@ -17,6 +17,7 @@ Ver también el [estándar artístico](estandar-artistico.md) y las [soluciones 
    - se graba la hoja de fotogramas en el juego (`node tools/brawl-grabar.mjs <guion>`);
    - se revisa cuadro a cuadro, ampliado, la continuidad de la silueta, los pivotes y las articulaciones, y que estén las dos manos y los dos brazos (el que actúa y el libre), cada uno visible, anclado a su hombro y sin fundirse con el torso, la cabeza o el arma;
    - antes de darlo por listo se escribe qué fotogramas se revisaron y qué se cambió en cada uno.
+   - Cada movimiento se prueba solo y conectado con sus vecinos (de dónde llega y a dónde sale), grabando la cadena entera en el juego. Ver [torvrena-animacion.md](torvrena-animacion.md).
    - Pista que salió de ese caso: un brazo lejano que se estira hacia delante en perfil queda tapado por la cabeza y el cuello. Si el gesto lo pide, se gira el pecho hacia la cámara (como manda la rotación del cuerpo) y el brazo pasa por delante.
 
 ## Lista

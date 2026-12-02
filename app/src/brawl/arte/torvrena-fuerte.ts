@@ -880,25 +880,67 @@ export const CAZA: Concepto[] = [
     efectos: (g) => polvo(g, q(-9, 0), -1, 3),
   },
   {
+    nombre: "Caza: alcance",
+    mano: [-2, -49],
+    texto: "Puente desde el empuje: el cuerpo sigue volcado sobre el golpe y la hachuela empieza a bajar, pero el brazo libre, que estaba atrás de contrapeso, ya sube por detrás de la espalda camino de los arpones.",
+    cuerpo: (g) => {
+      const C = q(5, -20), W = q(12, -28), N = q(21, -37);
+      // brazo izquierdo (lejano), detrás del cuerpo: el codo atrás y el puño subiendo hacia la espalda
+      brazo(g, q(15, -40), q(4, -42), q(-2, -49), false, "puno");
+      coleta(g, q(20, -50), 172, 1, 19); coleta(g, q(22, -48), 164, 1, 18);
+      colaGata(g, q(0, -22), 185, 1, 9);
+      pierna(g, q(9, -20), q(18, -12), q(23, -3), q(29, -1), false);
+      pierna(g, q(3, -19), q(-6, -11), q(-15, -5), q(-11, -1), true);
+      falda(g, "perfil", W, C, [{ cad: q(9, -20), rod: q(18, -12) }, { cad: q(3, -19), rod: q(-6, -11) }], { vuelo: [-5, -2] });
+      torso(g, "perfil", N, W, C);
+      cabeza(g, q(25, -40), 0.35, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      hachuelaEnMano(g, q(36, -26), (-5 * Math.PI) / 180, 15);
+      brazo(g, q(19, -36), q(27, -33), q(36, -26), true, "agarre", (-5 * Math.PI) / 180);
+    },
+    fondo: (g) => { arco(g, q(19, -36), 20, 29, -60, 20); fantasmas(g, [[q(36, -30), -48, 0.22]]); },
+    efectos: (g) => polvo(g, q(-11, 0), -1, 3),
+  },
+  {
+    nombre: "Caza: giro",
+    mano: [8, -48],
+    texto: "Puente de la toma al latigazo: el arpón sale de la espalda por encima del hombro con la punta arriba, por detrás de la cabeza, mientras el codo baja y adelanta. El pecho todavía de perfil, a punto de girarse hacia la cámara. La hachuela sigue bajando.",
+    cuerpo: (g) => {
+      const C = q(7, -21), W = q(13, -29), N = q(19, -39);
+      // brazo izquierdo todavía detrás del cuerpo: el codo bajo y el puño junto al hombro, a la izquierda de la cabeza
+      arponEnMano(g, q(8, -48), -65);
+      brazo(g, q(16, -41), q(7, -35), q(8, -48), false, "puno");
+      coleta(g, q(19, -51), 165, 3, 18); coleta(g, q(21, -49), 158, 3, 17);
+      colaGata(g, q(2, -22), 184, 2, 10);
+      pierna(g, q(11, -21), q(20, -13), q(24, -3), q(30, -1), false);
+      pierna(g, q(5, -20), q(-4, -12), q(-13, -5), q(-9, -1), true);
+      falda(g, "perfil", W, C, [{ cad: q(11, -21), rod: q(20, -13) }, { cad: q(5, -20), rod: q(-4, -12) }], { vuelo: [-3, -1] });
+      torso(g, "perfil", N, W, C);
+      cabeza(g, q(22, -42), 0.18, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      hachuelaEnMano(g, q(31, -18), (52 * Math.PI) / 180, 15);
+      brazo(g, q(19, -37), q(25, -29), q(31, -18), true, "agarre", (52 * Math.PI) / 180);
+    },
+    efectos: (g) => polvo(g, q(-9, 0), -1, 2),
+  },
+  {
     nombre: "Caza: latigazo",
-    mano: [13, -35],
+    mano: [14, -35],
     texto: "Lanzar con el brazo izquierdo gira el pecho hacia la cámara: el hombro izquierdo viene adelante y el brazo pasa por delante del cuerpo. Baja el arpón desde el hombro y lo arma delante del pecho, bajo la barbilla, el codo por delante y la punta hacia la presa. El brazo derecho baja la hachuela pegado al costado, separado del otro.",
     cuerpo: (g) => {
-      const C = q(7, -21), W = q(11, -30), N = q(15, -41);
+      const C = q(7, -21), W = q(12, -30), N = q(17, -41);
       coleta(g, q(13, -52), 160, 3, 18); coleta(g, q(15, -50), 150, 3, 17);
       colaGata(g, q(2, -22), 182, 2, 10);
       pierna(g, q(11, -21), q(20, -13), q(24, -3), q(30, -1), false);
       pierna(g, q(4, -20), q(-3, -12), q(-11, -5), q(-7, -1), true);
       falda(g, "tres", W, C, [{ cad: q(11, -21), rod: q(20, -13) }, { cad: q(4, -20), rod: q(-3, -12) }], { vuelo: [-3, -1] });
       torso(g, "tres", N, W, C);
-      cabeza(g, q(18, -44), 0.12, "perfil", { ojos: "furia", boca: "dientes" }, N);
+      cabeza(g, q(20, -44), 0.1, "perfil", { ojos: "furia", boca: "dientes" }, N);
       // brazo derecho (hachuela), del hombro de atrás hacia la cadera, con la hoja baja por delante
-      hachuelaEnMano(g, q(22, -14), (64 * Math.PI) / 180, 15);
-      brazo(g, q(8, -39), q(9, -27), q(22, -14), true, "agarre", (64 * Math.PI) / 180);
+      hachuelaEnMano(g, q(25, -16), (64 * Math.PI) / 180, 15);
+      brazo(g, q(9, -39), q(15, -28), q(25, -16), true, "agarre", (64 * Math.PI) / 180);
       // brazo izquierdo, por delante del pecho: el codo delante y abajo, el puño armado a la altura del pecho
-      brazo(g, q(19, -39), q(26, -29), q(13, -35), true, "puno");
+      brazo(g, q(21, -39), q(27, -29), q(14, -35), true, "puno");
       // el asta va por encima del puño: si no, el antebrazo la tapa porque apuntan en la misma línea
-      arponEnMano(g, q(13, -36), -14);
+      arponEnMano(g, q(14, -36), -14);
     },
     efectos: (g) => polvo(g, q(-7, 0), -1, 2),
   },
@@ -923,6 +965,26 @@ export const CAZA: Concepto[] = [
     efectos: (g) => polvo(g, q(-6, 0), -1, 2),
   },
   {
+    nombre: "Caza: recogida",
+    mano: [34, -43],
+    texto: "Puente del lanzamiento a la tensión: el brazo estirado empieza a bajar y la mano se cierra sobre la cadena; el cuerpo se levanta del lanzamiento y el pie de atrás se adelanta arrastrándose. La hachuela, abajo, empieza a volver.",
+    cuerpo: (g) => {
+      const C = q(7, -21), W = q(10, -30), N = q(13, -41);
+      coleta(g, q(11, -52), 145, 0, 18); coleta(g, q(13, -50), 136, 0, 17);
+      colaGata(g, q(1, -22), 176, 3, 11);
+      pierna(g, q(11, -21), q(18, -12), q(21, -3), q(27, -1), false);
+      pierna(g, q(3, -20), q(-1, -11), q(-6, -4), q(-1, -1), true);
+      falda(g, "tres", W, C, [{ cad: q(11, -21), rod: q(18, -12) }, { cad: q(3, -20), rod: q(-1, -11) }], { vuelo: [-1, 0] });
+      torso(g, "tres", N, W, C);
+      cabeza(g, q(15, -44), -0.08, "perfil", { ojos: "furia" }, N);
+      hachuelaEnMano(g, q(23, -15), (64 * Math.PI) / 180, 15);
+      brazo(g, q(5, -39), q(11, -27), q(23, -15), true, "agarre", (64 * Math.PI) / 180);
+      // brazo izquierdo bajando por delante, el puño ya cerrado sobre la cadena
+      brazo(g, q(17, -39), q(26, -38), q(34, -43), true, "puno");
+    },
+    efectos: (g) => polvo(g, q(-4, 0), -1, 2),
+  },
+  {
     nombre: "Caza: tensión",
     mano: [31, -37],
     texto: "Recoge: se yergue con el pecho todavía hacia la cámara y el puño izquierdo cerrado delante, a la altura del pecho, sujetando la cadena como una correa. La hachuela cuelga baja por delante de la cadera, lista para el barrido que la sube al hombro.",
@@ -945,10 +1007,13 @@ export const CAZA: Concepto[] = [
 /* Fotogramas del arpón de caza (total 26; el arpón sale en el 4). La mano libre de los dibujos del fuerte que se reutilizan. */
 const MANO_FUERTE: Record<string, V> = { Barrido: [19, -31], Arranque: [11, -29], Acomodo: [11, -27], Guardia: [8, -29] };
 export const SECUENCIA_CAZA: { dibujo: string; desde: number; hasta: number; clave: boolean }[] = [
-  { dibujo: "Caza: toma", desde: 0, hasta: 1, clave: false },
-  { dibujo: "Caza: latigazo", desde: 2, hasta: 3, clave: false },
-  { dibujo: "Caza: lanzamiento", desde: 4, hasta: 7, clave: true },
-  { dibujo: "Caza: tensión", desde: 8, hasta: 11, clave: false },
+  { dibujo: "Caza: alcance", desde: 0, hasta: 0, clave: false },
+  { dibujo: "Caza: toma", desde: 1, hasta: 1, clave: false },
+  { dibujo: "Caza: giro", desde: 2, hasta: 2, clave: false },
+  { dibujo: "Caza: latigazo", desde: 3, hasta: 3, clave: false },
+  { dibujo: "Caza: lanzamiento", desde: 4, hasta: 6, clave: true },
+  { dibujo: "Caza: recogida", desde: 7, hasta: 8, clave: false },
+  { dibujo: "Caza: tensión", desde: 9, hasta: 11, clave: false },
   { dibujo: "Barrido", desde: 12, hasta: 13, clave: false },
   { dibujo: "Arranque", desde: 14, hasta: 15, clave: false },
   { dibujo: "Acomodo", desde: 16, hasta: 19, clave: false },

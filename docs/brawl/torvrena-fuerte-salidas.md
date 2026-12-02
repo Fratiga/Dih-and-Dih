@@ -115,14 +115,17 @@ Fotograma 4, 16 px por tick, 17° hacia arriba, desde la mano estirada del dibuj
 4. *Gastar el arpón es una decisión*: sí. Cuesta un arpón, puede quitarle un KO y una lectura del rival lo anula.
 
 ### Dibujos del arpón de caza (arte/torvrena-fuerte.ts, `CAZA` y `SECUENCIA_CAZA`)
-El primer intento usó una pose del arte antiguo y el usuario lo rechazó: el brazo parecía dislocado y en el lanzamiento faltaba un brazo. Ahora son cuatro dibujos nuevos y después la recuperación del fuerte.
+El primer intento usó una pose del arte antiguo y el usuario lo rechazó: el brazo parecía dislocado y en el lanzamiento faltaba un brazo. Ahora son siete dibujos nuevos (cuatro claves y tres puentes) y después la recuperación del fuerte.
 
 | Fotogramas | Dibujo | Brazo izquierdo (lanza) | Brazo derecho (hachuela) |
 |---|---|---|---|
-| 0–1 | Toma | Sube por la espalda; el puño, por encima del hombro, empuña el arpón con la punta arriba | Sigue bajando la hachuela por delante, como en el arrastre |
-| 2–3 | Latigazo | El pecho gira hacia la cámara y el brazo pasa por delante: codo delante, puño armado a la altura del pecho y el asta por encima del puño | Pegado al costado, la hoja baja junto a la rodilla |
-| 4–7 | Lanzamiento | Estirado hacia delante y arriba, por delante del cuello, con la mano abierta. De ella sale el arpón | Abajo y separado, la hoja casi en el suelo |
-| 8–11 | Tensión | El puño cerrado delante del pecho sujeta la cadena | La hachuela cuelga por delante de la cadera |
+| 0 | Alcance (puente desde el empuje) | Sube por detrás de la espalda hacia los arpones | Empieza a bajar la hachuela por delante |
+| 1 | Toma | El puño, por encima del hombro, empuña el arpón con la punta arriba | Sigue bajando, como en el arrastre |
+| 2 | Giro (puente) | El arpón sale por encima del hombro, por detrás de la cabeza, con el codo bajando | Más abajo |
+| 3 | Latigazo | El pecho gira hacia la cámara y el brazo pasa por delante: codo delante, puño armado a la altura del pecho y el asta por encima del puño | Pegado al costado, la hoja baja junto a la rodilla |
+| 4–6 | Lanzamiento | Estirado hacia delante y arriba, por delante del cuello, con la mano abierta. De ella sale el arpón | Abajo y separado, la hoja casi en el suelo |
+| 7–8 | Recogida (puente) | Empieza a bajar y la mano se cierra sobre la cadena | Empieza a volver |
+| 9–11 | Tensión | El puño cerrado delante del pecho sujeta la cadena | La hachuela cuelga por delante de la cadera |
 | 12–25 | Barrido, arranque, acomodo y guardia del fuerte | Mano libre delante y luego en la cadera | Sube la hachuela al hombro |
 
 La cadena sale ahora de la mano libre del dibujo (`mano` en cada dibujo y `ArtePersonaje.mano`), no de un punto fijo del pecho.
