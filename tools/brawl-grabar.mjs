@@ -87,6 +87,20 @@ const GUIONES = {
       paso("correr", B.DER, 1, 3, COLOCAR(140, 560)), paso("", 0, 2, 0), paso("", B.DER, 70, 30),
     ],
   },
+  // golpes de suelo de Torvrena, cada uno desde el reposo y de vuelta a él (y el de carrera desde la carrera)
+  suelo: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("ligero", B.LIG, 1, 30, COLOCAR(250, 300)),
+      paso("medio", B.MED, 1, 40, COLOCAR(250, 300)),
+      paso("ligero abajo", B.ABA | B.LIG, 1, 30, COLOCAR(250, 300)),
+      paso("medio abajo", B.ABA | B.MED, 1, 40, COLOCAR(250, 300)),
+      paso("fuerte abajo", B.ABA | B.FUE, 1, 60, COLOCAR(250, 300)),
+      paso("antiaéreo", B.ARR | B.FUE, 1, 60, COLOCAR(250, 300)),
+      paso("carrera", B.DER | (1 << 11), 30, 0, COLOCAR(150, 500)), paso("", B.DER | (1 << 11) | B.MED, 1, 50),
+    ],
+  },
   // aire de Torvrena con sus vecinos: agacharse, saltar (subir, cumbre, caer, aterrizar), doble salto, esquiva aérea y
   // la caída indefensa tras la escalada
   aire: {
