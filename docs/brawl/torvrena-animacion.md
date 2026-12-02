@@ -50,3 +50,4 @@ El reposo y el desplazamiento van pronto, no al final: dan la coherencia visual 
 - **Las coletas** nacen siempre de la cabeza de la pose.
 - **La falda** se apoya en los muslos de verdad. Solo al dar pasos con las piernas cruzadas se apoya en unos normalizados.
 - **Revisión:** cada tanda se graba con su guion en `tools/brawl-grabar.mjs` y se revisa cuadro a cuadro ampliada.
+- **Hoja de evaluación en PDF:** `python tools/brawl-pdf-torvrena.py <carpeta> <salida.pdf>`. Usa las grabaciones de los guiones (cada fotograma lleva el nombre de su dibujo, desde `brawl.dibujo`). La primera se hizo el 2-dic-2026: 182 páginas, 156 animaciones, 3758 fotogramas y 146 dibujos.
