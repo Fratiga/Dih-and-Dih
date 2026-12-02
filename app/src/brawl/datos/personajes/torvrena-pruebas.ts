@@ -12,15 +12,18 @@ const LIBRE_DESDE_40: VentanaCancelacion = { desde: 40, hacia: ["ligero", "medio
 /* A2: si acierta, el brazo libre lanza un arpón tras el rival mientras la hachuela baja (arrastre y seguimiento) */
 const ARPON_SI_ACIERTA: VentanaCancelacion = { desde: 20, hasta: 24, si: "acierto", hacia: ["esp_neutral"] };
 /* A2b: el mismo momento, pero sale el arpón de caza (abajo), no el de siempre. El especial normal no cambia. */
-const CAZA_SI_ACIERTA: VentanaCancelacion = { desde: 20, hasta: 24, si: "acierto", hacia: ["esp_neutral_cadena"], como: { esp_neutral: "esp_neutral_cadena" } };
+/* Solo en el fotograma 20: así la salida parte siempre del mismo dibujo (el empuje) y tiene su puente dibujado.
+   Lo pulsado durante la pausa del impacto sigue guardado en el búfer y sale ahí. */
+const CAZA_SI_ACIERTA: VentanaCancelacion = { desde: 20, hasta: 20, si: "acierto", hacia: ["esp_neutral_cadena"], como: { esp_neutral: "esp_neutral_cadena" } };
 /* Arpón de caza: el brazo libre ya está atrás de contrapeso tras el impacto, así que lo lanza enseguida (t 4 en vez
    de 10), más rápido (16 px por tick en vez de 8) y un poco hacia arriba (17°), tras el rival que sale despedido.
+   Sale de la mano estirada del dibujo del lanzamiento (arte/torvrena-fuerte.ts, «Caza: lanzamiento»).
    Mismo daño, mismo enganche y la misma recuperación después de lanzarlo (22 ticks) que el arpón de siempre.
    Medido contra los maniquíes (docs/brawl/torvrena-fuerte-salidas.md): engancha de 0 a 80 % si el rival no corrige
    su trayectoria; si la corrige hacia abajo, pasa por encima. */
 function arponDeCaza(d: DefPersonaje): Golpe {
   const normal = d.golpes.esp_neutral;
-  return { ...normal, total: 26, proyectil: { t: 4, def: { ...normal.proyectil!.def, vx: 16, vy: -5, vida: 20 } } };
+  return { ...normal, total: 26, proyectil: { t: 4, def: { ...normal.proyectil!.def, x: 36, y: -50, vx: 16, vy: -5, vida: 20 } } };
 }
 /* B2: si se lo bloquean, puede soltar el tirón del arma y cubrirse desde la rastra (sin salida ofensiva) */
 const CUBRIRSE_SI_BLOQUEADO: VentanaCancelacion = { desde: 32, si: "bloqueo", hacia: ["guardia"] };

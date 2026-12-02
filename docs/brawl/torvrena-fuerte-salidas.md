@@ -91,28 +91,43 @@ Se compararon el fotograma de lanzamiento (4, 6 o 10) con velocidades de 8 a 16 
 - **Ángulo:** entre 14° y 17° funciona; a 23° y más pasa por encima de los porcentajes bajos.
 
 ### Lo elegido para probar
-Fotograma 4, 16 px por tick, 17° hacia arriba. Mismo daño, mismo enganche y la misma recuperación después de lanzarlo (22 ticks) que el arpón normal. Golpe aparte (`esp_neutral_cadena`), que solo sale desde esta ventana; el Especial normal no cambia (lo vigila una prueba).
+Fotograma 4, 16 px por tick, 17° hacia arriba, desde la mano estirada del dibujo del lanzamiento (36, −50 desde los pies). La ventana es solo el fotograma 20: así la salida parte siempre del empuje, que es el dibujo que tiene puente (lo pulsado en la pausa del impacto queda en el búfer y sale ahí). Mismo daño, mismo enganche y la misma recuperación después de lanzarlo (22 ticks) que el arpón normal. Golpe aparte (`esp_neutral_cadena`), que solo sale desde esta ventana; el Especial normal no cambia (lo vigila una prueba).
 
 | ¿Engancha? | ligero 0 / 40 / 80 / 120 % | pesado 0 / 40 / 80 / 120 % |
 |---|---|---|
 | A2, sin corregir | sí / no / no / no | no / no / no / no |
 | A2b, sin corregir | sí / sí / sí / no | sí / sí / sí / sí |
 | A2b, corrigiendo hacia ella y abajo, o lejos y arriba | igual que sin corregir | igual |
-| A2b, corrigiendo abajo | no / no / no / no | no / no / no / no |
+| A2b, corrigiendo abajo | no / no / no / no | sí / sí / no / no |
 | A2b, corrigiendo arriba | sí / sí / no / no | sí / sí / sí / no |
 
 ### Coste y escapatorias
-- **Escapar:** corregir la trayectoria hacia abajo hace que el arpón pase siempre por encima. Esquivar en el aire no sirve contra él, porque el rival sigue aturdido cuando llega. Es una lectura, no un reflejo.
-- **Precisión:** pulsando el Especial en los fotogramas 20 o 22 engancha; en el 24, ya no. Hay que reaccionar al acierto.
+- **Escapar:** corregir la trayectoria hacia abajo hace que el arpón pase por encima del ligero siempre, y del pesado a partir de 80 %. Esquivar en el aire no sirve contra él, porque el rival sigue aturdido cuando llega. Es una lectura, no un reflejo.
+- **Precisión:** solo sale si el Especial está pulsado (o guardado) en el fotograma 20. Hay que reaccionar al acierto durante la pausa del impacto.
 - **No garantiza un segundo golpe.** Tras enganchar, el rival puede actuar 11–13 ticks después, y el tirón de la cadena llega entre 18 y 30 ticks más tarde. Si se defiende (esquiva o escudo), el golpe que sigue al tirón falla.
 - **Puede costar un KO.** Junto al borde, el fuerte solo echa al ligero a 80 % y al pesado de 80 a 120 %. Si los engancha, la cadena (150 px) los retiene y sobreviven. Enganchar a porcentaje alto es renunciar a la eliminación.
 - **Sigue gastando uno de los tres arpones.**
 
 ### Criterios del usuario
-1. *Continuación natural del fuerte*: **todavía no.** Salta del dibujo nuevo del fuerte a una pose del arte antiguo. Esa pose es provisional: lanza hacia arriba con la hachuela colgando, y la hachuela se cruza con la falda. Hacen falta el dibujo puente y el lanzamiento en el estilo nuevo.
+1. *Continuación natural del fuerte*: dibujada en el estilo nuevo (2-dic-2026), ver abajo. Falta que el usuario la apruebe jugándola.
 2. *Alcanza a rivales con distintos porcentajes*: sí, de 0 a 80 % en el ligero y de 0 a 120 % en el pesado.
 3. *No garantiza un segundo golpe*: medido, no lo garantiza.
 4. *Gastar el arpón es una decisión*: sí. Cuesta un arpón, puede quitarle un KO y una lectura del rival lo anula.
+
+### Dibujos del arpón de caza (arte/torvrena-fuerte.ts, `CAZA` y `SECUENCIA_CAZA`)
+El primer intento usó una pose del arte antiguo y el usuario lo rechazó: el brazo parecía dislocado y en el lanzamiento faltaba un brazo. Ahora son cuatro dibujos nuevos y después la recuperación del fuerte.
+
+| Fotogramas | Dibujo | Brazo izquierdo (lanza) | Brazo derecho (hachuela) |
+|---|---|---|---|
+| 0–1 | Toma | Sube por la espalda; el puño, por encima del hombro, empuña el arpón con la punta arriba | Sigue bajando la hachuela por delante, como en el arrastre |
+| 2–3 | Latigazo | El pecho gira hacia la cámara y el brazo pasa por delante: codo delante, puño armado a la altura del pecho y el asta por encima del puño | Pegado al costado, la hoja baja junto a la rodilla |
+| 4–7 | Lanzamiento | Estirado hacia delante y arriba, por delante del cuello, con la mano abierta. De ella sale el arpón | Abajo y separado, la hoja casi en el suelo |
+| 8–11 | Tensión | El puño cerrado delante del pecho sujeta la cadena | La hachuela cuelga por delante de la cadera |
+| 12–25 | Barrido, arranque, acomodo y guardia del fuerte | Mano libre delante y luego en la cadera | Sube la hachuela al hombro |
+
+La cadena sale ahora de la mano libre del dibujo (`mano` en cada dibujo y `ArtePersonaje.mano`), no de un punto fijo del pecho.
+
+Lo que queda: al acabar (fotograma 26) pasa al reposo del arte antiguo, el mismo salto que tiene el fuerte al terminar. Desaparece cuando se rehagan el reposo y el andar.
 
 ## Visual
 Las salidas tempranas saltan todavía al arte antiguo (arpón, guardia, reposo). Sirven para probar el ritmo. Los dibujos puente se harán con la variante elegida. El arpón en vuelo ahora se dibuja apuntando hacia donde va, también el aéreo en picado y los de la Cacería, que antes se veían horizontales aunque volaran en diagonal.

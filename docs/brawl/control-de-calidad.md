@@ -13,6 +13,11 @@ Ver también el [estándar artístico](estandar-artistico.md) y las [soluciones 
 3. **Zona por zona,** con la lista de abajo. No se da nada por bueno por haberlo mirado en conjunto.
 4. **Corregir y repetir** hasta que pase entera. Cada corrección se vuelve a mirar ampliada. «Arreglado» solo se dice tras ver la zona ampliada.
 5. **Al presentar,** decir qué se revisó, qué se corrigió y qué queda dudoso.
+6. **Regla del usuario (2-dic-2026), tras el arpón de caza.** Ninguna pose ni animación se da por terminada solo con pruebas o mediciones. Cada vez que se tocan poses, fotogramas o ventanas de cancelación que cambian la pose:
+   - se graba la hoja de fotogramas en el juego (`node tools/brawl-grabar.mjs <guion>`);
+   - se revisa cuadro a cuadro, ampliado, la continuidad de la silueta, los pivotes y las articulaciones, y que estén las dos manos y los dos brazos (el que actúa y el libre), cada uno visible, anclado a su hombro y sin fundirse con el torso, la cabeza o el arma;
+   - antes de darlo por listo se escribe qué fotogramas se revisaron y qué se cambió en cada uno.
+   - Pista que salió de ese caso: un brazo lejano que se estira hacia delante en perfil queda tapado por la cabeza y el cuello. Si el gesto lo pide, se gira el pecho hacia la cámara (como manda la rotación del cuerpo) y el brazo pasa por delante.
 
 ## Lista
 

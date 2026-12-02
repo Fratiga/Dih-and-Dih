@@ -511,7 +511,11 @@ export class EscenaPelea extends Phaser.Scene {
     const g = this.gEfectos;
     g.clear();
     const p = this.p;
-    const manoDe = (l: Luchador): [number, number] => [l.x / U + l.dir * 14, l.y / U - p.pj(l).h / U * 0.7];
+    // la mano libre del dibujo si el arte la da (arpón de caza); si no, un punto fijo a la altura del pecho
+    const manoDe = (l: Luchador): [number, number] => {
+      const m = ARTE[l.pj]?.mano?.(l);
+      return m ? [l.x / U + l.dir * m[0], l.y / U + m[1]] : [l.x / U + l.dir * 14, l.y / U - p.pj(l).h / U * 0.7];
+    };
     const cadena = (x0: number, y0: number, x1: number, y1: number, largo = 150) => {
       // floja se comba; cerca del largo máximo se tensa: recta, vibrando y con brillo en los eslabones
       const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.floor(d / 4));
