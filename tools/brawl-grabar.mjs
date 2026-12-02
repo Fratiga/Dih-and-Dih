@@ -87,6 +87,30 @@ const GUIONES = {
       paso("correr", B.DER, 1, 3, COLOCAR(140, 560)), paso("", 0, 2, 0), paso("", B.DER, 70, 30),
     ],
   },
+  // especiales, agarres y Cacería de Torvrena, desde el reposo y de vuelta a él
+  especiales: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("arpón", B.ESP, 1, 40, COLOCAR(220, 330)), paso("tirar de la cadena", B.ESP, 1, 50),
+      paso("estudiar", B.DER | B.ESP, 1, 50, COLOCAR(250, 400)),
+      paso("trampa", B.ABA | B.ESP, 1, 50, COLOCAR(200, 400)),
+      paso("escalada", B.ARR | B.ESP, 1, 70, COLOCAR(250, 420)),
+      paso("esp neutro aire", B.ESP, 1, 50, COLOCAR(250, 480) + "{ const l = e.p.luchadores[0]; l.y = 160 * 100; l.vy = -900; l.suelo = -1; l.estado = 'aire'; l.t = 20; }"),
+      paso("esp lado aire", B.DER | B.ESP, 1, 50, COLOCAR(250, 480) + "{ const l = e.p.luchadores[0]; l.y = 160 * 100; l.vy = -900; l.suelo = -1; l.estado = 'aire'; l.t = 20; }"),
+      paso("esp abajo aire", B.ABA | B.ESP, 1, 50, COLOCAR(250, 480) + "{ const l = e.p.luchadores[0]; l.y = 160 * 100; l.vy = -900; l.suelo = -1; l.estado = 'aire'; l.t = 20; }"),
+      paso("agarre que falla", B.AGA, 1, 40, COLOCAR(250, 400)),
+      paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar adelante", B.DER, 1, 50),
+      paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar atrás", B.IZQ, 1, 50),
+      paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar arriba", B.ARR, 1, 50),
+      paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar abajo", B.ABA, 1, 50),
+      paso("agarre + ligero", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.LIG, 1, 30),
+      paso("agarre + medio", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.MED, 1, 40),
+      paso("agarre + fuerte", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.FUE, 1, 50),
+      paso("agarre + especial", B.AGA, 1, 20, COLOCAR(285, 320)), paso("", B.ESP, 1, 50),
+      paso("definitiva", B.ESP | B.FUE | B.MED, 1, 110, COLOCAR(220, 330) + "medidor(0, 300);"),
+    ],
+  },
   // aéreos de Torvrena: cada uno desde el salto y de vuelta a la caída y el aterrizaje
   aereos: {
     luchadores: [0, 1],
