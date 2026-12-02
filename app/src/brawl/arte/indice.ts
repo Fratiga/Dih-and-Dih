@@ -5,10 +5,10 @@ import type { Golpe, Luchador } from "../sim/tipos.ts";
 import * as torvrena from "./torvrena.ts";
 import {
   CICLO_ANDAR, CICLO_CORRER, cazaCuerpo, cazaDetras, cazaEncima, dibujoAndar, dibujoCorrer, dibujoFrenar, dibujoGirar, dibujoReposo,
-  fuerteCuerpo, fuerteDetras, fuerteEncima, manoCaza, usarArpones, usarPaleta,
+  dibujoCaza, dibujoFuerte, fuerteCuerpo, fuerteDetras, fuerteEncima, manoCaza, usarArpones, usarPaleta,
 } from "./torvrena-fuerte.ts";
 import type { Concepto } from "./torvrena-fuerte.ts";
-import { ARRANCA, concepto, dibujoRepertorio } from "./torvrena-repertorio.ts";
+import { ARRANCA, ATRAPADA, concepto, dibujoRepertorio } from "./torvrena-repertorio.ts";
 import { arteDeEsqueleto } from "./esqueleto.ts";
 import type { ArteDatos } from "./esqueleto.ts";
 
@@ -44,6 +44,8 @@ function fase(l: Luchador, ciclo: number, inicio: number): number {
 function dibujoNuevo(l: Luchador, golpe: Golpe | null = null): Concepto | null {
   if (l.estado !== "caminar" && l.estado !== "correr") arranque.delete(l);
   if (l.suelo < 0 || !["quieto", "caminar", "correr", "girar"].includes(l.estado)) return dibujoRepertorio(l, golpe)?.c ?? null;
+  // atrapada en una trampa: no puede moverse mientras dura la marca
+  if (l.marcas.some((m) => m.tipo === "atrapado") && (l.estado === "quieto" || l.estado === "caminar")) return concepto(ATRAPADA);
   switch (l.estado) {
     case "quieto": {
       // al soltar la carrera sigue deslizando un poco: frenazo hasta que casi para
@@ -97,6 +99,14 @@ const torvrenaArte: ArtePersonaje = {
 };
 
 export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte };
+
+/* Para revisar (grabador y hoja de evaluación): el nombre del dibujo de Torvrena que se ve en este fotograma */
+export function nombreDibujo(l: Luchador, golpe: Golpe | null): string {
+  if (l.pj !== "torvrena") return "";
+  if (enFuerte(l)) return dibujoFuerte(l.golpeT).nombre.replace(/^\d\. /, "");
+  if (enCaza(l)) return dibujoCaza(l.golpeT).nombre;
+  return dibujoNuevo(l, golpe)?.nombre ?? "(arte antiguo)";
+}
 
 const DATOS = import.meta.glob("./datos/*.json", { eager: true, import: "default" }) as Record<string, ArteDatos>;
 for (const d of Object.values(DATOS)) if (d && d.version === 1 && d.id) ARTE[d.id] = arteDeEsqueleto(d);

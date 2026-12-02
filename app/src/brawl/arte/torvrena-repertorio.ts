@@ -880,6 +880,17 @@ const TUMBADA: Pose = {
   coletas: [[0, 0, 180, 3, 15], [0, 0, 170, 3, 14]], cola: [4, -4, 10, 4, 10],
   falda: { caida: [1, 0.15], vuelo: [2, 0] },
 };
+/* Se despega del suelo: puente entre la tumbada y la sentada (el tronco a medio levantar) */
+const DESPEGA: Pose = {
+  nombre: "Se despega del suelo", texto: "Levanta el tronco del suelo apoyándose en el codo libre, la cabeza todavía atrás.",
+  C: [1, -6], W: [-7, -10], N: [-15, -17], vista: "perfil", cab: [-17, -19], inc: -0.75, cara: { ojos: "entornados", boca: "dientes" },
+  bL: { h: [-13, -18], c: [-16, -10], m: [-12, -4], tipo: "abierta" },
+  bD: { h: [-14, -15], c: [-9, -8], m: [-1, -5], tipo: "agarre", ang: 0 }, hacha: { ang: 0 },
+  pL: { cad: [2, -7], rod: [11, -13], tob: [17, -4], punta: [21, -7] },
+  pD: { cad: [0, -5], rod: [11, -6], tob: [20, -4], punta: [22, -8] },
+  coletas: [[0, 0, 160, 3, 15], [0, 0, 150, 3, 14]], cola: [3, -4, 10, 4, 10],
+  falda: { caida: [1, 0.3], vuelo: [2, 0] },
+};
 /* Levantarse: se sienta y se pone de rodillas antes de incorporarse */
 const SENTADA: Pose = {
   nombre: "Se sienta", texto: "Se incorpora sentada apoyando la mano libre en el suelo, la hachuela en el otro puño.",
@@ -908,8 +919,8 @@ const AGARRADA: Pose = con(GOLPEADA, {
   pL: GUARDIA.pL, pD: GUARDIA.pD, coletas: undefined, falda: undefined,
   orden: { bL: "delante" },
 });
-/* Atrapada en una trampa: tira del pie atrapado */
-const ATRAPADA: Pose = con(GUARDIA, {
+/* Atrapada en una trampa (la marca dura 50 ticks; no puede moverse): tira del pie atrapado */
+export const ATRAPADA: Pose = con(GUARDIA, {
   nombre: "Atrapada", texto: "Con el pie atrapado en las mandíbulas de la trampa, se dobla tirando de la pierna y gruñe de dolor.",
   C: [-1, -21], W: [2, -30], N: [5, -41], cab: [6, -44], inc: 0.35, vcab: "perfil", cara: { ojos: "furia", boca: "dientes" },
   bL: { h: [12, -40], c: [16, -31], m: [13, -24], tipo: "abierta" },
@@ -917,11 +928,18 @@ const ATRAPADA: Pose = con(GUARDIA, {
   pD: { cad: [-5, -21], rod: [-8, -11], tob: [-8, -3], punta: [-2, -1] },
   orden: { bL: "delante" },
 });
+/* Parada en seco: le han parado el golpe y se queda vendida unos fotogramas */
+const PARADA: Pose = con(GOLPEADA, {
+  nombre: "Parada en seco", texto: "Le han parado el golpe: la hachuela le rebota hacia atrás por encima del hombro y se queda abierta, con el cuerpo vendido y cara de sorpresa.",
+  inc: -0.2, cara: { ojos: "atentos", boca: "dientes" },
+  bD: { h: [-14, -40], c: [-16, -52], m: [-10, -60], tipo: "agarre", ang: -150 }, hacha: { ang: -150 },
+  efectos: (g) => { const a = q(-6, -64); g.fillStyle = "#ffd27a"; g.fillRect(a[0], a[1], 2, 2); g.fillRect(a[0] + 5, a[1] - 3, 2, 2); },
+});
 /* Rebote: trastabilla hacia atrás al chocar */
 const TRASTABILLA: Pose = con(GOLPEADA, { nombre: "Trastabilla", texto: "Rebota y trastabilla hacia atrás, abriendo los brazos para no caerse.", inc: -0.2, N: [-6, -43], cab: [-7, -46], bD: { h: [-14, -40], c: [-19, -34], m: [-17, -44], tipo: "agarre", ang: -130 }, hacha: { ang: -130 }, coletas: undefined });
 
 /* el ataque al levantarse empieza sentada en el suelo, desde la tumbada */
-GOLPES_ESPECIALES.levantarse = [[0, SENTADA], [4, MA_CARGA], [7, LEVANTA_BARRE], [16, MA_RECOGE], [22, INCORPORA]];
+GOLPES_ESPECIALES.levantarse = [[0, DESPEGA], [2, SENTADA], [4, MA_CARGA], [7, LEVANTA_BARRE], [16, MA_RECOGE], [22, INCORPORA]];
 
 /* Arranque de la carrera: puente de la guardia o el andar (tres cuartos) a la carrera (perfil) */
 export const ARRANCA: Pose = {
@@ -968,11 +986,11 @@ export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | nu
       // por el aire: el arte antiguo ya hace girar todo el dibujo al salir volteada; aquí, brazos y piernas revueltos
       return D(Math.floor(l.t / 6) % 2 ? DESPEDIDA_B : DESPEDIDA);
     case "tumbado": return D(TUMBADA);
-    case "levantar": return D(l.t < 6 ? SENTADA : l.t < 13 ? RODILLA : INCORPORA);
+    case "levantar": return D(l.t < 3 ? DESPEGA : l.t < 7 ? SENTADA : l.t < 13 ? RODILLA : INCORPORA);
     case "tech": return D(l.t < 8 ? RUEDA : INCORPORA, l.t < 8 ? (l.t / 8) * Math.PI * 2 : 0);
     case "rebote": return D(TRASTABILLA);
     case "agarrado": return D(AGARRADA);
-    case "paralizado": return D(ATRAPADA);
+    case "paralizado": return D(PARADA);
     case "reaparicion": return D(GUARDIA);
     case "indefenso": return D(INDEFENSA);
     default: return null;

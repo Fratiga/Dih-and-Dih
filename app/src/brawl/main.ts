@@ -9,6 +9,7 @@ import { VARIANTES_FUERTE, torvrenaConVariante } from "./datos/personajes/torvre
 import { ESCENARIOS_PRUEBA } from "./datos/escenarios.ts";
 import { EscenaPelea, COLORES_CSS } from "./render/pelea.ts";
 import type { DatosPelea } from "./render/pelea.ts";
+import { nombreDibujo } from "./arte/indice.ts";
 import { NOMBRE_FUENTE, capturarTeclado, mandosConectados } from "./entrada/controles.ts";
 import type { Fuente } from "./entrada/controles.ts";
 import { panelControles } from "./entrada/configurar.ts";
@@ -268,7 +269,7 @@ window.addEventListener("gamepadconnected", () => { if (raiz.dataset.pantalla ==
 window.addEventListener("gamepaddisconnected", () => { if (raiz.dataset.pantalla === "menu") pintarMenu(); });
 
 /* Para depurar desde la consola (solo admin): brawl.escena() */
-(window as unknown as { brawl: unknown }).brawl = { escena: () => escena };
+(window as unknown as { brawl: unknown }).brawl = { escena: () => escena, dibujo: nombreDibujo };
 
 if (!permitido()) window.location.replace("../../minijuegos.html");
 else pintarMenu();

@@ -23,9 +23,30 @@ El reposo y el desplazamiento van pronto, no al final: dan la coherencia visual 
    - **Frenar:** cuando suelta la carrera y sigue deslizando (es el estado de reposo con velocidad), se echa atrás clavando el pie y levanta polvo.
    - **Girar:** derrape y media vuelta de frente, con la hachuela por encima de la cabeza.
    - **La falda al dar el paso:** se apoya en unos muslos normalizados (`muslosFalda`); con los de verdad se rompía al cruzarse las piernas.
-   - **Pendiente:** agacharse, y pasar de andar a correr con un dibujo propio (hoy cambia de ciclo de golpe).
-4. **Saltos y aire:** despegue, ascenso, caída, aterrizaje; ataques aéreos y su recuperación.
-5. **Ataques normales:** todos los golpes de suelo y aéreos, con sus retornos y transiciones.
-6. **Especiales:** arpón normal, trampa, Cacería y el resto del kit, con sus variantes visuales.
-   - Los arpones que le quedan, atados a la espalda, en **todos** los dibujos nuevos a la vez (hoy solo los lleva la preparación del fuerte). Probados en el reposo el 2-dic-2026: tres astas juntas se leen como un bloque de madera y deben ir separadas y finas.
-7. **Reacciones y estados:** bloqueo, recibir daño, lanzamiento, aturdimiento, caída, levantarse y KO.
+   - **Arranque de la carrera:** de tres cuartos a perfil, en sus primeros 6 fotogramas.
+4. **Saltos y aire:** despegue, ascenso, caída, aterrizaje; ataques aéreos y su recuperación. *Hecho el 2-dic-2026*:
+   - agachada, impulso, subida, cumbre, caída, voltereta del doble salto, esquiva aérea, indefensa y aterrizaje;
+   - los quince aéreos, con giros de cuerpo entero.
+5. **Ataques normales:** todos los golpes de suelo y aéreos, con sus retornos y transiciones. *Hecho el 2-dic-2026*:
+   - golpes de suelo: ligero, medio, ligero abajo, medio abajo, fuerte abajo, antiaéreo y carrera;
+   - los golpes agachados terminan con un dibujo de incorporarse.
+6. **Especiales:** arpón normal, trampa, Cacería y el resto del kit, con sus variantes visuales. *Hecho el 2-dic-2026*:
+   - arpón, tirar de la cadena, estudiar, escalada y trampa, y sus versiones en el aire;
+   - agarre, sujetar, los cuatro lanzamientos, los tres golpes al agarrado y el arpón clavado;
+   - el ataque al levantarse y la Cacería.
+   - **Arpones que le quedan:** van atados en horizontal a la cintura, por detrás, en todos los dibujos nuevos y según los que le queden (`usarArpones`). Antes probé dos sitios que no funcionaron:
+     - por encima del hombro, las puntas se confundían con el puro y con la hoja;
+     - con astas gruesas y juntas, parecían un bloque de madera.
+7. **Reacciones y estados:** bloqueo, recibir daño, lanzamiento, aturdimiento, caída, levantarse y KO. *Hecho el 2-dic-2026*:
+   - cubrirse y encajar, guardia rota, esquiva y rodar;
+   - golpeada y despedida;
+   - tumbada, despegarse del suelo, sentada, de rodillas e incorporarse;
+   - recuperación técnica, agarrada, atrapada, parada en seco y rebote.
+   - El KO no se dibuja: es cuando ya ha salido de la pantalla.
+
+## Cómo está hecho
+- **El fuerte, el arpón de caza, el reposo y el desplazamiento:** en `arte/torvrena-fuerte.ts`.
+- **El resto del repertorio:** en `arte/torvrena-repertorio.ts`. Ahí cada dibujo es una pose de cuerpo entero descrita con sus puntos y dibujada con las mismas piezas que el fuerte, y cada golpe es una lista de claves (fotograma de inicio y pose) alineada con sus cajas.
+- **Las coletas** nacen siempre de la cabeza de la pose.
+- **La falda** se apoya en los muslos de verdad. Solo al dar pasos con las piernas cruzadas se apoya en unos normalizados.
+- **Revisión:** cada tanda se graba con su guion en `tools/brawl-grabar.mjs` y se revisa cuadro a cuadro ampliada.

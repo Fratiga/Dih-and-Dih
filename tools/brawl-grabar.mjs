@@ -105,6 +105,9 @@ const GUIONES = {
       paso("ataque al levantarse", 0, 1, 34, COLOCAR(250, 500) + "{ const l = e.p.luchadores[0]; l.estado = 'tumbado'; l.t = 0; }"), paso("", B.MED, 1, 50),
       paso("agarrada", 0, 1, 70, "colocar(0, 300, -1); colocar(1, 272, 1);", B.AGA),
       paso("atrapada", B.DER, 12, 60, COLOCAR(230, 500) + "e.p.colocarTrampa(e.p.luchadores[1], 262 * 100, 0);"),
+      paso("parada en seco", B.MED, 1, 5, COLOCAR(250, 282)), paso("", 0, 1, 50, "", B.BLO),
+      paso("indefensa", B.ARR | B.ESP, 1, 90, COLOCAR(250, 500) + "{ const l = e.p.luchadores[0]; l.y = 160 * 100; l.vy = -200; l.suelo = -1; l.estado = 'aire'; l.t = 20; l.saltosUsados = 1; }"),
+      paso("recuperación técnica", B.BLO, 40, 20, COLOCAR(250, 500) + "{ const l = e.p.luchadores[0]; l.y = 205 * 100; l.vy = 500; l.suelo = -1; l.estado = 'aturdido'; l.aturdido = 40; l.volteo = true; l.t = 0; }"),
     ],
   },
   // especiales, agarres y Cacería de Torvrena, desde el reposo y de vuelta a él
@@ -294,7 +297,7 @@ try {
         if (ents === null) ents = e.d.fuentes.map((_, i) => e.ias[i] ? e.ias[i].decidir(e.p, i) : 0);
         e.pasoManual(ents);
         const c = document.querySelector("canvas").getBoundingClientRect(), cam = e.cameras.main;
-        return e.p.luchadores.map((l) => ({ x: Math.round(c.left + (l.x / U - cam.worldView.x) * cam.zoom * c.width / 640), y: Math.round(c.top + (l.y / U - cam.worldView.y) * cam.zoom * c.height / 360), estado: l.estado, golpe: l.golpe, t: l.golpeT, pct: l.porcentaje }));
+        return e.p.luchadores.map((l) => ({ x: Math.round(c.left + (l.x / U - cam.worldView.x) * cam.zoom * c.width / 640), y: Math.round(c.top + (l.y / U - cam.worldView.y) * cam.zoom * c.height / 360), estado: l.estado, golpe: l.golpe, t: l.golpeT, pct: l.porcentaje, lt: l.t, dibujo: brawl.dibujo ? brawl.dibujo(l, e.p.golpeDe(l)) : "" }));
       },
     };
     return true;
