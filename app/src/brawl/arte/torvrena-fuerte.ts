@@ -158,7 +158,28 @@ export function brazo(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cerca:
 
 /* Torso por vistas. N cuello, W cintura, C centro de la cadera. Lado + = derecha de la pantalla (con el tronco derecho). */
 export type Vista = "tres" | "frente" | "perfil" | "espalda" | "tresEspalda";
+/* Arpones que le quedan (0 a 3), atados en horizontal a la cintura, por detrás: las puntas asoman hacia atrás a la
+   altura de la cadera, lejos de la cara y de la hachuela en todas las vistas (por encima de los hombros se confundían
+   con el puro y con la hoja). Los pone el juego antes de dibujar (usarArpones). De espaldas se ven sobre la falda. */
+let arponesEspalda = 0;
+export function usarArpones(n: number): void { arponesEspalda = Math.max(0, Math.min(3, n)); }
+function pintarArponesEspalda(g: CanvasRenderingContext2D, _vista: Vista, N: V, W: V): void {
+  const a1 = uni(res(W, N)), l1: V = [a1[1], -a1[0]];
+  for (let i = 0; i < arponesEspalda; i++) {
+    const base = sum(sum(W, por(l1, 4)), por(a1, 3 + i * 2));
+    const punta = sum(sum(W, por(l1, -(13 + i))), por(a1, 1 + i * 2));
+    const d = uni(res(punta, base)), n: V = [-d[1], d[0]];
+    linea(g, ...base, ...punta, MADERA, 1);
+    poligono(g, [sum(punta, por(n, -1.6)), sum(punta, por(d, 3.5)), sum(punta, por(n, 1.6))], METAL);
+  }
+}
 export function torso(g: CanvasRenderingContext2D, vista: Vista, N: V, W: V, C: V): void {
+  const espalda = vista === "espalda" || vista === "tresEspalda";
+  if (!espalda) pintarArponesEspalda(g, vista, N, W);
+  torsoCuerpo(g, vista, N, W, C);
+  if (espalda) pintarArponesEspalda(g, vista, N, W);
+}
+function torsoCuerpo(g: CanvasRenderingContext2D, vista: Vista, N: V, W: V, C: V): void {
   const a1 = uni(res(W, N)), l1: V = [a1[1], -a1[0]];
   const a2 = uni(res(C, W)), l2: V = [a2[1], -a2[0]];
   const L1 = Math.hypot(W[0] - N[0], W[1] - N[1]), L2 = Math.hypot(C[0] - W[0], C[1] - W[1]);
@@ -475,7 +496,6 @@ export const CONCEPTOS: Concepto[] = [
       // brazo izquierdo (lejano): apunta al rival, por detrás del pecho
       brazo(g, q(4, -44), q(13, -46), q(22, -49), false, "abierta");
       coleta(g, q(-11, -60), 112, 6, 17); coleta(g, q(-8, -57), 100, 5, 17);
-      arpones(g, q(-10, -40), q(-2, -64), [2, -1]);
       colaGata(g, q(-8, -21), 140, 7, 15);
       // pierna izquierda (lejana) levantada, rodilla al frente; pierna derecha de apoyo
       pierna(g, q(0, -25), q(11, -31), q(10, -20), q(14, -15), false);

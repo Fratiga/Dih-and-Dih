@@ -5,10 +5,10 @@ import type { Golpe, Luchador } from "../sim/tipos.ts";
 import * as torvrena from "./torvrena.ts";
 import {
   CICLO_ANDAR, CICLO_CORRER, cazaCuerpo, cazaDetras, cazaEncima, dibujoAndar, dibujoCorrer, dibujoFrenar, dibujoGirar, dibujoReposo,
-  fuerteCuerpo, fuerteDetras, fuerteEncima, manoCaza, usarPaleta,
+  fuerteCuerpo, fuerteDetras, fuerteEncima, manoCaza, usarArpones, usarPaleta,
 } from "./torvrena-fuerte.ts";
 import type { Concepto } from "./torvrena-fuerte.ts";
-import { dibujoRepertorio } from "./torvrena-repertorio.ts";
+import { ARRANCA, concepto, dibujoRepertorio } from "./torvrena-repertorio.ts";
 import { arteDeEsqueleto } from "./esqueleto.ts";
 import type { ArteDatos } from "./esqueleto.ts";
 
@@ -52,7 +52,8 @@ function dibujoNuevo(l: Luchador, golpe: Golpe | null = null): Concepto | null {
       return dibujoReposo(l.t, vieneDeGuardia.get(l) ?? false);
     }
     case "caminar": return dibujoAndar(fase(l, CICLO_ANDAR, 0.25));
-    case "correr": return dibujoCorrer(fase(l, CICLO_CORRER, 0.1));
+    // los primeros fotogramas, el arranque: de tres cuartos a perfil
+    case "correr": return l.t < 6 ? concepto(ARRANCA) : dibujoCorrer(fase(l, CICLO_CORRER, 0.1));
     case "girar": return dibujoGirar(l.t);
     default: return null;
   }
@@ -66,6 +67,7 @@ function capa(g: CanvasRenderingContext2D, c: Concepto, f: "fondo" | "efectos", 
 const torvrenaArte: ArtePersonaje = {
   ...torvrena,
   dibujar(g, l, golpe, tick, paleta) {
+    usarArpones(l.recursos.arpones ?? 0);
     if (enFuerte(l)) vieneDeGuardia.set(l, l.golpeT >= 40);
     else if (enCaza(l)) vieneDeGuardia.set(l, l.golpeT >= 20);
     else if (l.estado !== "quieto") vieneDeGuardia.set(l, false);

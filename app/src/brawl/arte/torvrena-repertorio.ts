@@ -923,6 +923,19 @@ const TRASTABILLA: Pose = con(GOLPEADA, { nombre: "Trastabilla", texto: "Rebota 
 /* el ataque al levantarse empieza sentada en el suelo, desde la tumbada */
 GOLPES_ESPECIALES.levantarse = [[0, SENTADA], [4, MA_CARGA], [7, LEVANTA_BARRE], [16, MA_RECOGE], [22, INCORPORA]];
 
+/* Arranque de la carrera: puente de la guardia o el andar (tres cuartos) a la carrera (perfil) */
+export const ARRANCA: Pose = {
+  nombre: "Arranca a correr", texto: "Se lanza a correr: el pecho gira de tres cuartos a perfil, se vuelca hacia delante empujando con la pierna de atrás y el brazo libre se echa adelante; la hachuela se inclina sobre el hombro.",
+  C: [1, -22], W: [4, -31], N: [8, -42], vista: "tres", cab: [9, -45], inc: 0.2, vcab: "perfil", cara: { ojos: "atentos" },
+  bL: { h: [12, -41], c: [17, -35], m: [22, -38] },
+  bD: { h: [-4, -40], c: [-9, -31], m: [-6, -42], tipo: "agarre", ang: -132 }, hacha: { ang: -132, detras: true },
+  pL: { cad: [4, -22], rod: [12, -15], tob: [14, -6], punta: [19, -4] },
+  pD: { cad: [-2, -21], rod: [-6, -11], tob: [-12, -3], punta: [-7, -1] },
+  coletas: [[0, 0, 140, -2, 17], [0, 0, 132, -2, 16]], cola: [-4, -21, 170, 3, 10],
+  falda: { vuelo: [-3, 0] },
+  efectos: (g) => polvo(g, q(-12, 0), -1, 3),
+};
+
 /* ---------- Qué dibujo toca ---------- */
 
 export interface Dibujo { c: Concepto; giro?: number }
