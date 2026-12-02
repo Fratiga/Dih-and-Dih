@@ -75,6 +75,7 @@ export class Partida {
   proyectiles: Proyectil[] = [];
   construcciones: Construccion[] = [];
   congelado = 0;
+  private versiones: Partial<Record<IdGolpe, IdGolpe>> = {};  // versiones que piden las ventanas abiertas («como»)
   private cancelando = false;                // dentro de una ventana de cancelación: el golpe que empiece sigue la cadena
   muerteSubita = false;
   porVidas: boolean;
@@ -379,7 +380,7 @@ export class Partida {
     }
     if (l.medidor >= CFG.SEGMENTO && this.juntos(l, B.FUE, B.ESP)) {
       // se pregunta a la ventana antes que al kit: el kit puede gastar recursos (un arpón) al elegir el especial
-      const pedido = this.especialPorDireccion(l);
+      const pedido = this.version(this.especialPorDireccion(l));
       if (!permite("especial", pedido)) return false;
       const id = this.especialDelKit(l, pedido);
       if (id && id !== pedido && !permite("especial", id)) return false;
@@ -394,13 +395,18 @@ export class Partida {
   /* Especial suelto (Especial sin otro botón) */
   private especialSuelto(l: Luchador, permite: Permite): boolean {
     // se pregunta a la ventana antes que al kit: el kit puede gastar recursos (un arpón) al elegir el especial
-    const pedido = this.especialPorDireccion(l);
+    const pedido = this.version(this.especialPorDireccion(l));
     if (!permite("especial", pedido)) return false;
     const id = this.especialDelKit(l, pedido);
     if (id && id !== pedido && !permite("especial", id)) return false;
     this.consumir(l, B.ESP);
     if (id) this.iniciarGolpe(l, id);
     return true;
+  }
+
+  /* Versión del golpe que pide la ventana de cancelación abierta (si no pide ninguna, el mismo) */
+  private version(id: IdGolpe): IdGolpe {
+    return this.cancelando ? this.versiones[id] ?? id : id;
   }
 
   private especialDelKit(l: Luchador, id: IdGolpe): IdGolpe | null {
@@ -847,6 +853,7 @@ export class Partida {
       if (reglas.max !== undefined && l.cadena.length >= reglas.max) return false;
       return true;
     };
+    this.versiones = Object.assign({}, ...abiertas.map((v) => v.como ?? {}));
     this.cancelando = true;
     const hecho = this.enSuelo(l) ? this.accionSuelo(l, permite) : this.accionAire(l, permite);
     this.cancelando = false;

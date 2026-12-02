@@ -76,5 +76,43 @@ Hasta que esas acciones tengan arte nuevo, cancelar hacia ellas saltará al esti
   - un arpón inclinado hacia arriba, solo en esta salida, para seguir al rival que vuela;
   - descartarlo y quedarse con A1.
 
-### Visual
-Las salidas tempranas saltan todavía al arte antiguo (arpón, guardia, reposo). Sirven para probar el ritmo. Los dibujos puente se harán con la variante elegida.
+## A2b: arpón de caza (investigación pedida el 1-dic-2026)
+
+El usuario no aprobó A2 tal como estaba: no cumplía su fantasía, que era aprovechar el brazo libre para convertir el acierto en una caza. Pidió probar una trayectoria ascendente solo para esta salida, sin tocar el arpón normal ni regalar un seguimiento automático.
+
+### Por qué fallaba A2
+- El arpón normal sale 10 fotogramas después de pulsar y vuela a 8 px por tick, en horizontal.
+- Un rival lanzado a 40 % o más ya se aleja a 8–14 px por tick y subiendo, así que el arpón no lo alcanza nunca. El problema no era solo el ángulo, también el momento y la velocidad: con el arpón lento o tardío, ninguna inclinación lo arregla.
+
+### Rejilla medida
+Se compararon el fotograma de lanzamiento (4, 6 o 10) con velocidades de 8 a 16 y ángulos de 0° a 24°, contra los dos maniquíes a 0/40/80/120 %. El rival podía corregir la trayectoria (influencia direccional) hacia ella y abajo, lejos y arriba, solo abajo o solo arriba, y esquivar en el aire cuando el arpón se acercaba.
+- **Lanzar en el fotograma 4 es lo que decide.** En el 6 ya casi no engancha nada. Encaja con la idea: el brazo libre ya viene atrás como contrapeso del impacto.
+- **Velocidad:** con 12–14 alcanza los porcentajes bajos y medios; con 16 llega hasta 80 % en el ligero y 120 % en el pesado.
+- **Ángulo:** entre 14° y 17° funciona; a 23° y más pasa por encima de los porcentajes bajos.
+
+### Lo elegido para probar
+Fotograma 4, 16 px por tick, 17° hacia arriba. Mismo daño, mismo enganche y la misma recuperación después de lanzarlo (22 ticks) que el arpón normal. Golpe aparte (`esp_neutral_cadena`), que solo sale desde esta ventana; el Especial normal no cambia (lo vigila una prueba).
+
+| ¿Engancha? | ligero 0 / 40 / 80 / 120 % | pesado 0 / 40 / 80 / 120 % |
+|---|---|---|
+| A2, sin corregir | sí / no / no / no | no / no / no / no |
+| A2b, sin corregir | sí / sí / sí / no | sí / sí / sí / sí |
+| A2b, corrigiendo hacia ella y abajo, o lejos y arriba | igual que sin corregir | igual |
+| A2b, corrigiendo abajo | no / no / no / no | no / no / no / no |
+| A2b, corrigiendo arriba | sí / sí / no / no | sí / sí / sí / no |
+
+### Coste y escapatorias
+- **Escapar:** corregir la trayectoria hacia abajo hace que el arpón pase siempre por encima. Esquivar en el aire no sirve contra él, porque el rival sigue aturdido cuando llega. Es una lectura, no un reflejo.
+- **Precisión:** pulsando el Especial en los fotogramas 20 o 22 engancha; en el 24, ya no. Hay que reaccionar al acierto.
+- **No garantiza un segundo golpe.** Tras enganchar, el rival puede actuar 11–13 ticks después, y el tirón de la cadena llega entre 18 y 30 ticks más tarde. Si se defiende (esquiva o escudo), el golpe que sigue al tirón falla.
+- **Puede costar un KO.** Junto al borde, el fuerte solo echa al ligero a 80 % y al pesado de 80 a 120 %. Si los engancha, la cadena (150 px) los retiene y sobreviven. Enganchar a porcentaje alto es renunciar a la eliminación.
+- **Sigue gastando uno de los tres arpones.**
+
+### Criterios del usuario
+1. *Continuación natural del fuerte*: **todavía no.** Salta del dibujo nuevo del fuerte a una pose del arte antiguo. Esa pose es provisional: lanza hacia arriba con la hachuela colgando, y la hachuela se cruza con la falda. Hacen falta el dibujo puente y el lanzamiento en el estilo nuevo.
+2. *Alcanza a rivales con distintos porcentajes*: sí, de 0 a 80 % en el ligero y de 0 a 120 % en el pesado.
+3. *No garantiza un segundo golpe*: medido, no lo garantiza.
+4. *Gastar el arpón es una decisión*: sí. Cuesta un arpón, puede quitarle un KO y una lectura del rival lo anula.
+
+## Visual
+Las salidas tempranas saltan todavía al arte antiguo (arpón, guardia, reposo). Sirven para probar el ritmo. Los dibujos puente se harán con la variante elegida. El arpón en vuelo ahora se dibuja apuntando hacia donde va, también el aéreo en picado y los de la Cacería, que antes se veían horizontales aunque volaran en diagonal.

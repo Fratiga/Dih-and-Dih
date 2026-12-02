@@ -32,10 +32,12 @@ const salida = (f: { golpe: string | null; golpeT: number; estado: string }[]) =
   const k = f.findIndex((x, i) => i > 0 && f[i - 1].golpe === "fuerte" && x.golpe !== "fuerte");
   return k > 0 ? { desde: f[k - 1].golpeT, hacia: f[k].golpe ?? f[k].estado } : null;
 };
-const variantes: [VarianteAcierto, VarianteBloqueo][] = [["A1", "B1"], ["A1", "B2"], ["A2", "B1"], ["A2", "B2"]];
+const variantes: [VarianteAcierto, VarianteBloqueo][] = [["A1", "B1"], ["A1", "B2"], ["A2", "B1"], ["A2", "B2"], ["A2b", "B1"], ["A2b", "B2"]];
 
 // 0. Los datos de siempre de Torvrena no cambian
 afirma(!TORVRENA.golpes.fuerte.cancelar, "el fuerte de Torvrena sigue sin salidas en sus datos definitivos");
+afirma(!TORVRENA.golpes.esp_neutral_cadena, "Torvrena no tiene arpón de caza en sus datos definitivos");
+afirma(JSON.stringify(torvrenaConVariante("A2b", "B1").golpes.esp_neutral) === JSON.stringify(TORVRENA.golpes.esp_neutral), "con el arpón de caza, el especial normal no cambia");
 
 for (const [a, b] of variantes) {
   const def = torvrenaConVariante(a, b);
@@ -46,8 +48,9 @@ for (const [a, b] of variantes) {
   {
     const { t, fotos } = conArpon("acierta");
     const s = salida(fotos);
-    if (a === "A2") {
-      afirma(s?.hacia === "esp_neutral" && s.desde === 19, `${nombre}: al acertar, el Especial saca el arpón en el fotograma 20 (salió en ${s?.desde} hacia ${s?.hacia})`);
+    if (a === "A2" || a === "A2b") {
+      const id = a === "A2" ? "esp_neutral" : "esp_neutral_cadena";
+      afirma(s?.hacia === id && s.desde === 19, `${nombre}: al acertar, el Especial saca ${id} en el fotograma 20 (salió en ${s?.desde} hacia ${s?.hacia})`);
       afirma(t.recursos.arpones === 2, `${nombre}: el arpón gasta uno de los tres (${t.recursos.arpones} quedan)`);
     } else {
       afirma(!s || s.desde >= 39, `${nombre}: al acertar no hay arpón antes del fotograma 40`);
@@ -77,6 +80,12 @@ for (const [a, b] of variantes) {
     const { fotos } = jugar(def, MANIQUI_LIGERO, res, 80, (i, t) => [t.golpe === "fuerte" && t.golpeT === 36 ? B.LIG : i === 0 ? B.FUE : 0, res === "bloqueado" ? B.BLO : 0]);
     const s = salida(fotos);
     afirma(s?.hacia === "ligero" && s.desde === 39, `${nombre}, ${res}: el Ligero guardado sale en el fotograma 40 (salió en ${s?.desde} hacia ${s?.hacia})`);
+  }
+
+  // Con el arpón de caza, el Especial pulsado en reposo sigue siendo el arpón de siempre
+  if (a === "A2b") {
+    const { t } = jugar(def, MANIQUI_LIGERO, "falla", 20, (i) => [i === 0 ? B.ESP : 0, 0]);
+    afirma(t.golpe === "esp_neutral", `${nombre}: en reposo el Especial es el arpón de siempre (${t.golpe})`);
   }
 
   // Sin pulsar nada, el fuerte se ve entero hasta el último fotograma
@@ -116,6 +125,23 @@ for (const [nombre, rival] of [["ligero", MANIQUI_LIGERO], ["pesado", MANIQUI_PE
       engancha = p.luchadores[1].marcas.some((m) => m.tipo === "enganchado");
       console.log(`  maniquí ${nombre} a ${porc} %, ${esquiva ? "esquivando en el aire" : "sin defenderse"}: ${engancha ? "ENGANCHADO" : "escapa"}${esquiva && !esquivo ? " (no llegó a poder esquivar)" : ""}`);
     }
+  }
+}
+
+// A2 contra A2b: ¿engancha según el porcentaje y según cómo corrige el rival su trayectoria (influencia direccional)?
+console.log("\nA2 / A2b: ¿engancha? (X sí, . no) · columnas: ligero 0/40/80/120 % | pesado 0/40/80/120 %");
+const DI: [string, number][] = [["sin corregir", 0], ["hacia ella y abajo", B.IZQ | B.ABA], ["lejos y arriba", B.DER | B.ARR], ["abajo", B.ABA], ["arriba", B.ARR]];
+for (const a of ["A2", "A2b"] as VarianteAcierto[]) {
+  for (const [nd, di] of DI) {
+    const fila = [MANIQUI_LIGERO, MANIQUI_PESADO].map((rival) => [0, 40, 80, 120].map((porc) => {
+      let golpeado = false;
+      const { r } = jugar(torvrenaConVariante(a, "B1"), rival, "acierta", 70, (i, t, r) => {
+        if (t.acerto) golpeado = true;
+        return [i === 0 ? B.FUE : t.golpe === "fuerte" && t.golpeT >= 19 ? B.ESP : 0, golpeado && r.lanzar ? di : 0];
+      }, porc);
+      return r.marcas.some((m) => m.tipo === "enganchado") ? "X" : ".";
+    }).join("")).join(" | ");
+    console.log(`  ${a.padEnd(3)} ${nd.padEnd(20)} ${fila}`);
   }
 }
 

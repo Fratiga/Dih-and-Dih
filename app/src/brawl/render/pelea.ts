@@ -553,11 +553,12 @@ export class EscenaPelea extends Phaser.Scene {
     for (const pr of this.p.proyectiles) {
       if (pr.efecto === "enganchar" || pr.recogible) {
         // arpón: asta, punta y la cadena hasta la mano de quien lo lanzó
-        const x = pr.x / U, y = pr.y / U, sx = Math.sign(pr.vx) || 1;
+        // apunta hacia donde vuela (los que van rectos se ven igual que siempre)
+        const x = pr.x / U, y = pr.y / U, vl = Math.hypot(pr.vx, pr.vy) || 1, ux = pr.vx ? pr.vx / vl : 1, uy = pr.vx ? pr.vy / vl : 0;
         const o = p.luchadores[pr.origen];
-        if (o && pr.efecto) { const [x0, y0] = manoDe(o); cadena(x0, y0, x - sx * 6, y); }
-        g.lineStyle(2, 0x6b4a2e, 1).lineBetween(x - sx * 10, y, x + sx * 3, y);
-        g.fillStyle(0xc9ced6, 1).fillTriangle(x + sx * 3, y - 3, x + sx * 8, y, x + sx * 3, y + 3);
+        if (o && pr.efecto) { const [x0, y0] = manoDe(o); cadena(x0, y0, x - ux * 6, y - uy * 6); }
+        g.lineStyle(2, 0x6b4a2e, 1).lineBetween(x - ux * 10, y - uy * 10, x + ux * 3, y + uy * 3);
+        g.fillStyle(0xc9ced6, 1).fillTriangle(x + ux * 3 + uy * 3, y + uy * 3 - ux * 3, x + ux * 8, y + uy * 8, x + ux * 3 - uy * 3, y + uy * 3 + ux * 3);
         continue;
       }
       const c = COLORES[pr.dueno % 4];

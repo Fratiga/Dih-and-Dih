@@ -94,6 +94,8 @@ const GOLPES: Partial<Record<IdGolpe, { prep: Partial<Pose>; act: Partial<Pose> 
   aire_arriba_f: { prep: { md: [6, -30], mt: [4, -30], hacha: 1.15, cad: [0, -22], pd: [6, -10], pt: [-4, -10] }, act: { md: [3, -64], mt: [1, -62], hacha: -1.57, cad: [0, -28], pd: [3, 3], pt: [-3, 3], cab: -2 } },
   aire_abajo_f: { prep: { md: [0, -64], mt: [-2, -62], hacha: -1.57, pd: [6, -12], pt: [-8, -10] }, act: { md: [8, -2], mt: [6, -4], hacha: 1.57, pt: [-16, -18], pd: [-6, -14], hom: [6, -18], cad: [0, -28] } },
   esp_neutral: { prep: { mt: [-14, -46], arpon: 1, hom: [-3, -22], md: [10, -24] }, act: { mt: [22, -44], arpon: 0, hom: [5, -21], pd: [11, 0] } },
+  // arpón de caza (solo al cancelar el fuerte, variante de prueba): el brazo libre ya viene atrás y latiguea hacia arriba
+  esp_neutral_cadena: { prep: { mt: [-16, -42], arpon: 1, hom: [-2, -21], md: [14, -18] }, act: { mt: [22, -58], arpon: 0, hom: [5, -23], md: [12, -20], pd: [11, 0] } },
   esp_alt: { prep: { md: [21, -38], mt: [18, -37] }, act: { md: [-4, -33], mt: [-9, -31], hom: [-5, -22], cad: [-3, -24], pt: [-10, 0] } },
   esp_lado: { prep: { mt: [9, -50], hom: [4, -21], ojos: 2 }, act: { mt: [10, -53], hom: [6, -20], ojos: 2, cab: 1 } },
   esp_arriba: { prep: { mt: [-6, -30], arpon: 1 }, act: { mt: [13, -66], arpon: 0, cad: [0, -25] } },

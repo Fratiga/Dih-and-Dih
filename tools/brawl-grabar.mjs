@@ -87,6 +87,16 @@ const GUIONES = {
       paso("correr", B.DER, 1, 3, COLOCAR(140, 560)), paso("", 0, 2, 0), paso("", B.DER, 70, 30),
     ],
   },
+  // salidas de prueba del fuerte de Torvrena (datos/personajes/torvrena-pruebas.ts): el arpón de caza al acertar
+  caza: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    menu: { fuerteTorvrena: 5 },   // «Arpón de caza · castigo completo»
+    pasos: [0, 40, 80].flatMap((pc) => [
+      paso(`caza ${pc} %`, B.FUE, 1, 22, COLOCAR(250, 280) + `e.p.luchadores[1].porcentaje = ${pc};`),
+      paso("", B.ESP, 6, 50),
+    ]),
+  },
   ia: {
     luchadores: [0, 2],            // Torvrena contra el maniquí pesado, las dos en nivel 3
     fuentes: ["ia3", "ia3"],
@@ -154,7 +164,7 @@ try {
   await esperar(800);
   const menu = {
     ranuras: [0, 1, 2, 3].map((i) => ({ fuente: G.fuentes[i] ?? "nadie", pj: G.luchadores[i] ?? 0, equipo: i % 2 })),
-    escenario: 0, reglas: 5, equipos: false, fuegoAmigo: false, cajas: false,
+    escenario: 0, reglas: 5, equipos: false, fuegoAmigo: false, cajas: false, ...(G.menu ?? {}),
   };
   await evaluar(`localStorage.setItem("compendioAdmin","1"); localStorage.setItem("brawlMenu", ${JSON.stringify(JSON.stringify(menu))}); true`);
   await cdp("Page.navigate", { url });

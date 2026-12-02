@@ -21,7 +21,7 @@ export interface Kit {
 
 const TORVRENA: Kit = {
   especial(p, l, id) {
-    if (id === "esp_neutral" || id === "esp_neutral_aire") {
+    if (id === "esp_neutral" || id === "esp_neutral_aire" || id === "esp_neutral_cadena") {
       // con alguien enganchado, el especial tira de la cadena
       if (p.enganchadosDe(l).length) return "esp_alt";
       if ((l.recursos.arpones ?? 0) <= 0) return null;

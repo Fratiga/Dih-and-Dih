@@ -69,6 +69,7 @@ export interface VentanaCancelacion {
   desde: number; hasta?: number;   // fotogramas del golpe; hasta, por defecto, el último
   si?: CondicionVentana;           // por defecto, siempre
   hacia: Salida[];
+  como?: Partial<Record<IdGolpe, IdGolpe>>; // si sale este golpe desde la ventana, sale en esta otra versión (p. ej. un arpón distinto)
 }
 /* Restricciones de las cadenas de cada personaje */
 export interface ReglasCadena {
@@ -86,6 +87,7 @@ export type IdGolpe =
   | "agarre" | "lanzar_adelante" | "lanzar_atras" | "lanzar_arriba" | "lanzar_abajo"
   | "levantarse" | "definitiva"
   | "esp_alt"                      // variante de un especial que decide el kit (p. ej. tirar de la cadena)
+  | "esp_neutral_cadena"           // versión del especial neutral que solo sale cancelando otro golpe (ventana con «como»)
   | IdGolpeAgarre;
 /* Aéreos: la dirección elige el golpe (neutro, adelante, atrás, arriba, abajo) y el botón su fuerza.
    Cada personaje define el de Medio; los de Ligero (_l) y Fuerte (_f) salen de él (sim/aereos.ts) salvo que los defina. */
@@ -112,7 +114,7 @@ export interface DefPersonaje {
   recursos?: Record<string, number>;   // contadores propios del kit (arpones, trampas...), se reponen al reaparecer
   kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
-  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
+  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | "esp_neutral_cadena" | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
   cadenas?: ReglasCadena;          // restricciones propias de sus cadenas (docs/brawl/cancelaciones.md)
 }
 
