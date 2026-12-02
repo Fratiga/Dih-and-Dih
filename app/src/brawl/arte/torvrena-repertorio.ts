@@ -809,6 +809,120 @@ const GOLPES_ESPECIALES: Partial<Record<IdGolpe, Clave[]>> = {
   definitiva: [[0, CAZA_ABANICO], [10, CAZA_LANZA], [20, CAZA_SUJETA], [36, CAZA_TIRA], [42, CAZA_ALZA], [46, CAZA_REMATE], [56, MEDIO_INERCIA], [62, MEDIO_VUELTA], [68, GUARDIA]],
 };
 
+/* ---------- Reacciones y estados ---------- */
+
+/* Guardia (bloqueo): la hachuela cruzada por delante, la mano libre empujando el mango */
+const BLOQUEA: Pose = {
+  nombre: "Bloquea", texto: "Se cubre con la hachuela cruzada por delante del cuerpo, el mango agarrado con las dos manos y el hombro metido; pies plantados y la cabeza baja tras el arma.",
+  C: [-2, -23], W: [-1, -32], N: [0, -44], vista: "tres", cab: [-1, -47], inc: 0.15, vcab: "perfil", cara: { ojos: "furia", boca: "dientes" },
+  bL: { h: [9, -42], c: [14, -34], m: [12, -40] },
+  bD: { h: [-8, -41], c: [-3, -32], m: [6, -31], tipo: "agarre", ang: -70 }, hacha: { ang: -70 },
+  pL: { cad: [2, -23], rod: [9, -13], tob: [11, -3], punta: [17, -1] },
+  pD: { cad: [-6, -23], rod: [-10, -12], tob: [-11, -3], punta: [-5, -1] },
+  coletas: [[0, 0, 110, -3, 16], [0, 0, 100, -3, 15]], cola: [-7, -21, 155, 6, 14],
+  orden: { bL: "delante" },
+};
+const BLOQUEA_GOLPE: Pose = con(BLOQUEA, { nombre: "Bloquea: encaja", texto: "Encaja el golpe: el arma tiembla, retrocede medio paso y aprieta los dientes.", C: [-4, -23], W: [-3, -32], N: [-3, -44], cab: [-4, -47], inc: 0.05, efectos: (g) => polvo(g, q(-12, 0), -1, 2) });
+/* Guardia rota: aturdida, a punto de caerse */
+const ROTA: Pose = {
+  nombre: "Guardia rota", texto: "Con la guardia rota se tambalea: la hachuela le cuelga de la mano hasta el suelo, la cabeza le da vueltas y las rodillas flojean.",
+  C: [0, -22], W: [-1, -31], N: [-3, -42], vista: "tres", cab: [-4, -45], inc: -0.3, cara: { ojos: "entornados", boca: "dientes" },
+  bL: { h: [6, -41], c: [10, -33], m: [11, -25], tipo: "abierta" },
+  bD: { h: [-10, -40], c: [-12, -29], m: [-12, -19], tipo: "agarre", ang: 95 }, hacha: { ang: 95 },
+  pL: { cad: [3, -22], rod: [6, -11], tob: [5, -3], punta: [11, -1] },
+  pD: { cad: [-5, -22], rod: [-4, -11], tob: [-8, -3], punta: [-2, -1] },
+  coletas: [[0, 0, 95, -2, 16], [0, 0, 85, -2, 15]], cola: [-6, -20, 120, 4, 8],
+  efectos: (g) => { for (const [x, y] of [[-8, -62], [2, -64], [10, -61]] as V[]) { g.fillStyle = "#ffd27a"; g.fillRect(q(x, y)[0], q(x, y)[1], 2, 2); } },
+};
+const ROTA_B: Pose = con(ROTA, { nombre: "Guardia rota: vaivén", texto: "Se balancea al otro lado.", C: [1, -22], W: [1, -31], N: [2, -42], cab: [2, -45], inc: 0.25, efectos: (g) => { for (const [x, y] of [[-5, -64], [5, -62], [12, -64]] as V[]) { g.fillStyle = "#ffd27a"; g.fillRect(q(x, y)[0], q(x, y)[1], 2, 2); } } });
+/* Esquiva en el suelo: se aparta de lado sin moverse del sitio */
+const ESQUIVA: Pose = con(GUARDIA, {
+  nombre: "Esquiva", texto: "Se aparta del golpe echando el tronco atrás y de lado, con la hachuela pegada al hombro y la mano libre delante de la cara.",
+  C: [-3, -22], W: [-6, -31], N: [-9, -42], cab: [-10, -45], inc: -0.25, cara: { ojos: "entornados", boca: "dientes" },
+  bL: { h: [1, -41], c: [5, -36], m: [3, -45], tipo: "abierta" },
+  bD: { h: [-17, -39], c: [-21, -29], m: [-19, -41], tipo: "agarre", ang: -125 }, hacha: { ang: -125, detras: true },
+  pL: { cad: [1, -22], rod: [7, -12], tob: [10, -3], punta: [16, -1] },
+  pD: { cad: [-7, -22], rod: [-11, -12], tob: [-11, -3], punta: [-5, -1] },
+  orden: { bL: "delante" },
+});
+/* Rodar: bola con giro, hacia donde se mueve */
+const RUEDA: Pose = con(BOLA, { nombre: "Rodar", texto: "Rueda por el suelo hecha una bola, la hachuela pegada al cuerpo.", C: [-1, -16], W: [1, -24], N: [3, -34], cab: [5, -36], pL: { cad: [3, -16], rod: [13, -19], tob: [10, -9], punta: [15, -7] }, pD: { cad: [-5, -16], rod: [5, -17], tob: [1, -8], punta: [6, -6] }, bL: { h: [12, -32], c: [17, -26], m: [14, -19] }, bD: { h: [-6, -31], c: [-10, -22], m: [-8, -32], tipo: "agarre", ang: -130 } });
+/* Recibir un golpe de pie y salir despedida */
+const GOLPEADA: Pose = {
+  nombre: "Golpeada", texto: "Recibe el golpe: el tronco se dobla hacia atrás, la cabeza sale disparada, los brazos se abren y la hachuela se le va del hombro.",
+  C: [-2, -23], W: [-5, -32], N: [-9, -42], vista: "tres", cab: [-10, -45], inc: -0.45, cara: { ojos: "entornados", boca: "dientes" },
+  bL: { h: [0, -41], c: [8, -44], m: [14, -50], tipo: "abierta" },
+  bD: { h: [-17, -39], c: [-23, -34], m: [-28, -38], tipo: "agarre", ang: -160 }, hacha: { ang: -160 },
+  pL: { cad: [2, -23], rod: [8, -13], tob: [10, -3], punta: [16, -1] },
+  pD: { cad: [-6, -23], rod: [-9, -12], tob: [-9, -3], punta: [-3, -1] },
+  coletas: [[0, 0, 30, -3, 16], [0, 0, 20, -3, 15]], cola: [-6, -21, 130, 4, 10],
+  falda: { vuelo: [3, -1] },
+};
+const DESPEDIDA: Pose = {
+  nombre: "Despedida", texto: "Sale volando: el cuerpo arqueado hacia atrás, brazos y piernas abiertos y la falda revuelta.",
+  C: [0, -30], W: [-4, -38], N: [-8, -48], vista: "tres", cab: [-9, -51], inc: -0.5, cara: { ojos: "entornados", boca: "dientes" },
+  bL: { h: [1, -47], c: [9, -52], m: [16, -56], tipo: "abierta" },
+  bD: { h: [-16, -45], c: [-22, -51], m: [-27, -57], tipo: "agarre", ang: -150 }, hacha: { ang: -150 },
+  pL: { cad: [4, -30], rod: [13, -24], tob: [20, -18], punta: [25, -19] },
+  pD: { cad: [-3, -30], rod: [4, -21], tob: [8, -12], punta: [12, -12] },
+  coletas: [[0, 0, 20, -4, 16], [0, 0, 10, -4, 15]], cola: [-3, -28, 200, -5, -8],
+  falda: { vuelo: [3, -3] },
+};
+const DESPEDIDA_B: Pose = con(DESPEDIDA, { nombre: "Despedida: revuelta", texto: "Las piernas y los brazos cambian de lado al dar vueltas.", bL: { h: [1, -47], c: [8, -40], m: [14, -36], tipo: "abierta" }, pL: { cad: [4, -30], rod: [11, -21], tob: [16, -13], punta: [21, -12] }, pD: { cad: [-3, -30], rod: [6, -26], tob: [13, -21], punta: [17, -23] } });
+/* Tumbada boca arriba, a ras de suelo, con la cabeza atrás (a la izquierda) */
+const TUMBADA: Pose = {
+  nombre: "Tumbada", texto: "Tirada boca arriba en el suelo, a lo largo: la cabeza atrás, la hachuela todavía en el puño a su lado, la falda revuelta y una pierna doblada.",
+  C: [2, -6], W: [-7, -7], N: [-18, -8], vista: "perfil", cab: [-21, -9], inc: -1.45, cara: { ojos: "entornados" },
+  bL: { h: [-15, -10], c: [-9, -14], m: [-3, -11] },
+  bD: { h: [-17, -6], c: [-10, -3], m: [-2, -3], tipo: "agarre", ang: 5 }, hacha: { ang: 5 },
+  pL: { cad: [3, -7], rod: [11, -14], tob: [17, -5], punta: [21, -8] },
+  pD: { cad: [1, -5], rod: [12, -5], tob: [21, -4], punta: [23, -9] },
+  coletas: [[0, 0, 180, 3, 15], [0, 0, 170, 3, 14]], cola: [4, -4, 10, 4, 10],
+  falda: { caida: [1, 0.15], vuelo: [2, 0] },
+};
+/* Levantarse: se sienta y se pone de rodillas antes de incorporarse */
+const SENTADA: Pose = {
+  nombre: "Se sienta", texto: "Se incorpora sentada apoyando la mano libre en el suelo, la hachuela en el otro puño.",
+  C: [-2, -7], W: [-6, -15], N: [-8, -27], vista: "tres", cab: [-8, -30], inc: 0.05, cara: { ojos: "furia" },
+  bL: { h: [-1, -26], c: [-6, -18], m: [-11, -9], tipo: "abierta" },
+  bD: { h: [-14, -25], c: [-14, -15], m: [-6, -10], tipo: "agarre", ang: -10 }, hacha: { ang: -10 },
+  pL: { cad: [1, -7], rod: [11, -12], tob: [17, -3], punta: [22, -1] },
+  pD: { cad: [-4, -6], rod: [6, -6], tob: [15, -3], punta: [20, -2] },
+  coletas: [[0, 0, 120, -3, 15], [0, 0, 110, -3, 14]], cola: [-6, -4, 170, 3, 10],
+};
+const RODILLA: Pose = {
+  nombre: "De rodillas", texto: "Apoya una rodilla y planta el otro pie para levantarse, la hachuela de apoyo en el suelo.",
+  C: [-1, -13], W: [1, -22], N: [3, -34], vista: "tres", cab: [3, -37], inc: 0.1, cara: { ojos: "furia" },
+  bL: { h: [11, -32], c: [15, -24], m: [12, -17] },
+  bD: { h: [-5, -31], c: [-6, -21], m: [-4, -13], tipo: "agarre", ang: 85 }, hacha: { ang: 85 },
+  pL: { cad: [3, -13], rod: [12, -12], tob: [11, -3], punta: [17, -1] },
+  pD: { cad: [-5, -13], rod: [-6, -2], tob: [-14, -3], punta: [-17, -1] },
+  coletas: [[0, 0, 105, -3, 15], [0, 0, 96, -3, 14]], cola: [-6, -11, 165, 5, 12],
+};
+/* Agarrada: forcejea con el que la sujeta */
+const AGARRADA: Pose = con(GOLPEADA, {
+  nombre: "Agarrada", texto: "La tienen agarrada del cuello: forcejea empujando con la mano libre y aprieta los dientes.",
+  C: [-1, -24], W: [0, -33], N: [2, -45], cab: [2, -48], inc: 0.1, vcab: "perfil", cara: { ojos: "furia", boca: "dientes" },
+  bL: { h: [10, -43], c: [15, -38], m: [19, -42], tipo: "abierta" },
+  bD: { h: [-8, -42], c: [-12, -33], m: [-9, -44], tipo: "agarre", ang: -125 }, hacha: { ang: -125, detras: true },
+  pL: GUARDIA.pL, pD: GUARDIA.pD, coletas: undefined, falda: undefined,
+  orden: { bL: "delante" },
+});
+/* Atrapada en una trampa: tira del pie atrapado */
+const ATRAPADA: Pose = con(GUARDIA, {
+  nombre: "Atrapada", texto: "Con el pie atrapado en las mandíbulas de la trampa, se dobla tirando de la pierna y gruñe de dolor.",
+  C: [-1, -21], W: [2, -30], N: [5, -41], cab: [6, -44], inc: 0.35, vcab: "perfil", cara: { ojos: "furia", boca: "dientes" },
+  bL: { h: [12, -40], c: [16, -31], m: [13, -24], tipo: "abierta" },
+  pL: { cad: [3, -21], rod: [10, -11], tob: [9, -3], punta: [15, -1] },
+  pD: { cad: [-5, -21], rod: [-8, -11], tob: [-8, -3], punta: [-2, -1] },
+  orden: { bL: "delante" },
+});
+/* Rebote: trastabilla hacia atrás al chocar */
+const TRASTABILLA: Pose = con(GOLPEADA, { nombre: "Trastabilla", texto: "Rebota y trastabilla hacia atrás, abriendo los brazos para no caerse.", inc: -0.2, N: [-6, -43], cab: [-7, -46], bD: { h: [-14, -40], c: [-19, -34], m: [-17, -44], tipo: "agarre", ang: -130 }, hacha: { ang: -130 }, coletas: undefined });
+
+/* el ataque al levantarse empieza sentada en el suelo, desde la tumbada */
+GOLPES_ESPECIALES.levantarse = [[0, SENTADA], [4, MA_CARGA], [7, LEVANTA_BARRE], [16, MA_RECOGE], [22, INCORPORA]];
+
 /* ---------- Qué dibujo toca ---------- */
 
 export interface Dibujo { c: Concepto; giro?: number }
@@ -831,6 +945,22 @@ export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | nu
     }
     case "esquivaAire": return D(ESQUIVA_AIRE);
     case "agarrando": return D(SUJETA);
+    case "guardia": return D(l.aturdido > 0 ? BLOQUEA_GOLPE : BLOQUEA);
+    case "guardiaRota": return D(Math.floor(l.t / 20) % 2 ? ROTA_B : ROTA);
+    case "esquiva": return D(ESQUIVA);
+    // rueda hacia donde se mueve: hacia delante gira hacia delante y hacia atrás al revés
+    case "rodar": return D(RUEDA, (Math.sign(l.vx) === l.dir || l.vx === 0 ? 1 : -1) * (Math.min(l.t, 18) / 18) * Math.PI * 2);
+    case "aturdido":
+      if (l.suelo >= 0 && !l.volteo) return D(GOLPEADA);
+      // por el aire: el arte antiguo ya hace girar todo el dibujo al salir volteada; aquí, brazos y piernas revueltos
+      return D(Math.floor(l.t / 6) % 2 ? DESPEDIDA_B : DESPEDIDA);
+    case "tumbado": return D(TUMBADA);
+    case "levantar": return D(l.t < 6 ? SENTADA : l.t < 13 ? RODILLA : INCORPORA);
+    case "tech": return D(l.t < 8 ? RUEDA : INCORPORA, l.t < 8 ? (l.t / 8) * Math.PI * 2 : 0);
+    case "rebote": return D(TRASTABILLA);
+    case "agarrado": return D(AGARRADA);
+    case "paralizado": return D(ATRAPADA);
+    case "reaparicion": return D(GUARDIA);
     case "indefenso": return D(INDEFENSA);
     default: return null;
   }

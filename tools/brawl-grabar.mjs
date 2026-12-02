@@ -87,6 +87,26 @@ const GUIONES = {
       paso("correr", B.DER, 1, 3, COLOCAR(140, 560)), paso("", 0, 2, 0), paso("", B.DER, 70, 30),
     ],
   },
+  // reacciones y estados de Torvrena: cubrirse, encajar, guardia rota, esquiva, rodar, recibir, salir despedida,
+  // tumbada, levantarse (y su ataque), agarrada y atrapada. El rival (maniquí) pega cuando toca.
+  reacciones: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("cubrirse y encajar", B.BLO, 40, 10, COLOCAR(300, 322), B.MED),
+      paso("guardia rota", B.BLO, 1, 90, COLOCAR(300, 322) + "e.p.luchadores[0].aguante = 0;", B.MED),
+      paso("esquiva", B.BLO | B.ABA, 1, 30, COLOCAR(250, 400)),
+      paso("rodar adelante", B.BLO, 3, 0, COLOCAR(250, 450)), paso("", B.BLO | B.DER, 1, 30),
+      paso("rodar atrás", B.BLO, 3, 0, COLOCAR(250, 450)), paso("", B.BLO | B.IZQ, 1, 30),
+      paso("recibir", 0, 1, 50, COLOCAR(300, 322), B.MED),
+      paso("salir despedida", 0, 1, 90, COLOCAR(300, 322) + "e.p.luchadores[0].porcentaje = 140;", B.FUE),
+      paso("tumbada y levantarse", 0, 1, 34, COLOCAR(250, 500) + "{ const l = e.p.luchadores[0]; l.estado = 'tumbado'; l.t = 0; }"), paso("", B.SAL, 1, 40),
+      paso("tumbada y rueda", 0, 1, 34, COLOCAR(250, 500) + "{ const l = e.p.luchadores[0]; l.estado = 'tumbado'; l.t = 0; }"), paso("", B.DER, 1, 40),
+      paso("ataque al levantarse", 0, 1, 34, COLOCAR(250, 500) + "{ const l = e.p.luchadores[0]; l.estado = 'tumbado'; l.t = 0; }"), paso("", B.MED, 1, 50),
+      paso("agarrada", 0, 1, 70, "colocar(0, 300, -1); colocar(1, 272, 1);", B.AGA),
+      paso("atrapada", B.DER, 12, 60, COLOCAR(230, 500) + "e.p.colocarTrampa(e.p.luchadores[1], 262 * 100, 0);"),
+    ],
+  },
   // especiales, agarres y Cacería de Torvrena, desde el reposo y de vuelta a él
   especiales: {
     luchadores: [0, 1],
