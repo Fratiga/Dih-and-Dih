@@ -87,6 +87,16 @@ const GUIONES = {
       paso("correr", B.DER, 1, 3, COLOCAR(140, 560)), paso("", 0, 2, 0), paso("", B.DER, 70, 30),
     ],
   },
+  // desplazamiento de Torvrena con sus vecinos: reposo, andar, parar, correr, frenar, girar y volver a correr
+  desplazamiento: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("reposo y andar", 0, 1, 20, COLOCAR(150, 600)), paso("", B.DER, 70, 30),
+      paso("correr y frenar", B.DER | (1 << 11), 70, 40, COLOCAR(150, 600)),
+      paso("girar", B.DER | (1 << 11), 50, 0, COLOCAR(150, 600)), paso("", B.IZQ | (1 << 11), 40, 40),
+    ],
+  },
   // reposo de Torvrena: solo y conectado con sus vecinos (el fuerte que falla y el arpón de caza terminan en él)
   reposo: {
     luchadores: [0, 1],

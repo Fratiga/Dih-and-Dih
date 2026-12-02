@@ -3,7 +3,10 @@
    el arte por código: así lo que se dibuja y anima en el editor es lo que sale en el juego. */
 import type { Golpe, Luchador } from "../sim/tipos.ts";
 import * as torvrena from "./torvrena.ts";
-import { cazaCuerpo, cazaDetras, cazaEncima, dibujoReposo, fuerteCuerpo, fuerteDetras, fuerteEncima, manoCaza, usarPaleta } from "./torvrena-fuerte.ts";
+import {
+  CICLO_ANDAR, CICLO_CORRER, cazaCuerpo, cazaDetras, cazaEncima, dibujoAndar, dibujoCorrer, dibujoFrenar, dibujoGirar, dibujoReposo,
+  fuerteCuerpo, fuerteDetras, fuerteEncima, manoCaza, usarPaleta,
+} from "./torvrena-fuerte.ts";
 import type { Concepto } from "./torvrena-fuerte.ts";
 import { arteDeEsqueleto } from "./esqueleto.ts";
 import type { ArteDatos } from "./esqueleto.ts";
@@ -24,13 +27,34 @@ export interface ArtePersonaje {
 const enFuerte = (l: Luchador) => l.estado === "ataque" && l.golpe === "fuerte";
 /* el arpón de caza (salida de prueba del fuerte) también está dibujado en el estilo nuevo */
 const enCaza = (l: Luchador) => l.estado === "ataque" && l.golpe === "esp_neutral_cadena";
-/* reposo en el suelo, en el estilo nuevo (etapa 2 de docs/brawl/torvrena-animacion.md) */
-const enReposo = (l: Luchador) => l.estado === "quieto" && l.suelo >= 0;
+/* reposo y desplazamiento en el suelo, en el estilo nuevo (etapas 2 y 3 de docs/brawl/torvrena-animacion.md) */
+const U = 100;
 /* si llega al reposo desde la guardia del fuerte o del arpón de caza, la bocanada de humo de esa guardia sigue
    subiendo y se deshace, en vez de desaparecer de golpe */
 const vieneDeGuardia = new WeakMap<Luchador, boolean>();
-function reposo(l: Luchador): Concepto {
-  return dibujoReposo(l.t, vieneDeGuardia.get(l) ?? false);
+/* dónde empezó a andar o a correr: el ciclo de pasos va atado a la distancia recorrida desde ahí */
+const arranque = new WeakMap<Luchador, { estado: string; x: number }>();
+function fase(l: Luchador, ciclo: number, inicio: number): number {
+  let a = arranque.get(l);
+  if (!a || a.estado !== l.estado) { a = { estado: l.estado, x: l.x }; arranque.set(l, a); }
+  return inicio + (((l.x - a.x) / U) * l.dir) / ciclo;
+}
+/* el dibujo nuevo que toca, o null si este estado sigue con el arte antiguo */
+function dibujoNuevo(l: Luchador): Concepto | null {
+  if (l.suelo < 0) return null;
+  if (l.estado !== "caminar" && l.estado !== "correr") arranque.delete(l);
+  switch (l.estado) {
+    case "quieto": {
+      // al soltar la carrera sigue deslizando un poco: frenazo hasta que casi para
+      const v = Math.abs(l.vx) / U;
+      if (v > 1.9) return dibujoFrenar(Math.min(1, (v - 1.9) / 1.7));
+      return dibujoReposo(l.t, vieneDeGuardia.get(l) ?? false);
+    }
+    case "caminar": return dibujoAndar(fase(l, CICLO_ANDAR, 0.25));
+    case "correr": return dibujoCorrer(fase(l, CICLO_CORRER, 0.1));
+    case "girar": return dibujoGirar(l.t);
+    default: return null;
+  }
 }
 function capa(g: CanvasRenderingContext2D, c: Concepto, f: "fondo" | "efectos", paleta: number): void {
   const d = c[f];
@@ -43,23 +67,24 @@ const torvrenaArte: ArtePersonaje = {
   dibujar(g, l, golpe, tick, paleta) {
     if (enFuerte(l)) vieneDeGuardia.set(l, l.golpeT >= 40);
     else if (enCaza(l)) vieneDeGuardia.set(l, l.golpeT >= 20);
-    else if (!enReposo(l)) vieneDeGuardia.set(l, false);
-    if (enFuerte(l)) fuerteCuerpo(g, l.golpeT, paleta);
-    else if (enCaza(l)) cazaCuerpo(g, l.golpeT, paleta);
-    else if (enReposo(l)) { usarPaleta(paleta); const c = reposo(l); g.save(); g.translate(c.dx ?? 0, 0); c.cuerpo(g); g.restore(); }
+    else if (l.estado !== "quieto") vieneDeGuardia.set(l, false);
+    if (enFuerte(l)) { fuerteCuerpo(g, l.golpeT, paleta); return; }
+    if (enCaza(l)) { cazaCuerpo(g, l.golpeT, paleta); return; }
+    const c = dibujoNuevo(l);
+    if (c) { usarPaleta(paleta); g.save(); g.translate(c.dx ?? 0, 0); c.cuerpo(g); g.restore(); }
     else torvrena.dibujar(g, l, golpe, tick, paleta);
   },
   detras(g, l, _golpe, _tick, paleta) {
     if (enFuerte(l)) fuerteDetras(g, l.golpeT, paleta);
     else if (enCaza(l)) cazaDetras(g, l.golpeT, paleta);
-    else if (enReposo(l)) capa(g, reposo(l), "fondo", paleta);
+    else { const c = dibujoNuevo(l); if (c) capa(g, c, "fondo", paleta); }
   },
   encima(g, l, _golpe, _tick, paleta) {
     if (enFuerte(l)) fuerteEncima(g, l.golpeT, paleta);
     else if (enCaza(l)) cazaEncima(g, l.golpeT, paleta);
-    else if (enReposo(l)) capa(g, reposo(l), "efectos", paleta);
+    else { const c = dibujoNuevo(l); if (c) capa(g, c, "efectos", paleta); }
   },
-  mano(l) { return enCaza(l) ? manoCaza(l.golpeT) : enReposo(l) ? [8, -29] : null; },
+  mano(l) { return enCaza(l) ? manoCaza(l.golpeT) : l.estado === "quieto" && l.suelo >= 0 ? [8, -29] : null; },
 };
 
 export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte };

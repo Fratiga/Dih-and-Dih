@@ -1134,3 +1134,182 @@ function humoQueSube(g: CanvasRenderingContext2D, p: V, k: number): void {
   bocanada(g, [p[0] + k * 5, p[1] - k * 12]);
   g.restore();
 }
+
+/* ---------- Desplazamiento (etapa 3 de docs/brawl/torvrena-animacion.md) ----------
+   Andar, correr, frenar y girar. La hachuela va siempre al hombro, como en el reposo y la guardia: es pesada y la
+   lleva apoyada, rebotando con cada paso y con retraso (va detrás del hombro que la sube). Los pies apoyados no
+   patinan: el ciclo va atado a la distancia recorrida y el pie apoyado retrocede justo lo que avanza el cuerpo. */
+
+/* Pierna con la rodilla resuelta: dos huesos (muslo y pierna) del largo de los de la guardia, rodilla hacia delante */
+function piernaIK(g: CanvasRenderingContext2D, cad: V, tob: V, punta: V, cerca: boolean, adelante = 1): V {
+  const L1 = 12.4, L2 = 9.2;
+  const d0 = res(tob, cad), d = Math.min(Math.hypot(d0[0], d0[1]), L1 + L2 - 0.2), u = uni(d0);
+  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  let n: V = [-u[1], u[0]];
+  if (n[0] * adelante < 0) n = [-n[0], -n[1]];
+  const rod = sum(sum(cad, por(u, a)), por(n, h));
+  pierna(g, cad, rod, sum(cad, por(u, d)), punta, cerca);
+  return rod;
+}
+/* Pie en un ciclo de paso: apoyado una parte del ciclo (retrocede a la velocidad del cuerpo) y en el aire el resto */
+function pieCiclo(fase: number, apoyo: number, ciclo: number, alza: number): V {
+  const s = fase - Math.floor(fase), A = (apoyo * ciclo) / 2;
+  if (s < apoyo) return [A - (s / apoyo) * 2 * A, 0];
+  const k = (s - apoyo) / (1 - apoyo), e = k * k * (3 - 2 * k);
+  return [-A + e * 2 * A, -Math.sin(k * Math.PI) * alza];
+}
+export const CICLO_ANDAR = 52, CICLO_CORRER = 72;
+/* La falda solo sabe apoyarse en dos muslos separados y en el orden de la guardia: al dar el paso se le pasan unos
+   muslos normalizados (las piernas de verdad se dibujan donde están; bajo la falda no se ven) */
+function muslosFalda(a: Muslo, b: Muslo): [Muslo, Muslo] {
+  // muslo de largo fijo y como mucho 40° fuera de la vertical: así el bajo nunca sube por encima de la rodilla
+  const norm = (m: Muslo): Muslo => {
+    let d = uni(res(m.rod, m.cad));
+    if (d[1] < 0.77) d = uni([Math.sign(d[0]) * 0.64, 0.77]);
+    return { cad: m.cad, rod: sum(m.cad, por(d, 14)) };
+  };
+  // a: el muslo lejano, b: el cercano. Como en la guardia, el lejano queda siempre a la derecha del cercano y a 7 px:
+  // si las piernas se cruzan, la falda no se entera (debajo de ella no se ven)
+  let [x, y] = [norm(a), norm(b)];
+  if (x.rod[0] - y.rod[0] < 7) {
+    const m = (x.rod[0] + y.rod[0]) / 2;
+    x = { cad: x.cad, rod: [m + 3.5, x.rod[1]] }; y = { cad: y.cad, rod: [m - 3.5, y.rod[1]] };
+  }
+  return [x, y];
+}
+/* Pie de carrera: apoyado una parte del ciclo; al despegar, el talón sube hacia atrás y luego la rodilla lo lleva
+   alto hacia delante para la siguiente pisada */
+function pieCarrera(fase: number, apoyo: number, ciclo: number): V {
+  const s = fase - Math.floor(fase), A = (apoyo * ciclo) / 2;
+  if (s < apoyo) return [A - (s / apoyo) * 2 * A, 0];
+  const k = (s - apoyo) / (1 - apoyo), e = k * k * (3 - 2 * k);
+  const talon = Math.sin(Math.min(1, k / 0.55) * Math.PI);          // patada atrás al principio del vuelo
+  return [-A + e * 2 * A - talon * 5, -Math.sin(k * Math.PI) * 6 - talon * 5];
+}
+const escalon = (v: number) => Math.round(v);
+
+export function dibujoAndar(fase: number): Concepto {
+  const pc = pieCiclo(fase, 0.5, CICLO_ANDAR, 4), pl = pieCiclo(fase + 0.5, 0.5, CICLO_ANDAR, 4);
+  const cruce = Math.abs(Math.sin(fase * Math.PI * 2));            // 1 cuando las piernas se cruzan (más alta)
+  const bob = cruce > 0.66 ? 2 : cruce > 0.25 ? 1 : 0;
+  const tarde = Math.sin((fase * 2 - 0.15) * Math.PI * 2);         // el rebote de la hachuela, con retraso
+  const brazoL = -pl[0] / ((0.5 * CICLO_ANDAR) / 2);               // el brazo libre va al revés que su pierna
+  return {
+    nombre: "Andar",
+    texto: "Anda pesada y segura, la hachuela al hombro rebotando con cada paso y la mano libre balanceándose.",
+    cuerpo: (g) => {
+      const C = q(0, -23 - bob), W = q(1, -32 - bob), N = q(1, -44 - bob);
+      const hom = q(10, -43 - bob), m = q(10 + escalon(brazoL * 6), -29 - bob + escalon(Math.abs(brazoL) * 2));
+      brazo(g, hom, q(13 + escalon(brazoL * 3), -35 - bob), m, false, "puno");
+      coleta(g, q(-6, -57 - bob), 102 + escalon(tarde * 4), -3, 16); coleta(g, q(-3, -55 - bob), 94 + escalon(tarde * 4), -3, 15);
+      colaGata(g, q(-5, -21 - bob), 150 + escalon(Math.sin(fase * Math.PI * 2) * 8), 6, 15);
+      const cadL = q(4, -23 - bob), cadC = q(-4, -23 - bob);
+      const tobL = q(3 + pl[0], -3 + pl[1]), tobC = q(-3 + pc[0], -3 + pc[1]);
+      const rodL = piernaIK(g, cadL, tobL, sum(tobL, [6, pl[1] < -1 ? 1 : 2]), false);
+      const rodC = piernaIK(g, cadC, tobC, sum(tobC, [6, pc[1] < -1 ? 1 : 2]), true);
+      falda(g, "tres", W, C, muslosFalda({ cad: cadL, rod: rodL }, { cad: cadC, rod: rodC }), { vuelo: [-2, 0] });
+      torso(g, "tres", N, W, C);
+      const ang = ((-120 + escalon(tarde * 3)) * Math.PI) / 180;
+      hachuelaEnMano(g, q(-11, -42 - bob), ang, 15);
+      brazo(g, q(-9, -41 - bob), q(-14, -31 - bob), q(-11, -42 - bob), true, "agarre", ang);
+      cabeza(g, q(-2, -47 - bob), -0.05, "tres", { ojos: "entornados" }, N);
+    },
+  };
+}
+
+export function dibujoCorrer(fase: number): Concepto {
+  const ap = 0.36;
+  const pc = pieCarrera(fase, ap, CICLO_CORRER), pl = pieCarrera(fase + 0.5, ap, CICLO_CORRER);
+  // más baja a media pisada, más alta en el vuelo entre pisadas
+  const s2 = (fase * 2) % 1;
+  const bob = s2 < ap ? (Math.abs(s2 - ap / 2) < ap / 4 ? -1 : 0) : 1;
+  const A = (ap * CICLO_CORRER) / 2;
+  const brazoL = -pl[0] / A, tarde = Math.sin((fase * 2 - 0.2) * Math.PI * 2);
+  return {
+    nombre: "Correr",
+    texto: "Corre volcada hacia delante, de perfil, con zancadas largas y pesadas; la hachuela al hombro se inclina hacia atrás y rebota, y el brazo libre bombea fuerte para compensar.",
+    cuerpo: (g) => {
+      const y = -21 - bob;
+      const C = q(2, y), W = q(7, y - 8), N = q(13, y - 19);
+      // brazo izquierdo (lejano) bombeando, por detrás del cuerpo
+      const homL = q(11, y - 18);
+      brazo(g, homL, q(11 + escalon(brazoL * 6), y - 9), q(17 + escalon(brazoL * 10), y - 13 + escalon(Math.abs(brazoL) * 2)), false, "puno");
+      coleta(g, q(9, y - 30), 172 + escalon(tarde * 4), -2, 18); coleta(g, q(11, y - 28), 165 + escalon(tarde * 4), -2, 17);
+      colaGata(g, q(-3, y + 1), 182 + escalon(tarde * 5), -2, 8);
+      const cad = q(4, y);
+      const tobL = q(5 + pl[0], -3 + pl[1]), tobC = q(3 + pc[0], -3 + pc[1]);
+      // pie en el aire: la punta cuelga; apoyado: plano
+      piernaIK(g, cad, tobL, sum(tobL, pl[1] < -1 ? [4, 4] : [6, 2]), false);
+      piernaIK(g, sum(cad, [-2, 0]), tobC, sum(tobC, pc[1] < -1 ? [4, 4] : [6, 2]), true);
+      // de perfil la falda se apoya en un muslo delante y otro detrás que se mecen con la zancada (como en el
+      // impacto del fuerte); las piernas de verdad marcan el paso por debajo
+      const meceF = escalon(Math.sin(fase * Math.PI * 4) * 2);
+      falda(g, "perfil", W, C, [{ cad, rod: sum(cad, [8 + meceF, 11]) }, { cad: sum(cad, [-2, 0]), rod: sum(cad, [-9 - meceF, 10]) }], { vuelo: [-5, -1] });
+      torso(g, "perfil", N, W, C);
+      cabeza(g, q(17, y - 22), 0.28, "perfil", { ojos: "atentos" }, N);
+      // la hachuela al hombro, inclinada hacia atrás por la carrera y rebotando
+      const ang = ((-140 + escalon(tarde * 5)) * Math.PI) / 180;
+      hachuelaEnMano(g, q(6, y - 19), ang, 15);
+      brazo(g, q(9, y - 17), q(2, y - 9), q(6, y - 19), true, "agarre", ang);
+    },
+    efectos: (g) => {
+      if (pc[1] === 0 && Math.abs(pc[0]) > A - 3) polvo(g, q(3 + pc[0], 0), -1, 2);
+      if (pl[1] === 0 && Math.abs(pl[0]) > A - 3) polvo(g, q(5 + pl[0], 0), -1, 2);
+    },
+  };
+}
+
+/* Frenazo: al soltar la carrera desliza unos fotogramas. Se echa atrás clavando el pie de delante y la hachuela, con la
+   inercia, se le levanta del hombro y la aguanta en alto antes de devolverla a su sitio. k: 1 recién soltado, 0 parada. */
+export function dibujoFrenar(k: number): Concepto {
+  const n = k > 0.66 ? 2 : k > 0.33 ? 1 : 0;
+  return {
+    nombre: "Frenar",
+    texto: "Clava el pie de delante y se echa atrás para parar todo el peso; la hachuela se le adelanta sobre el hombro por la inercia y levanta polvo con los pies.",
+    cuerpo: (g) => {
+      const C = q(-1 - n, -21 - (2 - n)), W = q(-3 - n, -30 - (2 - n)), N = q(-4 - n * 2, -42 - (2 - n));
+      brazo(g, sum(N, [10, 2]), sum(N, [16, 8]), sum(N, [20, 6 - n]), false, "abierta");
+      coleta(g, sum(N, [-5, -13]), 60 + n * 10, -3, 16); coleta(g, sum(N, [-2, -11]), 52 + n * 10, -3, 15);
+      colaGata(g, sum(C, [-5, 2]), 130 - n * 8, 7, 14);
+      const cadD = sum(C, [4, 0]), cadT = sum(C, [-4, 0]);
+      const tobD = q(12 + n * 3, -3), tobT = q(-8, -3);
+      const rodD = piernaIK(g, cadD, tobD, sum(tobD, [6, 2]), false);
+      const rodT = piernaIK(g, cadT, tobT, sum(tobT, [6, 2]), true);
+      falda(g, "tres", W, C, [{ cad: cadD, rod: rodD }, { cad: cadT, rod: rodT }], { vuelo: [3 + n, -1] });
+      torso(g, "tres", N, W, C);
+      // la inercia le levanta la hachuela del hombro y el brazo la aguanta en alto, por encima de la cabeza (si solo se
+      // inclinara sobre el hombro, la hoja quedaría escondida detrás de la cabeza); al parar, vuelve al hombro
+      const [mx, my, codoX, codoY, gr] = [[-8, 2, -12, 13, -124], [-10, -3, -15, 7, -116], [-7, -14, -13, -4, -78]][n];
+      const ang = (gr * Math.PI) / 180;
+      hachuelaEnMano(g, sum(N, [mx, my]), ang, 15);
+      brazo(g, sum(N, [-7, 3]), sum(N, [codoX, codoY]), sum(N, [mx, my]), true, "agarre", ang);
+      cabeza(g, sum(N, [-1, -3]), -0.18 - n * 0.05, "tres", { ojos: "atentos", boca: n ? "dientes" : undefined }, N);
+    },
+    efectos: n > 0 ? (g) => { polvo(g, q(18 + n * 3, 0), 1, 3); polvo(g, q(-4, 0), 1, 2); } : undefined,
+  };
+}
+
+/* Girar al correr hacia el otro lado (8 ticks; la dirección cambia al final): derrape echada atrás y, a media vuelta,
+   de frente con la hachuela pasando por encima de la cabeza */
+export function dibujoGirar(t: number): Concepto {
+  const vuelta = t >= 4;
+  return {
+    nombre: vuelta ? "Girar: vuelta" : "Girar: derrape",
+    texto: vuelta ? "A media vuelta, de frente a la cámara: el pie de atrás pivota y la hachuela pasa por encima de la cabeza." : "Derrapa echada atrás sobre el pie de delante para cortar la carrera; la hachuela se adelanta por la inercia.",
+    cuerpo: vuelta ? (g) => {
+      const C = q(0, -22), W = q(0, -31), N = q(0, -43);
+      brazo(g, q(9, -42), q(15, -36), q(17, -30), false, "abierta");
+      coleta(g, q(-5, -56), 70, -3, 16); coleta(g, q(5, -56), 110, 3, 16);
+      colaGata(g, q(-3, -20), 160, 5, 14);
+      const tobD = q(8, -3), tobT = q(-8, -3);
+      const rodD = piernaIK(g, q(4, -22), tobD, q(13, -1), false), rodT = piernaIK(g, q(-4, -22), tobT, q(-13, -1), true, -1);
+      falda(g, "frente", W, C, [{ cad: q(4, -22), rod: rodD }, { cad: q(-4, -22), rod: rodT }], { vuelo: [-2, 0] });
+      torso(g, "frente", N, W, C);
+      cabeza(g, q(0, -46), 0, "tres", { ojos: "atentos" }, N);
+      const ang = (-95 * Math.PI) / 180;
+      hachuelaEnMano(g, q(-3, -60), ang, 15);
+      brazo(g, q(-9, -41), q(-11, -52), q(-3, -60), true, "agarre", ang);
+    } : (g) => dibujoFrenar(1).cuerpo(g),
+    efectos: (g) => { polvo(g, q(vuelta ? 8 : 21, 0), vuelta ? -1 : 1, 3); },
+  };
+}
