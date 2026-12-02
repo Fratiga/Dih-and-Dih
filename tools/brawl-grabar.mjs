@@ -87,6 +87,15 @@ const GUIONES = {
       paso("correr", B.DER, 1, 3, COLOCAR(140, 560)), paso("", 0, 2, 0), paso("", B.DER, 70, 30),
     ],
   },
+  // aéreos de Torvrena: cada uno desde el salto y de vuelta a la caída y el aterrizaje
+  aereos: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [["neutro", 0], ["adelante", B.DER], ["atrás", B.IZQ], ["arriba", B.ARR], ["abajo", B.ABA]].flatMap(([d, bt]) =>
+      [["ligero", B.LIG], ["medio", B.MED], ["fuerte", B.FUE]].flatMap(([f, bf]) =>
+        // ya en el aire, alta y subiendo, para que se vea el golpe entero antes de aterrizar
+        [paso(`aire ${d} ${f}`, bt | bf, 1, 70, COLOCAR(250, 480) + "{ const l = e.p.luchadores[0]; l.y = 160 * 100; l.vy = -900; l.suelo = -1; l.estado = 'aire'; l.t = 20; }")])),
+  },
   // golpes de suelo de Torvrena, cada uno desde el reposo y de vuelta a él (y el de carrera desde la carrera)
   suelo: {
     luchadores: [0, 1],

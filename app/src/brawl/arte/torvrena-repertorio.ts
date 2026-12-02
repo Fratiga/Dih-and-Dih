@@ -25,7 +25,7 @@ export interface Pose {
   pL: Pierna; pD: Pierna;
   falda?: { vuelo?: V; caida?: V; largo?: number; norm?: boolean };   // norm: muslos normalizados (piernas cruzadas)
   cola?: [number, number, number, number, number];
-  coletas?: [number, number, number, number, number][];
+  coletas?: [number, number, number, number, number][];   // [x, y (sin uso: nacen de la cabeza), ángulo, curva, largo]
   arpon?: { ang: number; mano?: "L" | "D"; m?: V };
   /* orden: el brazo izquierdo por delante del cuerpo (pecho hacia la cámara) o detrás (por defecto); el derecho
      detrás del torso (por defecto delante); la cabeza encima de los brazos */
@@ -61,7 +61,16 @@ export function pintarPose(g: CanvasRenderingContext2D, p: Pose): void {
   if (hachaDetras) dibujarHacha(g, p);
   if (o.bL !== "delante") { dibujarBrazo(g, p.bL, false); dibujarArpon(g, p, "L"); }
   if (o.bD === "detras") { if (!hachaDetras) dibujarHacha(g, p); dibujarBrazo(g, p.bD, true); dibujarArpon(g, p, "D"); }
-  for (const [x, y, a, c, l] of p.coletas ?? [[-8, -58, 105, -3, 16], [-5, -56, 96, -3, 15]]) coleta(g, q(x, y), a, c, l);
+  // las coletas nacen siempre de la cabeza (detrás de la oreja, giradas con ella): de cada pose se toma su caída
+  // (ángulo, curva y largo), no la posición, para que nunca se queden flotando donde estaba la cabeza en otra pose
+  {
+    const inc = p.inc ?? 0, cs = Math.cos(inc), sn = Math.sin(inc);
+    const raices: V[] = p.vista === "perfil" ? [[-6, -9], [-4, -7]] : [[-5, -10], [-2, -8]];
+    (p.coletas ?? [[0, 0, 105, -3, 16], [0, 0, 96, -3, 15]]).forEach(([, , a, c, l], i) => {
+      const [ox, oy] = raices[Math.min(i, 1)];
+      coleta(g, q(p.cab[0] + ox * cs - oy * sn, p.cab[1] + ox * sn + oy * cs), a, c, l);
+    });
+  }
   { const [x, y, a, c1, c2] = p.cola ?? [-6, -22, 150, 6, 15]; colaGata(g, q(x, y), a, c1, c2); }
   const mL = dibujarPierna(g, p.pL, false), mD = dibujarPierna(g, p.pD, true);
   const f = p.falda ?? {};
@@ -423,6 +432,205 @@ const GOLPES_SUELO: Partial<Record<IdGolpe, Clave[]>> = {
   fuerte_abajo: FUERTE_ABAJO, antiaereo: ANTIAEREO, carrera: CARRERA,
 };
 
+/* ---------- Ataques aéreos ----------
+   El cuerpo en el aire parte de la cumbre del salto. Los giros (volteretas, barridos girando) giran el dibujo entero
+   alrededor de su centro: GIRO_AEREO da el ángulo en cada fotograma (radianes; positivo = hacia delante). */
+const AIRE: Pose = con(CUMBRE, {
+  nombre: "Aire: guardia", texto: "En el aire, recogida, con la hachuela al hombro.",
+  bL: { h: [9, -49], c: [15, -44], m: [17, -38] },
+});
+const AIRE_RECOGE: Pose = con(AIRE, { nombre: "Aire: recoge", texto: "Recoge la hachuela al hombro y las piernas bajo el cuerpo." });
+
+/* Neutro (medio): barrido girando con la hachuela extendida, una vuelta entera */
+const AN_CARGA: Pose = con(AIRE, {
+  nombre: "Aire neutro: carga", texto: "Se encoge y se lleva la hachuela atrás, extendida a la altura de la cintura, para girar.",
+  bD: { h: [-9, -47], c: [-16, -42], m: [-24, -38], tipo: "agarre", ang: 175 }, hacha: { ang: 175 }, cara: { ojos: "furia", boca: "dientes" },
+});
+const AN_GIRO: Pose = con(AIRE, {
+  nombre: "Aire neutro: giro", texto: "Gira en el aire con el brazo y la hachuela estirados como un aspa; el otro brazo pegado al pecho y las piernas recogidas.",
+  bD: { h: [-7, -47], c: [4, -44], m: [15, -42], tipo: "agarre", ang: -90 }, hacha: { ang: -90 },
+  bL: { h: [9, -49], c: [12, -42], m: [6, -40] }, cara: { ojos: "furia", boca: "dientes" },
+  fondo: (g) => arco(g, q(-1, -42), 18, 30, -200, 0),
+});
+/* Neutro ligero: cabezazo */
+const ANL_ATRAS: Pose = con(AIRE, { nombre: "Aire neutro ligero: atrás", texto: "Echa la cabeza atrás para cargar el cabezazo.", cab: [-5, -54], inc: -0.4, cara: { ojos: "furia", boca: "dientes" } });
+const ANL_CABEZAZO: Pose = con(AIRE, {
+  nombre: "Aire neutro ligero: cabezazo", texto: "Cabezazo seco hacia delante con la frente: el cuello se estira, los hombros detrás y los brazos abiertos.",
+  N: [3, -50], W: [1, -39], cab: [7, -51], inc: 0.45, cara: { ojos: "furia", boca: "dientes" },
+  bL: { h: [12, -48], c: [16, -42], m: [13, -36] },
+  efectos: (g) => rayas(g, [[q(-14, -62), q(-6, -62)], [q(-15, -56), q(-7, -56)]]),   // detrás de la cabeza, no sobre la cara
+});
+/* Neutro fuerte: doble giro con la hachuela y un arpón, dos vueltas */
+const ANF_CARGA: Pose = con(AN_CARGA, {
+  nombre: "Aire neutro fuerte: carga", texto: "Hachuela atrás en una mano y un arpón en la otra, delante, los dos brazos abiertos para girar dos veces.",
+  bL: { h: [9, -49], c: [16, -47], m: [23, -46] }, arpon: { ang: 0, mano: "L" },
+});
+const ANF_GIRO: Pose = con(AN_GIRO, {
+  nombre: "Aire neutro fuerte: doble giro", texto: "Dos vueltas con los dos brazos estirados como aspas: la hachuela por un lado y el arpón por el otro.",
+  bL: { h: [9, -49], c: [-2, -47], m: [-13, -46] }, arpon: { ang: 180, mano: "L" },
+  fondo: (g) => { arco(g, q(-1, -42), 18, 30, -200, 0); arco(g, q(-1, -46), 16, 26, -20, 160); },
+});
+
+/* Adelante (medio): voltereta con tajo de arriba abajo */
+const AD_ARRIBA: Pose = con(AIRE, {
+  nombre: "Aire adelante: arriba", texto: "Echa la hachuela por encima de la cabeza, hacia atrás, arqueando la espalda.",
+  bD: { h: [-8, -48], c: [-11, -59], m: [-4, -66], tipo: "agarre", ang: -150 }, hacha: { ang: -150 }, inc: -0.25, cara: { ojos: "furia", boca: "dientes" },
+});
+const AD_TAJO: Pose = con(AIRE, {
+  nombre: "Aire adelante: tajo", texto: "Tajo de arriba abajo por delante, volcándose sobre él: la hoja cae de filo hacia el rival.",
+  N: [3, -50], W: [1, -39], cab: [6, -52], inc: 0.35, cara: { ojos: "furia", boca: "dientes" },
+  bD: { h: [0, -48], c: [10, -43], m: [20, -38], tipo: "agarre", ang: 30 }, hacha: { ang: 30 },
+  bL: { h: [9, -49], c: [3, -44], m: [-4, -42] },
+  fondo: (g) => arco(g, q(0, -48), 18, 28, -120, 40),
+});
+/* Adelante ligero: patada frontal */
+const ADL_PATADA: Pose = con(AIRE, {
+  nombre: "Aire adelante ligero: patada", texto: "Patada frontal con la planta de la bota, la pierna de delante estirada y el cuerpo echado atrás.",
+  N: [-3, -50], W: [-2, -39], C: [-1, -30], cab: [-4, -53], inc: -0.15, cara: { ojos: "furia", boca: "dientes" },
+  pD: { cad: [-3, -30], rod: [7, -32], tob: [18, -31], punta: [21, -36] },
+  pL: { cad: [3, -30], rod: [6, -19], tob: [2, -11], punta: [7, -8] },
+  falda: { vuelo: [-2, 0] },
+  efectos: (g) => rayas(g, [[q(4, -26), q(12, -26)]]),
+});
+/* Adelante fuerte: hendidura a dos manos */
+const ADF_ARRIBA: Pose = con(AD_ARRIBA, {
+  nombre: "Aire adelante fuerte: arriba", texto: "Las dos manos en el mango por encima de la cabeza, la hachuela atrás; las piernas se van atrás de contrapeso.",
+  bL: { h: [9, -49], c: [5, -59], m: [-2, -66] }, orden: { bL: "delante" },
+  pL: { cad: [3, -30], rod: [-2, -22], tob: [-9, -27], punta: [-12, -23] },
+  pD: { cad: [-5, -30], rod: [-11, -21], tob: [-17, -26], punta: [-20, -22] },
+});
+const ADF_TAJO: Pose = con(AD_TAJO, {
+  nombre: "Aire adelante fuerte: hendidura", texto: "Hendidura a dos manos de arriba abajo, con todo el cuerpo volcado detrás del golpe y las piernas atrás.",
+  bL: { h: [9, -49], c: [13, -42], m: [18, -37] }, orden: { bL: "delante" },
+  bD: { h: [0, -48], c: [11, -42], m: [21, -36], tipo: "agarre", ang: 45 }, hacha: { ang: 45 },
+  pL: { cad: [3, -30], rod: [-3, -24], tob: [-11, -28], punta: [-14, -24] },
+  pD: { cad: [-5, -30], rod: [-12, -23], tob: [-19, -28], punta: [-22, -24] },
+  fondo: (g) => arco(g, q(0, -48), 20, 32, -130, 60),
+});
+
+/* Atrás (medio): coz hacia atrás con la pierna */
+const AT_RECOGE: Pose = con(AIRE, { nombre: "Aire atrás: recoge", texto: "Mira por encima del hombro y recoge la pierna para la coz.", cab: [-3, -54], inc: 0.1, vcab: "perfil", pD: { cad: [-5, -30], rod: [-3, -22], tob: [-10, -19], punta: [-9, -15] } });
+const AT_COZ: Pose = con(AIRE, {
+  nombre: "Aire atrás: coz", texto: "Coz hacia atrás con el talón, la pierna estirada y el tronco doblado hacia delante para alargarla.",
+  N: [5, -46], W: [2, -37], C: [-1, -29], cab: [6, -49], inc: 0.2, cara: { ojos: "furia", boca: "dientes" },
+  pD: { cad: [-4, -29], rod: [-14, -27], tob: [-25, -26], punta: [-27, -30] },
+  pL: { cad: [2, -29], rod: [8, -21], tob: [4, -13], punta: [9, -10] },
+  bD: { h: [-4, -45], c: [-8, -36], m: [-6, -47], tipo: "agarre", ang: -125 },
+  falda: { vuelo: [2, 0] },
+  efectos: (g) => rayas(g, [[q(-12, -22), q(-4, -22)]]),
+});
+/* Atrás ligero: revés con el puño libre */
+const ATL_REVES: Pose = con(AIRE, {
+  nombre: "Aire atrás ligero: revés", texto: "Revés hacia atrás con el puño libre, girando el tronco y mirando por encima del hombro.",
+  vista: "tresEspalda", cab: [-2, -54], inc: -0.1, vcab: "perfil", cara: { ojos: "furia", boca: "dientes" },
+  bL: { h: [-6, -49], c: [-14, -50], m: [-22, -48] }, orden: { bL: "delante" },
+});
+/* Atrás fuerte: revés con la hachuela */
+const ATF_CARGA: Pose = con(AIRE, { nombre: "Aire atrás fuerte: carga", texto: "Cruza la hachuela por delante del cuerpo para soltar el revés hacia atrás.", bD: { h: [-7, -47], c: [3, -42], m: [12, -45], tipo: "agarre", ang: -40 }, hacha: { ang: -40 }, cara: { ojos: "furia", boca: "dientes" } });
+const ATF_REVES: Pose = con(AIRE, {
+  nombre: "Aire atrás fuerte: revés", texto: "Revés brutal hacia atrás con la hachuela, el brazo estirado y el cuerpo girado tras ella; mira el golpe por encima del hombro.",
+  vista: "tresEspalda", cab: [-1, -54], inc: -0.1, vcab: "perfil", cara: { ojos: "furia", boca: "dientes" },
+  bD: { h: [-8, -47], c: [-18, -45], m: [-28, -43], tipo: "agarre", ang: -100 }, hacha: { ang: -100 },
+  fondo: (g) => arco(g, q(-8, -46), 18, 28, -20, -175),
+});
+
+/* Arriba (medio): voltereta hacia atrás con un arco de la hachuela por encima */
+const AR_CARGA: Pose = con(AIRE, { nombre: "Aire arriba: carga", texto: "Baja la hachuela por delante para soltarla hacia arriba.", bD: { h: [-7, -47], c: [2, -40], m: [10, -34], tipo: "agarre", ang: 60 }, hacha: { ang: 60 } });
+const AR_ARCO: Pose = con(AIRE, {
+  nombre: "Aire arriba: arco", texto: "Voltereta hacia atrás llevando la hachuela por encima de la cabeza en un arco amplio; la mira subir.",
+  inc: -0.35, cara: { ojos: "furia", boca: "dientes" },
+  bD: { h: [-7, -48], c: [-6, -60], m: [2, -68], tipo: "agarre", ang: -70 }, hacha: { ang: -70 },
+  bL: { h: [9, -49], c: [15, -55], m: [17, -62], tipo: "abierta" },
+  fondo: (g) => arco(g, q(-4, -50), 18, 28, 150, 380),
+});
+/* Arriba ligero: estocada hacia arriba con el mango */
+const ARL_ESTOCADA: Pose = con(AIRE, {
+  nombre: "Aire arriba ligero: estocada", texto: "Golpe corto hacia arriba con el pomo de la hachuela, el brazo estirado por encima de la cabeza.",
+  inc: -0.3, bD: { h: [-7, -48], c: [-3, -59], m: [1, -69], tipo: "agarre", ang: 90 }, hacha: { ang: 90 },
+  cara: { ojos: "furia", boca: "dientes" },
+});
+/* Arriba fuerte: hachuela arriba a dos manos */
+const ARF_CARGA: Pose = con(AIRE, {
+  nombre: "Aire arriba fuerte: carga", texto: "Las dos manos en el mango, abajo, delante de las rodillas.",
+  bD: { h: [-7, -47], c: [0, -40], m: [5, -33], tipo: "agarre", ang: 100 }, hacha: { ang: 100 },
+  bL: { h: [9, -49], c: [10, -41], m: [7, -33] }, orden: { bL: "delante" },
+});
+const ARF_TAJO: Pose = con(AIRE, {
+  nombre: "Aire arriba fuerte: tajo", texto: "Se estira entera hacia arriba con la hachuela a dos manos sobre la cabeza; las piernas juntas y estiradas hacia abajo.",
+  C: [0, -27], W: [0, -37], N: [0, -49], cab: [-1, -52], inc: -0.3, cara: { ojos: "furia", boca: "dientes" },
+  bD: { h: [-7, -47], c: [-10, -59], m: [-2, -70], tipo: "agarre", ang: -90 }, hacha: { ang: -90 },
+  bL: { h: [8, -47], c: [11, -59], m: [2, -70] }, orden: { bL: "delante" },
+  pL: { cad: [3, -27], rod: [4, -16], tob: [3, -6], punta: [6, -1] },
+  pD: { cad: [-4, -27], rod: [-4, -16], tob: [-4, -6], punta: [-2, -1] },
+  falda: { vuelo: [0, 2] },
+  fondo: (g) => arco(g, q(0, -48), 20, 30, 100, 260),
+});
+
+/* Abajo (medio): pisotón con los dos pies */
+const AB_RECOGE: Pose = con(AIRE, { nombre: "Aire abajo: recoge", texto: "Sube las rodillas al pecho para pisotear.", pL: { cad: [3, -30], rod: [9, -32], tob: [7, -23], punta: [11, -20] }, pD: { cad: [-5, -30], rod: [1, -32], tob: [-2, -22], punta: [2, -19] } });
+const AB_PISOTON: Pose = con(AIRE, {
+  nombre: "Aire abajo: pisotón", texto: "Pisotón con las dos botas estiradas hacia abajo, los brazos arriba para empujar con todo el peso; la falda sube.",
+  C: [-1, -27], W: [-1, -36], N: [-1, -48], cab: [-2, -51], inc: 0.25, cara: { ojos: "furia", boca: "dientes" },
+  pL: { cad: [3, -27], rod: [3, -16], tob: [3, -6], punta: [5, 1] },
+  pD: { cad: [-4, -27], rod: [-4, -16], tob: [-4, -6], punta: [-3, 1] },
+  bL: { h: [9, -46], c: [15, -53], m: [17, -60], tipo: "abierta" },
+  falda: { vuelo: [0, -4] },
+  efectos: (g) => rayas(g, [[q(-8, -12), q(-8, -4)], [q(9, -12), q(9, -4)]]),
+});
+/* Abajo ligero: rodillazo y pomo abajo */
+const ABL_GOLPE: Pose = con(AIRE, {
+  nombre: "Aire abajo ligero: pomo", texto: "Golpe corto hacia abajo con el pomo de la hachuela y las rodillas por delante.",
+  inc: 0.3, cara: { ojos: "furia", boca: "dientes" },
+  bD: { h: [-7, -47], c: [0, -36], m: [2, -24], tipo: "agarre", ang: -90 }, hacha: { ang: -90 },
+  pL: { cad: [3, -30], rod: [9, -21], tob: [5, -13], punta: [9, -10] },
+  pD: { cad: [-5, -30], rod: [1, -21], tob: [-4, -13], punta: [0, -10] },
+});
+/* Abajo fuerte: hachazo en picado */
+const ABF_ARRIBA: Pose = con(ADF_ARRIBA, { nombre: "Aire abajo fuerte: arriba", texto: "Las dos manos arriba con la hachuela, encogida, antes de caer en picado." });
+const ABF_PICADO: Pose = con(AIRE, {
+  nombre: "Aire abajo fuerte: picado", texto: "Se lanza en picado con la hachuela a dos manos por delante y hacia abajo, la hoja primero; las piernas atrás.",
+  N: [3, -46], W: [1, -37], C: [-1, -29], cab: [5, -48], inc: 0.6, cara: { ojos: "furia", boca: "dientes" },
+  bD: { h: [0, -44], c: [4, -33], m: [6, -22], tipo: "agarre", ang: 85 }, hacha: { ang: 85 },
+  bL: { h: [7, -45], c: [9, -34], m: [8, -23] }, orden: { bL: "delante" },
+  pL: { cad: [3, -29], rod: [-3, -23], tob: [-10, -28], punta: [-13, -24] },
+  pD: { cad: [-4, -29], rod: [-11, -22], tob: [-18, -27], punta: [-21, -23] },
+  falda: { vuelo: [0, -3] },
+  efectos: (g) => rayas(g, [[q(-2, -70), q(-2, -60)], [q(4, -72), q(4, -62)]]),
+});
+
+const GOLPES_AIRE: Partial<Record<IdGolpe, Clave[]>> = {
+  aire_neutro: [[0, AN_CARGA], [6, AN_GIRO], [14, AIRE_RECOGE]],
+  aire_neutro_l: [[0, ANL_ATRAS], [3, ANL_CABEZAZO], [9, AIRE_RECOGE]],
+  aire_neutro_f: [[0, ANF_CARGA], [9, ANF_GIRO], [21, AIRE_RECOGE]],
+  aire_adelante: [[0, AD_ARRIBA], [8, AD_TAJO], [16, AIRE_RECOGE]],
+  aire_adelante_l: [[0, con(AIRE, { nombre: "Aire adelante ligero: recoge", texto: "Recoge la rodilla para patear.", pD: { cad: [-5, -30], rod: [4, -33], tob: [6, -24], punta: [11, -22] } })], [4, ADL_PATADA], [10, AIRE_RECOGE]],
+  aire_adelante_f: [[0, ADF_ARRIBA], [12, ADF_TAJO], [20, AIRE_RECOGE]],
+  aire_atras: [[0, AT_RECOGE], [6, AT_COZ], [12, AIRE_RECOGE]],
+  aire_atras_l: [[0, AT_RECOGE], [4, ATL_REVES], [9, AIRE_RECOGE]],
+  aire_atras_f: [[0, ATF_CARGA], [11, ATF_REVES], [18, AIRE_RECOGE]],
+  aire_arriba: [[0, AR_CARGA], [6, AR_ARCO], [14, AIRE_RECOGE]],
+  aire_arriba_l: [[0, AR_CARGA], [4, ARL_ESTOCADA], [10, AIRE_RECOGE]],
+  aire_arriba_f: [[0, ARF_CARGA], [10, ARF_TAJO], [18, AIRE_RECOGE]],
+  aire_abajo: [[0, AB_RECOGE], [10, AB_PISOTON], [17, AIRE_RECOGE]],
+  aire_abajo_l: [[0, AB_RECOGE], [5, ABL_GOLPE], [11, AIRE_RECOGE]],
+  aire_abajo_f: [[0, ABF_ARRIBA], [14, ABF_PICADO], [22, AIRE_RECOGE]],
+};
+/* Giro del cuerpo entero por fotograma en los aéreos que giran */
+function vuelta(t: number, ini: number, fin: number, vueltas: number, antes = 0): number {
+  if (t < ini) return antes * (t / Math.max(1, ini));
+  if (t > fin) return 0;
+  return ((t - ini) / (fin - ini + 1)) * vueltas * Math.PI * 2;
+}
+const GIRO_AEREO: Partial<Record<IdGolpe, (t: number) => number>> = {
+  aire_neutro: (t) => vuelta(t, 6, 13, 1, -0.3),
+  aire_neutro_f: (t) => vuelta(t, 9, 20, 2, -0.4),
+  aire_adelante: (t) => (t < 8 ? -0.3 : t <= 15 ? 0.5 : 0),
+  aire_adelante_f: (t) => (t < 12 ? -0.35 : t <= 19 ? 0.5 : 0),
+  aire_arriba: (t) => (t < 6 ? 0.2 : t <= 13 ? -((t - 6) / 8) * Math.PI * 2 : 0),
+  aire_abajo_f: (t) => (t < 14 ? -0.2 : t <= 21 ? 0.35 : 0),
+  aire_atras: (t) => (t >= 6 && t <= 11 ? 0.3 : 0),
+};
+
 /* ---------- Qué dibujo toca ---------- */
 
 export interface Dibujo { c: Concepto; giro?: number }
@@ -432,7 +640,7 @@ export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | nu
   const U = 100, vy = l.vy / U;
   if (l.estado === "ataque" && l.golpe) {
     const claves = GOLPES[l.golpe];
-    return claves ? D(enSecuencia(claves, l.golpeT)) : null;
+    return claves ? D(enSecuencia(claves, l.golpeT), GIRO_AEREO[l.golpe]?.(l.golpeT)) : null;
   }
   switch (l.estado) {
     case "agachado": return D(AGACHADA);
@@ -453,7 +661,7 @@ export const POSES_REPERTORIO: Record<string, Pose[]> = {
   "Aire y suelo": [AGACHADA, IMPULSO, SUBE, CUMBRE, CAE, BOLA, ESQUIVA_AIRE, INDEFENSA, ATERRIZA],
 };
 /* Golpes ya dibujados en el estilo nuevo, con sus claves (fotograma de inicio y pose) */
-const GOLPES: Partial<Record<IdGolpe, Clave[]>> = { ...GOLPES_SUELO };
+const GOLPES: Partial<Record<IdGolpe, Clave[]>> = { ...GOLPES_SUELO, ...GOLPES_AIRE };
 export const CLAVES_GOLPES = GOLPES;
 export { GUARDIA, con, mover, arco, fantasmas, rayas, humo, bocanada, usarPaleta };
 export type { IdGolpe };
