@@ -8,6 +8,7 @@ import {
   fuerteCuerpo, fuerteDetras, fuerteEncima, manoCaza, usarPaleta,
 } from "./torvrena-fuerte.ts";
 import type { Concepto } from "./torvrena-fuerte.ts";
+import { dibujoRepertorio } from "./torvrena-repertorio.ts";
 import { arteDeEsqueleto } from "./esqueleto.ts";
 import type { ArteDatos } from "./esqueleto.ts";
 
@@ -40,9 +41,9 @@ function fase(l: Luchador, ciclo: number, inicio: number): number {
   return inicio + (((l.x - a.x) / U) * l.dir) / ciclo;
 }
 /* el dibujo nuevo que toca, o null si este estado sigue con el arte antiguo */
-function dibujoNuevo(l: Luchador): Concepto | null {
-  if (l.suelo < 0) return null;
+function dibujoNuevo(l: Luchador, golpe: Golpe | null = null): Concepto | null {
   if (l.estado !== "caminar" && l.estado !== "correr") arranque.delete(l);
+  if (l.suelo < 0 || !["quieto", "caminar", "correr", "girar"].includes(l.estado)) return dibujoRepertorio(l, golpe)?.c ?? null;
   switch (l.estado) {
     case "quieto": {
       // al soltar la carrera sigue deslizando un poco: frenazo hasta que casi para
@@ -70,19 +71,25 @@ const torvrenaArte: ArtePersonaje = {
     else if (l.estado !== "quieto") vieneDeGuardia.set(l, false);
     if (enFuerte(l)) { fuerteCuerpo(g, l.golpeT, paleta); return; }
     if (enCaza(l)) { cazaCuerpo(g, l.golpeT, paleta); return; }
-    const c = dibujoNuevo(l);
+    const c = dibujoNuevo(l, golpe);
     if (c) { usarPaleta(paleta); g.save(); g.translate(c.dx ?? 0, 0); c.cuerpo(g); g.restore(); }
     else torvrena.dibujar(g, l, golpe, tick, paleta);
   },
   detras(g, l, _golpe, _tick, paleta) {
     if (enFuerte(l)) fuerteDetras(g, l.golpeT, paleta);
     else if (enCaza(l)) cazaDetras(g, l.golpeT, paleta);
-    else { const c = dibujoNuevo(l); if (c) capa(g, c, "fondo", paleta); }
+    else { const c = dibujoNuevo(l, _golpe); if (c) capa(g, c, "fondo", paleta); }
   },
   encima(g, l, _golpe, _tick, paleta) {
     if (enFuerte(l)) fuerteEncima(g, l.golpeT, paleta);
     else if (enCaza(l)) cazaEncima(g, l.golpeT, paleta);
-    else { const c = dibujoNuevo(l); if (c) capa(g, c, "efectos", paleta); }
+    else { const c = dibujoNuevo(l, _golpe); if (c) capa(g, c, "efectos", paleta); }
+  },
+  // giro del cuerpo entero (volteretas): el del dibujo nuevo si lo hay; si no, el del arte antiguo
+  giro(l, golpe) {
+    if (enFuerte(l) || enCaza(l)) return 0;
+    const d = dibujoRepertorio(l, golpe);
+    return d ? d.giro ?? 0 : torvrena.giro(l, golpe);
   },
   mano(l) { return enCaza(l) ? manoCaza(l.golpeT) : l.estado === "quieto" && l.suelo >= 0 ? [8, -29] : null; },
 };

@@ -13,25 +13,25 @@ import {
 } from "./torvrena.ts";
 import { aclarar, miembro } from "../cuerpo/dibujo.ts";
 
-type V = [number, number];
+export type V = [number, number];
 const PIEL_L = "#c99470";
 export const CONTORNO = "#0a0710";
 let pal = PALETAS[0];
 export function usarPaleta(i: number): void { pal = PALETAS[i % PALETAS.length]; }
-const Q = (p: V): V => [OX + p[0], OY + p[1]];
-const sum = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1]];
-const res = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1]];
-const por = (a: V, k: number): V => [a[0] * k, a[1] * k];
-const uni = (a: V): V => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
-const lerp = (a: V, b: V, k: number): V => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-const dir = (gr: number): V => [Math.cos((gr * Math.PI) / 180), Math.sin((gr * Math.PI) / 180)];
+export const Q = (p: V): V => [OX + p[0], OY + p[1]];
+export const sum = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1]];
+export const res = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1]];
+export const por = (a: V, k: number): V => [a[0] * k, a[1] * k];
+export const uni = (a: V): V => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+export const lerp = (a: V, b: V, k: number): V => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+export const dir = (gr: number): V => [Math.cos((gr * Math.PI) / 180), Math.sin((gr * Math.PI) / 180)];
 
 /* ---------- Piezas ---------- */
 
 /* Filo de luz: una línea clara por dentro de las aristas de una forma que miran a la luz (arriba y a la derecha).
    Separa el vestido oscuro de lo que tiene detrás y le da volumen. */
 const LUZ: V = uni([0.45, -0.9]);
-function filoLuz(g: CanvasRenderingContext2D, pts: V[], color: string, umbral = 0.35): void {
+export function filoLuz(g: CanvasRenderingContext2D, pts: V[], color: string, umbral = 0.35): void {
   const c: V = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i], b = pts[(i + 1) % pts.length];
@@ -46,7 +46,7 @@ function filoLuz(g: CanvasRenderingContext2D, pts: V[], color: string, umbral = 
 }
 
 /* Bota: caña en el tobillo y pie hacia la punta */
-function bota(g: CanvasRenderingContext2D, tob: V, punta: V, cerca: boolean): void {
+export function bota(g: CanvasRenderingContext2D, tob: V, punta: V, cerca: boolean): void {
   const d = uni(res(punta, tob)), n: V = [-d[1], d[0]];
   const c = cerca ? BOTA : "#121017";
   disco(g, tob[0], tob[1], 3, c);
@@ -55,7 +55,7 @@ function bota(g: CanvasRenderingContext2D, tob: V, punta: V, cerca: boolean): vo
   if (cerca) linea(g, tob[0] - 1, tob[1] - 2, tob[0] + 1, tob[1] - 3, BOTA_L, 1);
 }
 
-function pierna(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, cerca: boolean): void {
+export function pierna(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, cerca: boolean): void {
   const [c, cs, cl] = cerca ? [MEDIA, MEDIA_S, MEDIA_L] : [MEDIA_S, "#1d1a24", null];
   if (cerca) { miembro(g, cad, rod, 4.8, 4, CONTORNO, CONTORNO, null, 0.7, -1); miembro(g, rod, tob, 4, 3, CONTORNO, CONTORNO, null, 1, -1); }
   miembro(g, cad, rod, 3.8, 3, c, cs, null, 0.7, -1);
@@ -63,17 +63,17 @@ function pierna(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, c
   bota(g, tob, punta, cerca);
 }
 
-type TipoMano = "agarre" | "abierta" | "puno";
+export type TipoMano = "agarre" | "abierta" | "puno";
 
 /* Caja orientada: centro, eje largo d, eje corto n, medidas a lo largo de d [desde, hasta] y de n [desde, hasta] */
-function caja(c: V, d: V, n: V, a0: number, a1: number, b0: number, b1: number): V[] {
+export function caja(c: V, d: V, n: V, a0: number, a1: number, b0: number, b1: number): V[] {
   return [sum(sum(c, por(d, a0)), por(n, b0)), sum(sum(c, por(d, a1)), por(n, b0)), sum(sum(c, por(d, a1)), por(n, b1)), sum(sum(c, por(d, a0)), por(n, b1))];
 }
 
 /* Puño que agarra un mango. La muñeca entra por un costado (hacia el codo), los dedos rodean el mango por el
    otro costado con los nudillos en fila a lo largo de él y el pulgar lo cierra por encima. El mango asoma por los
    dos extremos del puño: así se ve que lo atraviesa y que la mano aprieta. */
-function manoAgarre(g: CanvasRenderingContext2D, m: V, angMango: number, haciaCodo: V, piel: string, pielS: string, pielL: string | null): void {
+export function manoAgarre(g: CanvasRenderingContext2D, m: V, angMango: number, haciaCodo: V, piel: string, pielS: string, pielL: string | null): void {
   const d: V = [Math.cos(angMango), Math.sin(angMango)];
   let n: V = [-d[1], d[0]];
   if (n[0] * haciaCodo[0] + n[1] * haciaCodo[1] < 0) n = [-n[0], -n[1]];
@@ -90,7 +90,7 @@ function manoAgarre(g: CanvasRenderingContext2D, m: V, angMango: number, haciaCo
 }
 
 /* Mano abierta: palma y cuatro dedos separados en la dirección dir, con el pulgar hacia un lado */
-function manoAbierta(g: CanvasRenderingContext2D, m: V, dir: V, piel: string, pielS: string): void {
+export function manoAbierta(g: CanvasRenderingContext2D, m: V, dir: V, piel: string, pielS: string): void {
   const n: V = [-dir[1], dir[0]];
   poligono(g, caja(m, dir, n, -1.5, 1.8, -2, 2), piel);
   for (const k of [-1.5, -0.5, 0.5, 1.5]) {
@@ -104,7 +104,7 @@ function manoAbierta(g: CanvasRenderingContext2D, m: V, dir: V, piel: string, pi
 }
 
 /* Puño cerrado: bloque con la fila de nudillos delante y el pulgar cruzado */
-function manoPuno(g: CanvasRenderingContext2D, m: V, dir: V, piel: string, pielS: string, pielL: string | null): void {
+export function manoPuno(g: CanvasRenderingContext2D, m: V, dir: V, piel: string, pielS: string, pielL: string | null): void {
   const n: V = [-dir[1], dir[0]];
   poligono(g, caja(m, dir, n, -1.8, 2.2, -2.3, 2.3), piel);
   const a = sum(sum(m, por(dir, 2.2)), por(n, -2)), b = sum(sum(m, por(dir, 2.2)), por(n, 2));
@@ -118,7 +118,7 @@ function manoPuno(g: CanvasRenderingContext2D, m: V, dir: V, piel: string, pielS
 export const marcas: { hoja?: V; cadera?: V; cuello?: V } = {};
 
 /* Hachuela en la mano: el pomo asoma por detrás del puño */
-function hachuelaEnMano(g: CanvasRenderingContext2D, m: V, ang: number, largo: number): void {
+export function hachuelaEnMano(g: CanvasRenderingContext2D, m: V, ang: number, largo: number): void {
   const d: V = [Math.cos(ang), Math.sin(ang)];
   marcas.hoja = [m[0] + d[0] * largo - d[1] * 4.5, m[1] + d[1] * largo + d[0] * 4.5];
   const pomo = sum(m, por(d, -5.6));
@@ -130,7 +130,7 @@ function hachuelaEnMano(g: CanvasRenderingContext2D, m: V, ang: number, largo: n
 
 /* Brazo: manga abullonada en el hombro, brazo de tela, puño blanco en el codo, antebrazo musculoso y mano.
    m es el centro de la mano; el antebrazo termina en la muñeca, que se coloca según el tipo de mano. */
-function brazo(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cerca: boolean, tipo: TipoMano, angMano?: number): void {
+export function brazo(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cerca: boolean, tipo: TipoMano, angMano?: number): void {
   const manga = cerca ? aclarar(pal.vestido, 0.2) : pal.sombra, mangaS = cerca ? pal.vestido : "#0d0b12", mangaL = cerca ? aclarar(pal.luz, 0.35) : null;
   const piel = cerca ? PIEL : PIEL_S, pielS = cerca ? PIEL_S : "#6f4630", pielL = cerca ? PIEL_L : null;
   if (cerca) miembro(g, hom, codo, 4.4, 3.6, CONTORNO, CONTORNO, null, 0.6, 1);
@@ -157,8 +157,8 @@ function brazo(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cerca: boolea
 }
 
 /* Torso por vistas. N cuello, W cintura, C centro de la cadera. Lado + = derecha de la pantalla (con el tronco derecho). */
-type Vista = "tres" | "frente" | "perfil" | "espalda" | "tresEspalda";
-function torso(g: CanvasRenderingContext2D, vista: Vista, N: V, W: V, C: V): void {
+export type Vista = "tres" | "frente" | "perfil" | "espalda" | "tresEspalda";
+export function torso(g: CanvasRenderingContext2D, vista: Vista, N: V, W: V, C: V): void {
   const a1 = uni(res(W, N)), l1: V = [a1[1], -a1[0]];
   const a2 = uni(res(C, W)), l2: V = [a2[1], -a2[0]];
   const L1 = Math.hypot(W[0] - N[0], W[1] - N[1]), L2 = Math.hypot(C[0] - W[0], C[1] - W[1]);
@@ -230,7 +230,7 @@ function torso(g: CanvasRenderingContext2D, vista: Vista, N: V, W: V, C: V): voi
 }
 
 /* Curva suave (Catmull-Rom) que pasa por los puntos dados */
-function curvaSuave(ps: V[], porTramo = 5): V[] {
+export function curvaSuave(ps: V[], porTramo = 5): V[] {
   const out: V[] = [];
   for (let i = 0; i + 1 < ps.length; i++) {
     const p0 = ps[Math.max(0, i - 1)], p1 = ps[i], p2 = ps[i + 1], p3 = ps[Math.min(ps.length - 1, i + 2)];
@@ -248,9 +248,9 @@ function curvaSuave(ps: V[], porTramo = 5): V[] {
    alcanza (el muslo queda dentro y la pierna sale por debajo, nunca a través), entre los dos muslos la tela cae
    en curva por su peso y por fuera cuelga suelta. Los pliegues tiran desde la cintura hacia cada muslo.
    vuelo desplaza la tela suelta (inercia: se queda atrás o se pasa de largo); lo apoyado en los muslos se mueve menos. */
-interface Muslo { cad: V; rod: V }
-interface OpcionesFalda { largo?: number; vuelo?: V; caida?: V; colgar?: number }
-function falda(g: CanvasRenderingContext2D, vista: Vista, W: V, C: V, muslos: [Muslo, Muslo], o: OpcionesFalda = {}): void {
+export interface Muslo { cad: V; rod: V }
+export interface OpcionesFalda { largo?: number; vuelo?: V; caida?: V; colgar?: number }
+export function falda(g: CanvasRenderingContext2D, vista: Vista, W: V, C: V, muslos: [Muslo, Muslo], o: OpcionesFalda = {}): void {
   marcas.cadera = C;
   const a = o.caida ? uni(o.caida) : uni(res(C, W)), l: V = [a[1], -a[0]];
   const L = o.largo ?? 12.5, vuelo = o.vuelo ?? [0, 0], colgar = o.colgar ?? 3;
@@ -313,11 +313,11 @@ function falda(g: CanvasRenderingContext2D, vista: Vista, W: V, C: V, muslos: [M
 }
 
 /* Cabeza por vistas, dibujada derecha en su lienzo y girada sobre el cuello */
-type VistaCabeza = "tres" | "perfil" | "espalda";
-interface Cara { ojos?: "entornados" | "atentos" | "furia"; boca?: "puro" | "dientes"; brasa?: boolean }
+export type VistaCabeza = "tres" | "perfil" | "espalda";
+export interface Cara { ojos?: "entornados" | "atentos" | "furia"; boca?: "puro" | "dientes"; brasa?: boolean }
 let lienzoCab: CanvasRenderingContext2D | null = null;
 /* piv: punto del cuello sobre el que gira la cabeza; el centro de la cabeza queda 8 px por encima, girado con ella */
-function cabeza(g: CanvasRenderingContext2D, piv: V, inclina: number, vista: VistaCabeza, cara: Cara = {}, N?: V): void {
+export function cabeza(g: CanvasRenderingContext2D, piv: V, inclina: number, vista: VistaCabeza, cara: Cara = {}, N?: V): void {
   if (!lienzoCab) { const c = document.createElement("canvas"); c.width = 48; c.height = 48; lienzoCab = c.getContext("2d")!; }
   const h = lienzoCab, X = 24, Y = 24;
   h.clearRect(0, 0, 48, 48);
@@ -394,7 +394,7 @@ function cabeza(g: CanvasRenderingContext2D, piv: V, inclina: number, vista: Vis
 }
 
 /* Coleta: mechón grueso que nace en raiz, sale en la dirección ang (grados) y se curva */
-function coleta(g: CanvasRenderingContext2D, raiz: V, ang: number, curva: number, largo = 18): void {
+export function coleta(g: CanvasRenderingContext2D, raiz: V, ang: number, curva: number, largo = 18): void {
   let p = raiz, a = ang;
   const pts: V[] = [p];
   for (let i = 0; i < 6; i++) { p = sum(p, por(dir(a), largo / 6)); a += curva; pts.push(p); }
@@ -405,7 +405,7 @@ function coleta(g: CanvasRenderingContext2D, raiz: V, ang: number, curva: number
 
 /* Cola de gata en S: sale en la dirección ang, la primera mitad se dobla con curva1 (cae con su peso) y la
    segunda con curva2 (la punta se enrosca); gruesa en la base y fina en la punta */
-function colaGata(g: CanvasRenderingContext2D, base: V, ang: number, curva1: number, curva2: number): void {
+export function colaGata(g: CanvasRenderingContext2D, base: V, ang: number, curva1: number, curva2: number): void {
   let p = base, a = ang;
   const pts: V[] = [p];
   for (let i = 0; i < 10; i++) { p = sum(p, por(dir(a), 2.6)); a += i < 5 ? curva1 : curva2; pts.push(p); }
@@ -414,7 +414,7 @@ function colaGata(g: CanvasRenderingContext2D, base: V, ang: number, curva1: num
 }
 
 /* Arpones atados a la espalda */
-function arpones(g: CanvasRenderingContext2D, desde: V, hacia: V, sep: V): void {
+export function arpones(g: CanvasRenderingContext2D, desde: V, hacia: V, sep: V): void {
   for (let i = 0; i < 3; i++) {
     const a = sum(desde, por(sep, i)), b = sum(hacia, por(sep, i));
     linea(g, ...a, ...b, MADERA, 2);
@@ -424,7 +424,7 @@ function arpones(g: CanvasRenderingContext2D, desde: V, hacia: V, sep: V): void 
 
 /* ---------- Efectos (sin contorno, encima del personaje) ---------- */
 
-function arco(g: CanvasRenderingContext2D, c: V, r0: number, r1: number, a0: number, a1: number): void {
+export function arco(g: CanvasRenderingContext2D, c: V, r0: number, r1: number, a0: number, a1: number): void {
   const n = 16, fuera: V[] = [], dentro: V[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n, a = a0 + (a1 - a0) * t;
@@ -435,36 +435,36 @@ function arco(g: CanvasRenderingContext2D, c: V, r0: number, r1: number, a0: num
   g.save(); g.globalAlpha = 0.4; poligono(g, [...fuera.slice(n / 2), ...[...dentro.slice(n / 2)].reverse()], "#ffffff"); g.restore();
   for (let i = 0; i < n; i++) linea(g, ...fuera[i], ...fuera[i + 1], i > n / 2 ? "#ffffff" : "#c9d2de", i > n * 0.6 ? 2 : 1);
 }
-function polvo(g: CanvasRenderingContext2D, p: V, haciaX: number, n = 5): void {
+export function polvo(g: CanvasRenderingContext2D, p: V, haciaX: number, n = 5): void {
   for (let i = 0; i < n; i++) {
     const x = p[0] + haciaX * (2 + i * 3), y = p[1] - 1 - (i % 2) * 2 - i * 0.6;
     disco(g, x, y, 1 + (i % 3 === 0 ? 1 : 0) + (i > 2 ? 1 : 0), i % 2 ? "#8e8a96" : "#b4b0ba");
   }
 }
-function humo(g: CanvasRenderingContext2D, p: V): void {
+export function humo(g: CanvasRenderingContext2D, p: V): void {
   for (const [dx, dy, r] of [[0, 0, 1], [2, -3, 2], [5, -6, 2]] as [number, number, number][]) { disco(g, p[0] + dx, p[1] + dy, r, "#a8a4b0"); disco(g, p[0] + dx - 1, p[1] + dy - 1, r - 1, "#cfccd6"); }
 }
 /* Bocanada: nube redonda de humo que sale de la boca y sube */
-function bocanada(g: CanvasRenderingContext2D, p: V): void {
+export function bocanada(g: CanvasRenderingContext2D, p: V): void {
   for (const [dx, dy, r] of [[0, 0, 2], [3, -3, 3], [7, -4, 3], [10, -8, 2]] as [number, number, number][]) {
     disco(g, p[0] + dx, p[1] + dy + 1, r, "#8e8a96");
     disco(g, p[0] + dx, p[1] + dy, r, "#c8c4ce");
     disco(g, p[0] + dx - 1, p[1] + dy - 1, Math.max(1, r - 1), "#e2dfe6");
   }
 }
-function rayas(g: CanvasRenderingContext2D, ps: [V, V][]): void {
+export function rayas(g: CanvasRenderingContext2D, ps: [V, V][]): void {
   for (const [a, b] of ps) linea(g, ...a, ...b, "#cfd6e2", 1);
 }
 
 /* Copias tenues de la hachuela en posiciones anteriores: el borrón de un golpe rápido */
-function fantasmas(g: CanvasRenderingContext2D, copias: [V, number, number][]): void {
+export function fantasmas(g: CanvasRenderingContext2D, copias: [V, number, number][]): void {
   for (const [m, ang, alfa] of copias) { g.save(); g.globalAlpha = alfa; hachuela(g, m, (ang * Math.PI) / 180, 15); g.restore(); }
 }
 
 /* ---------- Las cuatro poses ---------- */
 
 export interface Concepto { nombre: string; texto: string; cuerpo: (g: CanvasRenderingContext2D) => void; fondo?: (g: CanvasRenderingContext2D) => void; efectos?: (g: CanvasRenderingContext2D) => void; dx?: number; mano?: V }
-const q = (x: number, y: number): V => Q([x, y]);
+export const q = (x: number, y: number): V => Q([x, y]);
 
 export const CONCEPTOS: Concepto[] = [
   {
@@ -849,7 +849,7 @@ export const INTERMEDIOS: Concepto[] = [
    arranque, acomodo y guardia). mano: dónde queda la mano libre, de la que sale la cadena. */
 
 /* Arpón en la mano: asta de madera que asoma por detrás del puño y punta de metal delante */
-function arponEnMano(g: CanvasRenderingContext2D, m: V, ang: number): void {
+export function arponEnMano(g: CanvasRenderingContext2D, m: V, ang: number): void {
   const d = dir(ang), n: V = [-d[1], d[0]];
   const cola = sum(m, por(d, -7)), punta = sum(m, por(d, 13));
   linea(g, ...cola, ...punta, MADERA, 2);
@@ -1128,7 +1128,7 @@ export function dibujoReposo(t: number, humoAlEntrar: boolean): Concepto {
   };
 }
 /* La bocanada sube, se abre y se deshace (k de 0 a 1) */
-function humoQueSube(g: CanvasRenderingContext2D, p: V, k: number): void {
+export function humoQueSube(g: CanvasRenderingContext2D, p: V, k: number): void {
   g.save();
   g.globalAlpha = Math.max(0, 1 - k * k);
   bocanada(g, [p[0] + k * 5, p[1] - k * 12]);
@@ -1141,7 +1141,7 @@ function humoQueSube(g: CanvasRenderingContext2D, p: V, k: number): void {
    patinan: el ciclo va atado a la distancia recorrida y el pie apoyado retrocede justo lo que avanza el cuerpo. */
 
 /* Pierna con la rodilla resuelta: dos huesos (muslo y pierna) del largo de los de la guardia, rodilla hacia delante */
-function piernaIK(g: CanvasRenderingContext2D, cad: V, tob: V, punta: V, cerca: boolean, adelante = 1): V {
+export function piernaIK(g: CanvasRenderingContext2D, cad: V, tob: V, punta: V, cerca: boolean, adelante = 1): V {
   const L1 = 12.4, L2 = 9.2;
   const d0 = res(tob, cad), d = Math.min(Math.hypot(d0[0], d0[1]), L1 + L2 - 0.2), u = uni(d0);
   const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
@@ -1152,7 +1152,7 @@ function piernaIK(g: CanvasRenderingContext2D, cad: V, tob: V, punta: V, cerca: 
   return rod;
 }
 /* Pie en un ciclo de paso: apoyado una parte del ciclo (retrocede a la velocidad del cuerpo) y en el aire el resto */
-function pieCiclo(fase: number, apoyo: number, ciclo: number, alza: number): V {
+export function pieCiclo(fase: number, apoyo: number, ciclo: number, alza: number): V {
   const s = fase - Math.floor(fase), A = (apoyo * ciclo) / 2;
   if (s < apoyo) return [A - (s / apoyo) * 2 * A, 0];
   const k = (s - apoyo) / (1 - apoyo), e = k * k * (3 - 2 * k);
@@ -1161,7 +1161,7 @@ function pieCiclo(fase: number, apoyo: number, ciclo: number, alza: number): V {
 export const CICLO_ANDAR = 52, CICLO_CORRER = 72;
 /* La falda solo sabe apoyarse en dos muslos separados y en el orden de la guardia: al dar el paso se le pasan unos
    muslos normalizados (las piernas de verdad se dibujan donde están; bajo la falda no se ven) */
-function muslosFalda(a: Muslo, b: Muslo): [Muslo, Muslo] {
+export function muslosFalda(a: Muslo, b: Muslo): [Muslo, Muslo] {
   // muslo de largo fijo y como mucho 40° fuera de la vertical: así el bajo nunca sube por encima de la rodilla
   const norm = (m: Muslo): Muslo => {
     let d = uni(res(m.rod, m.cad));
@@ -1179,14 +1179,14 @@ function muslosFalda(a: Muslo, b: Muslo): [Muslo, Muslo] {
 }
 /* Pie de carrera: apoyado una parte del ciclo; al despegar, el talón sube hacia atrás y luego la rodilla lo lleva
    alto hacia delante para la siguiente pisada */
-function pieCarrera(fase: number, apoyo: number, ciclo: number): V {
+export function pieCarrera(fase: number, apoyo: number, ciclo: number): V {
   const s = fase - Math.floor(fase), A = (apoyo * ciclo) / 2;
   if (s < apoyo) return [A - (s / apoyo) * 2 * A, 0];
   const k = (s - apoyo) / (1 - apoyo), e = k * k * (3 - 2 * k);
   const talon = Math.sin(Math.min(1, k / 0.55) * Math.PI);          // patada atrás al principio del vuelo
   return [-A + e * 2 * A - talon * 5, -Math.sin(k * Math.PI) * 6 - talon * 5];
 }
-const escalon = (v: number) => Math.round(v);
+export const escalon = (v: number) => Math.round(v);
 
 export function dibujoAndar(fase: number): Concepto {
   const pc = pieCiclo(fase, 0.5, CICLO_ANDAR, 4), pl = pieCiclo(fase + 0.5, 0.5, CICLO_ANDAR, 4);

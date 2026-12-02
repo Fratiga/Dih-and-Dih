@@ -87,6 +87,19 @@ const GUIONES = {
       paso("correr", B.DER, 1, 3, COLOCAR(140, 560)), paso("", 0, 2, 0), paso("", B.DER, 70, 30),
     ],
   },
+  // aire de Torvrena con sus vecinos: agacharse, saltar (subir, cumbre, caer, aterrizar), doble salto, esquiva aérea y
+  // la caída indefensa tras la escalada
+  aire: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("agacharse", B.ABA, 30, 12, COLOCAR(250, 480)),
+      paso("salto", B.SAL, 14, 60, COLOCAR(250, 480)),
+      paso("doble salto", B.SAL, 10, 10, COLOCAR(250, 480)), paso("", B.SAL, 1, 60),
+      paso("esquiva aérea", B.SAL, 10, 6, COLOCAR(250, 480)), paso("", B.BLO, 1, 50),
+      paso("escalada e indefensa", B.ARR | B.ESP, 1, 100, COLOCAR(250, 480)),
+    ],
+  },
   // desplazamiento de Torvrena con sus vecinos: reposo, andar, parar, correr, frenar, girar y volver a correr
   desplazamiento: {
     luchadores: [0, 1],
