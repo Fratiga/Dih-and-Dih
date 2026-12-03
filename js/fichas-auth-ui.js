@@ -38,7 +38,7 @@ function fichasInitAuthUI(onSesion) {
     e.preventDefault();
     const email = document.getElementById("fichasLoginEmail").value.trim();
     const password = document.getElementById("fichasLoginPassword").value;
-    mostrarStatus("Entrando...", "pendiente");
+    mostrarStatus("Entrando pi pu pi pu", "pendiente");
     try {
       await fichasIniciarSesion(email, password);
       limpiarStatus();
@@ -51,7 +51,7 @@ function fichasInitAuthUI(onSesion) {
     e.preventDefault();
     const email = document.getElementById("fichasSignupEmail").value.trim();
     const password = document.getElementById("fichasSignupPassword").value;
-    mostrarStatus("Creando cuenta...", "pendiente");
+    mostrarStatus("Creando cuenta pi pu pi pu", "pendiente");
     try {
       const { necesitaConfirmarEmail } = await fichasRegistrarse(email, password);
       if (necesitaConfirmarEmail) {

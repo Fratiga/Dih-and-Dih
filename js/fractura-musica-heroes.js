@@ -177,7 +177,7 @@ window.FracturaMusicaHeroes = (function () {
         return;
       }
       if (ev.target.closest("[data-guardar]")) {
-        estado("Guardando...");
+        estado("Guardando pi pu pi pu");
         try {
           const sb = await fichasCliente();
           const limpio = {};
@@ -199,7 +199,7 @@ window.FracturaMusicaHeroes = (function () {
   async function abrir() {
     if (!(await esAdmin())) { alert("Solo el Admin puede elegir la música de los héroes."); return; }
     if (!dlg) crear();
-    estado("Cargando la biblioteca...");
+    estado("Cargando la biblioteca pi pu pi pu");
     try {
       if (!window.MusicaFondos) await cargarScript("js/musica-fondos.js");
       await Promise.all([window.MusicaFondos.cargar(true), cargar()]);

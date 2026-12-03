@@ -536,7 +536,7 @@ Podrá ver el álbum de cartas y crear o editar cartas (foto, reglas, stats, nom
     contenido.innerHTML = `
       <div class="entry-type">Progreso del Bufón</div>
       <h2>${titulo}</h2>
-      <p class="admin-vacio">Cargando conversación...</p>
+      <p class="admin-vacio">Cargando conversación pi pu pi pu</p>
     `;
     modal.showModal();
 
@@ -670,7 +670,7 @@ Podrá ver el álbum de cartas y crear o editar cartas (foto, reglas, stats, nom
     const lista = document.getElementById("adminSistemaLista");
     const boton = document.getElementById("adminSistemaRevisar");
     boton.disabled = true;
-    lista.innerHTML = `<p class="admin-vacio">Revisando...</p>`;
+    lista.innerHTML = `<p class="admin-vacio">Revisando pi pu pi pu</p>`;
     const supabase = await fichasCliente();
     const resultados = [];
     for (const ch of CHEQUEOS) resultados.push({ ch, r: await comprobar(supabase, ch) });

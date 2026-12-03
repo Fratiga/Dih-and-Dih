@@ -182,13 +182,13 @@
         const barra = $("reFondoProgreso");
         barra.value = 0;
         barra.classList.remove("hidden");
-        mensaje("Subiendo...");
+        mensaje("Subiendo pi pu pi pu");
         const carpeta = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())).slice(0, 8);
         const base = archivo.name.replace(/\.[^.]+$/, "");
         const coincide = archivo.name.match(/\.([A-Za-z0-9]{2,5})$/);
         const ext = (coincide ? coincide[1] : (esVideo ? "mp4" : "jpg")).toLowerCase();
         const ruta = `fondos/${carpeta}/${limpiarNombre(base)}.${ext}`;
-        await subir(sb, ruta, archivo, archivo.type || (esVideo ? "video/mp4" : "image/jpeg"), fr => { barra.value = Math.round(fr * 100); mensaje(`Subiendo... ${Math.round(fr * 100)} %`); });
+        await subir(sb, ruta, archivo, archivo.type || (esVideo ? "video/mp4" : "image/jpeg"), fr => { barra.value = Math.round(fr * 100); mensaje(`Subiendo pi pu pi pu ${Math.round(fr * 100)} %`); });
         const urlPublica = sb.storage.from("rocola").getPublicUrl(ruta).data.publicUrl;
         let quien = "";
         try { quien = typeof nombreUsuario === "function" ? nombreUsuario() : ""; } catch (e) { /* sin nombre */ }

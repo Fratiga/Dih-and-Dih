@@ -80,7 +80,7 @@
 
   async function abrir() {
     if (listo) return; listo = true;
-    estado("Cargando...");
+    estado("Cargando pi pu pi pu");
     try {
       const { data, error } = await (await fichasCliente()).from("dialogos_personajes").select("personaje, grupo, frases");
       if (error) throw error;

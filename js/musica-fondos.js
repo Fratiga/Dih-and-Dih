@@ -155,7 +155,7 @@ window.MusicaFondos = (function () {
         for (const a of Array.from(archivos)) {
           if (!extension(a.name, a.type)) { decir(`«${a.name}» no es un audio válido.`, true); continue; }
           if (a.size > MAX_BYTES) { decir(`«${a.name}» pesa ${mb(a.size)} MB y el máximo es 30.`, true); continue; }
-          decir(`Subiendo ${a.name}...`);
+          decir(`Subiendo ${a.name} pi pu pi pu`);
           await subirBlob(a, a.name, tituloDe(a.name), a.type);
           hechas++;
           pintar();
@@ -198,7 +198,7 @@ window.MusicaFondos = (function () {
     });
 
     pintar();
-    decir("Leyendo la biblioteca...");
+    decir("Leyendo la biblioteca pi pu pi pu");
     cargar(true).then(() => { pintar(); decir(""); alCambiar(); }).catch(e => {
       pintar();
       decir(sinTabla ? "Falta correr docs/admin/musica_fondos.sql en Supabase." : `No se pudo leer la biblioteca: ${e.message || e}`, true);

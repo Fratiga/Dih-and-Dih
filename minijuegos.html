@@ -6,13 +6,12 @@
   <title>Minijuegos — Compendio del Mundo</title>
   <link rel="icon" type="image/png" href="assets/cosas/gorro-bufon.png">
   <link rel="stylesheet" href="css/style.css?v=20271292">
-  <link rel="stylesheet" href="css/minijuegos.css?v=20271269">
-  <link rel="stylesheet" href="css/mj-temas.css?v=20271269">
+  <link rel="stylesheet" href="css/minijuegos.css?v=20271271">
+  <link rel="stylesheet" href="css/mj-temas.css?v=20271271">
 </head>
 <body class="mj-pagina hub-tema">
-  <script src="js/carga.js?v=20271269"></script>
-  <!-- Página aparte a propósito: sin cabecera del sitio, sin mini reproductor ni
-       escenas 3D, para no gastar memoria en lo que no se usa. -->
+  <script src="js/carga.js?v=20271300"></script>
+  <!-- boton para sacar el 3d -->
   <div class="mj-barra">
     <span class="mj-enlaces">
       <a href="index.html" class="mj-volver">← Volver al inicio</a>
@@ -134,7 +133,7 @@
         ["app/dist/vida.html", "Vida Artificial", "Dos criaturas nacen iguales y aprenden de lo que viven: necesidades, memoria y personalidad propias.", "vida"],
       ];
       const puestas = new Set();
-      // Quien tiene el rol Editor de cartas solo ve la tarjeta de las cartas
+      // permisos de papu
       function mostrar(esAdmin, esEditorCartas) {
         if (!esAdmin && !esEditorCartas) return;
         const grid = document.getElementById("mjPruebasGrid");
@@ -155,7 +154,7 @@
       }
       mostrar(localStorage.getItem("compendioAdmin") === "1", localStorage.getItem("compendioCartasEditor") === "1");
 
-      // Si el navegador todavía no sabe quién eres, se le pregunta al servidor
+      // chequea eso 
       window.addEventListener("load", async () => {
         if (puestas.size) return;
         try {
@@ -167,14 +166,14 @@
       });
     })();
   </script>
-  <script src="js/mj-musica.js?v=20271269"></script>
+  <script src="js/mj-musica.js?v=20271271"></script>
   <script>MjMusica.iniciar("assets/cosas/All The Fun At The Fair.mp3", { volumen: 0.35 });</script>
-  <script src="js/dialogos.js?v=20271269"></script>
-  <script src="js/fichas-supabase.js?v=20271269"></script>
-  <script src="js/interruptores.js?v=20271269"></script>
-  <script src="js/presencia.js?v=20271269"></script>
-  <script src="js/minijuegos-avisos.js?v=20271269"></script>
-  <script src="js/avisos-admin.js?v=20271269"></script>
-  <script src="js/musica-paginas.js?v=20271269"></script>
+  <script src="js/dialogos.js?v=20271271"></script>
+  <script src="js/fichas-supabase.js?v=20271271"></script>
+  <script src="js/interruptores.js?v=20271271"></script>
+  <script src="js/presencia.js?v=20271271"></script>
+  <script src="js/minijuegos-avisos.js?v=20271271"></script>
+  <script src="js/avisos-admin.js?v=20271271"></script>
+  <script src="js/musica-paginas.js?v=20271271"></script>
 </body>
 </html>

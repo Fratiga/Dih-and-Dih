@@ -32,7 +32,7 @@ window.HipodromoCuadraUI = (function () {
     let vista = "mias", mercOrden = "precio", mercMax = 12, enCurso = null;
     let prueba = null;   // la divisa que se está probando en el taller (sin guardar)
     const semSel = {}, montaTxt = {};   // el semental elegido en cada cruce y lo escrito en el precio de monta: sobreviven a repintar
-    const TEXTO_ESPERA = { divisa: "Pintando...", ampliar: "Construyendo...", instalacion: "Construyendo...", subastar: "Llevando al corro...", objeto: "Un momento...", entrenar: "Entrenando...", cuidar: "Cuidando...", inscribir: "Inscribiendo...", desinscribir: "Quitando...", comprar: "Comprando...", vender: "Vendiendo...", retirar: "Retirando...", nombre: "Bautizando...", cruzar: "Cruzando...", adoptar: "Adoptando...", monta: "Guardando..." };
+    const TEXTO_ESPERA = { divisa: "Pintando...", ampliar: "Construyendo...", instalacion: "Construyendo...", subastar: "Llevando al corro...", objeto: "Un momento pi pu pi pu", entrenar: "Entrenando pi pu pi pu", cuidar: "Cuidando...", inscribir: "Inscribiendo...", desinscribir: "Quitando...", comprar: "Comprando...", vender: "Vendiendo...", retirar: "Retirando...", nombre: "Bautizando...", cruzar: "Cruzando...", adoptar: "Adoptando...", monta: "Guardando pi pu pi pu" };
     /* La orden que se está esperando pone su botón en «cargando» y los demás se apagan. Se llama después de cada dibujo, porque pintar() reescribe todo el HTML. */
     function marcarEspera() {
       if (!enCurso) return;
@@ -44,7 +44,7 @@ window.HipodromoCuadraUI = (function () {
     }
     async function mandar(o, textoOk) {
       if (ocupado) return;
-      ocupado = true; enCurso = o; msg = { texto: "Enviando...", clase: "" }; pintar(true);
+      ocupado = true; enCurso = o; msg = { texto: "Enviando pi pu pi pu", clase: "" }; pintar(true);
       let r;
       try { r = await api.ordenar(o); } catch (e) { r = { ok: false, error: "No se pudo enviar la orden." }; }
       ocupado = false; enCurso = null;

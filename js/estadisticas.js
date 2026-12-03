@@ -320,7 +320,7 @@ async function guardarEditorStat(form) {
   if (r.error) { mostrarErrorEditor(form, r.error, r.donde); return; }
   const boton = form.querySelector("[data-se-guardar]");
   boton.disabled = true;
-  boton.textContent = "Guardando...";
+  boton.textContent = "Guardando pi pu pi pu";
   try {
     await statsGuardarEdicion(r.stat);
   } catch (e) {

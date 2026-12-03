@@ -159,7 +159,7 @@
 
   async function nuevaVisita() {
     if (pg) { pg.cerrar(); pg = null; }
-    marco.replaceChildren(h("p", { class: "blab-vacio" }, "Abriendo..."));
+    marco.replaceChildren(h("p", { class: "blab-vacio" }, "Abriendo pi pu pi pu"));
     try {
       if (!meta) await cargarMeta();
       L = M.nuevoEstado({ lado: cfg.lado, cuenta: cfg.cuenta, admin: cfg.admin, local: cfg.almacen, ciclo: cfg.ciclo });
@@ -261,7 +261,7 @@
     return meta;
   }
   async function pintarCiclos() {
-    pCiclos.replaceChildren(h("p", { class: "blab-vacio" }, "Leyendo ciclos..."));
+    pCiclos.replaceChildren(h("p", { class: "blab-vacio" }, "Leyendo ciclos pi pu pi pu"));
     try { await cargarMeta(); } catch (e) { pCiclos.replaceChildren(h("p", { class: "blab-error" }, "No pude leer los ciclos: " + e.message)); return; }
     const tarjetas = meta.lista.map(c => {
       const modulo = Object.values(meta.ciclos).find(m => m.numero === c.numero);

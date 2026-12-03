@@ -148,7 +148,7 @@ window.HipodromoCartas = (function () {
 
     async function operar(rpc, args, textoOk, frase, clave, texto) {
       if (ocupado) return;
-      ocupado = true; enCurso = { clave, texto }; msg = { texto: "Enviando...", clase: "" }; pintar();
+      ocupado = true; enCurso = { clave, texto }; msg = { texto: "Enviando pi pu pi pu", clase: "" }; pintar();
       let bien = false;
       try {
         const { data, error } = await api.supa.rpc(rpc, args);

@@ -1479,7 +1479,7 @@
     const chip = $("#czRemoto");
     const textos = {
       apagado: "Jugadores: solo en este equipo",
-      conectando: "Conectando con los jugadores...",
+      conectando: "Conectando con los jugadores pi pu pi pu",
       "sin-sesion": "Jugadores: inicia sesión como Admin en el sitio",
       "sin-admin": "Jugadores: tu cuenta no es Admin",
       "sin-sql": "Jugadores: falta correr docs/admin/concurso.sql",

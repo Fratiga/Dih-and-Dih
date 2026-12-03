@@ -4,7 +4,7 @@
    página y solo se marca lo que falta.
    - Arriba: una barra fina y un aviso pequeño ("Colocando las piezas...") que no bloquean nada.
    - En el hueco del contenido que todavía no llegó (la rejilla de una lista, o cualquier elemento con data-carga="Texto"):
-     un recuadro punteado con "Cargando..." hasta que se pinta lo de verdad. Es lo mismo que hace el Hipódromo.
+     un recuadro punteado con "Cargando pi pu pi pu" hasta que se pinta lo de verdad. Es lo mismo que hace el Hipódromo.
    - No sale si la página se abre rápido: aparece solo si pasan 250 ms, y una vez que sale se queda al menos 400 ms (sin parpadeos).
    - La página se considera lista cuando: ya corrieron sus scripts y su contenido principal está pintado (ver LISTO). Las páginas que dependen del
      servidor (sin entrada en LISTO) esperan además a que no quede ninguna petición (fetch) ni la librería de Supabase por bajar.
@@ -24,12 +24,12 @@
     "fanarts.html": "#fanartGrid > *, #fanartSideGate:not(.hidden) > *, #fanartEmpty:not(.hidden)", "rocola.html": "#trackList > *"
   };
   const MENSAJES = {
-    "index.html": "Abriendo la taberna...", "compendio.html": "Abriendo el compendio...", "mapa.html": "Desenrollando el mapa...",
-    "cronologia.html": "Hojeando la cronología...", "fichas.html": "Buscando tus personajes...", "cartas.html": "Buscando tus cartas...",
-    "mazos.html": "Buscando tus cartas...", "batalla.html": "Preparando la mesa...", "intercambios.html": "Encendiendo los faroles...", "forja.html": "Avivando el fuego de la forja...", "habitacion.html": "Entrando a tu habitación...", "corrales.html": "Abriendo los corrales...",
-    "estadisticas.html": "Afilando las estadísticas...", "fanarts.html": "Colgando los dibujos...", "rocola.html": "Encendiendo la rocola...",
-    "ajedrez.html": "Colocando las piezas...", "veintiuna.html": "Encendiendo las velas...", "veintiuna-amigos.html": "Preparando la mesa...", "arqueria.html": "Tensando el arco...", "minijuegos.html": "Montando la feria...",
-    "admin.html": "Abriendo el panel..."
+    "index.html": "Abriendo la taberna pi pu pi pu", "compendio.html": "Abriendo el compendio pi pu pi pu", "mapa.html": "Desenrollando el mapa pi pu pi pu",
+    "cronologia.html": "Hojeando la cronología pi pu pi pu", "fichas.html": "Buscando tus personajes pi pu pi pu", "cartas.html": "Buscando tus cartas pi pu pi pu",
+    "mazos.html": "Buscando tus cartas pi pu pi pu", "batalla.html": "Preparando la mesa pi pu pi pu", "intercambios.html": "Encendiendo los faroles pi pu pi pu", "forja.html": "Avivando el fuego de la forja pi pu pi pu", "habitacion.html": "Entrando a tu habitación pi pu pi pu", "corrales.html": "Abriendo los corrales pi pu pi pu",
+    "estadisticas.html": "Afilando las estadísticas pi pu pi pu", "fanarts.html": "Colgando los dibujos pi pu pi pu", "rocola.html": "Encendiendo la rocola pi pu pi pu",
+    "ajedrez.html": "Colocando las piezas pi pu pi pu", "veintiuna.html": "Encendiendo las velas pi pu pi pu", "veintiuna-amigos.html": "Preparando la mesa pi pu pi pu", "arqueria.html": "Tensando el arco pi pu pi pu", "minijuegos.html": "Montando la feria pi pu pi pu",
+    "admin.html": "Abriendo el panel pi pu pi pu"
   };
   const TOPE_MS = 12000, ESPERA_MS = 250, MINIMO_MS = 400, QUIETO_MS = 350;
 
@@ -53,7 +53,7 @@
     @media (prefers-reduced-motion: reduce) { .carga-giro, .carga-hueco::after { animation-duration: 2.4s; } .carga-barra::before { animation-duration: 2.6s; } .carga-aviso, .carga-barra { transition: none; } }`;
   document.head.appendChild(estilo);
 
-  const mensaje = MENSAJES[PAGINA] || "Cargando...";
+  const mensaje = MENSAJES[PAGINA] || "Cargando pi pu pi pu";
   const barra = document.createElement("div");
   barra.className = "carga-barra";
   barra.setAttribute("aria-hidden", "true");
@@ -67,7 +67,6 @@
   document.body.appendChild(barra);
   document.body.appendChild(caja);
 
-  /* Huecos: el contenedor del contenido principal (de LISTO) y todo lo que traiga data-carga */
   const huecos = [];
   function marcarHuecos() {
     const sel = LISTO[PAGINA];
@@ -147,8 +146,7 @@
     const ahora = performance.now();
     if (ahora - t0 > TOPE_MS) { quitar(); return; }
     if (!cargada() || manual > 0) return;
-    // Las páginas que se pintan solas con sus datos (LISTO) no esperan a la red: con el contenido pintado basta. Las que dependen
-    // del servidor (cuentas, cartas, partidas...) esperan a que no quede nada en curso.
+
     if (!LISTO[PAGINA] && (supabasePendiente || enCurso > 0)) return;
     if (ahora - quietoDesde < QUIETO_MS) return;
     if (!contenidoListo()) return;
@@ -156,7 +154,7 @@
   }, 80);
 
   window.Carga = {
-    /* La página pide esperar (devuelve una función que se llama al terminar) */
+
     espera() { manual++; let hecho = false; return () => { if (!hecho) { hecho = true; manual = Math.max(0, manual - 1); quietoDesde = performance.now(); } }; },
     listo: quitar,
     texto(t) { const p = caja.querySelector("p"); if (p) p.textContent = t; huecos.forEach(el => el.setAttribute("data-carga", t)); }

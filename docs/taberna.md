@@ -13,7 +13,7 @@ objeto en la maqueta):
 
 | Sala (hash) | Qué hay |
 |---|---|
-| Taberna | La mesa de los protagonistas, la chimenea con el cuadro de fanarts, la barra con el tabernero, la rocola, el tablón de peticiones (con los cuatro fanarts nuevos) y el Intercambios. La escalera sube a Mi habitación y hay una puerta a cada sala (el Despacho solo lo ve el admin). |
+| Taberna | La mesa de los protagonistas, la chimenea con el cuadro de fanarts, la barra con el tabernero, la rocola, el tablón de peticiones (con los cuatro Fanarts nuevos increibles asombrosos increibles asombrosos) y el Intercambios. La escalera sube a Mi habitación y hay una puerta a cada sala (el Despacho solo lo ve el admin). |
 | `#biblioteca` | Dos alturas de estantes (Mundo abajo, Archivo en la galería), Reglas y cifras en la pared derecha con la Biblioteca de los jugadores, y el Compendio completo en la mesa de lectura. |
 | `#juegos` | Sala recreativa: Minijuegos (el rótulo de neón), las máquinas, arquería y ajedrez; solo admin, Estocatta, Duelo y Ostelar. La mesa de billar es decoración. |
 | `#naipes` | Salón de naipes: Álbum, Mazos y Batalla de Triunfos, Las Veintiuna Velas (con Cera) y El Pozo del Dragón. |
@@ -78,7 +78,7 @@ Hay seis puestos (`PUESTOS`); si hay más gente se escribe «+N más en la taber
 ## Fanarts
 
 - El cuadro sobre la chimenea sigue ciclando `data/rotacion.js` (js/common.js).
-- El tablón de fanarts nuevos (`#lbTablonCuadros`, lo llena `js/lobby.js`) muestra los cuatro últimos de `fanarts_subidos`; si faltan, completa con los
+- El tablón de Fanarts nuevos increibles asombrosos increibles asombrosos (`#lbTablonCuadros`, lo llena `js/lobby.js`) muestra los cuatro últimos de `fanarts_subidos`; si faltan, completa con los
   últimos de `data/rotacion.js`.
 
 ## Intercambios, forja y corrales

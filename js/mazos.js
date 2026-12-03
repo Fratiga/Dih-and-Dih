@@ -157,7 +157,7 @@
   /* --- Guardar y borrar ----------------------------------------------------- */
   async function guardar() {
     const estado = $("mzEstado");
-    estado.textContent = "Guardando...";
+    estado.textContent = "Guardando pi pu pi pu";
     $("mzGuardar").disabled = true;
     try {
       const id = await CartasCliente.guardarMazo(actual.id, actual.nombre.trim(), actual.cuenta);

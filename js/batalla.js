@@ -1185,7 +1185,7 @@
       }).join("");
       el.innerHTML = `<p><strong>${esc(que)}</strong></p><div class="bt-ventana-botones">${botones}<button type="button" class="cartas-boton" data-pasar>Dejar pasar</button>${cuenta}</div>`;
     } else {
-      el.innerHTML = `<p><strong>${esc(que)}</strong></p><p class="bt-nota">Esperando la reacción de ${esc(est.jugadores[p.reactor].nombre)}... ${cuenta}</p>`;
+      el.innerHTML = `<p><strong>${esc(que)}</strong></p><p class="bt-nota">Esperando la reacción de ${esc(est.jugadores[p.reactor].nombre)} pi pu pi pu ${cuenta}</p>`;
     }
     el.classList.remove("hidden");
     actualizarCuenta();

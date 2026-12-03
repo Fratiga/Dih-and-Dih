@@ -1613,7 +1613,7 @@
     if (!file.type.startsWith("image/")) { dialogo.avisar("Eso no es una imagen."); return; }
     const label = document.querySelector(`[data-imagen-input="${slot}"]`)?.closest(".fichas-imagen-subir");
     const textoOriginal = label ? label.firstChild.textContent : "";
-    if (label) label.firstChild.textContent = "Procesando...";
+    if (label) label.firstChild.textContent = "Procesando pi pu pi pu";
     try {
       const dataUrl = await fichasImagenADataUrl(file, cfg.maxDim, cfg.calidad);
       setPath(personajeActual, cfg.path, dataUrl);

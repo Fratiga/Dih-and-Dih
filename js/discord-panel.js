@@ -84,7 +84,7 @@
     const b = ev.currentTarget, er = document.getElementById("dcError");
     er.classList.add("hidden");
     let r;
-    try { r = await conEspera(b, "Generando...", () => rpc("discord_crear_codigo")); }
+    try { r = await conEspera(b, "Generando pi pu pi pu", () => rpc("discord_crear_codigo")); }
     catch (e) { er.textContent = e.message || "No se pudo generar el código."; er.classList.remove("hidden"); return; }
     const expira = new Date(r.expira).getTime();
     const cont = document.getElementById("dcCodigo");
@@ -117,7 +117,7 @@
 
   window.addEventListener("pagehide", parar);
   document.addEventListener("visibilitychange", () => { if (document.hidden) clearInterval(timer); });
-  mensaje("Cargando...");
+  mensaje("Cargando pi pu pi pu");
   if (typeof fichasEnCambioDeSesion === "function") {
     fichasEnCambioDeSesion(s => { sesion = s; pintar(); }).catch(() => mensaje("No pude conectar. Revisa tu conexión.", "error"));
   } else {

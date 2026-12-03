@@ -88,7 +88,7 @@
   }
   async function arrancar() {
     pintarFiltros();
-    lista.innerHTML = `<p class="cr-vacio">Cargando...</p>`;
+    lista.innerHTML = `<p class="cr-vacio">Cargando pi pu pi pu</p>`;
     try { pintarAlto(await leer(null, "", 100)); } catch (e) { $("crAlto").hidden = true; }
     await cargar(false);
   }

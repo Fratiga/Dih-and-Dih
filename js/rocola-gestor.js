@@ -193,7 +193,7 @@
         const nt = norma(titulo);
         const repetida = nt.length >= 4 && (window.MUSICA || []).some(r => norma(nombreDe(r)).includes(nt));
         if (repetida && !(await dialogo.confirmar(`Ya hay algo parecido a "${titulo}" en la rocola. ¿Subirla igual?`, { titulo: "Canción parecida", aceptar: "Subir igual" }))) { fallos.push(`${f.name}: omitida (parecida a una existente)`); continue; }
-        decir(`Subiendo ${etiqueta}...`);
+        decir(`Subiendo ${etiqueta} pi pu pi pu`);
         barra.value = 0;
         try {
           const dur = await medirDuracion(f);
@@ -414,13 +414,13 @@
         barra.value = 0;
         barra.classList.remove("hidden");
         estado.classList.remove("error");
-        estado.textContent = "Subiendo...";
+        estado.textContent = "Subiendo pi pu pi pu";
         const carpeta = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())).slice(0, 8);
         const base = archivoFondo.name.replace(/\.[^.]+$/, "");
         const coincide = archivoFondo.name.match(/\.([A-Za-z0-9]{2,5})$/);
         const ext = (coincide ? coincide[1] : (esVideo ? "mp4" : "jpg")).toLowerCase();
         const ruta = `fondos/${carpeta}/${limpiarNombre(base)}.${ext}`;
-        await subirConProgreso(sb, ruta, archivoFondo, fr => { barra.value = Math.round(fr * 100); estado.textContent = `Subiendo... ${Math.round(fr * 100)} %`; }, archivoFondo.type || (esVideo ? "video/mp4" : "image/jpeg"));
+        await subirConProgreso(sb, ruta, archivoFondo, fr => { barra.value = Math.round(fr * 100); estado.textContent = `Subiendo pi pu pi pu ${Math.round(fr * 100)} %`; }, archivoFondo.type || (esVideo ? "video/mp4" : "image/jpeg"));
         const urlPublica = sb.storage.from("rocola").getPublicUrl(ruta).data.publicUrl;
         const { error } = await sb.from("rocola_fondos").upsert({ cancion: fondeando, juego: "", dificultad: "", url: urlPublica, tipo: esVideo ? "video" : "imagen", opacidad, nombre: archivoFondo.name.slice(0, 100), nombre_subidor: quien || "", actualizado: new Date().toISOString() });
         if (error) { await sb.storage.from("rocola").remove([ruta]); throw error; }
@@ -479,7 +479,7 @@
     rec = null;
     $("rgRecorteTitulo").textContent = nombre;
     $("rgRecorteCuerpo").classList.add("hidden");
-    decirR("Cargando la canción...");
+    decirR("Cargando la canción pi pu pi pu");
     barraR.classList.add("hidden");
     $("rgRecorteGuardar").disabled = true;
     dlg.showModal();
@@ -679,12 +679,12 @@
     barraR.classList.remove("hidden");
     barraR.value = 0;
     try {
-      decirR("Preparando el mp3...");
-      const blob = await codificar(buffer, ini, fin, $("rgRecorteFundido").checked, f => { barraR.value = Math.round(f * 50); decirR(`Preparando el mp3... ${Math.round(f * 100)} %`); });
+      decirR("Preparando el mp3 pi pu pi pu");
+      const blob = await codificar(buffer, ini, fin, $("rgRecorteFundido").checked, f => { barraR.value = Math.round(f * 50); decirR(`Preparando el mp3 pi pu pi pu ${Math.round(f * 100)} %`); });
       if (blob.size > MAX_BYTES) throw new Error("El resultado pesa más de 30 MB.");
       const sb = await fichasCliente();
-      decirR("Subiendo...");
-      const nuevaRuta = await crearCancion(sb, blob, base.titulo.slice(0, 140), base.artista.slice(0, 140), fin - ini, fr => { barraR.value = 50 + Math.round(fr * 50); decirR(`Subiendo... ${Math.round(fr * 100)} %`); });
+      decirR("Subiendo pi pu pi pu");
+      const nuevaRuta = await crearCancion(sb, blob, base.titulo.slice(0, 140), base.artista.slice(0, 140), fin - ini, fr => { barraR.value = 50 + Math.round(fr * 50); decirR(`Subiendo pi pu pi pu ${Math.round(fr * 100)} %`); });
       let notaMapas = "";
       if (ini < 0.05) {
         // Los mapas de Zarabanda y de Parranda

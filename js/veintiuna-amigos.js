@@ -735,7 +735,7 @@
 
   /* ---------------------------------------------------------------- elegir la carta del pozo */
   async function abrirCartas() {
-    abrir($("vvDlgCartas"), `${cabeceraDlg("vvDlgCartasT", "Una carta para el pozo")}<div class="vv-dlg-cuerpo"><p>Buscando tus cartas...</p></div>`);
+    abrir($("vvDlgCartas"), `${cabeceraDlg("vvDlgCartasT", "Una carta para el pozo")}<div class="vv-dlg-cuerpo"><p>Buscando tus cartas pi pu pi pu</p></div>`);
     let cartas;
     try { cartas = await api.amigos.misCartas(); } catch (e) { manejarError(e); $("vvDlgCartas").close(); return; }
     S.misCartas = cartas || [];

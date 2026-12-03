@@ -89,7 +89,7 @@
   let listo = false;
   async function abrir() {
     if (listo) return; listo = true;
-    estado("Cargando el diálogo del Bufón...");
+    estado("Cargando el diálogo del Bufón pi pu pi pu");
     try {
       [D] = await Promise.all([cargarDialogo(), leerEdiciones()]);
       armarLista(); pintarLista(); pintarEditor(); estado("");

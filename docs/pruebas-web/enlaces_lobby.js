@@ -42,7 +42,7 @@ paginasEscena.forEach(h => comprobar(`el objeto «${h}» del dibujo plano está 
 salasEscena.forEach(s => comprobar(`la puerta «#${s}» lleva a una sala que existe`, !!MAPA[s]));
 ["duelo.html", "ajedrez.html", "arqueria.html"].forEach(h => comprobar(`${h} ya no es un objeto de la taberna (solo decoración)`, !hrefsEscena.includes(h)));
 ["compendio.html", "minijuegos.html", "peticiones.html", "habitacion.html", "fanarts.html"].forEach(h => comprobar(`${h} sigue siendo un objeto de la taberna`, hrefsEscena.includes(h)));
-comprobar("los fanarts nuevos van dentro del tablón de anuncios (js/lobby.js clava cuatro enlaces a la galería en #lbTablonCuadros)", escena.includes('id="lbTablonCuadros"') && hrefsEscena.includes("peticiones.html"));
+comprobar("los Fanarts nuevos increibles asombrosos increibles asombrosos van dentro del tablón de anuncios (js/lobby.js clava cuatro enlaces a la galería en #lbTablonCuadros)", escena.includes('id="lbTablonCuadros"') && hrefsEscena.includes("peticiones.html"));
 comprobar("el cuadro que cicla los fanarts sigue en la escena", escena.includes('id="rotacionInner"'));
 comprobar("las salas privadas (despacho) solo se enseñan al admin", /<a [^>]*data-admin-only[^>]*href="#despacho"/.test(escena));
 

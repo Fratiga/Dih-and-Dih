@@ -251,7 +251,7 @@ ${esc(v ?? "")}</textarea>
       if (!clave || elementos().some(x => x.clave === clave)) { estado("Ya existe uno con ese identificador o nombre.", true); return; }
     }
     const p = esNuevo ? nuevo : parche(actual.base, nuevo);
-    estado("Guardando...");
+    estado("Guardando pi pu pi pu");
     try {
       if (!esNuevo && actual.base && !Object.keys(p).length) await CS.restaurar(col, clave);
       else await CS.guardar(col, clave, p, false);

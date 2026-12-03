@@ -887,7 +887,7 @@
       let sesion = null;
       try { sesion = await fichasSesionActual(); } catch (e) { sesion = null; }
       if (!sesion) { tablon("aviso", "Para retar a alguien hay que iniciar sesión (arriba a la derecha)."); return; }
-      tablon("conectando", "Buscando al heraldo...");
+      tablon("conectando", "Buscando al heraldo pi pu pi pu");
       if (!(await despertar(u))) { if (estado.escena === "retos") tablon("aviso", "El servidor no contesta. Inténtalo en unos minutos."); return; }
       conectar(u);
     });
@@ -968,7 +968,7 @@
       const yo = m.jugadores[m.yo], otro = m.jugadores[1 - m.yo];
       estado.resultado.revancha = [!!(m.jugadores[0] && m.jugadores[0].revancha), !!(m.jugadores[1] && m.jugadores[1].revancha)];
       const b = $("estRevancha");
-      b.querySelector("span").textContent = !otro ? "Tu rival se fue" : yo && yo.revancha ? "Esperando al rival..." : otro.revancha ? "Aceptar la revancha" : "Revancha";
+      b.querySelector("span").textContent = !otro ? "Tu rival se fue" : yo && yo.revancha ? "Esperando al rival pi pu pi pu" : otro.revancha ? "Aceptar la revancha" : "Revancha";
       b.disabled = !otro || !!(yo && yo.revancha);
     }
   }

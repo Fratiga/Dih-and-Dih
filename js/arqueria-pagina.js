@@ -78,7 +78,7 @@
 
   function pintarTabla() {
     tabsEl.innerHTML = TABLAS.map((t, k) => `<button type="button" role="tab" aria-selected="${k === tablaActual}" class="arq-tab ${k === tablaActual ? "activa" : ""}" data-tabla="${k}"${t.ayuda ? ` title="${t.ayuda}"` : ""}>${t.titulo}</button>`).join("");
-    if (!datosTabla) { rankingEl.innerHTML = `<p class="arq-vacio">Cargando la tabla...</p>`; return; }
+    if (!datosTabla) { rankingEl.innerHTML = `<p class="arq-vacio">Cargando la tabla pi pu pi pu</p>`; return; }
     const t = TABLAS[tablaActual];
     const filas = filasDe(t);
     if (!filas.length) {
@@ -142,7 +142,7 @@
     pintarTu();
     pintarRivales();
   }
-  if (tabsEl) { pintarTabla(); tuEl.innerHTML = `<p class="arq-nota">Cargando tus números...</p>`; }
+  if (tabsEl) { pintarTabla(); tuEl.innerHTML = `<p class="arq-nota">Cargando tus números pi pu pi pu</p>`; }
 
   async function anotarPartida(claveRival, resultado, puntaje) {
     if (!window.MjStats) return { guardado: false };
@@ -451,7 +451,7 @@
     if (!vs || vs.listoEnviado) return;
     vs.listoEnviado = true;
     boton.classList.add("hidden");
-    estadoTexto("Esperando al otro jugador...");
+    estadoTexto("Esperando al otro jugador pi pu pi pu");
     const { error } = await supa.rpc("arqueria_listo", { p_id: vs.id });
     if (error) { vs.listoEnviado = false; boton.classList.remove("hidden"); estadoTexto("No se pudo marcar como listo. Inténtalo otra vez."); return; }
     cargarPartidas(); // si el otro ya estaba listo, la partida ya empezó y aplicarFila la arranca
@@ -664,7 +664,7 @@
 
   async function iniciarOnline() {
     if (enLinea) { cargarJugadores(); cargarPartidas(); return; }
-    avisoEl.textContent = "Conectando...";
+    avisoEl.textContent = "Conectando pi pu pi pu";
     try {
       const sesion = await fichasSesionActual();
       if (!sesion) { avisoEl.textContent = "Inicia sesión (arriba a la derecha) para jugar contra otros jugadores."; return; }

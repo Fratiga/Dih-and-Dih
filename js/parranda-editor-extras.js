@@ -85,7 +85,7 @@
       if (!t) return;
       boton.disabled = true;
       estado.classList.remove("error");
-      estado.textContent = "Enviando...";
+      estado.textContent = "Enviando pi pu pi pu";
       try {
         await enviarPeticion({ texto: "[Editor de Parranda] " + t, nombre: nombre.value.trim() });
         texto.value = "";
@@ -549,7 +549,7 @@
     const lista = $("reFallosLista");
     const ed = window.ParrandaEditor.obtener();
     if (!ed.buffer) { lista.innerHTML = `<li class="re-vacio">Carga primero un mapa.</li>`; return; }
-    lista.innerHTML = `<li class="re-vacio">Cargando...</li>`;
+    lista.innerHTML = `<li class="re-vacio">Cargando pi pu pi pu</li>`;
     try {
       const sb = await fichasCliente();
       const { data: act } = await sb.from("parranda_mapas").select("actualizado").eq("cancion", ed.ruta).eq("dificultad", ed.dificultad).maybeSingle();

@@ -191,14 +191,14 @@
       boton.disabled = true;
       progreso.value = 0;
       progreso.classList.remove("hidden");
-      decir("Subiendo...");
+      decir("Subiendo pi pu pi pu");
       try {
         const sb = await fichasCliente();
         const carpeta = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())).slice(0, 8);
         const ruta = `${carpeta}/${limpiarNombre(a ? `${t} - ${a}` : t)}.mp3`;
         await subirConProgreso(sb, ruta, f, fraccion => {
           progreso.value = Math.round(fraccion * 100);
-          decir(`Subiendo... ${Math.round(fraccion * 100)} %`);
+          decir(`Subiendo pi pu pi pu ${Math.round(fraccion * 100)} %`);
         });
         const urlPublica = sb.storage.from("rocola").getPublicUrl(ruta).data.publicUrl;
         const quien = typeof nombreUsuario === "function" ? nombreUsuario() : "";
@@ -281,7 +281,7 @@
       if (!t) return;
       boton.disabled = true;
       estado.classList.remove("error");
-      estado.textContent = "Enviando...";
+      estado.textContent = "Enviando pi pu pi pu";
       try {
         await enviarPeticion({ texto: "[Editor de mapas] " + t, nombre: nombre.value.trim() });
         texto.value = "";
@@ -744,7 +744,7 @@
     const lista = $("reFallosLista");
     const ed = window.RitmoEditor.obtener();
     if (!ed.buffer) { lista.innerHTML = `<li class="re-vacio">Carga primero un mapa.</li>`; return; }
-    lista.innerHTML = `<li class="re-vacio">Cargando...</li>`;
+    lista.innerHTML = `<li class="re-vacio">Cargando pi pu pi pu</li>`;
     try {
       const sb = await fichasCliente();
       const { data: act } = await sb.from("ritmo_mapas").select("actualizado").eq("cancion", ed.ruta).eq("dificultad", ed.dificultad).maybeSingle();

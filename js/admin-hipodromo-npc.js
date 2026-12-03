@@ -32,7 +32,7 @@
   /* ---------------------------------------------------------------- datos */
   async function cargar(forzar, mantener) {   // mantener: deja el mensaje que ya hay (lo que acaba de pasar) en vez de borrarlo
     if (!forzar && Date.now() - cargado < 15000) return;
-    if (!mantener) estado("Cargando...");
+    if (!mantener) estado("Cargando pi pu pi pu");
     try {
       sb = sb || await fichasCliente();
       const [aj, od, pr] = await Promise.all([
@@ -58,7 +58,7 @@
   }
   /* Manda una orden puntual y espera a que el servidor la aplique (suele tardar 1 a 4 segundos) */
   async function mandar(datos) {
-    if (ocupado) return; ocupado = true; estado("Enviando la orden...");
+    if (ocupado) return; ocupado = true; estado("Enviando la orden pi pu pi pu");
     try {
       const { data: id, error } = await sb.rpc("hipodromo_npc_orden", { p_datos: datos });
       if (error) throw error;

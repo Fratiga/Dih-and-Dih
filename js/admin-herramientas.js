@@ -132,7 +132,7 @@
       const copia = { app: "dnd_compendio", fecha: new Date().toISOString(), tablas: {}, sinLeer: {} };
       let filas = 0;
       for (const t of tablas) {
-        estado.textContent = `Leyendo ${t}...`;
+        estado.textContent = `Leyendo ${t} pi pu pi pu`;
         const todas = [];
         let fallo = null;
         for (let desde = 0; ; desde += 1000) {
@@ -247,7 +247,7 @@
       $("adminSaludCount").textContent = fin && malas.length ? String(malas.length) : "";
       lista.innerHTML = `<p class="admin-sistema-resumen ${malas.length ? "mal" : "bien"}">${fin
         ? (malas.length ? `${malas.length} de ${filas.length} páginas tienen algo que revisar.` : `Las ${filas.length} páginas cargaron sin errores.`)
-        : `Revisando... ${filas.length} de ${paginas.length}`}</p>` +
+        : `Revisando pi pu pi pu ${filas.length} de ${paginas.length}`}</p>` +
         filas.map(f => {
           const n = f.errores.length + f.recursos.length + f.imagenes.length;
           return `<details class="admin-sistema-fila ${n ? "falta" : "ok"}"><summary>

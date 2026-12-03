@@ -332,7 +332,7 @@
     } else if (juego.turn() === colorJugador) {
       mensaje(juego.inCheck() ? "Estás en jaque. Te toca." : "Te toca.");
     } else if (online) {
-      mensaje(`Esperando a ${rival.nombre}...`);
+      mensaje(`Esperando a ${rival.nombre} pi pu pi pu`);
     }
   }
 
@@ -1015,7 +1015,7 @@
     rendirseEl.disabled = f.estado !== "en_curso";
     refrescarVistas();
     pintarTablero(); pintarLaterales();
-    mensaje(colorJugador === "w" ? "Te toca." : `Esperando a ${rival.nombre}...`);
+    mensaje(colorJugador === "w" ? "Te toca." : `Esperando a ${rival.nombre} pi pu pi pu`);
     if (f.estado === "terminada") { terminado = true; mensaje(`${textoResultado(f)}.`); rendirseEl.disabled = true; revanchaEl.classList.remove("hidden"); }
     else actualizarEstado();
     document.querySelector(".aj-zona").scrollIntoView({ block: "nearest" });
@@ -1087,7 +1087,7 @@
 
   async function iniciarOnline() {
     if (enLinea) { cargarJugadores(); cargarPartidas(); return; }
-    pvpAvisoEl.textContent = "Conectando...";
+    pvpAvisoEl.textContent = "Conectando pi pu pi pu";
     try {
       const sesion = window.MjStats ? (await MjStats.cargarSesion()).sesion : null;
       if (!sesion) { pvpAvisoEl.textContent = "Inicia sesión (arriba a la derecha) para jugar contra otros jugadores."; return; }
@@ -1152,7 +1152,7 @@
 
   if (window.MjMusica) MjMusica.iniciar(MUSICA_FONDO, { volumen: 0.35 });
   pintarRivales();
-  mensaje("Cargando el tablero...");
+  mensaje("Cargando el tablero pi pu pi pu");
   import("https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm")
     .then(mod => { Chess = mod.Chess; mensaje("Elige a un rival para empezar."); })
     .catch(() => mensaje("No se pudo cargar el motor de ajedrez. Revisa tu conexión a internet y recarga."));

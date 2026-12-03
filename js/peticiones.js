@@ -83,7 +83,7 @@
     if (!nombre) { mostrarStatus("No se pudo leer el nombre de tu cuenta. Prueba de nuevo.", "error"); return; }
 
     submitBtn.disabled = true;
-    mostrarStatus("Enviando...", "pendiente");
+    mostrarStatus("Enviando pi pu pi pu", "pendiente");
 
     try {
       const codigo = await enviarPeticion({ texto, nombre });

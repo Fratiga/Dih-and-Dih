@@ -64,7 +64,7 @@
     }
   }
   function crear(semilla) {
-    $("hipCargando").textContent = "Creando el mundo, con 300 carreras de historia...";
+    $("hipCargando").textContent = "Creando el mundo, con 300 carreras de historia pi pu pi pu";
     $("hipCargando").classList.remove("hidden");
     document.querySelector(".hip-pagina").classList.add("cargando");
     setTimeout(() => {
@@ -803,7 +803,7 @@
   const cuadraTxt = d => (d ? `<span class="hj-cuadra">${casaca(d.divisa, "mini")}${esc(d.nombre || "otro jugador")}</span>` : "");
   const pluralTxt = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
   async function ordenCasa(o, boton, texto) {
-    if (boton) window.HipEspera.poner(boton, texto || "Un momento...");
+    if (boton) window.HipEspera.poner(boton, texto || "Un momento pi pu pi pu");
     let r; try { r = await (online ? online.ordenar(o) : apiLocal.ordenar(o)); } catch (e) { r = { ok: false, error: "No se pudo enviar la orden." }; }
     if (boton) window.HipEspera.quitar(boton);
     avisar(r.ok ? r.texto || "Hecho." : r.error || "No se pudo.", r.ok ? "bien" : "mal");
@@ -1104,7 +1104,7 @@
       if (nota) {
         nota.innerHTML = (motivos[r.motivo] || motivos.servidor) + (r.motivo === "servidor" ? ' <button type="button" class="hip-boton chico" id="hipReintentar">Reintentar</button>' : "");
         nota.classList.remove("hidden");
-        const re = $("hipReintentar"); if (re) re.addEventListener("click", () => { window.HipEspera.poner(re, "Conectando..."); location.reload(); });
+        const re = $("hipReintentar"); if (re) re.addEventListener("click", () => { window.HipEspera.poner(re, "Conectando pi pu pi pu"); location.reload(); });
       }
       return false;
     }

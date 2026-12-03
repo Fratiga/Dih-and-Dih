@@ -115,7 +115,7 @@
 
   async function abrir() {
     if (listo) return; listo = true;
-    estado("Cargando...");
+    estado("Cargando pi pu pi pu");
     try { await cargarBase(); pintarFormularios(); await pintarEventos(); estado(""); }
     catch (e) { listo = false; estado(/eventos_sitio|relation|does not exist|schema cache/i.test(e.message || "") ? "Falta correr docs/admin/regalos_eventos.sql en Supabase." : `No se pudo cargar: ${e.message || e}`, true); }
   }

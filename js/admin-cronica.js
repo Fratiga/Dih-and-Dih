@@ -70,7 +70,7 @@
 
   async function abrir() {
     if (listo) return; listo = true;
-    estado("Cargando...");
+    estado("Cargando pi pu pi pu");
     $("adminCronicaPagina").innerHTML = PAGINAS.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("");
     try { await Promise.all([pintarTipos(), pintarSucesos()]); estado(""); }
     catch (e) { listo = false; estado(falta(e) ? "Falta correr docs/cronica-1_base.sql y docs/cronica-2_disparadores.sql en Supabase." : `No se pudo cargar: ${e.message || e}`, true); }

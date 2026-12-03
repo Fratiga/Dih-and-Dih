@@ -23,7 +23,7 @@
 
   async function prepararMotor() {
     if (listo) return;
-    $("adminBalanceEstado").textContent = "Cargando el motor de cartas...";
+    $("adminBalanceEstado").textContent = "Cargando el motor de cartas pi pu pi pu";
     for (const f of ["js/cartas-datos.js", "js/cartas-motor.js", "js/cartas-efectos.js", "js/cartas-vinculos.js", "js/cartas-cliente.js", "js/cartas-simulador.js"]) await cargarScript(f);
     await window.CartasCliente.cargarDefiniciones(true);
     listo = true;
@@ -44,7 +44,7 @@
   /* --- 1) Partidas reales --- */
   async function partidasReales() {
     const caja = $("adminBalanceReal");
-    caja.innerHTML = `<p class="admin-vacio">Leyendo partidas...</p>`;
+    caja.innerHTML = `<p class="admin-vacio">Leyendo partidas pi pu pi pu</p>`;
     try {
       const { data, error } = await (await fichasCliente()).from("cartas_partidas").select("mazo1, mazo2, resultado, estado").eq("estado", "terminada").limit(2000);
       if (error) throw error;
@@ -125,7 +125,7 @@
       const ids = Object.keys(cartas).filter(id => cartas[id].obtenible !== false && id !== "el-bufon");
       const filas = [];
       for (let i = 0; i < ids.length && !cancelar; i++) {
-        salida.innerHTML = `<p>Revisando ${i + 1} de ${ids.length}: ${esc(cartas[ids[i]].nombre)}...</p>`;
+        salida.innerHTML = `<p>Revisando ${i + 1} de ${ids.length}: ${esc(cartas[ids[i]].nombre)} pi pu pi pu</p>`;
         const r = await window.CartasSimulador.probarCarta({ cartas, cartaId: ids[i], partidas: 80, semilla: 1000 + i, cancelado: () => cancelar });
         filas.push({ id: ids[i], ...veredicto(r), n: r.con.j });
       }

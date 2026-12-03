@@ -612,7 +612,7 @@ pintarHero();
 
   /* --- Pestaña: Historia del mundo --- */
   async function vistaMundo(v) {
-    v.innerHTML = `<p class="fr-sub">Cargando...</p>`;
+    v.innerHTML = `<p class="fr-sub">Cargando pi pu pi pu</p>`;
     const guerras = await Red.historiaDelMundo(300);
     if (!guerras.length) { v.innerHTML = `<div class="fr-vacio fr-vacio-grande"><b>Historia del mundo</b><p>La historia del mundo se guarda en el servidor. Inicia sesión y juega una guerra para empezar a escribirla.</p></div>`; return; }
     const h = CR.historiaDelMundo(guerras);
@@ -757,7 +757,7 @@ pintarHero();
 
   async function vistaDuelos(v, primera) {
     clearInterval(mesasTimer); mesasTimer = null;
-    if (primera) v.innerHTML = `<p class="fr-sub">Cargando...</p>`;
+    if (primera) v.innerHTML = `<p class="fr-sub">Cargando pi pu pi pu</p>`;
     const s = await Red.sesion();
     if (!s) { v.innerHTML = `<div class="fr-vacio fr-vacio-grande"><b>Mesas</b><p>Las guerras entre jugadores necesitan iniciar sesión. Se juegan por turnos, cada quien cuando puede.</p></div>`; return; }
     miUid = s.user.id;

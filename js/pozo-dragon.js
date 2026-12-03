@@ -967,7 +967,7 @@
   /* ---------------------------------------------------------------- elegir cartas */
   async function abrirCartas() {
     const est = S.est; if (!est) return;
-    abrir($("pzDlgCartas"), `${cabeceraDlg("pzDlgCartasT", "Tus cartas para esta mesa")}<div class="pz-dlg-cuerpo"><p>Buscando tus cartas...</p></div>`);
+    abrir($("pzDlgCartas"), `${cabeceraDlg("pzDlgCartasT", "Tus cartas para esta mesa")}<div class="pz-dlg-cuerpo"><p>Buscando tus cartas pi pu pi pu</p></div>`);
     let cartas;
     try { cartas = await api.pozo.misCartas(); } catch (e) { manejarError(e); $("pzDlgCartas").close(); return; }
     S.misCartas = cartas || [];

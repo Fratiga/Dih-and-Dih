@@ -222,7 +222,7 @@
     const ruta = rutaActual();
     if (buffer && rutaCargada === ruta) return;
     detener();
-    mensaje("Cargando la canción...");
+    mensaje("Cargando la canción pi pu pi pu");
     await prepararAudio();
     const resp = await fetch(urlDe(ruta));
     if (!resp.ok) throw new Error("No se pudo descargar la canción");
@@ -274,7 +274,7 @@
   async function cargarAutomatico() {
     try {
       await cargarAudio();
-      mensaje("Analizando la canción...");
+      mensaje("Analizando la canción pi pu pi pu");
       await refrescarEstilo();
       await new Promise(r => setTimeout(r, 30));
       tomarMapa(AN.crearMapa(buffer, difActual(), opcionesEstilo()));
@@ -291,7 +291,7 @@
   async function empezarEnBlanco() {
     try {
       await cargarAudio();
-      mensaje("Preparando el pulso...");
+      mensaje("Preparando el pulso pi pu pi pu");
       await new Promise(r => setTimeout(r, 30));
       const m = AN.crearMapa(buffer, difActual());
       tomarMapa({ notas: [], pulsos: m.pulsos, tramos: m.tramos });

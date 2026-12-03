@@ -1,9 +1,5 @@
 /* =============================================================================
-   LOBBY — la portada. Sin sesión muestra solo la bienvenida y manda a iniciar.
-   Con sesión llena la taberna: tu personaje, retos pendientes, novedades,
-   fanarts nuevos, tu posición en los rankings y quién está conectado.
-   Todo lo que viene de Supabase es opcional: si una tabla no existe o falla,
-   esa caja dice que no hay nada y el resto sigue funcionando.
+
 ============================================================================= */
 (function () {
   const $ = id => document.getElementById(id);

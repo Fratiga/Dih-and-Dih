@@ -92,7 +92,7 @@
       const d = $("adminMensajeDestino").value;
       const dias = $("adminMensajeDias").value;
       if (!texto) { $("adminMensajeEstado").textContent = "Escribe el mensaje."; return; }
-      $("adminMensajeEstado").textContent = "Enviando...";
+      $("adminMensajeEstado").textContent = "Enviando pi pu pi pu";
       try {
         const { error } = await (await cliente()).rpc("admin_mensaje_enviar", {
           p_texto: texto, p_para: d.startsWith("u:") ? d.slice(2) : null, p_side: d === "A" || d === "B" ? d : null, p_dias: dias ? Number(dias) : null
@@ -171,7 +171,7 @@
     let hechos = 0;
     for (const a of Array.from(archivos)) {
       if (!TIPOS.includes(a.type) || a.size > MAX_BYTES) { estado.textContent = `«${a.name}» no es una imagen o audio válido (hasta 20 MB).`; continue; }
-      estado.textContent = `Subiendo ${a.name}...`;
+      estado.textContent = `Subiendo ${a.name} pi pu pi pu`;
       const limpio = a.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "") || "archivo";
       const ruta = `${Date.now().toString(36)}-${limpio}`;
       const { error } = await supabase.storage.from(BUCKET).upload(ruta, a, { contentType: a.type, cacheControl: "31536000" });

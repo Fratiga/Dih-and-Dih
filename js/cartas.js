@@ -343,7 +343,7 @@
     const atq = numeroOVacio(campos.atq), pv = numeroOVacio(campos.pv), nombre = campos.nombre.value.trim();
     if (!nombre) { estado.textContent = "Ponle un nombre."; return; }
     if (atq === null || pv === null || atq < 0 || pv < 1) { estado.textContent = "Pon ataque (0 o más) y vida (1 o más)."; return; }
-    estado.textContent = "Guardando...";
+    estado.textContent = "Guardando pi pu pi pu";
     $("edGuardar").disabled = true;
     try {
       const datos = { nombre, atq, pv, habilidad: campos.habilidad.value.trim(), imagen: f.imagen, ajuste: f.imagen && !esAjusteNeutro(f.ajuste) ? f.ajuste : null };
@@ -432,7 +432,7 @@
     if (edActual.nueva && window.cartaPorId(id)) { estado.textContent = "Ya existe una carta con ese identificador."; return; }
     if (!datos.afinidad.length) { estado.textContent = "Elige al menos una afinidad."; return; }
     if ((datos.atq === null) !== (datos.pv === null)) { estado.textContent = "Pon ataque y vida los dos, o ninguno."; return; }
-    estado.textContent = "Guardando...";
+    estado.textContent = "Guardando pi pu pi pu";
     $("edGuardar").disabled = true;
     try {
       const respuesta = await CartasCliente.guardar(id, datos, campos.publicada.checked);
@@ -502,7 +502,7 @@
       ev.target.value = "";
       if (!archivo || !edActual) return;
       const estado = $("edEstado");
-      estado.textContent = "Subiendo la foto...";
+      estado.textContent = "Subiendo la foto pi pu pi pu";
       try {
         const url = await CartasCliente.subirImagen(archivo);
         if (!edActual) { CartasCliente.quitarImagen(url); return; }

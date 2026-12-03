@@ -18,16 +18,16 @@
   <script>if (/[?&]cuadra(&|$)/.test(location.search)) document.documentElement.classList.add("hip-pleno");</script>
 </head>
 <body class="mj-pagina hip-tema hip-juego" data-fase="abierta" data-pestana="inicio">
-  <!-- El recinto: el dibujo del hipódromo queda detrás de todo. En «Recinto» se ve entero y se pulsa; en las demás secciones, apagado (js/hipodromo-recinto.js) -->
+  <!-- El recinto pa las yeguas no mover -->
   <div id="hjFondo" class="hj-fondo" aria-hidden="true"><div id="hjLienzo" class="hj-lienzo"></div></div>
 
-  <!-- El marcador: dónde estás, el reloj de las carreras y tus tokens -->
+  <!-- Marcador reloj y la otra wea -->
   <header class="hj-hud">
     <div class="hj-hud-izq">
       <a href="minijuegos.html" class="hj-salir" title="Volver a Minijuegos" aria-label="Volver a Minijuegos">←</a>
       <button type="button" class="hj-marca" data-ir="inicio" title="Volver al recinto"><small>Carreras</small>Hipódromo</button>
       <span class="mj-enlaces hj-enlaces"><a href="index.html">Inicio</a><a href="compendio.html">Compendio</a></span>
-      <span class="hip-modo">Prueba local: el mundo corre en este navegador, sin servidor</span>
+      <span class="hip-modo">No te carga la wea lolololol</span>
     </div>
     <section class="hip-reloj hj-reloj" aria-label="Reloj de las carreras">
       <div class="hip-reloj-fase">
@@ -51,17 +51,17 @@
       <button type="button" id="hjPleno" class="hj-icono" title="Pantalla completa (tecla F)" aria-label="Pantalla completa"></button>
     </div>
   </header>
-  <!-- La voz de la megafonía: una franja que cruza la pantalla cuando cambia la fase de la carrera -->
+  <!-- La Megafonia malvada.... -->
   <div id="hjMegafonia" class="hj-megafonia" role="status" aria-live="polite"></div>
-  <!-- Lo que pasó con tus boletos al terminar una carrera -->
+  <!-- Resultados -->
   <div id="hjResultado" class="hj-resultado hidden" role="dialog" aria-label="Resultado de tus apuestas"></div>
 
   <main class="mj-contenido hip-pagina cargando">
     <p id="hipModoNota" class="hip-nota hidden"></p>
-    <div class="hj-cargando"><div class="hj-cargando-fig" aria-hidden="true"></div><p id="hipCargando" class="hip-cargando" role="status">Conectando con el hipódromo...</p></div>
+    <div class="hj-cargando"><div class="hj-cargando-fig" aria-hidden="true"></div><p id="hipCargando" class="hip-cargando" role="status">Conectando con el hipódromo pi pu pi pu</p></div>
     <p id="hipAviso" class="hip-aviso" role="status" aria-live="polite"></p>
 
-    <!-- RECINTO: la entrada. A la izquierda, el programa de la próxima carrera con sus inscritas; sobre el dibujo, los sitios -->
+    <!--Recintozzzzzz -->
     <div id="hipPanel-inicio" class="hip-panel hj-recinto hidden">
       <aside id="hjPrograma" class="hj-programa" aria-label="Próxima carrera"></aside>
       <div id="hjSitios" class="hj-sitios" aria-label="Sitios del hipódromo"></div>
@@ -128,17 +128,17 @@
 
     <button type="button" id="hipApuestaFlota" class="hip-apuesta-flota" aria-controls="hipPanelApuesta" aria-expanded="false">Apostar <span id="hipApuestaFlotaDato"></span></button>
 
-    <!-- MI CUADRA -->
+    <!-- MI YEGUAS -->
     <div id="hipPanel-cuadra" class="hip-panel hidden">
       <div id="hipCuadra"></div>
     </div>
 
-    <!-- CARTAS -->
+    <!-- CARTitas yicas -->
     <div id="hipPanel-cartas" class="hip-panel hidden">
       <div id="hipCartas"><p class="hip-vacio">Cambiar cartas por tokens solo se puede en el mundo del servidor: inicia sesión y vuelve.</p></div>
     </div>
 
-    <!-- CRIATURAS -->
+    <!-- CRIATURAS YICAAAAAAS -->
     <div id="hipPanel-criaturas" class="hip-panel hidden">
       <div class="hip-filtros">
         <label>Mostrar
@@ -169,17 +169,17 @@
       <button type="button" id="hipCriaMas" class="hip-boton hidden">Mostrar más</button>
     </div>
 
-    <!-- SUBASTAS: el corro. Los lotes viajan en el perfil público de cada criatura (js/hipodromo-pagina.js, «el corro de subastas») -->
+    <!-- Subastas de esclavos -->
     <div id="hipPanel-subastas" class="hip-panel hidden">
       <div id="hipSubastas"></div>
     </div>
 
-    <!-- NOTICIAS -->
+    <!-- Noticiero boliviano -->
     <div id="hipPanel-noticias" class="hip-panel hidden">
       <div id="hipNoticiasLista" class="hip-noticias"></div>
     </div>
 
-    <!-- NOVEDADES: lo último que se añadió y dónde está. Lo más nuevo, primero; al añadir una fecha nueva, cambia también NOVEDADES_ULTIMA en js/hipodromo-pagina.js -->
+    <!-- NOVEDADES (Muertisima) -->
     <div id="hipPanel-novedades" class="hip-panel hip-novedades hidden">
       <p class="hip-nota">Lo último que se añadió al hipódromo y dónde encontrarlo.</p>
       <section>
@@ -242,7 +242,7 @@
         <p class="hip-nota">El mundo, los tokens y las apuestas se guardan solo en este navegador. El reloj del mundo es virtual y solo avanza con la página abierta. Cuando esté el servidor, todos verán la misma carrera a la misma hora. Cómo funciona todo: docs/hipodromo.md.</p>
       </div>
     </div>
-    <!-- La barra de secciones (los iconos los pone js/hipodromo-recinto.js) -->
+    <!-- La barra ql bugeada -->
     <nav class="hip-pestanas hj-dock" role="tablist" aria-label="Secciones">
       <button type="button" role="tab" data-pestana="inicio" aria-selected="true"><i data-ico="inicio"></i><span>Recinto</span></button>
       <button type="button" role="tab" data-pestana="carrera" aria-selected="false" class="hj-dock-principal"><i data-ico="carrera"></i><span>Carrera</span></button>
@@ -275,15 +275,15 @@
   <script src="js/hipodromo-criadero-objetos.js?v=20271271"></script>
   <script src="js/hipodromo-criadero.js?v=20271271"></script>
   <script src="js/hipodromo-pista.js?v=20271271"></script>
-  <script src="js/hipodromo-espera.js?v=20271271"></script>
+  <script src="js/hipodromo-espera.js?v=20271300"></script>
   <script src="js/hipodromo-glosario.js?v=20271271"></script>
   <script src="js/hipodromo-sonido.js?v=20271271"></script>
   <script src="js/hipodromo-recinto.js?v=20271271"></script>
-  <script src="js/hipodromo-cartas.js?v=20271271"></script>
-  <script src="js/hipodromo-cuadra.js?v=20271271"></script>
+  <script src="js/hipodromo-cartas.js?v=20271300"></script>
+  <script src="js/hipodromo-cuadra.js?v=20271300"></script>
   <script src="js/fichas-supabase.js?v=20271271"></script>
   <script src="js/hipodromo-online.js?v=20271271"></script>
-  <script src="js/hipodromo-pagina.js?v=20271271"></script>
+  <script src="js/hipodromo-pagina.js?v=20271300"></script>
   <script src="js/interruptores.js?v=20271271"></script>
   <script src="js/avisos-admin.js?v=20271271"></script>
   <script src="js/musica-paginas.js?v=20271271"></script>

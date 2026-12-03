@@ -43,7 +43,7 @@
       fondo.className = "cz-modal-fondo";
       fondo.innerHTML = `
         <div class="cz-modal cz-recorte">
-          <div class="cz-rec-cab"><b>${esc(op.nombre || "Canción")}</b><span data-total>Cargando...</span></div>
+          <div class="cz-rec-cab"><b>${esc(op.nombre || "Canción")}</b><span data-total>Cargando pi pu pi pu</span></div>
           <p class="cz-rec-ayuda">Arriba está la canción entera: arrastra para elegir el trozo y haz clic para mover el cursor. Abajo ves el trozo de cerca para afinar los bordes.
             <kbd>Espacio</kbd> reproduce o para, <kbd>I</kbd> marca el inicio y <kbd>O</kbd> el final mientras suena.</p>
           <canvas class="cz-rec-entera" height="90"></canvas>

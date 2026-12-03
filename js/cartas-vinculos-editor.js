@@ -227,7 +227,7 @@ window.VinculosEditor = (function () {
     if (faltan.length) { estado(`No existe la carta: ${faltan[0]}`); return; }
     if (st.tipo !== "rivalidad") v.niveles.sort((a, b) => a.n - b.n);
     delete v.id;
-    estado("Guardando...");
+    estado("Guardando pi pu pi pu");
     try {
       await CartasCliente.guardarVinculo(id, st.tipo, v, false);
       estado("");

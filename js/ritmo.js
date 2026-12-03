@@ -218,12 +218,12 @@
     // El fondo de la canción para esta dificultad (imagen, GIF o video que ponen los DJ) se pide mientras se analiza
     const promesaFondo = ajustes.fondos !== false && window.FondosJuego ? FondosJuego.cargar(cancionActual.ruta, "zarabanda", ajustes.dificultad) : Promise.resolve(null);
     mostrar(cargaEl);
-    cargaTxtEl.textContent = "Cargando la canción...";
+    cargaTxtEl.textContent = "Cargando la canción pi pu pi pu";
     try {
       await prepararAudio();
       const buffer = await cargarCancion(cancionActual);
       if (miCarga !== cargaId) return;
-      cargaTxtEl.textContent = "Analizando la canción...";
+      cargaTxtEl.textContent = "Analizando la canción pi pu pi pu";
       await new Promise(r => setTimeout(r, 30)); // deja pintar el aviso antes del cálculo
       const clave = cancionActual.ruta + "|" + ajustes.dificultad;
       // Un mapa hecho a mano en el editor (o de prueba) manda sobre el automático
@@ -236,7 +236,7 @@
         // Si elegiste el estilo de un mapa hecho a mano, el automático lo copia (si no carga, sale el estándar)
         let estiloInfo = null;
         if (ajustes.estiloAuto && window.EstilosMapas) {
-          cargaTxtEl.textContent = "Cargando el estilo...";
+          cargaTxtEl.textContent = "Cargando el estilo pi pu pi pu";
           const info = await EstilosMapas.cargar(ajustes.estiloAuto);
           if (miCarga !== cargaId) return;
           if (info && info.estilo) { estiloInfo = info; estilosInfo.set(ajustes.estiloAuto, info); }
@@ -1032,7 +1032,7 @@
       `<button type="button" class="rt-tab rt-tab-viejos ${verPractica ? "activa" : ""}" data-practica title="El ranking aparte de quienes juegan en modo práctica: gana quien llega más lejos">Práctica</button>` +
       `<button type="button" class="rt-tab rt-tab-viejos ${verViejos ? "activa" : ""}" data-viejos title="Los puntajes hechos antes de que se cambiara el mapa de esta canción">Mapas anteriores</button>`;
     const token = ++tokenPuntajes;
-    puntajesEl.innerHTML = `<p class="rt-nota">Cargando puntajes...</p>`;
+    puntajesEl.innerHTML = `<p class="rt-nota">Cargando puntajes pi pu pi pu</p>`;
     try {
       const filas = await filasPuntajes(c.ruta, vista, verPractica);
       if (token !== tokenPuntajes) return;
@@ -1063,7 +1063,7 @@
 
   async function subirPuntaje(ruta, dif, pts, acc, rango, combo, version, llego) {
     const soloPractica = llego !== undefined;
-    finPuntajesEl.innerHTML = `<p class="rt-nota">Guardando tu puntaje...</p>`;
+    finPuntajesEl.innerHTML = `<p class="rt-nota">Guardando tu puntaje pi pu pi pu</p>`;
     let aviso = "";
     let huboError = false;
     try {
@@ -1224,7 +1224,7 @@
       const mostrar = async () => {
         const id = ajustes.estiloAuto;
         if (!id) { txt.textContent = base; return; }
-        txt.textContent = "Cargando el estilo...";
+        txt.textContent = "Cargando el estilo pi pu pi pu";
         const info = await EstilosMapas.cargar(id);
         if (id !== ajustes.estiloAuto) return;
         estilosInfo.set(id, info);
@@ -1555,7 +1555,7 @@
     if (!cancion) return;
     const boton = document.getElementById("rtBuzonEnviar");
     boton.disabled = true;
-    buzonEstadoEl.textContent = "Enviando...";
+    buzonEstadoEl.textContent = "Enviando pi pu pi pu";
     try {
       await enviarPeticion({ texto: "[Canción para Zarabanda] " + cancion + (enlace ? "\n" + enlace : ""), nombre });
       try { localStorage.setItem("compendioRitmoNombre", nombre); } catch (e) { /* sin almacenamiento */ }

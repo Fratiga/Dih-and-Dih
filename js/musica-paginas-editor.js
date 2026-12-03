@@ -164,7 +164,7 @@ window.MusicaPaginasEditor = (function () {
 
   async function guardar() {
     const vacia = !st.fondo.lista.length && !(st.conPartida && st.partida.lista.length);
-    estado("Guardando...");
+    estado("Guardando pi pu pi pu");
     try {
       const supabase = await fichasCliente();
       if (vacia) {

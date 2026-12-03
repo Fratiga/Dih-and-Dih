@@ -492,7 +492,7 @@
     textoDe($("hvFase"), FASES[ec.fase]);
     // cabecera
     textoDe($("hvNum"), prog ? "Carrera n.º " + prog.n + (prog.grado && M.GRADOS[prog.grado] ? " · " + (M.GRADOS[prog.grado].copa ? "★ " : "") + M.GRADOS[prog.grado].nombre : "") : "Carrera");
-    textoDe($("hvNombre"), prog ? prog.nombre : (fuente ? "Preparando la próxima carrera..." : "Conectando con el hipódromo..."));
+    textoDe($("hvNombre"), prog ? prog.nombre : (fuente ? "Preparando la próxima carrera pi pu pi pu" : "Conectando con el hipódromo pi pu pi pu"));
     let etiqueta = "Próxima salida", valor = "--:--";
     if (ec.fase === "espera" || ec.fase === "preparacion") { etiqueta = "Salida en"; valor = mmss(ec.falta * 1000); }
     else if (ec.fase === "carrera") {
@@ -531,7 +531,7 @@
     // barra de progreso en carrera
     if (ec.fase === "carrera" && g.tray) poner($("hvProgBarra"), g.w.map(w => `<i style="left:${(clamp(Math.min(w.a.x, g.dist) / g.dist, 0, 1) * 100).toFixed(1)}%;background:${colorDe(w.e.id)}"></i>`).join(""));
     // avisos
-    textoDe($("hvAviso"), aviso || (ec.fase === "vacio" ? "No hay una carrera programada todavía. Vuelve en unos minutos." : (reg && !res && ec.fase === "carrera" ? "Esperando el resultado oficial de la carrera..." : "")));
+    textoDe($("hvAviso"), aviso || (ec.fase === "vacio" ? "No hay una carrera programada todavía. Vuelve en unos minutos." : (reg && !res && ec.fase === "carrera" ? "Esperando el resultado oficial de la carrera pi pu pi pu" : "")));
     // resultados
     const hayRes = !!(res && (ec.fase === "resultados" || ec.fase === "recuperacion"));
     $("hvVerRes").hidden = !hayRes;

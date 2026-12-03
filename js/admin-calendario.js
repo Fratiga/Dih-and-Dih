@@ -19,7 +19,7 @@
   async function cargar() {
     if (Date.now() - cargado < 30000) return;
     const estado = $("adminCalendarioEstado"), caja = $("adminCalendarioLista");
-    estado.textContent = "Cargando...";
+    estado.textContent = "Cargando pi pu pi pu";
     try {
       const sb = await fichasCliente();
       const [pr, ca] = await Promise.all([

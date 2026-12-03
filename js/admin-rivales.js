@@ -98,7 +98,7 @@
 
   async function abrirJuego(j) {
     juego = j;
-    $("adminRivalesLista").innerHTML = `<p class="admin-vacio">Leyendo los rivales...</p>`;
+    $("adminRivalesLista").innerHTML = `<p class="admin-vacio">Leyendo los rivales pi pu pi pu</p>`;
     try {
       await leerAjustes();
       rivales = await valoresDeFabrica(j);

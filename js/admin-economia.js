@@ -67,7 +67,7 @@
 
   /* ---------------- límites ---------------- */
   async function cargar() {
-    estado("Cargando...");
+    estado("Cargando pi pu pi pu");
     try {
       filas = await rpc("cartas_admin_limites");
       try { defectos = await rpc("cartas_admin_defectos"); } catch (e) { defectos = null; }
@@ -278,7 +278,7 @@
       estado(`${f.nombre}: ya se emitieron ${f.emitidas} copias, el límite global no puede ser menor.`, true);
       return;
     }
-    estado("Guardando...");
+    estado("Guardando pi pu pi pu");
     try {
       const n = await rpc("cartas_admin_guardar_limites", { p_cambios: cambios });
       pendientes.clear();
@@ -296,7 +296,7 @@
       <button type="button" id="ecoAudi" class="admin-cuenta-accion">Comprobar ahora</button><div id="ecoAudiRes"></div>`;
     document.getElementById("ecoAudi").addEventListener("click", async () => {
       const res = document.getElementById("ecoAudiRes");
-      res.textContent = "Comprobando...";
+      res.textContent = "Comprobando pi pu pi pu";
       try {
         const problemas = await rpc("cartas_auditoria");
         const nombre = id => (filas.find(f => f.id === id) || { nombre: id }).nombre;
@@ -319,7 +319,7 @@
       </div><div id="ecoHRes"></div>`;
     const ver = async () => {
       const res = document.getElementById("ecoHRes");
-      res.textContent = "Cargando...";
+      res.textContent = "Cargando pi pu pi pu";
       try {
         const datos = await rpc("cartas_admin_historial", { p_carta: document.getElementById("ecoHCarta").value || null, p_usuario: document.getElementById("ecoHJugador").value || null, p_limite: 200 });
         const nombre = id => (filas.find(f => f.id === id) || { nombre: id }).nombre;
@@ -346,7 +346,7 @@
 
   async function pintarApuestas() {
     const cuerpo = document.getElementById("ecoCuerpo");
-    cuerpo.innerHTML = `<p class="eco-ayuda">Aquí ves las partidas con apuesta que necesitan atención. Un jugador que avisa un resultado y no es confirmado en el plazo no gana nada: la apuesta se devuelve. Las disputas las resuelves tú con el botón del resultado que consideres justo; cada carta se mueve una sola vez.</p><div id="ecoApRes">Cargando...</div>`;
+    cuerpo.innerHTML = `<p class="eco-ayuda">Aquí ves las partidas con apuesta que necesitan atención. Un jugador que avisa un resultado y no es confirmado en el plazo no gana nada: la apuesta se devuelve. Las disputas las resuelves tú con el botón del resultado que consideres justo; cada carta se mueve una sola vez.</p><div id="ecoApRes">Cargando pi pu pi pu</div>`;
     const res = document.getElementById("ecoApRes");
     try {
       const lista = await rpc("cartas_admin_apuestas");
@@ -429,7 +429,7 @@
   /* ---------------- bloqueos e incidencias ---------------- */
   async function pintarBloqueos() {
     const cuerpo = document.getElementById("ecoCuerpo");
-    cuerpo.innerHTML = `<p class="eco-ayuda">Copias retenidas por una apuesta o un intercambio. Si la operación ya terminó (o no existe) puedes soltarlas desde aquí. Si sigue activa, resuélvela o cancélala desde su pestaña: así las cartas se devuelven una sola vez y queda registro.</p><div id="ecoBlRes">Cargando...</div><h3>Incidencias</h3><label class="eco-linea"><input type="checkbox" id="ecoIncTodas"> Mostrar también las resueltas</label><div id="ecoIncRes"></div>`;
+    cuerpo.innerHTML = `<p class="eco-ayuda">Copias retenidas por una apuesta o un intercambio. Si la operación ya terminó (o no existe) puedes soltarlas desde aquí. Si sigue activa, resuélvela o cancélala desde su pestaña: así las cartas se devuelven una sola vez y queda registro.</p><div id="ecoBlRes">Cargando pi pu pi pu</div><h3>Incidencias</h3><label class="eco-linea"><input type="checkbox" id="ecoIncTodas"> Mostrar también las resueltas</label><div id="ecoIncRes"></div>`;
     const pintar = async () => {
       const res = document.getElementById("ecoBlRes");
       try {
@@ -576,7 +576,7 @@
 
   async function pintarJuegos() {
     const cuerpo = document.getElementById("ecoCuerpo");
-    cuerpo.innerHTML = `<div id="ecoJgRes">Cargando...</div>`;
+    cuerpo.innerHTML = `<div id="ecoJgRes">Cargando pi pu pi pu</div>`;
     const res = document.getElementById("ecoJgRes");
     try {
       const [datos, recetas] = await Promise.all([rpc("cartas_admin_juegos"), rpc("cartas_admin_recetas")]);
@@ -701,7 +701,7 @@
   /* ---------------- crianza: corrales y especies ---------------- */
   async function pintarCrianza() {
     const cuerpo = document.getElementById("ecoCuerpo");
-    cuerpo.innerHTML = `<div id="ecoCrRes">Cargando...</div>`;
+    cuerpo.innerHTML = `<div id="ecoCrRes">Cargando pi pu pi pu</div>`;
     const res = document.getElementById("ecoCrRes");
     try {
       const d = await rpc("cartas_admin_crianza");

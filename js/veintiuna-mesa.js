@@ -1118,7 +1118,7 @@ const luz = (t, ms) => { try { if (window.VeintiunaSalon) window.VeintiunaSalon.
   }
 
   async function abrirHistorial() {
-    abrir($("vvDlgHistorial"), `${cabeceraDlg("vvDlgHistorialT", "El libro de cuentas", "Tus últimas manos en esta mesa")}<div class="vv-dlg-cuerpo"><p class="vv-dock-texto">Buscando tus manos...</p></div>`);
+    abrir($("vvDlgHistorial"), `${cabeceraDlg("vvDlgHistorialT", "El libro de cuentas", "Tus últimas manos en esta mesa")}<div class="vv-dlg-cuerpo"><p class="vv-dock-texto">Buscando tus manos pi pu pi pu</p></div>`);
     try {
       const filas = await api.historial(15);
       const est = S.mesa ? S.mesa.estadisticas : null;
