@@ -187,6 +187,20 @@ window.FracturaFiguras = (function () {
     yelmo(c, K, o) { poli(c, K, metal(K, o.metal || K.metal, -5, -38, 5, -28), [[-5.2, -28], [5.2, -28], [4.8, -35], [0, -38.6], [-4.8, -35]]); visor(c, K, o.ojo || "#ffbe4a", -32.3); trazo(c, K, "#2a2c30", 1.2, -5, -28.5, 5, -28.5); },
     capacete(c, K, o) { sombraCara(c, K, o.ojo || "#ffc86a", false); poli(c, K, metal(K, o.metal || K.metal, -6, -39, 6, -33), [[-4.4, -33.5], [4.6, -33.5], [3.8, -38], [0, -39.4], [-3.6, -38]]); poli(c, K, metal(K, o.metal || K.metal, -8, -34, 8, -32), [[-7.6, -32.6], [7.8, -32.6], [6, -34.4], [-5.8, -34.4]]); poli(c, K, "#3b3f46", [[-4.6, -32.5], [-1, -32.5], [-1, -27], [-5, -27]]); },
     cerrado(c, K, o) { poli(c, K, K.col, [[-1.6, -40], [1.6, -40], [4.5, -47], [-3, -45]]); poli(c, K, metal(K, o.metal || K.metal, -6.4, -41, 6.4, -28), [[-6.2, -28], [6.2, -28], [6, -37], [0, -41], [-6, -37]]); visor(c, K, o.ojo || "#ffb84a", -34.1); [[3, -31], [4.4, -30], [3, -29]].forEach(p => disco(c, K, NEGRO, p[0], p[1], 0.45)); },
+    // Yelmo alto y estrecho de oro, con el visor calado en rejilla y una cimera de ramas (el Escudero de Hierro de Brurland)
+    yelmoArbol(c, K, o) {
+      const m = o.metal || "#d8b050", rama = o.rama || "#b8a24a", mec = Math.sin(K.t * 1.3) * 0.4;
+      c.lineCap = "round";
+      [[[0, -45.5], [0, -49.5]], [[0, -48.5], [-4.2 + mec, -53.4]], [[0, -49.2], [-0.8 + mec, -55]], [[0, -48.8], [3 + mec, -54]], [[0, -47.6], [5.4 + mec, -51]], [[0, -47.4], [-5.8 + mec, -50]],
+        [[-4.2 + mec, -53.4], [-6 + mec, -55]], [[3 + mec, -54], [4.4 + mec, -56]], [[-2.4 + mec, -51], [-3 + mec, -55.4]]].forEach(([a, b], i) => trazo(c, K, i < 1 ? oscuro(rama, 0.35) : rama, i < 1 ? 1.1 : 0.6, a[0], a[1], b[0], b[1]));
+      [[-6 + mec, -55], [4.4 + mec, -56], [-0.8 + mec, -55], [5.4 + mec, -51], [-5.8 + mec, -50], [-3 + mec, -55.4]].forEach(p => disco(c, K, claro(rama, 0.4), p[0], p[1], 0.45));
+      poli(c, K, metal(K, m, -5, -46, 5, -27), [[-5, -27.5], [5, -27.5], [5.2, -39], [2.6, -44.6], [0, -45.8], [-2.6, -44.6], [-5.2, -39]]);
+      trazo(c, K, claro(m, 0.45), 0.7, 0.2, -45, 0.2, -39);                        // arista
+      poli(c, K, oscuro(m, 0.55), [[0.4, -38], [5.1, -38], [5.1, -29.6], [0.4, -29.6]]); // visor
+      for (let i = 0; i < 4; i++) trazo(c, K, i % 2 ? oscuro(m, 0.15) : claro(m, 0.15), 0.55, 1.1 + i * 1.15, -37.4, 1.1 + i * 1.15, -30.2);
+      ojoL(c, K, 3.4, -34.4, o.ojo || "#ffd27a");
+      trazo(c, K, claro(m, 0.3), 0.8, -5, -38.6, 5.2, -38.6);
+    },
     granYelmo(c, K, o) { poli(c, K, metal(K, o.metal || "#c9ccd0", -6, -40, 6, -27), [[-5.6, -27.5], [5.8, -27.5], [5.8, -38.5], [-5.6, -38.5]]); poli(c, K, metal(K, "#dfe2e6", -6, -41, 6, -38), [[-5.2, -38.5], [5.4, -38.5], [4, -40.6], [-3.8, -40.6]]); poli(c, K, NEGRO, [[0.4, -34.6], [5.8, -34.6], [5.8, -33.2], [0.4, -33.2]]); poli(c, K, NEGRO, [[2.6, -37], [3.8, -37], [3.8, -29.5], [2.6, -29.5]]); ojoL(c, K, 4.6, -33.9, o.ojo || "#ffe08a"); if (o.halo) { c.strokeStyle = F(K, ORO); c.lineWidth = 1.2; c.beginPath(); c.ellipse(0, -42.5, 6, 1.9, 0, 0, 7); c.stroke(); } },
     capucha(c, K, o) { const t = o.tela || oscuro(K.ban, 0.1); poli(c, K, t, [[-6, -26], [-1.5, -40], [6, -29], [5, -25], [-4, -25]]); sombraCara(c, K, o.ojo || "#ffbe4a", o.dos); if (o.pico) poli(c, K, HUESO, [[2.5, -33], [10, -29.5], [2.5, -28]]); },
     capuchaPunta(c, K, o) { const t = o.tela || mezcla(K.ban, "#0c0a16", 0.4); poli(c, K, t, [[-6.5, -26], [0.5, -45 - (o.alto || 0)], [6.5, -26], [3, -24], [-3, -24]]); poli(c, K, NEGRO, [[-1, -33], [5, -33], [5, -27], [-1, -27]]); ojoL(c, K, 1.5, -30.5, o.ojo || "#8fe8ff"); ojoL(c, K, 4.4, -30.5, o.ojo || "#8fe8ff"); if (o.calavera) { poli(c, K, HUESO, [[-0.2, -33], [5.4, -33], [5, -28.4], [3.8, -26.6], [0.8, -26.6], [0, -28.4]]); disco(c, K, NEGRO, 1.6, -30.8, 1.15); disco(c, K, NEGRO, 4, -30.8, 1.15); disco(c, K, o.ojo || "#b6f26a", 1.6, -30.8, 0.5); disco(c, K, o.ojo || "#b6f26a", 4, -30.8, 0.5); poli(c, K, NEGRO, [[2.5, -29.6], [3.1, -29.6], [2.8, -28.6]]); for (let i = 0; i < 3; i++) trazo(c, K, "#5a5246", 0.4, 1.4 + i * 1.2, -27.8, 1.4 + i * 1.2, -26.8); } },
@@ -690,7 +704,7 @@ window.FracturaFiguras = (function () {
       guerrero: R("cuero", "capacete", "lanza", { c: { cuero: "#6a5a46" }, e: "redondo" }),
       cazador: R("cuero", "capucha", "arco", { capa: 0.25, k: { pico: true } }),
       arcanista: R("tunica", "capuchaPunta", "baston", { k: { ojo: "#8fe8ff" }, a: { madera: "#6d7178", orbe: "#8fd8ff" } }),
-      paladin: R("placas", "cerrado", "maza", { c: { ancho: 14, banda: true }, e: "paves", tam: 1.06 }),
+      paladin: R("placas", "yelmoArbol", "maza", { c: { ancho: 14, metal: "#c9a043", banda: true }, k: { metal: "#d8b050", ojo: "#ffd27a" }, e: "redondo", eo: { metal: "#d8b050" }, capa: 0, capaCol: "#4a4622", hombreras: "#7a5a18", hombrerasMetal: "#e0bc5c", faldon: "#8a6a24", tam: 1.08 }),
       picaro: R("cuero", "capucha", "daga", { c: { cuero: "#262e28" }, k: { tela: "#141a16", ojo: "#a8f0d6" }, agachado: true }),
       caballero: R("placas", "cerrado", "lanza", { c: { ancho: 15, banda: true }, a: { largo: 20, pendon: true }, e: "cometa", tam: 1.06 }),
       lider: R("placas", "corona", "espadon", { c: { ancho: 15, banda: true }, capa: 0.05, estandarte: true, tam: 1.18 })
@@ -1190,7 +1204,7 @@ window.FracturaFiguras = (function () {
       ARMA[r.arma](c, K, r.a || {});
       CABEZA[r.cabeza](c, K, r.k || {});
       if (r.faldon) poli(c, K, r.faldon, [[-5.4, -13.4], [5.4, -13.4], [6.6, -6], [-6.6, -6]]);
-      if (r.hombreras) [-1, 1].forEach(l => { c.fillStyle = F(K, metal(K, "#dbe1e6", l * 4, -30, l * 9, -23)); c.beginPath(); c.ellipse(l * 6.8, -25.4, 3.8, 2.8, l * 0.3, 0, 7); c.fill(); arco(c, K, r.hombreras, 1.1, l * 6.8, -25.2, 3.3, 0.2, 2.9); });
+      if (r.hombreras) [-1, 1].forEach(l => { c.fillStyle = F(K, metal(K, r.hombrerasMetal || "#dbe1e6", l * 4, -30, l * 9, -23)); c.beginPath(); c.ellipse(l * 6.8, -25.4, 3.8, 2.8, l * 0.3, 0, 7); c.fill(); arco(c, K, r.hombreras, 1.1, l * 6.8, -25.2, 3.3, 0.2, 2.9); });
       if (r.acebo) { poli(c, K, r.acebo, [[0, -23], [1.5, -21.6], [2.8, -20.4], [1.4, -19], [0, -16.6], [-1.4, -19], [-2.8, -20.4], [-1.5, -21.6]]); trazo(c, K, oscuro(r.acebo, 0.4), 0.5, 0, -22.4, 0, -17.4); }
       if (r.penacho) {
         c.fillStyle = F(K, r.penacho); c.beginPath(); c.moveTo(1, -40.6); c.quadraticCurveTo(-1.6, -51, -8.4, -48); c.quadraticCurveTo(-14, -45, -12.6, -37); c.quadraticCurveTo(-14.6, -31.6, -11.4, -28.4);

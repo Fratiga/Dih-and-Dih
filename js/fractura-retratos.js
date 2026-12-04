@@ -1232,8 +1232,14 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       acero: ACEROS[Math.floor(r() * ACEROS.length)], pelaje: ["#4a3c40", "#5a4630", "#3c4650", "#5a3a30"][Math.floor(r() * 4)], fase: r() * 6
     };
     if (cl === "esqueleto" && !vis) S.ban = "#4a3a30";
+    // Retrato dibujado a mano: el que se pasa (o.sprite) o el del registro de su ejército (assets/fractura/retratos).
+    // Sus ojos son los píxeles del color de ojos de esa tropa.
+    const sprite = o.sprite || (!o.heroe && !o.sinMano ? spriteMano(facId, s.clase, o.alListo, S.ojoCol) : null);
     if (vis && vis.acero) S.acero = vis.acero;
     escena(cb, S);
+    // Un retrato dibujado a mano sustituye a la figura pintada por código
+    if (sprite) S.ojos = sprite.ojos.map(e => Object.assign({}, e, { col: S.ojoOrigen || e.col || S.ojoCol }));
+    else {
     const DELANTE = { pica: 1, caballo: 1, hueso: 1, lobo: 1, escarabajo: 1, rueda: 1, botiquin: 1, vendas: 1, llave: 1 };
     if (vis && vis.tras && !DELANTE[vis.tras]) TRAS[vis.tras](cf, S, vis);
     const kcu = vis ? vis.cuerpoAncho || 1.16 : CUERPO_ANCHO[cl] || 1.2;
@@ -1247,8 +1253,9 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
     if (vis) (CABEZA2[vis.cabeza] || CABEZA[vis.cabeza] || CABEZA.guerrero)(cf, S, vis); else (CABEZA[cl] || CABEZA.guerrero)(cf, S);
     cf.restore();
     if (vis && vis.tras && DELANTE[vis.tras]) TRAS[vis.tras](cf, S, vis);
+    }
     // cicatrices: marcas en el yelmo o la capucha
-    const nCic = Math.min(4, s.cicatrices || 0);
+    const nCic = sprite ? 0 : Math.min(4, s.cicatrices || 0);
     for (let i = 0; i < nCic; i++) {
       const x = 118 + r() * 64, y = 92 + r() * 90;
       cf.lineCap = "round"; cf.strokeStyle = "rgba(0,0,0,.55)"; cf.lineWidth = 1.8; cf.beginPath(); cf.moveTo(x, y); cf.lineTo(x + 14, y + 18); cf.stroke();
@@ -1297,15 +1304,24 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       const anim = !!o.anim && !REDUCIDO;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bw, bh);
       const resp = anim ? Math.sin(t * 1.5 + S.fase) * 1.8 * esc : 0;
-      c.drawImage(kb, 0, 0);
-      c.drawImage(kf, 0, resp);
+      if (o.soloFigura) canvas.__ojos = S.ojos.map(e => ({ x: e.x, y: e.y, rx: e.rx, ry: e.ry, col: e.col }));
+      else c.drawImage(kb, 0, 0);
+      let alzaOjos = 0;
+      if (sprite) {
+        // Respira deformando el dibujo: la cabeza sube y el pecho se estira; se elige el fotograma por la fase
+        const sp = sprite, fase = anim ? (Math.sin(t * 1.5 + S.fase) + 1) / 2 : 0, k = Math.round(fase * (sp.cuadros.length - 1));
+        c.drawImage(sp.cuadros[k], 0, 0, bw, bh);
+        alzaOjos = -sp.alza * (k / (sp.cuadros.length - 1)) * esc;
+        c.drawImage(kf, 0, 0);
+      } else c.drawImage(kf, 0, resp);
       c.setTransform(esc, 0, 0, esc, 0, 0);
+      if (o.soloFigura) return;
       if (anim) {
         c.fillStyle = "rgba(150,160,170,.07)";
         for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(((t * (8 + i * 5) + i * 120) % (W + 240)) - 120, 330 + i * 18, 120, 22, 0, 0, 7); c.fill(); }
       }
       S.ojos.forEach((e, i) => {
-        const f = anim ? 0.78 + 0.22 * Math.sin(t * 3.1 + i * 1.7 + S.fase) : 1, y = e.y + resp / esc;
+        const f = anim ? 0.78 + 0.22 * Math.sin(t * 3.1 + i * 1.7 + S.fase) : 1, y = e.y + (sprite ? alzaOjos : resp) / esc;
         const g = c.createRadialGradient(e.x, y, 0, e.x, y, e.rx * 3.6); g.addColorStop(0, e.col + "aa"); g.addColorStop(1, e.col + "00");
         c.globalAlpha = f; c.fillStyle = g; c.beginPath(); c.arc(e.x, y, e.rx * 3.6, 0, 7); c.fill(); c.globalAlpha = 1;
         c.fillStyle = e.col; c.beginPath(); c.ellipse(e.x, y, e.rx * 0.62, e.ry * 0.8, 0, 0, 7); c.fill();
@@ -1317,14 +1333,15 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
   }
 
   /* --- Estático: se pinta una vez --- */
-  function dibujar(canvas, s, o) { o = o || {}; registro.delete(canvas); construir(canvas, s, o)(0); }
+  function dibujar(canvas, s, o) { o = o || {}; registro.delete(canvas); construir(canvas, s, Object.assign({ alListo: () => dibujar(canvas, s, o) }, o))(0); }
 
   /* --- Animado: un solo bucle para todos los que se ven --- */
   const registro = new Map();
   let bucle = 0, ultimo = 0, visibles = null;
   if (window.IntersectionObserver) visibles = new IntersectionObserver(es => es.forEach(e => { e.target.__fvis = e.isIntersecting; }), { rootMargin: "80px" });
   function animar(canvas, s, o) {
-    o = Object.assign({}, o, { anim: true });
+    const o0 = o;
+    o = Object.assign({ alListo: () => animar(canvas, s, o0) }, o, { anim: true });
     const f = construir(canvas, s, o);
     f(0);
     if (REDUCIDO) return;
@@ -1357,9 +1374,108 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
   const urls = new Map();
   function retratoURL(q, w) {
     const k = `${q.faccion}:${q.heroe || "lider"}:${w}`;
-    if (!urls.has(k)) { const cv = document.createElement("canvas"); dibujar(cv, soldadoDe(q), { faccion: q.faccion, heroe: q.heroe || null, w }); urls.set(k, cv.toDataURL("image/png")); }
-    return urls.get(k);
+    if (urls.has(k)) return urls.get(k);
+    const cv = document.createElement("canvas"); dibujar(cv, soldadoDe(q), { faccion: q.faccion, heroe: q.heroe || null, w });
+    const url = cv.toDataURL("image/png");
+    // Si su retrato a mano aún está cargando, no se guarda esta versión: la próxima vez saldrá la buena
+    if (q.heroe || !esperaMano(D.faccionReal ? D.faccionReal(q.faccion) : q.faccion, "lider")) urls.set(k, url);
+    return url;
   }
 
-  return { dibujar, animar, generico, retrato, retratoURL };
+  /* =========================================================================
+     RETRATOS DIBUJADOS A MANO. Un PNG con fondo transparente y proporción 15:19 (60 × 76 en pixel art, o más
+     grande). Van en assets/fractura/retratos/<ejército>/<tropa>.png y se apuntan en MANO.
+     - Los ojos son los píxeles del color de ojos de esa tropa (el de su retrato por código): el juego los hace brillar.
+     - Los hombros se buscan solos: la primera fila, de la mitad hacia abajo, en la que la silueta ocupa el 70 % del ancho.
+     prepararSprite le pone luz (cálida arriba a la izquierda, sombra fría abajo a la derecha, sombra bajo la cabeza,
+     borde de luz en el lado derecho y algo de grano) y saca los fotogramas de la respiración. El pixel art se ilumina a
+     su propio tamaño, así cada píxel sigue siendo de un solo color, y se agranda sin suavizar.
+     opc (todo opcional): { ojos: [[x, y]], hombros: y (en píxeles del dibujo), sinLuz, pixel }
+  ========================================================================= */
+  const MANO = {
+    "caballeros-del-reino": ["guerrero", "cazador", "arcanista", "paladin", "picaro", "caballero", "heraldo", "capellan", "lider", "piquero", "jinete", "jinete_alado", "eco"]
+  };
+  const VER_MANO = "20271204";
+  // La carpeta se busca desde este archivo (js/), así sirve igual desde cualquier página
+  const BASE_MANO = document.currentScript && document.currentScript.src ? new URL("../assets/fractura/retratos/", document.currentScript.src).href : "assets/fractura/retratos/";
+  const manoCache = new Map();
+  function spriteMano(fac, clase, alListo, ojoCol) {
+    if (!(MANO[fac] || []).includes(clase)) return null;
+    const k = `${fac}/${clase}`;
+    let e = manoCache.get(k);
+    if (!e) {
+      e = { estado: "cargando", sp: null, espera: [] };
+      manoCache.set(k, e);
+      const img = new Image();
+      const fin = estado => { e.estado = estado; e.espera.splice(0).forEach(f => { try { f(); } catch (er) { /* el lienzo ya no está */ } }); };
+      img.onload = () => { try { e.sp = prepararSprite(img, { ojo: ojoCol }); fin("listo"); } catch (er) { fin("error"); } };
+      img.onerror = () => fin("error");
+      img.src = `${BASE_MANO}${k}.png?v=${VER_MANO}`;
+    }
+    if (e.estado === "listo") return e.sp;
+    if (e.estado === "cargando" && alListo) e.espera.push(alListo);
+    return null;
+  }
+  const esperaMano = (fac, clase) => (MANO[fac] || []).includes(clase) && (!manoCache.has(`${fac}/${clase}`) || manoCache.get(`${fac}/${clase}`).estado === "cargando");
+
+  function prepararSprite(img, opc) {
+    opc = opc || {};
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    const pixel = opc.pixel !== undefined ? opc.pixel : ih <= 200;
+    const lienzo = (w, h) => { const k = document.createElement("canvas"); k.width = w; k.height = h; const x = k.getContext("2d"); x.imageSmoothingEnabled = !pixel; return [k, x]; };
+    // Dónde trabaja la luz: el pixel art a su tamaño; un dibujo grande, al doble del retrato
+    const LH = pixel ? ih : H * 2, LW = Math.round(LH * W / H), esc = LH / ih, dx = Math.round((LW - iw * esc) / 2), u = LH / H;
+    const [base, b] = lienzo(LW, LH);
+    b.drawImage(img, dx, 0, iw * esc, LH);
+    // Ojos y hombros, mirando el dibujo. Los ojos: los píxeles del color de ojos de la tropa (opc.ojo)
+    const px = b.getImageData(0, 0, LW, LH).data;
+    const hx = (opc.ojo || "#ffcf6a").replace("#", ""), OJO_MANO = [0, 2, 4].map(i => parseInt(hx.slice(i, i + 2), 16));
+    let ojos = opc.ojos ? opc.ojos.map(([x, y]) => [dx + x * esc, y * esc]) : null;
+    if (!ojos) {
+      const pts = [];
+      for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) { const i = (y * LW + x) * 4; if (px[i + 3] > 100 && Math.abs(px[i] - OJO_MANO[0]) + Math.abs(px[i + 1] - OJO_MANO[1]) + Math.abs(px[i + 2] - OJO_MANO[2]) < 40) pts.push([x + 0.5, y + 0.5]); }
+      const grupos = [];
+      pts.forEach(q => { const g = grupos.find(gr => gr.some(r => Math.abs(r[0] - q[0]) <= 2 * u + 1 && Math.abs(r[1] - q[1]) <= 2 * u + 1)); if (g) g.push(q); else grupos.push([q]); });
+      ojos = grupos.map(g => [g.reduce((a, q) => a + q[0], 0) / g.length, g.reduce((a, q) => a + q[1], 0) / g.length]);
+      // Solo cuentan los que están a la altura de la cara (cerca de los más altos): un adorno del mismo color más abajo no brilla
+      if (ojos.length) { const alto = Math.min(...ojos.map(o => o[1])); ojos = ojos.filter(o => o[1] <= alto + LH * 0.1); }
+    }
+    let hom = opc.hombros !== undefined ? opc.hombros * esc : null;
+    if (hom === null) {
+      for (let y = Math.floor(LH * 0.45); y < LH && hom === null; y++) { let a = -1, z = -1; for (let x = 0; x < LW; x++) if (px[(y * LW + x) * 4 + 3] > 100) { if (a < 0) a = x; z = x; } if (a >= 0 && z - a >= LW * 0.7) hom = y; }
+      if (hom === null) hom = LH * 0.66;
+    }
+    if (!opc.sinLuz) {
+      const [mascara, m] = lienzo(LW, LH); m.drawImage(base, 0, 0);
+      const capa = (modo, alfa, pinta) => { const [k, x] = lienzo(LW, LH); pinta(x); x.globalCompositeOperation = "destination-in"; x.drawImage(mascara, 0, 0); b.save(); b.globalCompositeOperation = modo; b.globalAlpha = alfa; b.drawImage(k, 0, 0); b.restore(); };
+      capa("multiply", 1, x => { const g = x.createLinearGradient(LW * 0.15, LH * 0.1, LW * 0.95, LH); g.addColorStop(0, "#ffffff"); g.addColorStop(0.4, pixel ? "#d8d2dc" : "#bdb5c4"); g.addColorStop(1, pixel ? "#6a6478" : "#332e42"); x.fillStyle = g; x.fillRect(0, 0, LW, LH); });
+      capa("soft-light", 1, x => { const g = x.createRadialGradient(LW * 0.32, LH * 0.18, 0, LW * 0.32, LH * 0.18, LW * 0.75); g.addColorStop(0, "rgba(255,214,150,1)"); g.addColorStop(1, "rgba(255,214,150,0)"); x.fillStyle = g; x.fillRect(0, 0, LW, LH); });
+      const yo = ojos.length ? ojos[0][1] : LH * 0.4;
+      capa("multiply", pixel ? 0.5 : 0.85, x => { const g = x.createLinearGradient(0, yo - 40 * u, 0, yo + 120 * u); g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, "#8a8496"); g.addColorStop(1, "#ffffff"); x.fillStyle = g; x.fillRect(0, 0, LW, LH); });
+      const [borde, r] = lienzo(LW, LH);
+      r.drawImage(mascara, 0, 0); r.globalCompositeOperation = "source-in"; r.fillStyle = "#a9c2e8"; r.fillRect(0, 0, LW, LH);
+      r.globalCompositeOperation = "destination-out"; r.drawImage(mascara, -Math.max(1, Math.round(5 * u)), Math.round(2 * u));
+      b.save(); b.globalCompositeOperation = "screen"; b.globalAlpha = pixel ? 0.3 : 0.4; if (!pixel) b.filter = `blur(${2 * u}px)`; b.drawImage(borde, 0, 0); b.restore();
+      const punto = Math.max(1, Math.round(u)), n = Math.round(26000 * (LW * LH) / (W * 2 * H * 2));
+      capa("overlay", pixel ? 0.1 : 0.22, x => { let a = 12345; const rn = () => { a = (a * 1103515245 + 12345) >>> 0; return a / 4294967296; }; for (let i = 0; i < n; i++) { x.fillStyle = rn() < 0.5 ? "#000" : "#fff"; x.fillRect(Math.floor(rn() * LW / punto) * punto, Math.floor(rn() * LH / punto) * punto, punto, punto); } });
+    }
+    // Se agranda al tamaño de trabajo de la respiración (el pixel art sin suavizar)
+    const Q = 2, AW = W * Q, AH = H * Q, k2 = AH / LH;
+    const [grande, gr] = lienzo(AW, AH); gr.drawImage(base, 0, 0, AW, AH);
+    const alza = opc.alza || 2.2, N = 9, homA = hom * k2;
+    const cuadros = [];
+    for (let k = 0; k < N; k++) {
+      const p = k / (N - 1), [cv, x] = lienzo(AW, AH);
+      if (k === 0) { x.drawImage(grande, 0, 0); cuadros.push(cv); continue; }
+      const sube = y => (y <= homA ? 1 : Math.max(0, (AH - y) / (AH - homA))) * alza * Q * p;
+      for (let y = 0; y < AH; y += 2) { const d = sube(y); x.drawImage(grande, 0, y, AW, 3, 0, y - d, AW, 3); }
+      cuadros.push(cv);
+    }
+    const ojosB = ojos.map(([x, y]) => ({ x: x / u, y: y / u, rx: pixel ? 2.6 : 3.2, ry: pixel ? 2.2 : 2.6, col: opc.ojo || "#ffcf6a" }));
+    return { cuadros, ojos: ojosB, alza, hombros: hom / u };
+  }
+  // Se piden al cargar: pesan poco y así ya están cuando se pinta el primer retrato
+  Object.keys(MANO).forEach(f => MANO[f].forEach(c => spriteMano(f, c)));
+
+  return { dibujar, animar, generico, retrato, retratoURL, prepararSprite, MANO };
 })();

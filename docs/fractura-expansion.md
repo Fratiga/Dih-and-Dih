@@ -644,3 +644,12 @@ Cada ejército poco trabajado gana una pasiva de serie (en `mods`) y una pieza q
 - Testudo: contra un ataque a distancia (`dist > 1`), el legionario suma +1 de defensa por cada legionario aliado pegado, hasta +2.
 - Castra: la ciudad que se conquista queda con `obras.fortificar` 3 turnos, gratis.
 - Pruebas: `tools/probar-fractura-v5.js` (116 comprobaciones). En 14 guerras de 4 bandos con estos ejércitos, la IA marcó 346 veces, puso 23 trampas, cavó 14 túneles (10 hundidos), recibió 18 milicianos de leva, golpeó primero en guardia 286 veces, fortificó 30 ciudades con Castra, cobró 4 rescates y compró 2 ciudades.
+
+## 20. Retratos dibujados a mano (diciembre de 2026)
+
+- Los retratos de las tropas pueden ser un PNG en pixel art en vez del dibujo por código: `assets/fractura/retratos/<ejército>/<clase>.png`, 60 × 76 (o cualquier tamaño con proporción 15:19), fondo transparente. Se apuntan en `MANO` (js/fractura-retratos.js). Hoy: las 13 tropas de Brurland.
+- El juego les pone la luz encima, el fondo, el marco y los galones, y saca la respiración deformando el dibujo (la cabeza sube y el pecho se estira; el borde de abajo no se mueve). `prepararSprite` hace todo eso.
+- Ojos: brillan los píxeles del color de ojos de esa tropa (el de su retrato por código, distancia menor de 40). Solo cuentan los que están a la altura de la cara, cerca de los más altos; un adorno del mismo color más abajo no brilla. Los hombros se buscan solos.
+- Al cambiar un PNG hay que subir `VER_MANO` en js/fractura-retratos.js, o los navegadores siguen con el viejo.
+- El Escudero de Hierro de Brurland tiene figura propia en el tablero: yelmo alto de oro con rejilla y cimera de ramas (`yelmoArbol`), armadura y hombreras de oro, escudo redondo y capa oliva.
+
