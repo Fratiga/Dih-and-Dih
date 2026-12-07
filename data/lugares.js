@@ -4223,12 +4223,6 @@ window.LUGARES = [
       Borde patrulla su perímetro exterior, pero dentro del propio cráter no
       hay guardias, solo el acuerdo tácito de que nadie profana lo que tantos
       dragones eligieron como último destino.</p>
-      <p>Parte de la magia residual del cráter terminó impregnando carne y sangre, pero
-      en ciertos puntos del perímetro, donde la concentración es más alta, cristalizó
-      directamente sobre la roca hasta que algunas de esas formaciones despertaron.
-      Los cristalinos que nacen así no comparten la devoción de Escamargo hacia el
-      lugar; para ellos su propia existencia es un hecho simple, no una prueba del
-      poder del Pozo que exija explicación.</p>
     `
   },
   {

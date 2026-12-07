@@ -184,17 +184,18 @@ window.RAZAS = [
     religionPredominante: "Culto al Pozo de la Eternidad",
     lugaresDestacados: [],
     content: `
-      <p>La magia residual del Pozo de la Eternidad no solo impregnó carne y sangre
-      para dar origen a los draconianos, sino que en otros puntos cristalizó directamente sobre
-      formas minerales hasta que algunas de ellas despertaron. Los cristalinos no tienen
+      <p>Nacen en el perímetro del Pozo de la Eternidad, el cementerio de dragones de
+      Relania. La misma magia residual que dio origen a los draconianos se concentra
+      en algunos puntos del borde del cráter y allí cristaliza directamente sobre la roca.
+      Con el tiempo, algunas de esas formaciones despiertan. Los cristalinos no tienen
       huesos ni piel; sus cuerpos son facetas translúcidas que capturan la luz de forma
       distinta según el ángulo, y su voz suena, según quien la describa, como cristal
       resonando o como un susurro apenas contenido.</p>
       <p>El Culto al Pozo de la Eternidad los venera con una devoción incluso mayor que
       la que reserva a los draconianos, considerándolos prueba de que la magia del Pozo
       no solo transforma la vida, sino que puede crearla desde cero. Los propios
-      cristalinos rara vez comparten esa interpretación religiosa. Para ellos, su
-      existencia es simplemente un hecho, no un milagro que requiera explicación.</p>
+      cristalinos rara vez comparten esa interpretación religiosa. Nacieron así y no le
+      buscan más vueltas.</p>
     `
   },
   {
