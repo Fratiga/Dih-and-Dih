@@ -705,6 +705,15 @@ function despacho(c) {
     c.plano(1.2, 0.8, c.L(T.pizarra(7, "#e9dcc0")), 0, 2.05, 0.03, 0, 0, p);
     c.zona(p, "concurso-programa.html", "Concurso: el programa (admin)");
   }
+  // Historia del mundo (oculta mientras se preparan los acontecimientos): un globo terráqueo sobre su pie
+  {
+    const g = c.grupo(-1.9, 0, 1.9, null);
+    c.cilindro(0.28, 0.34, 0.06, 12, c.color(0x4a2f1c), 0, 0, 0, g);
+    c.caja3(0.06, 0.9, 0.06, c.color(0x5a3b22), 0, 0.05, 0, g);
+    const globo = new c.THREE.Mesh(new c.THREE.SphereGeometry(0.34, 14, 10), c.color(0x3f6b80)); globo.position.set(0, 1.28, 0); globo.rotation.z = 0.4; g.add(globo);
+    const aro = new c.THREE.Mesh(new c.THREE.TorusGeometry(0.4, 0.018, 6, 24), c.color(0xc9a14a)); aro.position.set(0, 1.28, 0); aro.rotation.set(0, Math.PI / 2, 0.4); g.add(aro);
+    c.zona(g, "historia.html", "Historia del mundo (en pruebas)");
+  }
   c.puerta(-1, -1.0, "#taberna", "Volver a la taberna", { letrero: "TABERNA" });
   c.caja3(0.9, 1.6, 0.6, c.color(0x5e5a69), -6.2, 0, 2.4);
   lampara(c, 0, -0.5, 3.6, 0.6, true, 38);

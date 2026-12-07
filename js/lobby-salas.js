@@ -58,7 +58,7 @@
     },
     despacho: {
       nombre: "Despacho", lema: "Solo para el admin.", admin: true, grupos: [
-        { titulo: "Despacho", enlaces: [["admin.html", "Panel de Admin", "escritorio", true], ["ritmo-editor.html", "Editor de Zarabanda", "arcade-ritmo", true], ["parranda-editor.html", "Editor de Parranda", "arcade-parranda", true], ["concurso.html", "Concurso: la cabina", "escritorio", true], ["concurso-programa.html", "Concurso: el programa", "escritorio", true]] }]
+        { titulo: "Despacho", enlaces: [["admin.html", "Panel de Admin", "escritorio", true], ["ritmo-editor.html", "Editor de Zarabanda", "arcade-ritmo", true], ["parranda-editor.html", "Editor de Parranda", "arcade-parranda", true], ["concurso.html", "Concurso: la cabina", "escritorio", true], ["concurso-programa.html", "Concurso: el programa", "escritorio", true], ["historia.html", "Historia del mundo (en pruebas)", "mapa", true]] }]
     }
   };
   const ORDEN = ["taberna", "biblioteca", "juegos", "naipes", "campana", "establos", "despacho"];
