@@ -78,9 +78,34 @@ function taberna(c) {
     c.zona(g, "#biblioteca", "Biblioteca");
     c.ocupar(-4.6, ZF + 0.3, 2.4, 0.6);
   }
-  // Fondo: la puerta trasera de los Establos
-  c.puerta(0, -2.3, "#establos", "Establos", { doble: true, ancho: 1.2, alto: 2.3, madera: "#8a6a3a", letrero: "ESTABLOS" });
-  { const h = new c.THREE.Mesh(new c.THREE.TorusGeometry(0.16, 0.035, 4, 10, Math.PI), c.color(0x8d8d99)); h.position.set(-2.3, 2.95, ZF + 0.22); h.rotation.z = Math.PI; c.add(h); }
+  // Fondo, entre la Biblioteca y la chimenea: el tablón de peticiones colgado (con los cuatro fanarts más nuevos) y la leña debajo
+  {
+    const g = c.grupo(-2.35, 0, ZF + 0.08, null);
+    c.caja3(1.42, 1.05, 0.06, c.L(T.madera("#5a3b22", 6)), 0, 1.5, 0, g, false);
+    c.plano(1.3, 0.93, c.L(T.corcho()), 0, 2.025, 0.035, 0, 0, g);
+    c.plano(0.95, 0.19, new c.THREE.MeshLambertMaterial({ map: T.letrero("PETICIONES", "#2a1a10", "#e8c87a", 96, 20) }), 0, 2.72, 0.04, 0, 0, g);
+    c.zona(g, "peticiones.html", "Tablón de peticiones");
+    const fan = (window.ROTACION || []).slice(-4).reverse();
+    [[-0.38, 0.2], [-0.02, 0.22], [0.3, -0.07], [-0.24, -0.2]].forEach(([x, y], i) => {
+      const m = c.grupo(x, 2.025 + y, 0.06, g);
+      const foto = c.plano(0.28, 0.28, new c.THREE.MeshLambertMaterial({ color: 0xdddddd }), 0, 0, 0, 0, 0, m);
+      c.caja3(0.04, 0.04, 0.03, c.color(0xc0392b), 0, 0.12, 0.02, m, false);
+      m.rotation.z = (i % 2 ? 1 : -1) * 0.06;
+      m.removeFromParent(); g.add(m);
+      c.zona(m, "fanarts.html", "Fanarts");
+      if (fan[i]) c.imagen(foto.material, fan[i], 1, 1);
+    });
+    // La leña para la chimenea, apilada contra la pared
+    const lena = c.color(0x6b4428), corte = c.color(0xc9a06a);
+    [[0, 0, 4], [1, 0.16, 3], [2, 0.32, 2]].forEach(([f, y, n]) => {
+      for (let i = 0; i < n; i++) {
+        const x = -2.35 + (i - (n - 1) / 2) * 0.2;
+        const tronco = c.cilindro(0.08, 0.08, 0.5, 6, lena, x, y + 0.08, ZF + 0.42); tronco.rotation.x = Math.PI / 2; tronco.position.y = y + 0.08;
+        c.cilindro(0.075, 0.075, 0.01, 6, corte, x, y + 0.08, ZF + 0.675).rotation.x = Math.PI / 2;
+      }
+    });
+    c.ocupar(-2.35, ZF + 0.45, 1.0, 0.6);
+  }
   // Chimenea, fuego y el cuadro que cicla los fanarts
   {
     const piedra = c.L(T.piedra("#7a6e66", 27, [1.4, 1.1]));
@@ -103,24 +128,45 @@ function taberna(c) {
     }
     c.ocupar(0, ZF + 0.4, 2.8, 0.8);
   }
-  // La barra: botellero en la pared, ventana encima, mostrador, el tabernero y taburetes
+  // La barra: botellero en la pared, ventana encima, mostrador con su barril de la casa, el tabernero y taburetes
   {
-    c.caja3(4.0, 2.0, 0.36, c.L(T.madera("#4a2f1c", 9)), 4.4, 0, ZF + 0.2);
-    c.plano(3.8, 1.9, c.L(T.botellas()), 4.4, 1.0, ZF + 0.385);
-    c.ventana(4.4, 2.45, 1.4, 1.35);
-    c.figura([S.tabernero(0), S.tabernero(1)], 0.95, 1.45, 4.6, 0, ZF + 0.95, { cambio: 1.1, sombra: false });
+    c.caja3(2.8, 2.0, 0.36, c.L(T.madera("#4a2f1c", 9)), 4.0, 0, ZF + 0.2);
+    c.plano(2.6, 1.9, c.L(T.botellas()), 4.0, 1.0, ZF + 0.385);
+    c.ventana(4.0, 2.45, 1.3, 1.35);
+    c.figura([S.tabernero(0), S.tabernero(1)], 0.95, 1.45, 3.8, 0, ZF + 0.95, { cambio: 1.1, sombra: false });
     const madera = c.L(T.madera("#6b4425", 19));
-    c.caja3(3.9, 1.0, 0.55, madera, 4.45, 0, ZF + 1.55);
-    c.caja3(4.1, 0.08, 0.7, c.L(T.madera("#8a5a32", 20)), 4.45, 1.0, ZF + 1.55);
-    [[3.2], [4.5], [5.8]].forEach(([x], i) => {
+    c.caja3(3.0, 1.0, 0.55, madera, 4.1, 0, ZF + 1.55);
+    c.caja3(3.2, 0.08, 0.7, c.L(T.madera("#8a5a32", 20)), 4.1, 1.0, ZF + 1.55);
+    const barrica = c.cilindro(0.2, 0.2, 0.45, 10, c.L(T.barril()), 5.25, 1.28, ZF + 1.5); barrica.rotation.z = Math.PI / 2;
+    c.caja3(0.05, 0.12, 0.05, c.color(0xc9a14a), 5.0, 1.12, ZF + 1.72, null, false);
+    [[3.0], [4.1]].forEach(([x]) => {
       c.cilindro(0.06, 0.06, 0.16, 8, c.color(0xc9a14a), x - 0.2, 1.08, ZF + 1.6);
       c.cilindro(0.065, 0.065, 0.03, 8, c.color(0xfff1b0), x - 0.2, 1.24, ZF + 1.6);
+    });
+    [3.0, 4.1, 5.2].forEach(x => {
       c.cilindro(0.22, 0.22, 0.07, 10, madera, x, 0.66, ZF + 2.25);
       c.cilindro(0.04, 0.04, 0.66, 6, c.color(0x4a2f1c), x, 0, ZF + 2.25);
     });
-    c.ocupar(4.45, ZF + 1.0, 4.1, 2.0);
-    c.ocupar(4.5, ZF + 2.25, 3.2, 0.5, 0.2);
+    c.ocupar(4.1, ZF + 1.0, 3.2, 2.0);
+    c.ocupar(4.1, ZF + 2.25, 2.7, 0.5, 0.2);
   }
+  // La rocola, contra la pared entre la chimenea y la barra
+  {
+    const g = c.grupo(2.05, 0, ZF + 0.42, null);
+    c.caja3(0.8, 1.3, 0.55, c.color(0x6b2a2a), 0, 0, 0, g);
+    const arcoR = c.cilindro(0.4, 0.4, 0.55, 14, c.color(0x7a3232), 0, 0, 0, g, Math.PI);
+    arcoR.rotation.set(Math.PI / 2, 0, Math.PI / 2); arcoR.position.set(0, 1.3, 0);
+    c.plano(0.58, 0.46, c.color(0x2a1a2a), 0, 0.92, 0.28, 0, 0, g);
+    const tiras = [0, 1, 2].map(k => c.plano(0.07, 0.85, c.basica(0xffb04a), -0.2 + k * 0.2, 0.58, 0.285, 0, 0, g));
+    c.caja3(0.66, 0.12, 0.57, c.color(0xb8862e), 0, 0.2, 0, g);
+    c.zona(g, "rocola.html", "Rocola");
+    const luz = c.puntual(0xff4a9a, 2.4, 3, 2.05, 1.0, ZF + 1.2);
+    c.animar((dt, t) => { tiras.forEach((m, k) => m.material.color.setHSL(((t * 0.08 + k * 0.33) % 1), 0.8, 0.6)); luz.color.setHSL((t * 0.08) % 1, 0.8, 0.55); });
+    c.ocupar(2.05, ZF + 0.42, 0.85, 0.6);
+  }
+  // La puerta trasera, junto a la barra: sale al patio de los Establos
+  c.puerta(0, 6.2, "#establos", "Establos", { doble: true, ancho: 1.0, alto: 2.2, madera: "#8a6a3a", letrero: "ESTABLOS" });
+  { const h = new c.THREE.Mesh(new c.THREE.TorusGeometry(0.14, 0.03, 4, 10, Math.PI), c.color(0x8d8d99)); h.position.set(6.2, 2.85, ZF + 0.3); h.rotation.z = Math.PI; c.add(h); }
   // Pared izquierda: la escalera que sube a Mi habitación y la puerta de la Sala de campaña
   {
     const g = c.grupo(0, 0, 0, null);
@@ -142,14 +188,19 @@ function taberna(c) {
     c.caja3(1.1, 1.65, 0.1, c.color(0x2a1a10), 0, 0, 0, p, false);
     c.plano(0.9, 1.55, c.L(T.puerta("#7a4a2a")), 0, 0.78, 0.055, 0, 0, p);
     c.zona(g, "habitacion.html", "Mi habitación (arriba)");
+    if (c.admin) {     // el Despacho también está arriba, en la pared del fondo del rellano
+      const d = c.grupo(x, alto, ZF + 0.16, null);
+      c.caja3(0.95, 1.5, 0.1, c.color(0x2a1a10), 0, 0, 0, d, false);
+      c.plano(0.75, 1.4, c.L(T.puerta("#3d2a1a")), 0, 0.7, 0.055, 0, 0, d);
+      c.zona(d, "#despacho", "Despacho (admin, arriba)");
+    }
     c.ocupar(x, (zAbajo + zArriba) / 2 - 0.3, 1.2, zAbajo - zArriba + 1.3);
   }
   c.puerta(-1, 1.55, "#campana", "Sala de campaña", { madera: "#4a5a3a", icono: "mapa" });
   // Pared derecha: Sala recreativa, Salón de naipes y (solo admin) el Despacho
   c.puerta(1, -2.55, "#juegos", "Sala recreativa", { madera: "#5a2f6a", letrero: "RECREATIVA" });
   c.puerta(1, -0.35, "#naipes", "Salón de naipes", { madera: "#6b2a2a", icono: "dado" });
-  if (c.admin) c.puerta(1, 1.6, "#despacho", "Despacho (admin)", { madera: "#3d2a1a", ancho: 0.9, alto: 1.9 });
-  farol(c, c.X0 + 0.25, 2.9, 0.4); farol(c, c.X1 - 0.25, 2.9, 0.65);
+  farol(c, c.X0 + 0.25, 2.9, 0.4); farol(c, c.X1 - 0.25, 2.9, -1.45);
 
   // La mesa común (el foco): banco detrás, taburetes en las cabeceras, jarras y la lámpara de velas
   const PUESTOS = [
@@ -182,65 +233,32 @@ function taberna(c) {
   }
   c.puestos(PUESTOS);
 
-  // Delante a la izquierda: el tablón de peticiones de pie (con los cuatro fanarts más nuevos) y la rocola en la esquina
+  // El rincón del trueque (Intercambios), contra la pared derecha: mesa con mercancía, estante, cofre y farol
   {
-    const g = c.grupo(-3.75, 0, 2.35, null);
-    g.rotation.y = 0.35;
-    const oscura = c.color(0x4a2f1c);
-    c.caja3(0.1, 2.3, 0.1, oscura, -0.85, 0, 0, g); c.caja3(0.1, 2.3, 0.1, oscura, 0.85, 0, 0, g);
-    const tejado = c.caja3(1.95, 0.08, 0.5, c.L(T.madera("#5a3b22", 6)), 0, 2.3, 0, g); tejado.rotation.x = 0.0;
-    c.caja3(1.72, 1.15, 0.06, c.L(T.madera("#5a3b22", 6)), 0, 1.0, 0, g);
-    c.plano(1.56, 1.0, c.L(T.corcho()), 0, 1.575, 0.035, 0, 0, g);
-    c.plano(1.0, 0.2, new c.THREE.MeshLambertMaterial({ map: T.letrero("PETICIONES", "#2a1a10", "#e8c87a", 96, 20) }), 0, 2.2, 0.04, 0, 0, g);
-    c.zona(g, "peticiones.html", "Tablón de peticiones");
-    const fan = (window.ROTACION || []).slice(-4).reverse();
-    [[-0.45, 0.22], [-0.05, 0.25], [0.32, -0.08], [-0.3, -0.22]].forEach(([x, y], i) => {
-      const m = c.grupo(x, 1.575 + y, 0.06, g);
-      const foto = c.plano(0.34, 0.34, new c.THREE.MeshLambertMaterial({ color: 0xdddddd }), 0, 0, 0, 0, 0, m);
-      c.caja3(0.05, 0.05, 0.03, c.color(0xc0392b), 0, 0.15, 0.02, m, false);
-      m.rotation.z = (i % 2 ? 1 : -1) * 0.06;
-      m.removeFromParent(); g.add(m);
-      c.zona(m, "fanarts.html", "Fanarts");
-      if (fan[i]) c.imagen(foto.material, fan[i], 1, 1);
-    });
-    c.ocupar(-3.75, 2.35, 2.0, 0.5);
-  }
-  {
-    const g = c.grupo(-6.05, 0, 2.65, null);
-    g.rotation.y = 0.5;
-    c.caja3(0.85, 1.35, 0.6, c.color(0x6b2a2a), 0, 0, 0, g);
-    const arcoR = c.cilindro(0.425, 0.425, 0.6, 14, c.color(0x7a3232), 0, 0, 0, g, Math.PI);
-    arcoR.rotation.set(Math.PI / 2, 0, Math.PI / 2); arcoR.position.set(0, 1.35, 0);
-    c.plano(0.62, 0.5, c.color(0x2a1a2a), 0, 0.95, 0.305, 0, 0, g);
-    const tiras = [0, 1, 2].map(k => c.plano(0.08, 0.9, c.basica(0xffb04a), -0.22 + k * 0.22, 0.6, 0.31, 0, 0, g));
-    c.caja3(0.7, 0.12, 0.62, c.color(0xb8862e), 0, 0.2, 0, g);
-    c.zona(g, "rocola.html", "Rocola");
-    const luz = c.puntual(0xff4a9a, 2.4, 3, -5.6, 1.0, 2.9);
-    c.animar((dt, t) => { tiras.forEach((m, k) => m.material.color.setHSL(((t * 0.08 + k * 0.33) % 1), 0.8, 0.6)); luz.color.setHSL((t * 0.08) % 1, 0.8, 0.55); });
-    c.ocupar(-6.05, 2.65, 0.9, 0.7);
-  }
-  // Delante a la derecha: el puesto de Intercambios
-  {
-    const g = c.grupo(4.7, 0, 2.15, null);
-    c.caja3(1.9, 0.95, 0.75, c.L(T.madera("#7a5030", 18)), 0, 0, 0, g);
-    c.caja3(2.0, 0.08, 0.85, c.color(0x4a2f1c), 0, 0.95, 0, g);
-    [[-0.92, -0.3], [0.92, -0.3]].forEach(([x, z]) => c.caja3(0.08, 2.15, 0.08, c.color(0x4a2f1c), x, 0, z, g));
-    const toldo = c.plano(2.2, 1.0, c.L(T.toldo(), { side: c.THREE.DoubleSide }), 0, 2.0, 0.05, 0, -0.95, g);
-    toldo.castShadow = true;
-    c.caja3(0.3, 0.22, 0.25, c.L(T.caja()), -0.55, 1.03, -0.1, g); c.caja3(0.22, 0.18, 0.2, c.L(T.caja()), 0.5, 1.03, 0.05, g);
-    const rollo = c.cilindro(0.08, 0.08, 0.5, 8, c.color(0x2f6b6b), 0.05, 1.11, -0.15, g); rollo.rotation.z = Math.PI / 2;
-    c.caja3(0.14, 0.2, 0.14, c.basica(0xffc46a), 0.75, 1.4, 0.3, g, false);
+    const g = c.grupo(c.X1 - 0.55, 0, 1.25, null);
+    const madera = c.L(T.madera("#7a5030", 18)), oscura = c.color(0x4a2f1c);
+    c.caja3(0.75, 0.08, 1.7, madera, 0, 0.74, 0, g);
+    [[-0.3, -0.75], [0.3, -0.75], [-0.3, 0.75], [0.3, 0.75]].forEach(([x, z]) => c.caja3(0.07, 0.74, 0.07, oscura, x, 0, z, g));
+    c.plano(0.7, 1.2, c.L(T.fieltro("#7a2f4a")), 0, 0.825, 0, 0, -Math.PI / 2, g);
+    c.caja3(0.28, 0.22, 0.26, c.L(T.caja()), 0.1, 0.82, -0.55, g); c.caja3(0.2, 0.16, 0.18, c.L(T.caja()), 0.05, 0.82, 0.5, g);
+    const rollo = c.cilindro(0.07, 0.07, 0.45, 8, c.color(0x2f6b6b), -0.1, 0.9, 0.05, g); rollo.rotation.x = Math.PI / 2;
+    [[-0.15, -0.2, 0.2], [0.12, 0.2, -0.3]].forEach(([x, z, r]) => { const ca = c.plano(0.16, 0.22, c.L(S.carta()), x, 0.83, z, 0, -Math.PI / 2, g); ca.rotation.z = r; });
+    // Estante en la pared con tarros y el letrero
+    c.caja3(0.3, 0.06, 1.4, oscura, 0.38, 1.55, 0, g, false);
+    [[-0.45, 0x3f6b3a], [-0.15, 0xb8862e], [0.2, 0x5d3a78], [0.5, 0x2f6b6b]].forEach(([z, col]) => c.cilindro(0.07, 0.07, 0.2, 8, c.color(col), 0.38, 1.61, z, g));
+    c.plano(1.1, 0.22, new c.THREE.MeshLambertMaterial({ map: T.letrero("TRUEQUES", "#2a1a10", "#e8c87a", 96, 20) }), 0.5, 2.3, 0, -Math.PI / 2, 0, g);
+    c.caja3(0.16, 0.22, 0.16, c.basica(0xffc46a), 0.38, 1.95, 0.75, g, false);
+    // El cofre a los pies de la mesa
+    c.caja3(0.55, 0.4, 0.4, c.L(T.madera("#6b4425", 51)), -0.6, 0, -0.55, g);
+    c.caja3(0.57, 0.06, 0.42, c.color(0xb8862e), -0.6, 0.4, -0.55, g, false);
     c.zona(g, "intercambios.html", "Intercambios");
-    c.puntual(0xffb050, 4, 4, 5.45, 1.6, 2.75);
-    c.ocupar(4.7, 2.15, 2.0, 0.85, 0.36);
+    c.puntual(0xffb050, 5, 4, c.X1 - 0.8, 1.9, 1.6);
+    c.ocupar(c.X1 - 0.65, 1.25, 1.4, 1.8);
   }
-  // Rincones sin enlace: barriles, planta y el gato junto al fuego
-  barril(c, 6.35, 3.0, 0.36, 0.85); barril(c, 6.35, 3.0, 0.32, 0.75, 0.85);
-  c.ocupar(6.35, 3.0, 0.8, 0.8);
-  planta(c, 2.05, ZF + 0.5, 0.85); c.ocupar(2.05, ZF + 0.5, 0.4, 0.4);
-  const gato = c.sprite(S.gato(0), 0.6, 0.3, 1.75, 0.15, ZF + 1.1);
+  // El gato dormido delante de la chimenea
+  const gato = c.sprite(S.gato(0), 0.6, 0.3, 1.0, 0.15, ZF + 1.1);
   c.animar((dt, t) => { const m = S.gato(Math.floor(t / 1.6) % 2); if (gato.material.map !== m) gato.material.map = m; });
-  c.ocupar(1.75, ZF + 1.1, 0.6, 0.3, 0.2);
+  c.ocupar(1.0, ZF + 1.1, 0.6, 0.3, 0.2);
 }
 
 /* ================================================================= LA BIBLIOTECA (verticalidad: dos alturas de estantes) */
@@ -450,7 +468,7 @@ function naipes(c) {
   }
   // Álbum: el gran álbum abierto sobre un atril, delante a la izquierda
   {
-    const g = c.grupo(-4.8, 0, 1.9, null);
+    const g = c.grupo(-5.75, 0, ZF + 0.85, null);
     c.caja3(0.3, 0.95, 0.3, c.color(0x4a2a1c), 0, 0, 0, g);
     const atril = c.caja3(1.0, 0.07, 0.7, c.color(0x5a3a22), 0, 0.95, 0, g); atril.rotation.x = 0.45;
     const [lz, k] = c.lienzo(32, 20);
@@ -458,7 +476,7 @@ function naipes(c) {
     for (let f = 0; f < 2; f++) for (let i = 0; i < 3; i++) { k.fillStyle = ["#7a2f4a", "#3b4a8a", "#3f6b3a"][(i + f) % 3]; k.fillRect(2 + i * 4 + (i > 2 ? 2 : 0), 2 + f * 8, 3, 6); k.fillRect(18 + i * 4, 2 + f * 8, 3, 6); }
     const libro = c.plano(0.92, 0.58, c.L(c.textura(lz)), 0, 1.06, 0.03, 0, 0, g); libro.rotation.x = -Math.PI / 2 + 0.45;
     c.zona(g, "cartas.html", "Álbum de Triunfos");
-    c.ocupar(-4.8, 1.9, 1.0, 0.8);
+    c.ocupar(-5.75, ZF + 0.85, 1.0, 0.8);
   }
   // Las Veintiuna Velas: media luna de fieltro con Cera, la crupier de cera, y velas por todas partes
   {

@@ -10,8 +10,8 @@
    Rendimiento (gráfica integrada): tope de píxeles, sin MSAA, 30 fps con algo moviéndose y 20 en reposo, y se para fuera de pantalla.
 ============================================================================= */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
-import { crearTexturas } from "./texturas.js?v=20271310";
-import { SALAS } from "./salas.js?v=20271310";
+import { crearTexturas } from "./texturas.js?v=20271311";
+import { SALAS } from "./salas.js?v=20271311";
 
 export function montarSalas3D(caja, opciones = {}) {
   const base = opciones.base || "";
