@@ -31,7 +31,8 @@ export interface Pose {
      detrás del torso (por defecto delante); la cabeza encima de los brazos */
   orden?: { bL?: "detras" | "delante"; bD?: "detras" | "delante"; cabezaEncima?: boolean };
   /* estela de la hoja: un arco por donde pasó el filo desde la pose clave anterior (lo pone la secuencia del golpe) */
-  estela?: boolean;
+  /* true: por el camino más corto; "horario": por encima y hacia delante (hachazos de arriba abajo); "antihorario": al revés */
+  estela?: boolean | "horario" | "antihorario";
   fondo?: (g: CanvasRenderingContext2D) => void;
   efectos?: (g: CanvasRenderingContext2D) => void;
   dx?: number;
@@ -296,6 +297,9 @@ function conEstela(antes: Pose, p: Pose): Pose {
     let a0 = (Math.atan2(f0[1] - hom[1], f0[0] - hom[0]) * 180) / Math.PI;
     while (a0 - a1 > 180) a0 -= 360;
     while (a1 - a0 > 180) a0 += 360;
+    // el sentido del golpe manda sobre el camino corto: un hachazo de arriba abajo pasa por encima, no por la espalda
+    if (p.estela === "horario") while (a0 > a1) a0 -= 360;
+    if (p.estela === "antihorario") while (a0 < a1) a0 += 360;
     if (Math.abs(a1 - a0) > 12) r = con(p, { fondo: (g) => arco(g, q(hom[0], hom[1]), rad1 - 7, rad1 + 2, a0, a1) });
   }
   c.set(antes, r);
@@ -440,7 +444,7 @@ const FA_GOLPE: Pose = {
   pL: { cad: [5, -16], rod: [14, -11], tob: [16, -3], punta: [22, -1] },
   pD: { cad: [-1, -15], rod: [-8, -7], tob: [-15, -3], punta: [-10, -1] },
   coletas: [[17, -44, 120, -3, 16], [19, -42, 110, -3, 15]], cola: [-1, -15, 165, 4, 12],
-  estela: true,
+  estela: "horario",
   efectos: (g) => { polvo(g, q(28, 0), -1, 3); polvo(g, q(38, 0), 1, 4); },
 };
 const FA_SACA: Pose = con(FA_GOLPE, { estela: false,
@@ -554,7 +558,7 @@ const AD_TAJO: Pose = con(AIRE, {
   N: [3, -50], W: [1, -39], cab: [6, -52], inc: 0.35, cara: { ojos: "furia", boca: "dientes" },
   bD: { h: [0, -48], c: [10, -43], m: [20, -38], tipo: "agarre", ang: 30 }, hacha: { ang: 30 },
   bL: { h: [9, -49], c: [3, -44], m: [-4, -42] },
-  estela: true,
+  estela: "horario",
 });
 /* Adelante ligero: patada frontal */
 const ADL_PATADA: Pose = con(AIRE, {
@@ -578,7 +582,7 @@ const ADF_TAJO: Pose = con(AD_TAJO, {
   bD: { h: [0, -48], c: [11, -42], m: [21, -36], tipo: "agarre", ang: 45 }, hacha: { ang: 45 },
   pL: { cad: [3, -30], rod: [-3, -24], tob: [-11, -28], punta: [-14, -24] },
   pD: { cad: [-5, -30], rod: [-12, -23], tob: [-19, -28], punta: [-22, -24] },
-  estela: true,
+  estela: "horario",
 });
 
 /* Atrás (medio): coz hacia atrás con la pierna */
@@ -845,7 +849,7 @@ const AG_HACHAZO: Pose = con(SUJETA, {
   nombre: "Agarrado: hachazo", texto: "Hachazo de arriba abajo sobre el agarrado, volcada sobre él.",
   N: [12, -42], cab: [13, -45], inc: 0.3,
   bD: { h: [5, -40], c: [14, -38], m: [22, -33], tipo: "agarre", ang: 40 }, hacha: { ang: 40 }, cara: { ojos: "furia", boca: "dientes" },
-  estela: true,
+  estela: "horario",
 });
 const AG_CLAVA: Pose = con(SUJETA, { nombre: "Agarrado: clava el arpón", texto: "Le clava un arpón con cadena con la mano libre, a quemarropa.", bL: { h: [12, -41], c: [17, -40], m: [24, -40] }, arpon: { ang: 0, mano: "L" }, cara: { ojos: "furia", boca: "dientes" } });
 
@@ -858,7 +862,7 @@ const CAZA_LANZA: Pose = con(ARPON_LANZA, { nombre: "Cacería: lanza", texto: "L
 const CAZA_SUJETA: Pose = con(TIRA_AGARRA, { nombre: "Cacería: sujeta", texto: "Sujeta las tres cadenas con las dos manos, tensándolas." });
 const CAZA_TIRA: Pose = con(TIRA_TIRON, { nombre: "Cacería: tira", texto: "Tira de las tres cadenas a la vez con todo el cuerpo." });
 const CAZA_ALZA: Pose = con(AG_HACHA_ALZA, { nombre: "Cacería: alza", texto: "Suelta las cadenas y alza la hachuela a dos manos para el remate.", bL: { h: [12, -41], c: [8, -54], m: [1, -63] }, orden: { bL: "delante" } });
-const CAZA_REMATE: Pose = con(MEDIO_TAJO, { nombre: "Cacería: remate", texto: "Remate brutal con la hachuela de arriba abajo sobre las presas que llegan arrastradas.", bD: { h: [14, -37], c: [22, -33], m: [30, -26], tipo: "agarre", ang: 45 }, hacha: { ang: 45 }, estela: true });
+const CAZA_REMATE: Pose = con(MEDIO_TAJO, { nombre: "Cacería: remate", texto: "Remate brutal con la hachuela de arriba abajo sobre las presas que llegan arrastradas.", bD: { h: [14, -37], c: [22, -33], m: [30, -26], tipo: "agarre", ang: 45 }, hacha: { ang: 45 }, estela: "horario" });
 
 const GOLPES_ESPECIALES: Partial<Record<IdGolpe, Clave[]>> = {
   esp_neutral: [[0, ARPON_SACA], [5, ARPON_ARMA], [10, ARPON_LANZA], [18, ARPON_RECOGE], [27, GUARDIA]],
@@ -1329,6 +1333,9 @@ export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | nu
 /* Todos los dibujos del repertorio, para la hoja de revisión */
 export const POSES_REPERTORIO: Record<string, Pose[]> = {
   "Aire y suelo": [AGACHADA, IMPULSO, SUBE, CUMBRE, CAE, BOLA, ESQUIVA_AIRE, INDEFENSA, ATERRIZA],
+  "Reacciones": [BLOQUEA, BLOQUEA_GOLPE, ROTA, ROTA_B, ESQUIVA, RUEDA, GOLPEADA, GOLPEADA_LEVE, GOLPEADA_ESPALDA, DESPEDIDA, DESPEDIDA_B, DESPEDIDA_ESPALDA, TUMBADA, DESPEGA, SENTADA, RODILLA, AGARRADA, ATRAPADA, PARADA, TRASTABILLA, INCORPORA],
+  "Bordes, pared y giro": [COLGADA, TREPA, SALTO_PARED, SE_GIRA, ARRANCA],
+  "Partida": [ENTRADA, ENT_TIRA, ENT_SUBE, VIC_ALZA, VICTORIA, VICTORIA_B, DERROTA],
 };
 /* Golpes ya dibujados en el estilo nuevo, con sus claves (fotograma de inicio y pose) */
 const GOLPES: Partial<Record<IdGolpe, Clave[]>> = { ...GOLPES_SUELO, ...GOLPES_AIRE, ...GOLPES_ESPECIALES, ...GOLPES_NUEVOS };
