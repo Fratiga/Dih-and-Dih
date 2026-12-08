@@ -738,17 +738,17 @@ window.FACCIONES = [
     `
   },
   {
-    id: "guardianes-del-korvath",
-    title: "Los Guardianes del Korvath",
+    id: "guardianes-del-minnar",
+    title: "Los Guardianes del Minnar",
     category: "Facciones",
-    tags: ["orden-religiosa", "har", "korvath"],
+    tags: ["orden-religiosa", "har", "minnar"],
     summary: "Los únicos habitantes de Har que no responden ante ningún jarl, custodios de los pocos lugares neutrales de la alianza.",
     tipo: "Orden Religiosa",
     region: "Har, Uldum, Sindra",
     ideologia: "Ningún jarl gobierna lo que es sagrado; lo sagrado se sostiene solo mediante lo que se deja.",
     miembrosConocidos: [],
     relaciones: [
-      { id: "korvath", signo: "Orden religiosa oficial de" },
+      { id: "minnar", signo: "Orden religiosa oficial de" },
       { id: "piedra-del-legado", signo: "Custodian" },
       { id: "glaciar-de-los-juramentos", signo: "Custodian" },
       { id: "circulo-de-hierro", signo: "Custodian" },

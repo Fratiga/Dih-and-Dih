@@ -4280,7 +4280,7 @@ window.LUGARES = [
     summary: "Una alianza inestable de reinos del norte gobernados por jarls, reyes y caudillos.",
     region: "Uldum, Sindra",
     gobierno: "Alianza de pequeños reinos (jarls, reyes y caudillos)",
-    religionPredominante: "Korvath",
+    religionPredominante: "Minnar",
     lugaresDestacados: ["Skarholm (capital)", "Kraghold", "Fiordoscuro", "Piedra del Legado", "Mercado del Deshielo", "Glaciar de los Juramentos", "Fiordo Helado", "Bosque de Invierno", "Thrandheim", "Balvik", "Vardsund", "El Círculo de Hierro", "Manantial de Brasa", "Cripta de los Lobos", "El Salón de los Cantores", "Los Yermos del Destierro"],
     content: `
       <p>Una alianza inestable de reinos del norte. Aunque los extranjeros la
@@ -5721,15 +5721,15 @@ window.LUGARES = [
     title: "Piedra del Legado",
     category: "Lugares",
     tags: ["aldea", "har", "uldum", "sindra", "alianza"],
-    summary: "Campo de monolitos sagrados para el Korvath donde clanes rivales depositan armas por acuerdo tácito, uno de los pocos lugares neutrales de Har.",
+    summary: "Campo de monolitos sagrados para el Minnar donde clanes rivales depositan armas por acuerdo tácito, uno de los pocos lugares neutrales de Har.",
     region: "Har, Uldum, Sindra",
-    gobierno: "Guardianes del Korvath",
-    religionPredominante: "Korvath",
+    gobierno: "Guardianes del Minnar",
+    religionPredominante: "Minnar",
     lugaresDestacados: [],
     content: `
       <p>Cientos de piedras verticales, cada una tallada con el nombre y las hazañas
       de un guerrero muerto, se alzan en hileras irregulares sobre una llanura
-      abierta a varios días de camino de Skarholm. Para el Korvath, ser recordado
+      abierta a varios días de camino de Skarholm. Para el Minnar, ser recordado
       en la Piedra del Legado vale más que cualquier tesoro, y los clanes de Har
       envían regularmente a sus mejores narradores para grabar los nombres de sus
       caídos antes de que otro clan reclame el honor de la última hilera libre.</p>
@@ -8207,7 +8207,7 @@ window.LUGARES = [
     summary: "Glaciar de Har donde los jarls rivales sellan tratados temporales, terreno considerado demasiado hostil para que ninguna facción lo controle.",
     region: "Har, Uldum, Sindra",
     gobierno: "",
-    religionPredominante: "Korvath",
+    religionPredominante: "Minnar",
     lugaresDestacados: [],
     content: `
       <p>Ni siquiera el jarl más ambicioso ha logrado establecer un asentamiento
@@ -8215,7 +8215,7 @@ window.LUGARES = [
       Har, lo que paradójicamente lo convirtió en el terreno neutral preferido para sellar
       tratados temporales entre facciones rivales. El hielo bajo los pies de quienes
       negocian aquí recuerda a todos lo poco que dura cualquier acuerdo.</p>
-      <p>Los Guardianes del Korvath consideran el glaciar sagrado por derecho propio,
+      <p>Los Guardianes del Minnar consideran el glaciar sagrado por derecho propio,
       y cualquier tratado firmado sobre su superficie se considera vinculado por el
       honor de los muertos, no solo por la palabra de los vivos.</p>
     `
@@ -8492,7 +8492,7 @@ window.LUGARES = [
     summary: "Fortaleza en expansión del jarl Thrandulf, quien acumula más juramentos de vasallaje que cualquier otro caudillo de Har desde la fundación de la alianza.",
     region: "Har, Uldum, Sindra",
     gobierno: "Jarl Thrandulf",
-    religionPredominante: "Korvath",
+    religionPredominante: "Minnar",
     lugaresDestacados: [],
     content: `
       <p>Thrandheim empezó como un asentamiento más, apenas distinto de
@@ -8518,7 +8518,7 @@ window.LUGARES = [
     summary: "Aldea ballenera en la costa norte de Har, cuya economía entera depende de la caza estacional y cuyas casas mezclan madera con hueso de ballena.",
     region: "Har, Uldum, Sindra",
     gobierno: "Jarl local",
-    religionPredominante: "Korvath",
+    religionPredominante: "Minnar",
     lugaresDestacados: [],
     content: `
       <p>Cada invierno, los balleneros de Balvik salen en botes pequeños y
@@ -8531,7 +8531,7 @@ window.LUGARES = [
       <p>Las casas de Balvik mezclan madera con costillas de ballena
       reforzando los techos, una técnica que los visitantes de otros
       asentamientos de Har encuentran macabra y los propios habitantes
-      consideran simplemente práctica. Los narradores del Korvath cantan aquí
+      consideran simplemente práctica. Los narradores del Minnar cantan aquí
       historias distintas a las que se escuchan en Skarholm, centradas menos
       en la guerra y más en el mar como enemigo digno.</p>
     `
@@ -8567,8 +8567,8 @@ window.LUGARES = [
     tags: ["naturaleza", "har", "uldum", "sindra"],
     summary: "Llanura pedregosa donde los guerreros de Har resuelven insultos personales mediante duelo formal, distinta de los campos de batalla de las guerras entre clanes.",
     region: "Har, Uldum, Sindra",
-    gobierno: "Guardianes del Korvath",
-    religionPredominante: "Korvath",
+    gobierno: "Guardianes del Minnar",
+    religionPredominante: "Minnar",
     lugaresDestacados: [],
     content: `
       <p>A diferencia de las guerras entre clanes, que se libran por
@@ -8576,7 +8576,7 @@ window.LUGARES = [
       aquí, en un círculo de piedras de hierro clavadas verticalmente que
       marca el límite del combate. Dos guerreros entran, uno sale, y el
       vencedor no puede ser perseguido después por parientes del caído sin
-      perder todo honor ante el Korvath.</p>
+      perder todo honor ante el Minnar.</p>
       <p>Los Guardianes que vigilan el círculo no intervienen en el combate
       mismo, solo verifican que ambos contendientes entraron por voluntad
       propia y que las armas cumplen las reglas acordadas. Jarls y campesinos
@@ -8615,7 +8615,7 @@ window.LUGARES = [
     summary: "Red de cuevas en las montañas de Har donde el clan Ulfhaug cría y adiestra lobos de guerra desde hace generaciones, temidos casi tanto como sus guerreros.",
     region: "Har, Uldum, Sindra",
     gobierno: "Clan Ulfhaug",
-    religionPredominante: "Korvath",
+    religionPredominante: "Minnar",
     lugaresDestacados: [],
     content: `
       <p>El clan Ulfhaug vive junto a estas cuevas desde tiempos que ni sus
@@ -8640,7 +8640,7 @@ window.LUGARES = [
     summary: "Salón donde los skalds de Har compiten cada año por el derecho a narrar la historia reciente de la alianza, versión oral que a menudo choca con lo grabado en la Piedra del Legado.",
     region: "Har, Uldum, Sindra",
     gobierno: "Círculo de skalds",
-    religionPredominante: "Korvath",
+    religionPredominante: "Minnar",
     lugaresDestacados: [],
     content: `
       <p>Una vez al año, los mejores narradores de cada clan de Har se
@@ -8653,7 +8653,7 @@ window.LUGARES = [
       <p>Las versiones que salen de aquí no siempre coinciden con los
       nombres grabados en la Piedra del Legado, y esa fricción entre lo
       cantado y lo tallado en piedra genera disputas ocasionales sobre qué
-      clan hizo realmente qué en cada batalla. Los Guardianes del Korvath se
+      clan hizo realmente qué en cada batalla. Los Guardianes del Minnar se
       mantienen deliberadamente al margen de esas discusiones, considerando
       ambas formas de recordar igual de sagradas.</p>
     `
@@ -8663,10 +8663,10 @@ window.LUGARES = [
     title: "Los Yermos del Destierro",
     category: "Lugares",
     tags: ["naturaleza", "har", "uldum", "sindra"],
-    summary: "Franja de tierra baldía más allá del territorio de cualquier clan de Har, donde se abandona a quienes rompen el honor del Korvath, condenados a sobrevivir solos o no sobrevivir en absoluto.",
+    summary: "Franja de tierra baldía más allá del territorio de cualquier clan de Har, donde se abandona a quienes rompen el honor del Minnar, condenados a sobrevivir solos o no sobrevivir en absoluto.",
     region: "Har, Uldum, Sindra",
     gobierno: "",
-    religionPredominante: "Korvath",
+    religionPredominante: "Minnar",
     lugaresDestacados: [],
     content: `
       <p>Cuando un jarl declara a alguien proscrito por romper una tregua

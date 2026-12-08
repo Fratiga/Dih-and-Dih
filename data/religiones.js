@@ -461,8 +461,8 @@ window.RELIGIONES = [
     `
   },
   {
-    id: "korvath",
-    title: "Korvath",
+    id: "minnar",
+    title: "Minnar",
     category: "Religión",
     tags: ["legado", "artesanos", "har"],
     summary: "Aquello que posees debe poder sobrevivirte.",
@@ -472,7 +472,7 @@ window.RELIGIONES = [
     muerte: "El momento en que una persona deja de actuar y comienza a ser juzgada únicamente por aquello que dejó.",
     eternos: "Paradójicamente problemáticos, ya que al no morir, nunca llega el momento definitivo de medir su legado.",
     content: `
-      <p>Korvath enseña que la verdadera medida de una persona son las consecuencias
+      <p>El Minnar enseña que la verdadera medida de una persona son las consecuencias
       que deja después de desaparecer.</p>
       <p>La riqueza consumida muere contigo. La riqueza utilizada para levantar algo
       puede sobrevivirte. Un maestro continúa mediante sus alumnos. Un gobernante

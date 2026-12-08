@@ -5306,7 +5306,7 @@ window.ENTRIES = [
       <p>La Taumaturgia Superior clasifica ciertos conflictos de esta clase como contiendas de marco,
       pues ya no se disputa únicamente un fenómeno, sino qué secuencia debe considerarse válida.</p>
       <p>No existe ningún registro académico confirmado de una contienda temporal a escala comparable
-      con la Fractura Continental. La Facultad considera favorable que esta afirmación continúe siendo
+      con la Escisión de Gylas. La Facultad considera favorable que esta afirmación continúe siendo
       cierta.</p>
       <h4 id="cap-24">Capítulo XXIV — Ética de la predicción</h4>
       <p>La posibilidad de conocer información futura plantea problemas éticos aun cuando no exista
@@ -9691,7 +9691,7 @@ window.ENTRIES = [
         <a href="#cap-16">XVI. Errores historiográficos: traducciones imperfectas, precursores y progreso lineal</a>
         <a href="#cap-17">XVII. Tecnología sin teoría y teoría sin tecnología</a>
         <a href="#cap-18">XVIII. Guerra y catástrofe como motores de reforma</a>
-        <a href="#cap-19">XIX. La Fractura Continental y sus consecuencias</a>
+        <a href="#cap-19">XIX. La Escisión de Gylas y sus consecuencias</a>
         <a href="#cap-20">XX. Epidemias, medicina y la Peste Gris</a>
         <a href="#cap-21">XXI. Tribunales, el error mágico y la profesionalización</a>
         <a href="#cap-22">XXII. Dolbred: síntesis, clasificación e instituciones rivales</a>
@@ -9958,8 +9958,8 @@ window.ENTRIES = [
       Después de desbordamientos, epidemias o fallos rituales aparecen nuevas licencias, registros
       y protocolos, y Seguridad Ritual moderna está escrita en parte sobre la memoria de
       incidentes anteriores.</p>
-      <h4 id="cap-19">Capítulo XIX — La Fractura Continental y sus consecuencias</h4>
-      <p>La Fractura Continental ocupa un lugar central en la historiografía de la Taumaturgia
+      <h4 id="cap-19">Capítulo XIX — La Escisión de Gylas y sus consecuencias</h4>
+      <p>La Escisión de Gylas ocupa un lugar central en la historiografía de la Taumaturgia
       Superior. Las reconstrucciones modernas la interpretan como convergencia de dos estructuras
       de escala territorial incompatibles, aunque las fuentes antiguas utilizan vocabularios de
       juicio, ruptura del mundo y soberanía enfrentada que no deben reducirse a terminología
@@ -12530,7 +12530,7 @@ window.ENTRIES = [
       incompatibles mediante una reorganización espontánea. En estos casos, caminos, edificios y
       distancias pueden adquirir configuraciones nuevas sin que exista una transición gradual entre
       el estado anterior y el resultante.</p>
-      <p>La Fractura Continental constituye un ejemplo extremo de reorganización territorial, aunque
+      <p>La Escisión de Gylas constituye un ejemplo extremo de reorganización territorial, aunque
       su estudio pertenece principalmente a Taumaturgia Superior y Metafísica Arcana.</p>
       <h4 id="cap-15">Capítulo XV — Planos y condiciones propias</h4>
       <p>Los planos pueden presentar diferencias en gravedad, tiempo, materia, causalidad o
@@ -18384,7 +18384,7 @@ window.ENTRIES = [
         <a href="#cap-12">XII. Contienda</a>
         <a href="#cap-13">XIII. Colapso y fatiga de cierre</a>
         <a href="#cap-14">XIV. Clasificación de riesgo</a>
-        <a href="#cap-15">XV. La Fractura Continental</a>
+        <a href="#cap-15">XV. La Escisión de Gylas</a>
         <a href="#cap-16">XVI. Consecuencias académicas</a>
         <a href="#cap-17">XVII. El problema de las leyes locales</a>
         <a href="#cap-conclusion">Conclusión</a>
@@ -18406,8 +18406,8 @@ window.ENTRIES = [
       que una manifestación destructiva de enorme intensidad. La distinción depende de la escala de
       organización sobre la que actúa.</p>
       <p>La historia académica de esta disciplina está inseparablemente ligada a los desastres que
-      obligaron a formularla. El más conocido de ellos fue la fractura territorial producida durante una
-      guerra del período tardío imperial, cuando dos técnicas de naturaleza todavía discutida entraron en
+      obligaron a formularla. El más conocido de ellos fue la Escisión de Gylas, producida durante una
+      guerra de finales de la Era de los Linajes, cuando dos técnicas de naturaleza todavía discutida entraron en
       conflicto sobre una extensión que los modelos contemporáneos consideraban imposible de sostener. El
       continente original quedó dividido en dos masas estables.</p>
       <p>Los textos populares describen aquel episodio como el choque de dos poderes inconmensurables. La
@@ -18569,8 +18569,8 @@ window.ENTRIES = [
       compensación capaces de responder a cambios inesperados. Una Manifestación Coral sin redundancia
       suficiente puede colapsar de manera abrupta si pierde incluso un componente aparentemente
       secundario.</p>
-      <p>Las técnicas militares de este tipo son objeto de regulación internacional desde la Fractura
-      Continental.</p>
+      <p>Las técnicas militares de este tipo son objeto de regulación internacional desde la Escisión
+      de Gylas.</p>
       <h4 id="cap-10">Capítulo X — Inversión de condición</h4>
       <p>La Inversión de Condición deriva conceptualmente de los operadores de negación estudiados por la
       Arcanomática, pero su aplicación superior es incomparablemente más exigente. En lugar de invertir un
@@ -18646,7 +18646,7 @@ window.ENTRIES = [
       utilizarla implica afirmar un conocimiento de las leyes fundamentales que la academia todavía no
       posee.</p>
       <p>Aun así, ciertos acontecimientos resultan difíciles de clasificar de otra manera.</p>
-      <h4 id="cap-15">Capítulo XV — La Fractura Continental</h4>
+      <h4 id="cap-15">Capítulo XV — La Escisión de Gylas</h4>
       <p>El acontecimiento que dio origen a la Taumaturgia Superior moderna ocurrió durante una guerra cuya
       documentación permanece incompleta. Dos practicantes, pertenecientes a tradiciones distintas y cuyas
       identidades continúan siendo objeto de discusión histórica, desplegaron técnicas de escala
@@ -18668,7 +18668,7 @@ window.ENTRIES = [
       minoría significativa de la Facultad sostiene que debería considerarse un fenómeno de orden
       fundamental.</p>
       <h4 id="cap-16">Capítulo XVI — Consecuencias académicas</h4>
-      <p>La Fractura Continental modificó profundamente la organización de los estudios mágicos. Técnicas
+      <p>La Escisión de Gylas modificó profundamente la organización de los estudios mágicos. Técnicas
       que anteriormente se investigaban en facultades separadas comenzaron a compararse bajo un marco común,
       y los conceptos de clausura, prioridad, continuidad y contienda adquirieron una importancia que antes
       no poseían.</p>
@@ -18709,7 +18709,7 @@ window.ENTRIES = [
       <p>Su peligrosidad procede de la misma propiedad que las vuelve útiles. Cuando una técnica modifica
       una condición de marco, sus consecuencias pueden extenderse más allá del instante de ejecución y
       continuar reorganizando aquello que la rodea.</p>
-      <p>La historia de la Fractura Continental demuestra que la incompatibilidad entre dos estructuras
+      <p>La historia de la Escisión de Gylas demuestra que la incompatibilidad entre dos estructuras
       puede resultar más destructiva que la energía de cualquiera de ellas por separado. Por ello, el
       estudio moderno de estas técnicas insiste tanto en comprensión, delimitación y cierre como en
       potencia.</p>
