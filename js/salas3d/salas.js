@@ -60,28 +60,27 @@ function taberna(c) {
   c.cascaron();
   c.luzAmbiente(1.2);
 
-  // Fondo, a la izquierda: la entrada a la Biblioteca entre dos estanterías
+  // Fondo, a la izquierda: la entrada a la Biblioteca (un arco con una estantería al lado), a la derecha de donde acaba la escalera
   {
-    const g = c.grupo(-5.2, 0, 0, null);
-    estanteria(c, -1.15, ZF + 0.3, 1.1, 3.2, 4, g, 5);
+    const g = c.grupo(-4.9, 0, 0, null);
     estanteria(c, 1.15, ZF + 0.3, 1.1, 3.2, 8, g, 5);
-    c.caja3(1.4, 0.3, 0.55, c.L(T.madera("#5a3b22", 2)), 0, 2.55, ZF + 0.3, g);
+    c.caja3(0.16, 2.55, 0.5, c.L(T.madera("#5a3b22", 2)), -0.68, 0, ZF + 0.3, g);
+    c.caja3(1.52, 0.3, 0.55, c.L(T.madera("#5a3b22", 2)), 0, 2.55, ZF + 0.3, g);
     const [lz, k] = c.lienzo(24, 36);
     k.fillStyle = "#0e0a12"; k.fillRect(0, 0, 24, 36);
     k.fillStyle = "#3a2516"; k.fillRect(2, 8, 20, 28);
     const lib = ["#8e2f2f", "#2f4f7a", "#b88a2e", "#3f6b3a", "#5d3a78"];
     for (let f = 0; f < 4; f++) for (let i = 0; i < 9; i++) { k.fillStyle = lib[(i * 3 + f) % 5]; k.fillRect(3 + i * 2, 10 + f * 7, 2, 5 + ((i + f) % 2)); }
     k.fillStyle = "rgba(255,190,110,.22)"; k.fillRect(0, 0, 24, 36);
-    c.plano(1.2, 2.5, c.L(c.textura(lz)), 0, 1.27, ZF + 0.06, 0, 0, g);
+    c.plano(1.2, 2.5, c.L(c.textura(lz)), 0, 1.27, ZF + 0.16, 0, 0, g);
     c.sprite(S.planta(), 0.5, 0.66, 1.4, 3.53, ZF + 0.3, 0, g);
     c.plano(1.2, 0.24, new c.THREE.MeshLambertMaterial({ map: T.letrero("BIBLIOTECA", "#2a1a10", "#e8c87a", 96, 20) }), 0, 2.7, ZF + 0.58, 0, 0, g);
     c.zona(g, "#biblioteca", "Biblioteca");
-    c.ocupar(-5.2, ZF + 0.3, 3.4, 0.6);
+    c.ocupar(-4.6, ZF + 0.3, 2.4, 0.6);
   }
   // Fondo: la puerta trasera de los Establos
-  c.puerta(0, -2.55, "#establos", "Establos", { doble: true, ancho: 1.4, alto: 2.3, madera: "#8a6a3a", letrero: "ESTABLOS" });
-  { const h = new c.THREE.Mesh(new c.THREE.TorusGeometry(0.16, 0.035, 4, 10, Math.PI), c.color(0x8d8d99)); h.position.set(-2.55, 2.95, ZF + 0.1); h.rotation.z = Math.PI; c.add(h); }
-  c.caja3(0.9, 0.45, 0.55, c.L(T.heno()), -3.55, 0, ZF + 0.95); c.ocupar(-3.55, ZF + 0.95, 0.9, 0.55);
+  c.puerta(0, -2.3, "#establos", "Establos", { doble: true, ancho: 1.2, alto: 2.3, madera: "#8a6a3a", letrero: "ESTABLOS" });
+  { const h = new c.THREE.Mesh(new c.THREE.TorusGeometry(0.16, 0.035, 4, 10, Math.PI), c.color(0x8d8d99)); h.position.set(-2.3, 2.95, ZF + 0.22); h.rotation.z = Math.PI; c.add(h); }
   // Chimenea, fuego y el cuadro que cicla los fanarts
   {
     const piedra = c.L(T.piedra("#7a6e66", 27, [1.4, 1.1]));

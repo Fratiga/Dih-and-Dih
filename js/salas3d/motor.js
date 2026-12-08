@@ -10,8 +10,8 @@
    Rendimiento (gráfica integrada): tope de píxeles, sin MSAA, 30 fps con algo moviéndose y 20 en reposo, y se para fuera de pantalla.
 ============================================================================= */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
-import { crearTexturas } from "./texturas.js?v=20271271";
-import { SALAS } from "./salas.js?v=20271307";
+import { crearTexturas } from "./texturas.js?v=20271310";
+import { SALAS } from "./salas.js?v=20271310";
 
 export function montarSalas3D(caja, opciones = {}) {
   const base = opciones.base || "";
@@ -168,7 +168,8 @@ export function montarSalas3D(caja, opciones = {}) {
 
     /* Una puerta en una pared lateral (lado -1 izquierda, 1 derecha) o en la del fondo (lado 0, z es la x) */
     ctx.puerta = (lado, pos, href, nombre, o = {}) => {
-      const g = lado === 0 ? ctx.grupo(pos, 0, ctx.ZF + 0.03, null) : ctx.grupo(lado < 0 ? ctx.X0 + 0.02 : ctx.X1 - 0.02, 0, pos, null);
+      // Por delante del zócalo y de su moldura (sobresalen hasta 0,13 de la pared): si no, tapan la mitad de abajo de la puerta
+      const g = lado === 0 ? ctx.grupo(pos, 0, ctx.ZF + 0.16, null) : ctx.grupo(lado < 0 ? ctx.X0 + 0.16 : ctx.X1 - 0.16, 0, pos, null);
       g.rotation.y = lado === 0 ? 0 : -lado * Math.PI / 2;
       const ancho = o.ancho || 1.1, alto = o.alto || 2.2;
       caja3(ancho + 0.22, alto + 0.15, 0.1, color(0x2a1a10), 0, 0, 0, g, false);
