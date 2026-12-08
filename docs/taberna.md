@@ -13,7 +13,7 @@ objeto en la maqueta):
 
 | Sala (hash) | Qué hay |
 |---|---|
-| Taberna | La mesa de los protagonistas, la chimenea con el cuadro de fanarts, la barra con el tabernero, la rocola, el tablón de peticiones (con los cuatro Fanarts nuevos increibles asombrosos increibles asombrosos) y el Intercambios. La escalera sube a Mi habitación y hay una puerta a cada sala (el Despacho solo lo ve el admin). |
+| Taberna | Todo apoyado en una pared y el suelo de delante libre. Al fondo: el arco de la Biblioteca, el tablón de peticiones colgado (con los cuatro Fanarts nuevos increibles asombrosos increibles asombrosos) sobre la leña, la chimenea con el cuadro de fanarts, la rocola, la barra con el tabernero y la puerta trasera a los Establos. Izquierda: la escalera (arriba, Mi habitación y, solo para el admin, el Despacho) y la puerta de la Sala de campaña. Derecha: Sala recreativa, Salón de naipes y el rincón del trueque (Intercambios). En el centro, la mesa de los protagonistas. |
 | `#biblioteca` | Dos alturas de estantes (Mundo abajo, Archivo en la galería), Reglas y cifras en la pared derecha con la Biblioteca de los jugadores, y el Compendio completo en la mesa de lectura. |
 | `#juegos` | Sala recreativa: Minijuegos (el rótulo de neón), las máquinas, arquería y ajedrez; solo admin, Estocatta, Duelo y Ostelar. La mesa de billar es decoración. |
 | `#naipes` | Salón de naipes: Álbum, Mazos y Batalla de Triunfos, Las Veintiuna Velas (con Cera) y El Pozo del Dragón. |
