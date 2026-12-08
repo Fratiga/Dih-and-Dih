@@ -50,3 +50,51 @@ html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--tex
 .br-tabla tr.is-ganador td { font-weight: 800; }
 .br-punto { display: inline-block; width: 10px; height: 10px; margin-right: 8px; }
 .br-ranura .br-selector { grid-template-columns: 62px 24px 1fr 24px; font-size: 13px; }
+
+/* ---------- Selección de luchador (al estilo de Smash, en plano: sin degradados ni brillos) ---------- */
+.br-sel { width: min(1180px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 18px 20px 20px; background: var(--panel); border: 1px solid var(--borde); }
+.br-sel-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 14px; }
+.br-sel-titulo { margin: 0; font-family: "Nunito", system-ui, sans-serif; font-weight: 800; font-style: italic; font-size: 34px; letter-spacing: 1px; text-transform: uppercase; line-height: 1; }
+.br-sel-reglas { display: flex; gap: 4px 18px; flex-wrap: wrap; }
+.br-sel-reglas .br-selector { grid-template-columns: auto 28px minmax(130px, auto) 28px; }
+
+.br-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
+.br-celda { position: relative; padding: 0; border: 3px solid #0b0a10; background: #eceae4; cursor: pointer; aspect-ratio: 1 / 1.08; overflow: hidden; display: block; }
+.br-celda:hover { border-color: var(--tenue); }
+.br-celda:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.br-celda-img { position: absolute; inset: 0 0 22px 0; width: 100%; height: calc(100% - 22px); object-fit: cover; object-position: 50% 30%; image-rendering: auto; }
+.br-celda-nombre { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; line-height: 22px; background: #0b0a10; color: var(--texto); font-weight: 800; font-style: italic; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+.br-celda.is-elegido { border-color: var(--color); }
+.br-celda.is-elegido .br-celda-nombre { background: var(--color); color: #fff; }
+.br-celda.is-elegido .br-celda-img { animation: br-pick .22s ease-out; }
+@keyframes br-pick { from { transform: scale(1.12); } to { transform: scale(1); } }
+.br-celda-pronto { position: absolute; top: 4px; left: 4px; background: #0b0a10; color: var(--tenue); font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 1px 5px; letter-spacing: .5px; }
+.br-celda-fichas { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; }
+.br-ficha { color: #fff; font-family: "Pixelify Sans", monospace; font-size: 12px; padding: 0 4px; line-height: 16px; border: 1px solid #0b0a10; }
+.br-maniqui { display: grid; place-items: center; background: #3b4256; color: #c9d1e0; font-family: "Pixelify Sans", monospace; font-size: 40px; }
+.br-celda.is-prueba { background: #3b4256; }
+
+.br-cartas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+@media (max-width: 760px) { .br-cartas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.br-carta { position: relative; background: var(--color); border: 3px solid #0b0a10; padding: 6px 6px 4px; }
+.br-carta.is-vacia { background: var(--panel2); }
+.br-carta.is-activa { outline: 3px solid var(--texto); outline-offset: 2px; }
+.br-carta-n { position: absolute; top: 4px; left: 8px; z-index: 2; font-family: "Pixelify Sans", monospace; font-size: 26px; color: #fff; line-height: 1; text-shadow: 2px 2px 0 #0b0a10; }
+.br-carta.is-vacia .br-carta-n { color: var(--tenue); text-shadow: none; }
+.br-carta-marco { position: relative; aspect-ratio: 1 / 1; background: #eceae4; border: 2px solid #0b0a10; overflow: hidden; cursor: pointer; display: grid; place-items: center; }
+.br-carta.is-vacia .br-carta-marco { background: var(--panel); cursor: default; }
+.br-carta-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; animation: br-pick .22s ease-out; }
+.br-carta-img.br-maniqui { font-size: 72px; }
+.br-carta-nombre { position: absolute; left: 0; right: 0; bottom: 0; background: #0b0a10; color: #fff; font-weight: 800; font-style: italic; font-size: 20px; text-transform: uppercase; letter-spacing: 1px; padding: 3px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-carta-pronto { position: absolute; left: 0; right: 0; top: 0; background: #0b0a10; color: #ff9a6a; font-size: 12px; font-weight: 800; text-align: center; padding: 3px; }
+.br-carta-unir { font-size: 13px; }
+.br-carta .br-selector { grid-template-columns: 54px 22px 1fr 22px; font-size: 12px; margin: 5px 0 0; }
+.br-carta:not(.is-vacia) .br-selector-et { color: #fff; }
+.br-carta:not(.is-vacia) .br-selector-val { color: #fff; }
+.br-carta:not(.is-vacia) .br-flecha { background: rgba(11, 10, 16, .35); border-color: rgba(11, 10, 16, .6); color: #fff; }
+
+.br-a-luchar { display: block; width: 100%; margin-top: 4px; padding: 12px; font-family: "Nunito", system-ui, sans-serif; font-size: 30px; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 2px; color: #fff; background: #d9483b; border: 3px solid #0b0a10; }
+.br-a-luchar:hover:not(:disabled) { background: #e5584a; }
+.br-a-luchar:disabled { background: var(--panel2); color: var(--tenue); opacity: 1; }
+.br-mas { margin-top: 14px; color: var(--tenue); font-size: 14px; }
+.br-mas > summary { cursor: pointer; color: var(--texto); font-weight: 800; }

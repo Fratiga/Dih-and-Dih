@@ -13,15 +13,16 @@ import { nombreDibujo } from "./arte/indice.ts";
 import { NOMBRE_FUENTE, capturarTeclado, mandosConectados } from "./entrada/controles.ts";
 import type { Fuente } from "./entrada/controles.ts";
 import { panelControles } from "./entrada/configurar.ts";
+import { ELENCO } from "./elenco.ts";
+import type { EntradaElenco } from "./elenco.ts";
 import { despertarAudio, ponerSonido, sonidoActivo } from "./render/sonido.ts";
 
 function permitido(): boolean {
   if (import.meta.env.DEV) return true;
-  if (["localhost", "127.0.0.1"].includes(location.hostname)) return true;   // probando en el propio PC
+  if (["localhost", "127.0.0.1"].includes(location.hostname)) return true;   
   try { return localStorage.getItem("compendioAdmin") === "1"; } catch { return false; }
 }
 
-/* ---------- Opciones del menú ---------- */
 
 const FUENTES: Fuente[] = ["nadie", "teclado1", "teclado2", "mando0", "mando1", "mando2", "mando3", "ia1", "ia2", "ia3", "maniqui"];
 const REGLAS = [
@@ -34,7 +35,8 @@ const REGLAS = [
 ];
 const EQUIPOS = ["Rojo", "Azul"];
 
-interface Ranura { fuente: Fuente; pj: number; equipo: number }
+/* pj: índice en PERSONAJES del último luchador jugable elegido; elegido: id del elenco (puede ser uno aún no jugable) */
+interface Ranura { fuente: Fuente; pj: number; equipo: number; elegido?: string }
 const estado = {
   ranuras: [
     { fuente: "teclado1", pj: 0, equipo: 0 },
@@ -115,38 +117,140 @@ const ciclo = (v: number, n: number, paso: number) => (v + paso + n) % n;
 /* «Maniquí ligero» → «Ligero» para que quepa en la tarjeta */
 const corto = (n: string) => { const s = n.replace("Maniquí ", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
 
+/* ---------- Selección de luchador (al estilo de Smash) ----------
+   Arriba, la rejilla del elenco con los retratos normales; abajo, una tarjeta por jugador. Se elige para el jugador
+   activo (resaltado; se cambia pulsando su tarjeta) y el activo pasa al siguiente. Un personaje elegido se ve en su
+   versión «pick», en la rejilla y en la tarjeta, hasta que empieza la partida. Solo se puede empezar con personajes
+   jugables (por ahora, Torvrena y los maniquíes de prueba). */
+let activo = 0;
+const entradaDe = (r: Ranura): EntradaElenco =>
+  ELENCO.find((e) => e.id === r.elegido) ?? ELENCO.find((e) => e.pj === r.pj) ?? ELENCO[0];
+function elegir(e: EntradaElenco): void {
+  const r = estado.ranuras[activo];
+  if (r.fuente === "nadie") r.fuente = activo === 0 ? "teclado1" : activo === 1 ? "teclado2" : "ia2";
+  r.elegido = e.id;
+  if (e.pj !== null) r.pj = e.pj;
+  // el siguiente jugador activo que todavía juega
+  for (let k = 1; k <= 4; k++) { const j = (activo + k) % 4; if (estado.ranuras[j].fuente !== "nadie") { activo = j; break; } }
+  guardar();
+  pintarMenu();
+}
+function retrato(e: EntradaElenco, pick: boolean, clase: string): HTMLElement {
+  const src = pick ? e.pick : e.normal;
+  if (src) {
+    const im = document.createElement("img");
+    im.className = clase; im.src = src; im.alt = e.nombre; im.draggable = false;
+    return im;
+  }
+  const d = document.createElement("div");
+  d.className = `${clase} br-maniqui`;
+  d.textContent = e.id === "maniqui-pesado" ? "P" : "L";
+  return d;
+}
+
 function pintarMenu(): void {
   capturarTeclado(false);
   raiz.dataset.pantalla = "menu";
   const mandos = mandosConectados();
+  if (estado.ranuras[activo].fuente === "nadie") activo = Math.max(0, estado.ranuras.findIndex((r) => r.fuente !== "nadie"));
   ui.innerHTML = "";
   const caja = document.createElement("div");
-  caja.className = "br-menu";
-  caja.innerHTML = `
-    <header class="br-cabecera">
-      <h1 class="br-titulo">BRAWL</h1>
-      <p class="br-sub">Prueba · Torvrena y dos maniquíes de prueba</p>
-    </header>`;
-  const ranuras = document.createElement("div");
-  ranuras.className = "br-ranuras";
-  estado.ranuras.forEach((r, i) => {
-    const tarjeta = document.createElement("div");
-    tarjeta.className = `br-ranura ${r.fuente === "nadie" ? "is-vacia" : ""}`;
-    tarjeta.style.setProperty("--color", COLORES_CSS[i]);
-    tarjeta.innerHTML = `<div class="br-ranura-n">J${i + 1}</div>`;
-    tarjeta.append(selector("Control", () => NOMBRE_FUENTE[r.fuente] + (r.fuente.startsWith("mando") && !mandos.includes(Number(r.fuente.slice(-1))) ? " (sin conectar)" : ""), (p) => { r.fuente = FUENTES[ciclo(FUENTES.indexOf(r.fuente), FUENTES.length, p)]; }));
-    if (r.fuente !== "nadie") {
-      tarjeta.append(selector("Luchador", () => corto(PERSONAJES[r.pj].nombre), (p) => { r.pj = ciclo(r.pj, PERSONAJES.length, p); }));
-      if (estado.equipos) tarjeta.append(selector("Equipo", () => EQUIPOS[r.equipo], (p) => { r.equipo = ciclo(r.equipo, EQUIPOS.length, p); }));
+  caja.className = "br-sel";
+
+  // cabecera: título y reglas a la vista
+  const cab = document.createElement("header");
+  cab.className = "br-sel-cab";
+  cab.innerHTML = `<h1 class="br-sel-titulo">Elige luchador</h1>`;
+  const reglas = document.createElement("div");
+  reglas.className = "br-sel-reglas";
+  reglas.append(
+    selector("Reglas", () => REGLAS[estado.reglas].texto, (p) => { estado.reglas = ciclo(estado.reglas, REGLAS.length, p); }),
+    selector("Escenario", () => ESCENARIOS_PRUEBA[estado.escenario].nombre, (p) => { estado.escenario = ciclo(estado.escenario, ESCENARIOS_PRUEBA.length, p); }),
+  );
+  cab.append(reglas);
+  caja.append(cab);
+
+  // la rejilla del elenco
+  const rejilla = document.createElement("div");
+  rejilla.className = "br-rejilla";
+  for (const e of ELENCO) {
+    const quien = estado.ranuras.map((r, i) => ({ r, i })).filter(({ r }) => r.fuente !== "nadie" && entradaDe(r).id === e.id);
+    const elegido = quien.length > 0;
+    const celda = document.createElement("button");
+    celda.type = "button";
+    celda.className = `br-celda ${elegido ? "is-elegido" : ""} ${e.pj === null ? "is-pronto" : ""} ${e.prueba ? "is-prueba" : ""}`;
+    if (elegido) celda.style.setProperty("--color", COLORES_CSS[quien[0].i]);
+    celda.append(retrato(e, elegido, "br-celda-img"));
+    const nombre = document.createElement("span");
+    nombre.className = "br-celda-nombre"; nombre.textContent = e.nombre;
+    celda.append(nombre);
+    if (e.pj === null) { const t = document.createElement("span"); t.className = "br-celda-pronto"; t.textContent = "Pronto"; celda.append(t); }
+    if (elegido) {
+      const fichas = document.createElement("span");
+      fichas.className = "br-celda-fichas";
+      for (const { i } of quien) { const f = document.createElement("span"); f.className = "br-ficha"; f.style.background = COLORES_CSS[i]; f.textContent = `J${i + 1}`; fichas.append(f); }
+      celda.append(fichas);
     }
-    ranuras.append(tarjeta);
+    celda.onclick = () => elegir(e);
+    rejilla.append(celda);
+  }
+  caja.append(rejilla);
+
+  // una tarjeta por jugador
+  const cartas = document.createElement("div");
+  cartas.className = "br-cartas";
+  estado.ranuras.forEach((r, i) => {
+    const vacia = r.fuente === "nadie";
+    const e = entradaDe(r);
+    const carta = document.createElement("div");
+    carta.className = `br-carta ${vacia ? "is-vacia" : ""} ${i === activo && !vacia ? "is-activa" : ""}`;
+    carta.style.setProperty("--color", COLORES_CSS[i]);
+    const marco = document.createElement("div");
+    marco.className = "br-carta-marco";
+    if (!vacia) {
+      marco.append(retrato(e, true, "br-carta-img"));
+      const nom = document.createElement("div");
+      nom.className = "br-carta-nombre"; nom.textContent = e.nombre;
+      marco.append(nom);
+      if (e.pj === null) { const t = document.createElement("div"); t.className = "br-carta-pronto"; t.textContent = "Aún no se puede jugar"; marco.append(t); }
+      marco.onclick = () => { activo = i; pintarMenu(); };
+      marco.title = "Elegir luchador para este jugador";
+    } else {
+      const unir = boton("Añadir jugador", "br-carta-unir");
+      unir.onclick = () => { r.fuente = i < 2 ? (i === 0 ? "teclado1" : "teclado2") : "ia2"; activo = i; guardar(); pintarMenu(); };
+      marco.append(unir);
+    }
+    const n = document.createElement("div");
+    n.className = "br-carta-n"; n.textContent = `J${i + 1}`;
+    carta.append(n, marco);
+    carta.append(selector("Control", () => NOMBRE_FUENTE[r.fuente] + (r.fuente.startsWith("mando") && !mandos.includes(Number(r.fuente.slice(-1))) ? " (sin conectar)" : ""), (p) => { r.fuente = FUENTES[ciclo(FUENTES.indexOf(r.fuente), FUENTES.length, p)]; }));
+    if (!vacia && estado.equipos) carta.append(selector("Equipo", () => EQUIPOS[r.equipo], (p) => { r.equipo = ciclo(r.equipo, EQUIPOS.length, p); }));
+    cartas.append(carta);
   });
-  caja.append(ranuras);
+  caja.append(cartas);
+
+  // empezar: la banda «¡A luchar!» cuando todo está listo
+  const activos = estado.ranuras.filter((r) => r.fuente !== "nadie");
+  const libre = REGLAS[estado.reglas].id === "libre";
+  const equiposDistintos = new Set(activos.map((r, i) => (estado.equipos ? r.equipo : i))).size;
+  const noJugables = activos.map(entradaDe).filter((e) => e.pj === null);
+  const puede = activos.length >= 1 && noJugables.length === 0 && (libre || (activos.length >= 2 && equiposDistintos >= 2));
+  const aviso = document.createElement("p");
+  aviso.className = "br-aviso";
+  aviso.textContent = puede ? "" : noJugables.length ? `${noJugables.map((e) => e.nombre).join(" y ")} todavía no se puede jugar: por ahora solo Torvrena está lista.`
+    : activos.length < 2 && !libre ? "Hacen falta al menos dos luchadores (o elige Entrenamiento en las reglas)." : "Los equipos tienen que ser al menos dos.";
+  const empezar = boton("¡A luchar!", "br-a-luchar");
+  empezar.disabled = !puede;
+  empezar.onclick = () => { void empezarPartida(); };
+  caja.append(aviso, empezar);
+
+  // el resto de opciones, plegadas
+  const mas = document.createElement("details");
+  mas.className = "br-mas";
+  mas.innerHTML = `<summary>Más opciones</summary>`;
   const opciones = document.createElement("div");
   opciones.className = "br-opciones";
   opciones.append(
-    selector("Escenario", () => ESCENARIOS_PRUEBA[estado.escenario].nombre, (p) => { estado.escenario = ciclo(estado.escenario, ESCENARIOS_PRUEBA.length, p); }),
-    selector("Reglas", () => REGLAS[estado.reglas].texto, (p) => { estado.reglas = ciclo(estado.reglas, REGLAS.length, p); }),
     selector("Equipos", () => (estado.equipos ? "Sí" : "No"), () => { estado.equipos = !estado.equipos; }),
     selector("Fuego amigo", () => (estado.fuegoAmigo ? "Sí" : "No"), () => { estado.fuegoAmigo = !estado.fuegoAmigo; }),
     selector("Cajas visibles", () => (estado.cajas ? "Sí" : "No"), () => { estado.cajas = !estado.cajas; }),
@@ -155,19 +259,8 @@ function pintarMenu(): void {
     selector("Fuerte de Torvrena", () => (estado.fuerteTorvrena ? VARIANTES_FUERTE[estado.fuerteTorvrena - 1].nombre : "Sin salidas (datos actuales)"),
       (p) => { estado.fuerteTorvrena = ciclo(estado.fuerteTorvrena ?? 0, VARIANTES_FUERTE.length + 1, p); }),
   );
-  caja.append(opciones);
-  const activos = estado.ranuras.filter((r) => r.fuente !== "nadie");
-  const libre = REGLAS[estado.reglas].id === "libre";
-  const aviso = document.createElement("p");
-  aviso.className = "br-aviso";
-  const equiposDistintos = new Set(activos.map((r, i) => (estado.equipos ? r.equipo : i))).size;
-  const puede = activos.length >= 1 && (libre || (activos.length >= 2 && equiposDistintos >= 2));
-  aviso.textContent = puede ? "" : activos.length < 2 && !libre ? "Hacen falta al menos dos luchadores (o elige Entrenamiento)." : "Los equipos tienen que ser al menos dos.";
-  const empezar = boton("Empezar", "br-principal");
-  empezar.disabled = !puede;
-  empezar.onclick = () => { void empezarPartida(); };
-  caja.append(aviso, empezar);
-  caja.append(panelControles());
+  mas.append(opciones, panelControles());
+  caja.append(mas);
   ui.append(caja);
 }
 
@@ -183,7 +276,7 @@ async function empezarPartida(revancha = false): Promise<void> {
     ultimaConfig = {
       cfg: { escenario: esc, jugadores, vidas: regla.vidas, tiempo: regla.tiempo, fuegoAmigo: estado.fuegoAmigo, semilla: Date.now() & 0xffff },
       fuentes: activos.map(({ r }) => r.fuente),
-      nombres: activos.map(({ r }) => corto(PERSONAJES[r.pj].nombre)),
+      nombres: activos.map(({ r }) => corto(entradaDe(r).nombre)),
       entrenamiento: regla.id === "libre",
     };
   }

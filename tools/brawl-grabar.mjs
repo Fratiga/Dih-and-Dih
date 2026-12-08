@@ -274,9 +274,9 @@ try {
   await cdp("Page.navigate", { url });
   for (let i = 0; i < 40; i++) {
     await esperar(250);
-    if (await evaluar(`!![...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Empezar")`)) break;
+    if (await evaluar(`!![...document.querySelectorAll("button")].find(b => ["Empezar", "¡A luchar!"].includes(b.textContent.trim()))`)) break;
   }
-  await evaluar(`[...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Empezar").click(); true`);
+  await evaluar(`[...document.querySelectorAll("button")].find(b => ["Empezar", "¡A luchar!"].includes(b.textContent.trim())).click(); true`);
   for (let i = 0; i < 40; i++) { await esperar(250); if (await evaluar(`!!(window.brawl && brawl.escena())`)) break; }
   await esperar(500);
 

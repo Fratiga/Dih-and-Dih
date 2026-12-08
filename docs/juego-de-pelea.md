@@ -378,6 +378,12 @@ Cómo está hecho (`app/src/brawl/cuerpo/`):
 
 Informe por consola: `node tests/brawl-cuerpo.ts [personaje] [animación]`.
 
+### Pantalla de selección (8-dic-2026)
+- Imita la selección de Smash: arriba, la rejilla del elenco con los retratos normales; abajo, una tarjeta por jugador.
+- Al elegir un personaje, su retrato pasa a la versión «pick», en la rejilla y en la tarjeta, hasta que empieza la partida.
+- Retratos del usuario: originales en `assets/rosterimagenes` (1024 px, sin subir a git); copias a 384 px en `app/src/brawl/elenco`.
+- Elenco y cuáles son jugables en `app/src/brawl/elenco.ts`. Hoy son Torvrena, Cassius, Darian, Eledar, Hooey, Laia y Ryn, más los dos maniquíes. Solo se juega con Torvrena y los maniquíes; los demás salen con «Pronto» y no dejan empezar.
+
 ### Referencias de aspecto
 
 - **Hooey Magoo** (`assets/protagonistas/magoo.png`): slime verde con forma de rana o perro sentado, sombrero de mago morado oscuro con cinta morada, capa negra. Lleva un martillo a dos manos (ficha).
