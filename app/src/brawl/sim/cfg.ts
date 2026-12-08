@@ -11,6 +11,7 @@ export const CFG = {
   ATERRIZAJE: 4,
   DOBLE_TOQUE: 24,                    // 0,4 s entre los dos toques para correr (pedido del usuario)
   GIRO: 8,
+  BORDE_MAX: 180, BORDE_SUBIR: 18, BORDE_ESPERA: 30, BORDE_INVUL: 30,   // colgarse de un borde: máximo, subir, volver a agarrarse, invulnerable al agarrarse
   PARED_DISTANCIA: 6 * U,             // a cuánto de una pared se puede saltar en ella
 
   // defensa

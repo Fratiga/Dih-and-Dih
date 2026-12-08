@@ -5,10 +5,10 @@ import type { Golpe, Luchador } from "../sim/tipos.ts";
 import * as torvrena from "./torvrena.ts";
 import {
   CICLO_ANDAR, CICLO_CORRER, cazaCuerpo, cazaDetras, cazaEncima, dibujoAndar, dibujoCorrer, dibujoFrenar, dibujoGirar, dibujoReposo,
-  dibujoCaza, dibujoFuerte, fuerteCuerpo, fuerteDetras, fuerteEncima, manoCaza, usarArpones, usarPaleta,
+  dibujoCaza, dibujoFuerte, fuerteCuerpo, usarTiempo, fuerteDetras, fuerteEncima, manoCaza, marcas, usarArpones, usarPaleta, usarViento,
 } from "./torvrena-fuerte.ts";
 import type { Concepto } from "./torvrena-fuerte.ts";
-import { ARRANCA, ATRAPADA, concepto, dibujoRepertorio } from "./torvrena-repertorio.ts";
+import { ARRANCA, ATRAPADA, SE_GIRA, concepto, dibujoDerrota, dibujoEntrada, dibujoRepertorio, dibujoVictoria } from "./torvrena-repertorio.ts";
 import { arteDeEsqueleto } from "./esqueleto.ts";
 import type { ArteDatos } from "./esqueleto.ts";
 
@@ -28,6 +28,27 @@ export interface ArtePersonaje {
 const enFuerte = (l: Luchador) => l.estado === "ataque" && l.golpe === "fuerte";
 /* el arpón de caza (salida de prueba del fuerte) también está dibujado en el estilo nuevo */
 const enCaza = (l: Luchador) => l.estado === "ataque" && l.golpe === "esp_neutral_cadena";
+/* Movimiento secundario (coletas, cola, falda): viento contrario a la velocidad del cuerpo, más un muelle que sigue lo
+   que se movió el cuello entre los dos últimos fotogramas dibujados (marcas.cuello) y se apaga solo */
+const muelles = new WeakMap<Luchador, { cuello: [number, number] | null; antes: [number, number] | null; lag: [number, number] }>();
+/* tras dibujar a cada luchador se guarda dónde quedó su cuello (marcas es común a todos los dibujos) */
+function anotarCuello(l: Luchador): void {
+  const m = muelles.get(l) ?? { cuello: null, antes: null, lag: [0, 0] as [number, number] };
+  m.antes = m.cuello;
+  m.cuello = marcas.cuello ? [marcas.cuello[0], marcas.cuello[1]] : null;
+  muelles.set(l, m);
+}
+function vientoDe(l: Luchador): [number, number] {
+  const m = muelles.get(l) ?? { cuello: null, antes: null, lag: [0, 0] as [number, number] };
+  if (m.cuello && m.antes) m.lag = [m.lag[0] * 0.6 + (m.cuello[0] - m.antes[0]) * 0.12, m.lag[1] * 0.6 + (m.cuello[1] - m.antes[1]) * 0.12];
+  else m.lag = [m.lag[0] * 0.6, m.lag[1] * 0.6];
+  muelles.set(l, m);
+  const vx = ((l.vx + l.ix) / 100) * l.dir, vy = (l.vy + l.iy) / 100;
+  const w: [number, number] = [-vx * 0.14 - m.lag[0], -vy * 0.1 - m.lag[1]];
+  const n = Math.hypot(w[0], w[1]);
+  return n > 1.2 ? [(w[0] / n) * 1.2, (w[1] / n) * 1.2] : w;
+}
+
 /* reposo y desplazamiento en el suelo, en el estilo nuevo (etapas 2 y 3 de docs/brawl/torvrena-animacion.md) */
 const U = 100;
 /* si llega al reposo desde la guardia del fuerte o del arpón de caza, la bocanada de humo de esa guardia sigue
@@ -40,10 +61,48 @@ function fase(l: Luchador, ciclo: number, inicio: number): number {
   if (!a || a.estado !== l.estado) { a = { estado: l.estado, x: l.x }; arranque.set(l, a); }
   return inicio + (((l.x - a.x) / U) * l.dir) / ciclo;
 }
+/* Momento de la partida, que pone el escenario antes de dibujar: la cuenta atrás (fotogramas que quedan) y el final
+   (fotogramas desde el final, y quién ganó). Entrada, victoria y derrota se dibujan sobre lo que esté haciendo. */
+let momento = { cuenta: 0, fin: -1, ganadores: [] as number[] };
+export function usarMomento(m: { cuenta: number; fin: number; ganadores: number[] }): void { momento = m; }
+function dibujoMomento(l: Luchador): Concepto | null {
+  if (momento.cuenta > 0) {
+    const t = 150 - momento.cuenta;   // la cuenta atrás dura 150 fotogramas
+    return dibujoEntrada(t) ?? dibujoReposo(t - 88, false);
+  }
+  if (momento.fin >= 0 && l.estado !== "ko" && l.estado !== "fuera") {
+    return momento.ganadores.includes(l.idx) ? dibujoVictoria(momento.fin) : dibujoDerrota(momento.fin);
+  }
+  return null;
+}
+
+/* un dibujo en espejo alrededor de los pies (la tumbada que cae hacia el otro lado) */
+const ANCHO_LIENZO = 128;
+function enEspejo(c: Concepto): Concepto {
+  const espejar = (f?: (g: CanvasRenderingContext2D) => void) => f && ((g: CanvasRenderingContext2D) => { g.save(); g.translate(ANCHO_LIENZO, 0); g.scale(-1, 1); f(g); g.restore(); });
+  return { ...c, cuerpo: espejar(c.cuerpo)!, fondo: espejar(c.fondo), efectos: espejar(c.efectos) };
+}
+
+/* giro sin carrera: cuándo cambió de lado por última vez (en ticks de la partida) */
+let tickActual = 0;
+const lados = new WeakMap<Luchador, { dir: number; desde: number }>();
+function anotarLado(l: Luchador): void {
+  const a = lados.get(l);
+  if (!a) { lados.set(l, { dir: l.dir, desde: -99 }); return; }
+  if (a.dir !== l.dir) { a.dir = l.dir; a.desde = (l.estado === "quieto" || l.estado === "caminar") && l.suelo >= 0 ? tickActual : -99; }
+}
+const girando = (l: Luchador) => { const a = lados.get(l); return !!a && tickActual - a.desde < 6 && (l.estado === "quieto" || l.estado === "caminar"); };
+
 /* el dibujo nuevo que toca, o null si este estado sigue con el arte antiguo */
 function dibujoNuevo(l: Luchador, golpe: Golpe | null = null): Concepto | null {
   if (l.estado !== "caminar" && l.estado !== "correr") arranque.delete(l);
-  if (l.suelo < 0 || !["quieto", "caminar", "correr", "girar"].includes(l.estado)) return dibujoRepertorio(l, golpe)?.c ?? null;
+  const mo = dibujoMomento(l);
+  if (mo) return mo;
+  if (l.suelo < 0 || !["quieto", "caminar", "correr", "girar"].includes(l.estado)) {
+    const d = dibujoRepertorio(l, golpe);
+    return d ? (d.espejo ? enEspejo(d.c) : d.c) : null;
+  }
+  if (girando(l)) return concepto(SE_GIRA);
   // atrapada en una trampa: no puede moverse mientras dura la marca
   if (l.marcas.some((m) => m.tipo === "atrapado") && (l.estado === "quieto" || l.estado === "caminar")) return concepto(ATRAPADA);
   switch (l.estado) {
@@ -70,23 +129,39 @@ const torvrenaArte: ArtePersonaje = {
   ...torvrena,
   dibujar(g, l, golpe, tick, paleta) {
     usarArpones(l.recursos.arpones ?? 0);
+    tickActual = tick;
+    usarTiempo(tick);
+    anotarLado(l);
+    usarViento(vientoDe(l));
+    // cargando (mantiene el botón con el golpe detenido en su fotograma de carga): tiembla de esfuerzo, un píxel a cada
+    // lado cada dos fotogramas, más fuerte cuanto más carga
+    const cargando = l.estado === "ataque" && !!golpe?.carga && l.golpeT === golpe.carga.t && l.carga > 0;
+    const temblor = cargando ? ((tick >> 1) & 1 ? 1 : -1) * (l.carga > golpe!.carga!.max / 2 ? 1.5 : 1) : 0;
+    g.save(); g.translate(Math.round(temblor), 0);
     if (enFuerte(l)) vieneDeGuardia.set(l, l.golpeT >= 40);
     else if (enCaza(l)) vieneDeGuardia.set(l, l.golpeT >= 20);
     else if (l.estado !== "quieto") vieneDeGuardia.set(l, false);
-    if (enFuerte(l)) { fuerteCuerpo(g, l.golpeT, paleta); return; }
-    if (enCaza(l)) { cazaCuerpo(g, l.golpeT, paleta); return; }
-    const c = dibujoNuevo(l, golpe);
-    if (c) { usarPaleta(paleta); g.save(); g.translate(c.dx ?? 0, 0); c.cuerpo(g); g.restore(); }
-    else torvrena.dibujar(g, l, golpe, tick, paleta);
+    const enMomento = momento.cuenta > 0 || momento.fin >= 0;
+    if (enFuerte(l) && !enMomento) fuerteCuerpo(g, l.golpeT, paleta);
+    else if (enCaza(l) && !enMomento) cazaCuerpo(g, l.golpeT, paleta);
+    else {
+      const c = dibujoNuevo(l, golpe);
+      if (c) { usarPaleta(paleta); g.save(); g.translate(c.dx ?? 0, 0); c.cuerpo(g); g.restore(); }
+      else torvrena.dibujar(g, l, golpe, tick, paleta);
+    }
+    g.restore();
+    anotarCuello(l);
   },
   detras(g, l, _golpe, _tick, paleta) {
-    if (enFuerte(l)) fuerteDetras(g, l.golpeT, paleta);
-    else if (enCaza(l)) cazaDetras(g, l.golpeT, paleta);
+    const enMomento = momento.cuenta > 0 || momento.fin >= 0;
+    if (enFuerte(l) && !enMomento) fuerteDetras(g, l.golpeT, paleta);
+    else if (enCaza(l) && !enMomento) cazaDetras(g, l.golpeT, paleta);
     else { const c = dibujoNuevo(l, _golpe); if (c) capa(g, c, "fondo", paleta); }
   },
   encima(g, l, _golpe, _tick, paleta) {
-    if (enFuerte(l)) fuerteEncima(g, l.golpeT, paleta);
-    else if (enCaza(l)) cazaEncima(g, l.golpeT, paleta);
+    const enMomento = momento.cuenta > 0 || momento.fin >= 0;
+    if (enFuerte(l) && !enMomento) fuerteEncima(g, l.golpeT, paleta);
+    else if (enCaza(l) && !enMomento) cazaEncima(g, l.golpeT, paleta);
     else { const c = dibujoNuevo(l, _golpe); if (c) capa(g, c, "efectos", paleta); }
   },
   // giro del cuerpo entero (volteretas): el del dibujo nuevo si lo hay; si no, el del arte antiguo
@@ -95,7 +170,12 @@ const torvrenaArte: ArtePersonaje = {
     const d = dibujoRepertorio(l, golpe);
     return d ? d.giro ?? 0 : torvrena.giro(l, golpe);
   },
-  mano(l) { return enCaza(l) ? manoCaza(l.golpeT) : l.estado === "quieto" && l.suelo >= 0 ? [8, -29] : null; },
+  // la mano libre, de la que sale la cadena del arpón o la cuerda de la escalada
+  mano(l) {
+    if (enCaza(l)) return manoCaza(l.golpeT);
+    if (l.ancla || l.golpe === "esp_arriba" || l.marcas.length) { const c = dibujoNuevo(l); if (c?.mano) return c.mano; }
+    return l.estado === "quieto" && l.suelo >= 0 ? [8, -29] : null;
+  },
 };
 
 export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte };

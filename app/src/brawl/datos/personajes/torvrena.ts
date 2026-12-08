@@ -32,7 +32,11 @@ export const TORVRENA: DefPersonaje = {
     ligero_abajo: { total: 13, cajas: [c(8, -14, 22, 10, 4, 6, 4, 20, 4, 0.2)] },
     medio_abajo: { total: 22, cajas: [c(6, -12, 34, 10, 7, 9, 7, 15, 6, 0.4)] },
     fuerte_abajo: { total: 42, carga: { t: 9, max: 60 }, cajas: [c(8, -16, 40, 16, 15, 18, 13, 30, 8, 0.95, 1, 2)] },
-    antiaereo: { total: 42, carga: { t: 9, max: 60 }, cajas: [c(-14, -86, 34, 36, 13, 18, 13, 85, 8, 0.95)] },
+    // antiaéreo: un batazo a dos manos que sale por delante y sube; lanza hacia arriba lo que pilla delante
+    antiaereo: { total: 42, carga: { t: 9, max: 60 }, cajas: [c(6, -46, 34, 32, 12, 14, 13, 82, 8, 0.95), c(-12, -88, 36, 40, 15, 18, 13, 85, 8, 0.95)] },
+    // hacia arriba de suelo: estocada corta con el pomo (Ligero) y arco por encima de la cabeza (Medio)
+    ligero_arriba: { total: 14, cajas: [c(-4, -78, 22, 24, 4, 7, 4, 88, 4.5, 0.25)] },
+    medio_arriba: { total: 24, cajas: [c(-16, -84, 44, 32, 7, 11, 8, 92, 6.5, 0.5)] },
     carrera: { total: 34, sinFriccion: true, impulsos: [{ t: 1, vx: 4 }, { t: 16, vx: 1 }], cajas: [c(8, -46, 30, 32, 7, 13, 9, 42, 7, 0.55)] },
     // aéreos de Medio; los de Ligero y Fuerte salen de estos (sim/aereos.ts)
     aire_neutro: { total: 28, aereo: true, aterrizaje: 8, cajas: [c(-22, -52, 46, 34, 6, 13, 8, 50, 6.5, 0.5)] },

@@ -51,3 +51,16 @@ El reposo y el desplazamiento van pronto, no al final: dan la coherencia visual 
 - **La falda** se apoya en los muslos de verdad. Solo al dar pasos con las piernas cruzadas se apoya en unos normalizados.
 - **Revisión:** cada tanda se graba con su guion en `tools/brawl-grabar.mjs` y se revisa cuadro a cuadro ampliada.
 - **Hoja de evaluación en PDF:** `python tools/brawl-pdf-torvrena.py <carpeta> <salida.pdf>`. Usa las grabaciones de los guiones (cada fotograma lleva el nombre de su dibujo, desde `brawl.dibujo`). La primera se hizo el 2-dic-2026: 182 páginas, 156 animaciones, 3758 fotogramas y 146 dibujos.
+
+## Segunda pasada (8-dic-2026)
+- **Intermedios automáticos:** entre cada dos poses clave de un golpe, uno o dos dibujos intermedios (`mezcla`, más cerca de la pose de destino).
+- **Movimiento secundario:** las coletas, la cola y el vuelo de la falda siguen el movimiento del cuerpo con retraso (`usarViento`).
+- **Cargas:** tiembla al cargar y el humo sube animado.
+- **Giro:** se gira quieta o andando.
+- **Golpes recibidos:** golpe flojo, de frente o por la espalda, decidido una vez por golpe. La tumbada cae del lado hacia el que salió volando.
+- **Andar y correr:** menos agachada y con más impulso; la cadera se balancea al andar.
+- **Momentos de partida:** entrada durante la cuenta atrás, victoria y derrota, con paso suave entre sus poses. Se graban con el guion `momentos`.
+- **Estelas:** siguen el filo, no el mango. Se calculan del filo de la pose anterior al de la actual.
+- **Nuevos dibujos:** colgada del borde, trepar, salto en pared, golpes hacia arriba, batazo y la cuerda de la escalada.
+- **Revisión:** cajas de golpe comprobadas con el guion `cajas` (los golpes con las cajas a la vista).
+- **Falta:** la burla, que el juego no tiene botón para ella.

@@ -9,7 +9,7 @@ import { leer, pausaPulsada } from "../entrada/controles.ts";
 import type { Fuente } from "../entrada/controles.ts";
 import { anchoTexto, dibujarTexto } from "./letra.ts";
 import { IABasica } from "../ia/basica.ts";
-import { ARTE } from "../arte/indice.ts";
+import { ARTE, usarMomento } from "../arte/indice.ts";
 import { contornear, crearLienzos } from "../arte/pixel.ts";
 import { EFECTOS, crearTexturasEfectos } from "./efectos-px.ts";
 import { SON, sonidoGolpe } from "./sonido.ts";
@@ -424,6 +424,8 @@ export class EscenaPelea extends Phaser.Scene {
       // personaje con arte: se dibuja en su lienzo, con contorno y destello blanco al recibir un golpe
       const ga = sp.lz.ga;
       ga.clearRect(0, 0, arte.ANCHO, arte.ALTO);
+      // momento de la partida para el arte: entrada en la cuenta atrás; victoria y derrota al terminar
+      usarMomento({ cuenta: this.cuenta, fin: this.finTicks, ganadores: p.fin?.ganadores ?? [] });
       arte.dibujar(ga, l, p.golpeDe(l), p.tick, i);
       // el destello blanco dura dos fotogramas; el resto de la pausa se ve la pose de daño con la sacudida
       const blanco = golpeado && p.tick - (this.inicioGolpe[i] ?? -99) < 2;

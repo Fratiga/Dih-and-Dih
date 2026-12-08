@@ -98,7 +98,7 @@ export class Partida {
         x: aU(ap.x), y: aU(ap.y), vx: 0, vy: 0, ix: 0, iy: 0,
         dir: ap.x < cfg.escenario.ancho / 2 ? 1 : -1,
         estado: "quieto", t: 0, suelo: -1,
-        saltosUsados: 0, paredUsada: false, esquivaAireUsada: false, caidaRapida: false, atravesar: 0, pared: 0,
+        saltosUsados: 0, paredUsada: false, esquivaAireUsada: false, recuperacionUsada: false, borde: null, bordeEspera: 0, caidaRapida: false, atravesar: 0, pared: 0,
         golpe: null, golpeN: 0, golpeT: 0, carga: 0, acerto: false, bloqueado: false, agarrado: -1, aguante: (j.pj.aguante ?? 100) * 100, ex: false, golpeados: [],
         porcentaje: 0, pausa: 0, aturdido: 0, volteo: false, lanzar: null,
         invul: 0, invulIni: 0, invulFin: 0, ultimoGolpeador: -1, tickGolpe: NUNCA,
@@ -319,6 +319,7 @@ export class Partida {
   private cambiar(l: Luchador, e: IdEstado): void {
     l.estado = e; l.t = 0; l.invulIni = 0; l.invulFin = 0;
     if (e !== "ataque") l.golpe = null;
+    if (e !== "borde" && e !== "subirBorde") l.borde = null;
   }
 
   invulnerable(l: Luchador): boolean {
@@ -331,7 +332,7 @@ export class Partida {
   private enSuelo = (l: Luchador) => l.suelo >= 0;
 
   private aterrizarReset(l: Luchador): void {
-    l.saltosUsados = 0; l.paredUsada = false; l.esquivaAireUsada = false; l.caidaRapida = false;
+    l.saltosUsados = 0; l.paredUsada = false; l.esquivaAireUsada = false; l.caidaRapida = false; l.recuperacionUsada = false;
   }
 
   private esquivar(l: Luchador, estado: IdEstado, ini: number, fin: number): void {
@@ -349,6 +350,7 @@ export class Partida {
     this.cambiar(l, "ataque");
     l.golpe = id; l.golpeN++; l.golpeT = 0; l.carga = 0; l.acerto = false; l.bloqueado = false; l.ex = ex; l.golpeados = [];
     l.cadena = this.cancelando ? [...l.cadena, id] : [id];
+    if (id === "esp_arriba") l.recuperacionUsada = true;
     l.invul = 0;
     if (g.invulnerable) { l.invulIni = g.invulnerable[0]; l.invulFin = g.invulnerable[1]; }
   }
@@ -381,6 +383,7 @@ export class Partida {
     if (l.medidor >= CFG.SEGMENTO && this.juntos(l, B.FUE, B.ESP)) {
       // se pregunta a la ventana antes que al kit: el kit puede gastar recursos (un arpón) al elegir el especial
       const pedido = this.version(this.especialPorDireccion(l));
+      if (pedido === "esp_arriba" && l.recuperacionUsada) return false;
       if (!permite("especial", pedido)) return false;
       const id = this.especialDelKit(l, pedido);
       if (id && id !== pedido && !permite("especial", id)) return false;
@@ -396,6 +399,8 @@ export class Partida {
   private especialSuelto(l: Luchador, permite: Permite): boolean {
     // se pregunta a la ventana antes que al kit: el kit puede gastar recursos (un arpón) al elegir el especial
     const pedido = this.version(this.especialPorDireccion(l));
+    // el especial hacia arriba (la recuperación) solo una vez por vuelo: si no, se encadena sin fin para no caer
+    if (pedido === "esp_arriba" && l.recuperacionUsada) { this.consumir(l, B.ESP); return false; }
     if (!permite("especial", pedido)) return false;
     const id = this.especialDelKit(l, pedido);
     if (id && id !== pedido && !permite("especial", id)) return false;
@@ -431,7 +436,10 @@ export class Partida {
       if (b === B.ESP) { if (this.especialSuelto(l, permite)) return true; continue; }
       if (b === B.AGA) { if (!permite("agarre", "agarre")) continue; this.empezarAgarre(l); return true; }
       if (b === B.FUE || b === B.MED || b === B.LIG) {
-        const especial = l.estado === "correr" ? "carrera" : b === B.FUE && v > 0 ? "antiaereo" : null;
+        // corriendo, Ligero es la embestida; Medio y Fuerte salen como sus golpes de siempre (cada botón, el suyo)
+        const golpes = this.pj(l).def.golpes;
+        const especial = l.estado === "correr" && b === B.LIG ? "carrera" : b === B.FUE && v > 0 ? "antiaereo"
+          : v > 0 && b === B.LIG && golpes.ligero_arriba ? "ligero_arriba" : v > 0 && b === B.MED && golpes.medio_arriba ? "medio_arriba" : null;
         const abajo = v < 0;
         const id: IdGolpe = especial ?? (b === B.LIG ? (abajo ? "ligero_abajo" : "ligero") : b === B.MED ? (abajo ? "medio_abajo" : "medio") : (abajo ? "fuerte_abajo" : "fuerte"));
         if (!permite(categoriaGolpe(id), id)) continue;
@@ -487,7 +495,7 @@ export class Partida {
   private saltoAire(l: Luchador, p: PjU, h: number): boolean {
     {
       const pc = paredCercana(l.x, l.y, p.w, p.h, this.plats);
-      if (pc !== 0 && !l.paredUsada && h !== pc) {
+      if (pc !== 0 && !l.paredUsada) {
         this.consumir(l, B.SAL);
         l.paredUsada = true; l.caidaRapida = false;
         l.dir = -pc as 1 | -1;
@@ -542,6 +550,7 @@ export class Partida {
     const maxAguante = (this.pj(l).def.aguante ?? 100) * 100;
     if (l.estado !== "guardia" && l.estado !== "guardiaRota" && l.aguante < maxAguante) l.aguante = Math.min(maxAguante, l.aguante + CFG.AGUANTE_RECUPERA);
     if (l.atravesar > 0) l.atravesar--;
+    if (l.bordeEspera > 0) l.bordeEspera--;
     this.logica(l);
     this.fisica(l);
   }
@@ -670,6 +679,37 @@ export class Partida {
         this.controlAire(l, p.velAire >> 1, p.accAire >> 1);
         if (paredCercana(l.x, l.y, p.w, p.h, this.plats) !== 0) this.cambiar(l, "aire");
         return;
+      case "borde": {
+        // colgada: Arriba, Salto o un golpe la suben; Abajo o alejarse la sueltan; si aguanta demasiado, se cae
+        l.vx = 0; l.vy = 0;
+        if (l.t < 6) return;
+        const soltar = () => { l.bordeEspera = CFG.BORDE_ESPERA; this.cambiar(l, "aire"); };
+        if (l.t >= CFG.BORDE_MAX || v < 0 || h === -l.dir) { soltar(); return; }
+        if (this.pulsado(l, B.SAL)) {
+          this.consumir(l, B.SAL);
+          l.bordeEspera = CFG.BORDE_ESPERA; this.cambiar(l, "aire"); l.vy = -p.salto;
+          this.evento("salto", l.x, l.y, l.idx, 0);
+          return;
+        }
+        if (v > 0 || h === l.dir || this.pulsado(l, B.LIG) || this.pulsado(l, B.MED) || this.pulsado(l, B.FUE)) {
+          this.consumir(l, B.LIG, B.MED, B.FUE);
+          const b = l.borde;
+          this.cambiar(l, "subirBorde"); l.borde = b;
+          l.invulIni = 1; l.invulFin = CFG.BORDE_SUBIR;
+        }
+        return;
+      }
+      case "subirBorde": {
+        // sube en línea del sitio donde cuelga a encima de la plataforma, ya dentro
+        const b = l.borde;
+        if (!b) { this.cambiar(l, "aire"); return; }
+        const pl = this.plats[b.p], mitad = p.w >> 1;
+        const x0 = b.lado < 0 ? pl.x1 - mitad : pl.x2 + mitad, x1 = b.lado < 0 ? pl.x1 + mitad + 2 * U : pl.x2 - mitad - 2 * U;
+        const y0 = pl.y1 + Math.round(p.h * 0.85), k = Math.min(1, l.t / CFG.BORDE_SUBIR);
+        l.x = Math.round(x0 + (x1 - x0) * k); l.y = Math.round(y0 + (pl.y1 - y0) * Math.min(1, k * 1.6));
+        if (l.t >= CFG.BORDE_SUBIR) { l.x = x1; l.y = pl.y1; l.suelo = b.p; this.cambiar(l, "quieto"); }
+        return;
+      }
       case "esquivaAire":
         if (l.t === CFG.ESQUIVA_AIRE_MOV) { l.vx = l.vx >> 1; l.vy = l.vy >> 1; }
         if (l.t >= CFG.ESQUIVA_AIRE_TOTAL) this.cambiar(l, "aire");
@@ -869,7 +909,7 @@ export class Partida {
 
   private fisica(l: Luchador): void {
     const p = this.pj(l);
-    if (l.estado === "reaparicion") return;
+    if (l.estado === "reaparicion" || l.estado === "borde" || l.estado === "subirBorde") return;
     if (l.ancla) {
       const [ax, ay] = l.ancla;
       const dx = ax - l.x, dy = ay - (l.y - (p.h >> 1)), dist = Math.sqrt(dx * dx + dy * dy);
@@ -928,6 +968,35 @@ export class Partida {
       l.suelo = r.suelo;
       if (volando) { this.chocar(l, "suelo", dy); return; }
       this.aterrizar(l);
+      return;
+    }
+    this.agarrarBorde(l);
+  }
+
+  /* Agarrarse a un borde: cayendo (o indefensa) con las manos a la altura de la esquina de una plataforma maciza con
+     pared, pegada a ella por fuera. Cuelga mirándola, recupera saltos y especial arriba, y es invulnerable un momento. */
+  private agarrarBorde(l: Luchador): void {
+    if ((l.estado !== "aire" && l.estado !== "indefenso") || l.vy < 0 || l.bordeEspera > 0) return;
+    const p = this.pj(l), mitad = p.w >> 1, manos = l.y - Math.round(p.h * 0.85);
+    for (let i = 0; i < this.plats.length; i++) {
+      const pl = this.plats[i];
+      if (!pl.solida || !pl.pared) continue;
+      if (manos < pl.y1 - 4 * U || manos > pl.y1 + 14 * U) continue;
+      for (const lado of [-1, 1] as const) {
+        const borde = lado < 0 ? pl.x1 : pl.x2;
+        const lejos = lado < 0 ? borde - (l.x + mitad) : (l.x - mitad) - borde;
+        if (lejos < -2 * U || lejos > 10 * U) continue;
+        if (this.luchadores.some((o) => o !== l && o.borde && o.borde.p === i && o.borde.lado === lado)) continue;   // ya hay alguien
+        this.cambiar(l, "borde");
+        l.borde = { p: i, lado };
+        l.dir = lado < 0 ? 1 : -1;
+        l.x = lado < 0 ? borde - mitad : borde + mitad;
+        l.y = pl.y1 + Math.round(p.h * 0.85);
+        l.vx = 0; l.vy = 0; l.ix = 0; l.iy = 0; l.suelo = -1;
+        this.aterrizarReset(l);
+        l.invulIni = 1; l.invulFin = CFG.BORDE_INVUL;
+        return;
+      }
     }
   }
 

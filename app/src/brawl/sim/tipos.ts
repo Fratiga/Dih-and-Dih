@@ -80,6 +80,7 @@ export interface ReglasCadena {
 export type IdGolpe =
   | "ligero" | "medio" | "fuerte"
   | "ligero_abajo" | "medio_abajo" | "fuerte_abajo"
+  | "ligero_arriba" | "medio_arriba"      // golpes hacia arriba de suelo (opcionales: si no están, sale el normal)
   | "antiaereo" | "carrera"
   | IdAire | IdAireVariante
   | IdEspecialAire
@@ -114,7 +115,7 @@ export interface DefPersonaje {
   recursos?: Record<string, number>;   // contadores propios del kit (arpones, trampas...), se reponen al reaparecer
   kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
-  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | "esp_neutral_cadena" | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
+  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | "esp_neutral_cadena" | "ligero_arriba" | "medio_arriba" | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
   cadenas?: ReglasCadena;          // restricciones propias de sus cadenas (docs/brawl/cancelaciones.md)
 }
 
@@ -152,7 +153,8 @@ export interface DefEscenario {
 export type IdEstado =
   | "quieto" | "caminar" | "correr" | "girar" | "agachado" | "presalto" | "aire" | "aterrizaje"
   | "rodar" | "esquiva" | "esquivaAire" | "guardia" | "guardiaRota" | "agarrando" | "agarrado" | "paralizado" | "ataque" | "rebote"
-  | "aturdido" | "tumbado" | "levantar" | "tech" | "indefenso" | "ko" | "reaparicion" | "fuera";
+  | "aturdido" | "tumbado" | "levantar" | "tech" | "indefenso" | "ko" | "reaparicion" | "fuera"
+  | "borde" | "subirBorde";          // colgada del borde de una plataforma y subiendo desde él
 
 export interface Luchador {
   idx: number;
@@ -168,6 +170,9 @@ export interface Luchador {
   saltosUsados: number;
   paredUsada: boolean;
   esquivaAireUsada: boolean;
+  recuperacionUsada: boolean;      // el especial hacia arriba ya se usó en este vuelo (se recupera al tocar suelo, borde o al recibir)
+  borde: { p: number; lado: 1 | -1 } | null;   // plataforma de cuyo borde cuelga (lado -1: el izquierdo)
+  bordeEspera: number;             // ticks hasta poder volver a agarrarse a un borde tras soltarlo
   caidaRapida: boolean;
   atravesar: number;               // ticks en que ignora las plataformas atravesables
   pared: 0 | 1 | -1;               // pared tocada este tick (lado)

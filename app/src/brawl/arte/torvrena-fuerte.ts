@@ -274,7 +274,7 @@ export interface OpcionesFalda { largo?: number; vuelo?: V; caida?: V; colgar?: 
 export function falda(g: CanvasRenderingContext2D, vista: Vista, W: V, C: V, muslos: [Muslo, Muslo], o: OpcionesFalda = {}): void {
   marcas.cadera = C;
   const a = o.caida ? uni(o.caida) : uni(res(C, W)), l: V = [a[1], -a[0]];
-  const L = o.largo ?? 12.5, vuelo = o.vuelo ?? [0, 0], colgar = o.colgar ?? 3;
+  const L = o.largo ?? 12.5, vuelo = sum(o.vuelo ?? [0, 0], [Math.max(-3, Math.min(3, viento[0] * 3)), Math.max(-3, Math.min(2, viento[1] * 3))]), colgar = o.colgar ?? 3;
   const grav = uni(sum(por([0, 1], 0.65), por(a, 0.35)));
   const lado = (p: V) => (p[0] - C[0]) * l[0] + (p[1] - C[1]) * l[1];
   // dónde cruza la tela cada muslo y sus dos bordes
@@ -415,8 +415,17 @@ export function cabeza(g: CanvasRenderingContext2D, piv: V, inclina: number, vis
 }
 
 /* Coleta: mechón grueso que nace en raiz, sale en la dirección ang (grados) y se curva */
+/* Movimiento secundario: un «viento» (en el sistema del dibujo, mirando a la derecha) que el juego pone antes de dibujar
+   (usarViento) con la velocidad del cuerpo y lo que se movió la cabeza el fotograma anterior. Las coletas, la cola y
+   el vuelo de la falda se van hacia él: se quedan atrás al arrancar, suben al caer y siguen un poco al frenar. */
+let viento: V = [0, 0];
+export function usarViento(v: V): void { viento = v; }
+const conViento = (ang: number, k: number): number => {
+  const d = dir(ang), w = sum(d, por(viento, k));
+  return (Math.atan2(w[1], w[0]) * 180) / Math.PI;
+};
 export function coleta(g: CanvasRenderingContext2D, raiz: V, ang: number, curva: number, largo = 18): void {
-  let p = raiz, a = ang;
+  let p = raiz, a = conViento(ang, 1);
   const pts: V[] = [p];
   for (let i = 0; i < 6; i++) { p = sum(p, por(dir(a), largo / 6)); a += curva; pts.push(p); }
   for (let i = 0; i + 1 < pts.length; i++) linea(g, ...pts[i], ...pts[i + 1], PELO, i < 3 ? 4 : i < 5 ? 3 : 2);
@@ -427,7 +436,7 @@ export function coleta(g: CanvasRenderingContext2D, raiz: V, ang: number, curva:
 /* Cola de gata en S: sale en la dirección ang, la primera mitad se dobla con curva1 (cae con su peso) y la
    segunda con curva2 (la punta se enrosca); gruesa en la base y fina en la punta */
 export function colaGata(g: CanvasRenderingContext2D, base: V, ang: number, curva1: number, curva2: number): void {
-  let p = base, a = ang;
+  let p = base, a = conViento(ang, 0.6);
   const pts: V[] = [p];
   for (let i = 0; i < 10; i++) { p = sum(p, por(dir(a), 2.6)); a += i < 5 ? curva1 : curva2; pts.push(p); }
   for (let i = 0; i + 1 < pts.length; i++) linea(g, ...pts[i], ...pts[i + 1], PELO, i < 3 ? 4 : i < 7 ? 3 : 2);
@@ -462,8 +471,18 @@ export function polvo(g: CanvasRenderingContext2D, p: V, haciaX: number, n = 5):
     disco(g, x, y, 1 + (i % 3 === 0 ? 1 : 0) + (i > 2 ? 1 : 0), i % 2 ? "#8e8a96" : "#b4b0ba");
   }
 }
+/* Tiempo de la partida para lo que se mueve solo aunque el dibujo esté quieto (el humo mientras carga) */
+let tiempo = 0;
+export function usarTiempo(t: number): void { tiempo = t; }
 export function humo(g: CanvasRenderingContext2D, p: V): void {
-  for (const [dx, dy, r] of [[0, 0, 1], [2, -3, 2], [5, -6, 2]] as [number, number, number][]) { disco(g, p[0] + dx, p[1] + dy, r, "#a8a4b0"); disco(g, p[0] + dx - 1, p[1] + dy - 1, r - 1, "#cfccd6"); }
+  // volutas que suben, crecen y se deshacen en bucle
+  for (let i = 0; i < 3; i++) {
+    const k = ((tiempo * 0.7 + i * 12) % 36) / 36, r = 1 + Math.round(k * 2);
+    const x = p[0] + k * 5 + i, y = p[1] - k * 16;
+    g.save(); g.globalAlpha = 1 - k * k;
+    disco(g, x, y, r, "#a8a4b0"); disco(g, x - 1, y - 1, Math.max(1, r - 1), "#cfccd6");
+    g.restore();
+  }
 }
 /* Bocanada: nube redonda de humo que sale de la boca y sube */
 export function bocanada(g: CanvasRenderingContext2D, p: V): void {
@@ -1204,7 +1223,7 @@ export function pieCarrera(fase: number, apoyo: number, ciclo: number): V {
   if (s < apoyo) return [A - (s / apoyo) * 2 * A, 0];
   const k = (s - apoyo) / (1 - apoyo), e = k * k * (3 - 2 * k);
   const talon = Math.sin(Math.min(1, k / 0.55) * Math.PI);          // patada atrás al principio del vuelo
-  return [-A + e * 2 * A - talon * 5, -Math.sin(k * Math.PI) * 6 - talon * 5];
+  return [-A + e * 2 * A - talon * 6, -Math.sin(k * Math.PI) * 8 - talon * 5];
 }
 export const escalon = (v: number) => Math.round(v);
 
@@ -1218,9 +1237,11 @@ export function dibujoAndar(fase: number): Concepto {
     nombre: "Andar",
     texto: "Anda pesada y segura, la hachuela al hombro rebotando con cada paso y la mano libre balanceándose.",
     cuerpo: (g) => {
-      const C = q(0, -23 - bob), W = q(1, -32 - bob), N = q(1, -44 - bob);
-      const hom = q(10, -43 - bob), m = q(10 + escalon(brazoL * 6), -29 - bob + escalon(Math.abs(brazoL) * 2));
-      brazo(g, hom, q(13 + escalon(brazoL * 3), -35 - bob), m, false, "puno");
+      // la cadera se va hacia el pie que apoya y los hombros al revés: el peso pasa de una pierna a la otra
+      const vaiven = escalon(Math.sin(fase * Math.PI * 2) * 1.2);
+      const C = q(vaiven, -23 - bob), W = q(1, -32 - bob), N = q(1 - vaiven, -44 - bob);
+      const hom = q(10 - vaiven, -43 - bob), m = q(10 + escalon(brazoL * 8), -29 - bob + escalon(Math.abs(brazoL) * 3));
+      brazo(g, hom, q(13 + escalon(brazoL * 4), -35 - bob), m, false, "puno");
       coleta(g, q(-6, -57 - bob), 102 + escalon(tarde * 4), -3, 16); coleta(g, q(-3, -55 - bob), 94 + escalon(tarde * 4), -3, 15);
       colaGata(g, q(-5, -21 - bob), 150 + escalon(Math.sin(fase * Math.PI * 2) * 8), 6, 15);
       const cadL = q(4, -23 - bob), cadC = q(-4, -23 - bob);
@@ -1238,7 +1259,7 @@ export function dibujoAndar(fase: number): Concepto {
 }
 
 export function dibujoCorrer(fase: number): Concepto {
-  const ap = 0.36;
+  const ap = 0.3;   // apoyo corto: la zancada que la pierna alcanza sin que el pie se despegue del suelo
   const pc = pieCarrera(fase, ap, CICLO_CORRER), pl = pieCarrera(fase + 0.5, ap, CICLO_CORRER);
   // más baja a media pisada, más alta en el vuelo entre pisadas
   const s2 = (fase * 2) % 1;
@@ -1249,11 +1270,12 @@ export function dibujoCorrer(fase: number): Concepto {
     nombre: "Correr",
     texto: "Corre volcada hacia delante, de perfil, con zancadas largas y pesadas; la hachuela al hombro se inclina hacia atrás y rebota, y el brazo libre bombea fuerte para compensar.",
     cuerpo: (g) => {
-      const y = -21 - bob;
-      const C = q(2, y), W = q(7, y - 8), N = q(13, y - 19);
+      const y = -22 - bob;
+      // volcada hacia delante: el pecho por delante de la cadera, empujando
+      const C = q(2, y), W = q(8, y - 8), N = q(16, y - 18);
       // brazo izquierdo (lejano) bombeando, por detrás del cuerpo
-      const homL = q(11, y - 18);
-      brazo(g, homL, q(11 + escalon(brazoL * 6), y - 9), q(17 + escalon(brazoL * 10), y - 13 + escalon(Math.abs(brazoL) * 2)), false, "puno");
+      const homL = q(13, y - 17);
+      brazo(g, homL, q(12 + escalon(brazoL * 7), y - 9), q(18 + escalon(brazoL * 13), y - 13 + escalon(Math.abs(brazoL) * 3)), false, "puno");
       coleta(g, q(9, y - 30), 172 + escalon(tarde * 4), -2, 18); coleta(g, q(11, y - 28), 165 + escalon(tarde * 4), -2, 17);
       colaGata(g, q(-3, y + 1), 182 + escalon(tarde * 5), -2, 8);
       const cad = q(4, y);
@@ -1266,11 +1288,11 @@ export function dibujoCorrer(fase: number): Concepto {
       const meceF = escalon(Math.sin(fase * Math.PI * 4) * 2);
       falda(g, "perfil", W, C, [{ cad, rod: sum(cad, [8 + meceF, 11]) }, { cad: sum(cad, [-2, 0]), rod: sum(cad, [-9 - meceF, 10]) }], { vuelo: [-5, -1] });
       torso(g, "perfil", N, W, C);
-      cabeza(g, q(17, y - 22), 0.28, "perfil", { ojos: "atentos" }, N);
+      cabeza(g, q(20, y - 21), 0.32, "perfil", { ojos: "atentos" }, N);
       // la hachuela al hombro, inclinada hacia atrás por la carrera y rebotando
       const ang = ((-140 + escalon(tarde * 5)) * Math.PI) / 180;
-      hachuelaEnMano(g, q(6, y - 19), ang, 15);
-      brazo(g, q(9, y - 17), q(2, y - 9), q(6, y - 19), true, "agarre", ang);
+      hachuelaEnMano(g, q(9, y - 18), ang, 15);
+      brazo(g, q(12, y - 16), q(5, y - 8), q(9, y - 18), true, "agarre", ang);
     },
     efectos: (g) => {
       if (pc[1] === 0 && Math.abs(pc[0]) > A - 3) polvo(g, q(3 + pc[0], 0), -1, 2);

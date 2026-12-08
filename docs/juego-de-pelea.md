@@ -378,6 +378,19 @@ Cómo está hecho (`app/src/brawl/cuerpo/`):
 
 Informe por consola: `node tests/brawl-cuerpo.ts [personaje] [animación]`.
 
+### Cambios de juego del 8-dic-2026 (pedidos al probar a Torvrena)
+- **Bordes:** al caer pegada a la esquina de una plataforma maciza con pared, se cuelga mirándola.
+  - Recupera saltos y especial arriba, y es invulnerable 30 ticks.
+  - Arriba, hacia la plataforma o un golpe: sube en 18 ticks, invulnerable.
+  - Salto: salta desde el borde.
+  - Abajo o alejarse: se suelta, y no puede volver a agarrarse en 30 ticks.
+  - Se cae sola a los 180 ticks. Un borde solo admite a uno.
+- **Especial arriba:** una vez por vuelo. Se recupera al tocar suelo, al agarrarse a un borde o al recibir un golpe. Antes se encadenaba sin fin.
+- **Salto en pared:** también empujando hacia la pared (antes solo sin dirección o alejándose).
+- **Correr y atacar:** Ligero embiste; Medio y Fuerte sacan sus golpes de siempre.
+- **Golpes hacia arriba de suelo:** Ligero, estocada corta; Medio, arco por encima de la cabeza. El Fuerte hacia arriba (antiaéreo) es un batazo con una caja delante y otra encima, que lanza hacia arriba.
+- **Pruebas:** `app/tests/brawl-bordes.test.ts`.
+
 ### Pantalla de selección (8-dic-2026)
 - Imita la selección de Smash: arriba, la rejilla del elenco con los retratos normales; abajo, una tarjeta por jugador.
 - Al elegir un personaje, su retrato pasa a la versión «pick», en la rejilla y en la tarjeta, hasta que empieza la partida.

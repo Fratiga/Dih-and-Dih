@@ -170,6 +170,47 @@ const GUIONES = {
       paso("escalada e indefensa", B.ARR | B.ESP, 1, 100, COLOCAR(250, 480)),
     ],
   },
+  // lo nuevo del 8-dic-2026: golpes hacia arriba, batazo, bordes, salto en pared, escalada, carga y golpes al correr
+  nuevos: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("ligero arriba", B.ARR | B.LIG, 1, 30, COLOCAR(250, 480)),
+      paso("medio arriba", B.ARR | B.MED, 1, 40, COLOCAR(250, 480)),
+      paso("batazo", B.ARR | B.FUE, 1, 55, COLOCAR(250, 282)),
+      paso("fuerte cargado", B.FUE, 50, 55, COLOCAR(250, 480)),
+      paso("colgarse y subir", 0, 1, 20, COLOCAR(250, 480) + "{ const l = e.p.luchadores[0]; l.x = 112 * 100; l.y = 300 * 100; l.vx = 0; l.vy = 100; l.ix = l.iy = 0; l.suelo = -1; l.estado = 'aire'; l.t = 20; }"), paso("", B.ARR, 30, 20),
+      paso("colgarse y saltar", 0, 1, 20, COLOCAR(250, 480) + "{ const l = e.p.luchadores[0]; l.x = 112 * 100; l.y = 300 * 100; l.vx = 0; l.vy = 100; l.ix = l.iy = 0; l.suelo = -1; l.estado = 'aire'; l.t = 20; }"), paso("", B.SAL, 1, 45),
+      paso("salto en pared", 0, 1, 2, COLOCAR(250, 480) + "{ const l = e.p.luchadores[0]; l.x = 114 * 100; l.y = 330 * 100; l.vx = 0; l.vy = 100; l.ix = l.iy = 0; l.suelo = -1; l.estado = 'aire'; l.t = 20; }"), paso("", B.SAL | B.DER, 1, 40),
+      paso("escalada en el aire", B.ARR | B.ESP, 1, 70, COLOCAR(250, 480) + "{ const l = e.p.luchadores[0]; l.x = 60 * 100; l.y = 140 * 100; l.vx = 0; l.vy = 0; l.ix = l.iy = 0; l.suelo = -1; l.estado = 'aire'; l.t = 20; }"),
+      paso("correr y ligero", B.DER | (1 << 11), 24, 0, COLOCAR(150, 480)), paso("", B.DER | (1 << 11) | B.LIG, 1, 40),
+      paso("correr y medio", B.DER | (1 << 11), 24, 0, COLOCAR(150, 480)), paso("", B.DER | (1 << 11) | B.MED, 1, 40),
+      paso("correr y fuerte", B.DER | (1 << 11), 24, 0, COLOCAR(150, 480)), paso("", B.DER | (1 << 11) | B.FUE, 1, 60),
+    ],
+  },
+  // los golpes de Torvrena con las cajas de golpe a la vista, para ver que el arma cae sobre su caja al golpear
+  cajas: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    menu: { cajas: true },
+    pasos: [
+      ...[["ligero", B.LIG], ["medio", B.MED], ["fuerte", B.FUE], ["ligero abajo", B.ABA | B.LIG], ["medio abajo", B.ABA | B.MED], ["fuerte abajo", B.ABA | B.FUE], ["antiaéreo", B.ARR | B.FUE]]
+        .map(([n, b]) => paso(n, b, 1, 50, COLOCAR(250, 480))),
+      ...[["neutro", 0], ["adelante", B.DER], ["atrás", B.IZQ], ["arriba", B.ARR], ["abajo", B.ABA]].flatMap(([d, bt]) =>
+        [["ligero", B.LIG], ["medio", B.MED], ["fuerte", B.FUE]].map(([f, bf]) =>
+          paso(`aire ${d} ${f}`, bt | bf, 1, 45, COLOCAR(250, 480) + "{ const l = e.p.luchadores[0]; l.y = 160 * 100; l.vy = -900; l.suelo = -1; l.estado = 'aire'; l.t = 20; }"))),
+    ],
+  },
+  // entrada (cuenta atrás), victoria y derrota de Torvrena
+  momentos: {
+    luchadores: [0, 1],
+    fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("entrada", 0, 1, 150, COLOCAR(250, 400) + "window.__fin = -1; window.__cuenta = 150;"),
+      paso("victoria", 0, 1, 90, COLOCAR(250, 400) + "window.__cuenta = 0; window.__fin = 0; e.p.fin = { ganadores: [0] };"),
+      paso("derrota", 0, 1, 60, COLOCAR(250, 400) + "window.__cuenta = 0; window.__fin = 0; e.p.fin = { ganadores: [1] };"),
+    ],
+  },
   // desplazamiento de Torvrena con sus vecinos: reposo, andar, parar, correr, frenar, girar y volver a correr
   desplazamiento: {
     luchadores: [0, 1],
@@ -295,7 +336,10 @@ try {
       medidor(i, v) { e.p.luchadores[i].medidor = v; },
       tick(ents) {
         if (ents === null) ents = e.d.fuentes.map((_, i) => e.ias[i] ? e.ias[i].decidir(e.p, i) : 0);
-        e.pasoManual(ents);
+        // momentos de la partida sin simular: la cuenta atrás (window.__cuenta) y el final (window.__fin, e.p.fin)
+        if (window.__cuenta > 0) { e.cuenta = window.__cuenta--; e.finTicks = -1; e.dibujarTodo(); }
+        else if (window.__fin >= 0) { e.cuenta = 0; e.finTicks = window.__fin++; e.dibujarTodo(); }
+        else e.pasoManual(ents);
         const c = document.querySelector("canvas").getBoundingClientRect(), cam = e.cameras.main;
         return e.p.luchadores.map((l) => ({ x: Math.round(c.left + (l.x / U - cam.worldView.x) * cam.zoom * c.width / 640), y: Math.round(c.top + (l.y / U - cam.worldView.y) * cam.zoom * c.height / 360), estado: l.estado, golpe: l.golpe, t: l.golpeT, pct: l.porcentaje, lt: l.t, dibujo: brawl.dibujo ? brawl.dibujo(l, e.p.golpeDe(l)) : "" }));
       },
