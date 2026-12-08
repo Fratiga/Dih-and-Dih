@@ -4352,24 +4352,23 @@ window.LUGARES = [
     title: "Fyre",
     category: "Lugares",
     tags: ["ciudad", "asmodeo", "roah", "demonios"],
-    summary: "Ciudad tomada por el rey demonio en el extremo norte de Asmodeo, contenida pero jamás reconquistada por generaciones de paladines.",
+    summary: "Ciudad del rey demonio en el extremo norte de Asmodeo, sitiada desde hace generaciones por paladines que nunca han cruzado sus puertas.",
     region: "Asmodeo, Roah, Gylas",
     gobierno: "El rey demonio",
     religionPredominante: "",
     lugaresDestacados: [],
     content: `
-      <p>Nadie en Asmodeo recuerda con exactitud cuándo Fyre dejó de ser una ciudad
-      leal para convertirse en el trono del rey demonio, solo que para cuando la
-      Iglesia reaccionó, ya era demasiado tarde para reconquistarla sin un costo que
-      ningún papa estuvo dispuesto a pagar. Hoy sus murallas ennegrecidas y sus torres
-      retorcidas marcan hoy el límite norte del reino tan claramente como antes
-      marcaban su orgullo.</p>
-      <p>Generación tras generación de paladines mantiene el cerco, conteniendo
-      cualquier incursión que salga de sus puertas sin jamás cruzar hacia dentro. El
-      propio rey demonio, por razones que ningún clérigo ha logrado explicar por completo,
-      tampoco ha intentado romper el asedio en serio. Se limita a probar la resolución
-      de sus captores una y otra vez, como si el cerco mismo, y no la ciudad, fuera lo
-      que realmente le interesara.</p>
+      <p>La Iglesia de Asmodeo enseña que Fyre fue una ciudad leal del reino hasta que
+      el rey demonio la hizo su trono. Nadie en Asmodeo recuerda con exactitud cuándo
+      ocurrió. Para cuando la Iglesia levantó el cerco, ya no había forma de entrar sin
+      un costo que ningún papa estuvo dispuesto a pagar. Hoy sus murallas ennegrecidas
+      y sus torres retorcidas marcan el límite norte del reino.</p>
+      <p>Generación tras generación de paladines mantiene el cerco sin cruzar jamás
+      hacia dentro. De vez en cuando salen de la ciudad criaturas que la Iglesia llama
+      incursiones, y los paladines las rechazan. El propio rey demonio, por razones que
+      ningún clérigo ha logrado explicar, nunca ha intentado romper el asedio. Los
+      veteranos del cerco dicen que esas salidas casi siempre llegan después de un
+      ataque de los paladines, y casi nunca antes.</p>
     `
   },
   {

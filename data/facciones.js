@@ -25,7 +25,7 @@ window.FACCIONES = [
       directamente vergonzosa por gran parte del resto de la región, es
       precisamente la que sostiene el poder político de Asmodeo.</p>
       <p>Generación tras generación de sus paladines mantiene el cerco sobre Fyre,
-      la ciudad tomada por el rey demonio en el extremo norte del reino, una guerra
+      la ciudad del extremo norte que, según su doctrina, le arrebató el rey demonio, una guerra
       que la Iglesia describe como su propósito más sagrado y que en la práctica
       nunca termina de resolverse. Fuera de sus fronteras sostiene misiones en
       territorios donde su fe no es mayoría, incluida una catedral en Brurland
