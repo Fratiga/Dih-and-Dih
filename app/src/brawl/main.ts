@@ -212,7 +212,7 @@ function pintarMenu(): void {
       const nom = document.createElement("div");
       nom.className = "br-carta-nombre"; nom.textContent = e.nombre;
       marco.append(nom);
-      if (e.pj === null) { const t = document.createElement("div"); t.className = "br-carta-pronto"; t.textContent = "Aún no se puede jugar"; marco.append(t); }
+      if (e.pj === null) { const t = document.createElement("div"); t.className = "br-carta-pronto"; t.textContent = "Aún no se puede we jeje hola"; marco.append(t); }
       marco.onclick = () => { activo = i; pintarMenu(); };
       marco.title = "Elegir luchador para este jugador";
     } else {
@@ -237,7 +237,7 @@ function pintarMenu(): void {
   const puede = activos.length >= 1 && noJugables.length === 0 && (libre || (activos.length >= 2 && equiposDistintos >= 2));
   const aviso = document.createElement("p");
   aviso.className = "br-aviso";
-  aviso.textContent = puede ? "" : noJugables.length ? `${noJugables.map((e) => e.nombre).join(" y ")} todavía no se puede jugar: por ahora solo Torvrena está lista.`
+  aviso.textContent = puede ? "" : noJugables.length ? `${noJugables.map((e) => e.nombre).join(" y ")} aun no w.`
     : activos.length < 2 && !libre ? "Hacen falta al menos dos luchadores (o elige Entrenamiento en las reglas)." : "Los equipos tienen que ser al menos dos.";
   const empezar = boton("¡A luchar!", "br-a-luchar");
   empezar.disabled = !puede;
