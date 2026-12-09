@@ -31,13 +31,15 @@ SECCIONES = [
     ("reposo", "Reposo"), ("desplazamiento", "Desplazamiento"), ("fuerte", "Ataque fuerte (la animación de referencia)"),
     ("caza", "Arpón de caza (salida del fuerte)"), ("suelo", "Golpes de suelo"), ("aire", "Salto y aire"),
     ("aereos", "Ataques aéreos"), ("especiales", "Especiales, agarres y Cacería"), ("reacciones", "Reacciones y estados"),
+    ("nuevos", "Golpes hacia arriba, batazo, bordes, salto en pared, escalada y golpes al correr"),
+    ("momentos", "Entrada, victoria y derrota"),
 ]
 NOMBRE_ESTADO = {
     "quieto": "reposo", "caminar": "andar", "correr": "correr", "girar": "girar", "agachado": "agachada", "presalto": "impulso",
     "aire": "en el aire", "aterrizaje": "aterrizaje", "rodar": "rodar", "esquiva": "esquiva", "esquivaAire": "esquiva aérea",
     "guardia": "cubrirse", "guardiaRota": "guardia rota", "agarrando": "sujeta", "agarrado": "agarrada", "paralizado": "atrapada",
     "rebote": "rebote", "aturdido": "golpeada / despedida", "tumbado": "tumbada", "levantar": "levantarse", "tech": "recuperación",
-    "indefenso": "indefensa", "reaparicion": "reaparición",
+    "indefenso": "indefensa", "reaparicion": "reaparición", "borde": "colgada del borde", "subirBorde": "sube del borde",
 }
 
 def recorte(base, f, lienzo):
@@ -81,7 +83,7 @@ for carpeta, nombre in SECCIONES:
         est, golpe = l0["estado"], l0["golpe"]
         if est in ("ko", "fuera"): continue
         # el reposo entre golpes solo como vecino; en su propia sección, entero (un bucle de 360 ticks)
-        if est == "quieto" and carpeta != "reposo" and b - a < 300:
+        if est == "quieto" and carpeta not in ("reposo", "momentos") and b - a < 300:
             if not any(fs[j]["luchadores"][0]["dibujo"] in ("Frenar",) for j in range(a, b)): continue
         if carpeta == "reposo" and est == "quieto" and a == 0: b = min(b, 360)
         if est == "quieto" and carpeta == "reposo" and a > 0: continue
@@ -164,7 +166,7 @@ intro = [
     f"{total_anim} animaciones · {total_fotogramas} fotogramas · {len(nombres)} dibujos distintos · {len(paginas) + 1} páginas",
     "",
     "Cómo se grabó: node tools/brawl-grabar.mjs <guion> (reposo, desplazamiento, aire, suelo, aereos, especiales, reacciones,",
-    "caza y los pasos del fuerte del guion golpes). El rival es el maniquí de pruebas.",
+    "nuevos, momentos, caza y los pasos del fuerte del guion golpes). El rival es el maniquí de pruebas.",
 ]
 for i, t in enumerate(intro): d.text((M, M + 160 + i * 38), t, font=F_P, fill=TINTA)
 d.text((M, M + 160 + len(intro) * 38 + 30), "Contenido", font=F_H, fill=TINTA)

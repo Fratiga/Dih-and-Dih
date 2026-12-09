@@ -1232,6 +1232,7 @@ function fluida(claves: [number, Pose][], t: number): Pose {
   for (let k = 0; k < claves.length; k++) if (t >= claves[k][0]) i = k;
   if (i + 1 >= claves.length) return claves[i][1];
   const [a, A] = claves[i], [b, Bp] = claves[i + 1];
+  if (A === Bp) return A;   // una pose sostenida no se mezcla consigo misma
   const x = (t - a) / (b - a), k = Math.round(x * x * (3 - 2 * x) * 6) / 6;
   return k <= 0 ? A : k >= 1 ? Bp : mezcla(A, Bp, k);
 }
