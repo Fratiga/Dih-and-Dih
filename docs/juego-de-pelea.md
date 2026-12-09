@@ -266,7 +266,9 @@ Prepara el terreno y castiga a quien cae en él. Es táctica y paciente.
 - **Pasiva, Aguantar el impacto:** dos veces por vida, un golpe recibido mientras ataca no la interrumpe y le hace menos daño. *Fuente: ficha de combate, reacción de 2 usos que reduce el daño.*
 - **Definitiva, Cacería:** lanza los tres arpones a la vez, arrastra a los enganchados y remata con la hachuela. *Fuente: los tres arpones de su equipo.*
 
-#### Cassius Coldgrave: el pistolero que no quiere pelear (revisado el 9-dic-2026, pendiente de tu aprobación)
+#### Cassius Coldgrave: el pistolero que no quiere pelear · aprobado (9-dic-2026)
+
+Aprobado con los movimientos propios por personaje y la burla con efecto. Las cifras se ajustan probando.
 
 **Quién es.** Un pistolero de ballesta, chulo y charlatán, que por dentro está muerto de miedo. Con la ballesta en la mano es temible: tiene muy buena puntería y sus virotes hacen buen daño. Sin ella es un desastre: no tiene fuerza (Fuerza 10 en su ficha), pega como quien no ha peleado nunca y cualquier golpe lo manda lejos. Todo su kit gira en torno a una pregunta: ¿le dejas tiempo para apuntar? Lo que haga más daño se paga con tiempo quieto y vulnerable, y si lo presionan de cerca, le tiembla el pulso.
 
@@ -320,7 +322,7 @@ De Mega Man viene el **disparo cargado**: mantener el botón carga el virote y s
   - **Cuesta:** acaba tirado en el suelo, boca abajo. Si falla o se lo bloquean, tarda en levantarse y está vendido.
   - Con Medio cae más lejos y con Ligero más cerca.
   - *Fuente: lo que pidió el jugador de Cassius.*
-- **Marca del cazador** (↓↘→↗ + golpe): lanza la marca como una bola en arco, por eso el movimiento termina hacia arriba. Si da, el rival queda marcado unos 5 segundos o hasta que a Cassius le peguen (pierde la marca).
+- **Marca del cazador** (←→ + golpe, atrás y adelante, como quien echa el brazo atrás para lanzar): lanza la marca como una bola en arco. Si da, el rival queda marcado unos 5 segundos o hasta que a Cassius le peguen (pierde la marca).
   - **Contra el marcado:** la mira se asienta enseguida y los virotes hacen un 30 % más.
   - *Fuente: conjuro Marca del cazador. La forma, de Curse de Happy Chaos.*
 - **Golpe del céfiro** (←↙↓↘→, media luna hacia delante, + golpe): un desplazamiento rapidísimo que atraviesa al rival sin que lo golpeen. El siguiente virote hace más daño.
@@ -333,7 +335,7 @@ De Mega Man viene el **disparo cargado**: mantener el botón carga el virote y s
 - **Zancada** (↓↙←↖ + golpe): su recuperación. Un salto enorme **hacia atrás** y hacia arriba, una vez por vuelo, y luego queda indefenso. El movimiento termina con la palanca hacia atrás y arriba: huir es lo suyo. *Fuente: conjuro Zancada (Longstrider) y su cobardía.*
 - **En el aire:**
   - **Disparo al vuelo** (↓↙← + golpe): un solo virote en diagonal hacia abajo, sin postura. Gasta virote y coraje.
-  - **Marca del cazador aérea** (↓↘→↗ + golpe).
+  - **Marca del cazador aérea** (←→ + golpe).
 
 **Golpes normales: los de alguien que no sabe pelear**
 Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones largas. La gracia está en la animación: cierra los ojos, aparta la cara, se tropieza. *Fuente: Fuerza 10 en su ficha y lo que me dijiste, «sus golpes físicos deben sentirse poco profesionales y débiles».*
@@ -389,14 +391,15 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
 - **Sus salidas** (céfiro, «¡Cúbreme!» y Zancada) tienen coste o recuperación, y son castigables si se leen.
 
 **Movimientos por personaje (cambio de sistema que propongo).** Hoy cada movimiento corresponde a una dirección fija, igual para todos: ↓↘→ es el neutro, ↓↙← el de lado, etc.
-- **Para Cassius** propongo que cada kit diga qué movimiento saca cada especial y que pueda tener más de cuatro: tiene siete. Así cada movimiento puede contar lo que hace:
+- **Para Cassius** propongo que cada kit diga qué movimiento saca cada especial y que pueda tener más de cuatro: tiene siete. Así cada movimiento puede contar lo que hace (el especial de cada uno, arriba):
   - ↓↙← es echar mano a la funda;
   - ↓↘→ es lanzarse hacia delante (y tropezar);
-  - ↓↘→↗ es lanzar algo en arco;
+  - ←→ es echar el brazo atrás y lanzar;
   - la media luna hacia delante (←↙↓↘→) es cruzar al rival;
   - ↓·↓ es recargar o llamar a la banda;
   - ↓↙←↖ es huir hacia atrás y arriba.
-  - Cuando un movimiento contiene a otro (↓↘→ está dentro de ↓↘→↗ y de la media luna), gana el más largo que se haya completado. Así ya funciona con Torvrena.
+  - Cuando un movimiento contiene a otro (↓↘→ está dentro de la media luna), gana el más largo que se haya completado. Así ya funciona con Torvrena.
+  - ←→ tiene la ventana corta (unos 10 ticks entre atrás y adelante), para que retroceder y luego avanzar andando con un golpe no saque la marca sin querer.
 - **Torvrena** seguiría igual.
 
 #### Hooey Magoo: pegador pesado y luchador de agarre

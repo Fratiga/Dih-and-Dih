@@ -36,7 +36,16 @@ Un luchador está terminado cuando tiene todo esto en su estilo, sin dibujos pre
 
 ## 3. Cómo se construye (técnica compartida)
 
-La técnica es común y está en `app/src/brawl/arte/torvrena-repertorio.ts`, lista para reutilizar. Cada personaje tiene su propio archivo de poses.
+La técnica es común y está en `app/src/brawl/arte/torvrena-repertorio.ts` y `torvrena-fuerte.ts`. Cada personaje tiene su propio archivo de poses.
+
+**Qué se reutiliza y qué no** (aprendido al empezar a Cassius):
+- **Se reutiliza:**
+  - las utilidades de geometría (`q`, `sum`, `lerp`, `caja`…);
+  - el contorno (`dibujarConcepto`), los efectos genéricos (`polvo`, `rayas`, `arco`) y `miembro`;
+  - la forma de describir una pose por puntos (cadera, cintura, cuello, brazos, piernas);
+  - la página de revisión y las herramientas.
+- **No se reutiliza:** las piezas de dibujo (`brazo`, `torso`, `cabeza`, `falda`, `coleta`, `hachuela`). Son el cuerpo de Torvrena. Cada personaje tiene las suyas en `arte/<personaje>-piezas.ts` (ver `cassius-piezas.ts`).
+- **Paleta con valores separados:** piel, pelo y cuero no pueden tener el mismo tono, o la figura se funde a tamaño real. El primer intento de Cassius era marrón entero.
 
 - **Una pose de cuerpo entero.** Una pose se describe con sus puntos: cadera C, cintura W, cuello N, cabeza, brazos, piernas, arma, cola, pelo y falda. Las piernas sin rodilla se resuelven con cinemática inversa. Nunca se hace pose base + brazo: cada pose clave mueve el cuerpo entero (ver la memoria «animación de cuerpo completo»).
 - **Claves e intermedios.** Un golpe es una lista `[fotograma, pose]` alineada con sus cajas de golpe. `enSecuencia` añade uno o dos dibujos intermedios (`mezcla`) justo antes de cada clave, más cerca del destino: el movimiento arranca rápido y llega seco.
@@ -104,7 +113,7 @@ Además de la lista general del [control de calidad](control-de-calidad.md):
 ## 6. Proceso de trabajo
 
 1. Escribir el párrafo del personaje (§1) y su kit aprobado (`docs/juego-de-pelea.md`).
-2. Dibujar primero **una animación de referencia** (para Torvrena fue el fuerte) hasta que el usuario la apruebe. Es la que fija el estilo del personaje.
+2. Dibujar primero **una animación de referencia** (para Torvrena fue el fuerte; para Cassius, el disparo cargado) hasta que el usuario la apruebe. Es la que fija el estilo del personaje. Se empieza por sus cuatro poses clave como ilustraciones, en una página de conceptos (`concepto-cassius.html` es el modelo), revisadas ampliadas con `tools/brawl-recortes.py`.
 3. Seguir por bloques (§2), grabando y revisando cada uno ampliado y conectado con sus vecinos.
 4. Hacer el PDF de evaluación con todos los fotogramas (`python tools/brawl-pdf-torvrena.py <carpeta> <salida.pdf>`, adaptado al personaje).
 5. Hacer un diagnóstico (correcta / pulible / deficiente, con página, fotogramas, propuesta y prioridad) y corregir.
