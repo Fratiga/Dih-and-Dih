@@ -17,7 +17,7 @@ Juego de pelea de plataformas 2D con los personajes de la campaña. Toma el movi
 | Combatientes | La arquitectura admite 4 desde la primera línea de código | Usuario |
 | Modalidades | Brawl (2 a 4, caos) y Duel (1 contra 1, técnico), con escenarios propios para cada una y el mismo núcleo de combate | Usuario |
 | Motor | Phaser 4 para el dibujo, sobre una simulación propia en TypeScript | Usuario y Claude |
-| Controles | Siete botones iguales para todos: Ligero, Medio, Fuerte, Especial, Agarre, Bloqueo y Salto | Usuario |
+| Controles | Siete botones iguales para todos: Ligero, Medio, Fuerte, Agarre, Bloqueo, Salto y Burla. Los especiales, con movimientos de palanca (9-dic-2026) | Usuario |
 | Defensa | Guardia con aguante, bloqueo perfecto (parada), esquivas, agarre e influencia direccional | Usuario (botones) y Claude (detalles) |
 | Bordes | Sin agarrarse al borde. Salto en pared y especial de recuperación, como Rivals | Claude |
 | Cámara | Fija por escenario, con un leve desplazamiento. Sin zoom | Claude |
@@ -46,25 +46,35 @@ Los números de esta sección son valores iniciales. Viven en una tabla de confi
 - **Pruebas automáticas** en Node sobre la simulación, como en Estocatta.
 
 ### Controles
-Siete botones más la dirección. Son los mismos para todos los personajes.
+Siete botones más la dirección. Son los mismos para todos los personajes. Desde el 9-dic-2026 no hay botón de Especial, a petición del usuario (en el mando no cabían más botones y el Fuerte en RB era incómodo): los especiales se hacen con un movimiento de la dirección y un golpe, y el botón que queda libre es la burla.
 
 | Botón | Uso |
 |---|---|
 | Ligero | Golpe rápido y corto. Abre los combos |
 | Medio | Golpe de alcance y velocidad intermedios |
 | Fuerte | Golpe lento y potente. De pie y hacia arriba se carga manteniendo el botón (+40 % de daño) |
-| Especial | Cuatro especiales por personaje (neutral, lado, arriba, abajo) |
+| Burla | Provoca: una animación de un segundo sin cajas, solo en el suelo y fuera de una cancelación |
 | Agarre | Agarra a un rival cercano. Con él agarrado, una dirección lo lanza y cada botón hace algo distinto (ver «Con el rival agarrado») |
 | Bloqueo | Mantener: guardia. Con dirección: esquiva. En el aire: esquiva aérea |
 | Salto | Tocar: salto corto. Mantener: salto completo. En el aire: saltos extra |
 
 **Golpes normales.** Cada botón de golpe tiene versión de pie, agachado (abajo) y en el aire. Además: arriba + Fuerte es un antiaéreo; en el aire, abajo + Fuerte es un golpe hacia abajo; y cualquier botón de golpe mientras se corre da el ataque en carrera. En total, cada personaje tiene 12 golpes normales, 4 especiales, 4 lanzamientos y una definitiva.
 
+**Especiales con movimientos de palanca** (sim/movimientos.ts). Un movimiento de la dirección y, en los 6 ticks siguientes, Ligero o Medio. Las direcciones son relativas a hacia dónde mira; la secuencia cabe en 15 ticks y puede tener otras direcciones entre medias. Cada uno de los cuatro especiales tiene su movimiento:
+
+| Especial | Movimiento | Por qué |
+|---|---|---|
+| Neutro | ↓↘→ | El cuarto de círculo hacia delante: los que salen hacia delante (el arpón) |
+| Lado | ↓↙← | El cuarto de círculo hacia atrás. Sin media vuelta: mira adonde miraba al empezar |
+| Arriba | →↓↘ | El «puño del dragón»: los que suben (la escalada) |
+| Abajo | ↓ · ↓ | Dos veces abajo, soltando entre medias (la trampa, en el suelo) |
+
+Si caben dos movimientos (andar hacia delante y hacer ↓↘→ también contiene →↓↘), gana el que terminó más tarde. En el aire salen las versiones aéreas. Mantener abajo y pulsar un golpe sigue siendo el golpe agachado. La CPU usa los especiales directamente.
+
 **Combinaciones con medidor:**
-- Especial + Fuerte a la vez: especial potenciado (1 segmento). Si el segundo botón llega en los 3 primeros ticks del especial, también vale.
-- Especial + Fuerte + Medio a la vez: definitiva (3 segmentos).
+- Movimiento + Fuerte: especial potenciado (1 segmento). Sin medidor sale el especial normal.
+- Movimiento + Medio y Fuerte a la vez: definitiva (3 segmentos).
 - Ligero + Medio a la vez, durante un golpe que ha acertado o ha sido bloqueado: cancelación (1 segmento).
-- El cuarto de círculo + Especial como atajo del potenciado queda pendiente.
 
 **Margen para «a la vez»:** 3 ticks. **Búfer de entrada:** 6 ticks. Saltar con «arriba» viene desactivado y se puede activar.
 
@@ -73,8 +83,8 @@ Siete botones más la dirección. Son los mismos para todos los personajes.
 | Mover | W A S D | Flechas | Stick izquierdo o cruceta |
 | Ligero | U | 4 del numérico | X |
 | Medio | I | 5 | Y |
-| Fuerte | O | 6 | RB o stick derecho (Fuerte en esa dirección) |
-| Especial | J | 1 | B |
+| Fuerte | O | 6 | B o stick derecho (Fuerte en esa dirección) |
+| Burla | J | 1 | RB |
 | Agarre | K | 2 | LB |
 | Bloqueo | L | 3 | LT o RT |
 | Salto | Espacio | 0 | A |
@@ -137,7 +147,7 @@ Durante la pausa de impacto, el golpeado inclina el ángulo de lanzamiento hasta
   - Ligero: golpe corto de 3 % que lo deja cerca y aturdido, para seguir el combo.
   - Medio: 7 % y lo aleja.
   - Fuerte: lento, 10 %, con poco lanzamiento base y mucho escalado: sirve para rematar con porcentaje alto.
-  - Especial: propio de cada personaje. Torvrena le clava un arpón con cadena y lo aparta (sin arpones, lo estudia).
+  - Ligero y Medio a la vez: el agarre especial, propio de cada personaje. Torvrena le clava un arpón con cadena y lo aparta (sin arpones, lo estudia).
   - Bloqueo: pasa por detrás de él y lo deja de espaldas y aturdido 22 ticks; ella se recupera en 9.
   - Agarre otra vez: lo suelta sin daño.
 - **Escapar del agarre:** el agarrado que pulsa Agarre en sus 8 primeros ticks rompe el agarre y los dos retroceden.
@@ -246,7 +256,7 @@ Prepara el terreno y castiga a quien cae en él. Es táctica y paciente.
 
 - **Peso:** medio-alto. *Fuente: bio, «grande, cubierta de cicatrices».*
 - **Mecánica propia, Arpones y trampas:** lleva 3 arpones y 2 trampas. Un arpón que acierta deja al rival **enganchado** por una cadena y no puede alejarse más allá de su largo. Los arpones vuelven a ella al soltar la cadena o al recogerlos del suelo. *Fuente: ficha de combate, «Tres arpones encadenados», «Dos trampas de mandíbula».*
-- **Especial neutral, Arpón encadenado:** lanza un arpón. Si engancha, pulsar Especial otra vez tira de la cadena y acerca al rival 10 pies. A un rival en el aire lo baja. *Fuente: ficha de combate, el arpón engancha, arrastra 10 pies y hace descender a los voladores.*
+- **Especial neutral, Arpón encadenado:** lanza un arpón. Si engancha, repetir el movimiento (↓↘→ + golpe) tira de la cadena y acerca al rival 10 pies. A un rival en el aire lo baja. *Fuente: ficha de combate, el arpón engancha, arrastra 10 pies y hace descender a los voladores.*
 - **Especial abajo, Trampa de mandíbula:** deja una trampa en el suelo. Quien la pisa queda atrapado un momento y recibe daño. Se ve, así que se puede esquivar o romper. *Fuente: ficha de combate y carta de Triunfos.*
 - **Especial lado, Estudiar a la presa:** una pausa breve mirando a un rival. El siguiente golpe que le dé cuenta como contragolpe (más aturdimiento). *Fuente: ficha de combate, revela un punto débil y el siguiente ataque tiene ventaja.*
 - **Especial arriba, Escalada:** lanza un arpón hacia arriba o a una pared y tira de sí misma. *Fuente: equipo, «Abrigo y equipo de escalada» y «Cuerda reforzada de 50 pies».*

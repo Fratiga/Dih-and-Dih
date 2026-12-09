@@ -1328,7 +1328,17 @@ export function dibujoAsienta(t: number): Concepto { return concepto(t < 3 ? ASI
 export function dibujoSeLevanta(t: number): Concepto { return concepto(t < 2 ? INCORPORA : mezcla(INCORPORA, GUARDIA, 0.5)); }
 /* Atrapada en la trampa: t, ticks desde que la atrapó */
 export function dibujoAtrapada(t: number): Concepto {
-  return concepto(ciclo([[0, ATRAPADA], [10, ATRAPADA_MIRA], [21, ATRAPADA], [26, ATRAPADA_TIRON], [32, ATRAPADA]], 40, t));
+  const p = ciclo([[0, ATRAPADA], [10, ATRAPADA_MIRA], [21, ATRAPADA], [26, ATRAPADA_TIRON], [32, ATRAPADA]], 40, t);
+  // las mandíbulas cerradas en el tobillo del pie atrapado (el de delante), por encima del cuerpo: las que pone el
+  // escenario quedan tapadas por las piernas
+  const tob = p.pL.tob;
+  return { ...concepto(p), efectos: (g) => mandibulas(g, tob[0]) };
+}
+function mandibulas(g: CanvasRenderingContext2D, x: number): void {
+  const [cx, cy] = q(x, 0);
+  g.fillStyle = "#0a0710"; g.fillRect(cx - 8, cy - 6, 16, 6);
+  g.fillStyle = "#8f96a3"; g.fillRect(cx - 7, cy - 5, 14, 2); g.fillRect(cx - 7, cy - 2, 14, 2);
+  g.fillStyle = "#dfe4ea"; for (let k = -6; k <= 4; k += 3) { g.fillRect(cx + k, cy - 3, 2, 1); g.fillRect(cx + k + 1, cy - 4, 1, 1); }
 }
 
 /* Giro sin carrera: al cambiar de lado quieta o andando, un instante de frente a la cámara, con la hachuela pasando
@@ -1604,7 +1614,37 @@ function cuerdaEscalada(p: Pose, t: number): (g: CanvasRenderingContext2D) => vo
   };
 }
 
+/* Burla (botón propio, 60 ticks): da una calada con la barbilla alta, le echa el humo al rival y le hace señas con la
+   mano para que se acerque. Sin cajas: provoca y se queda vendida un segundo. */
+const BUR_CALADA: Pose = con(GUARDIA, {
+  nombre: "Burla: calada", texto: "Saca pecho y da una calada larga con la barbilla alta; la brasa se enciende y entorna los ojos.",
+  N: [-2, -46], W: [-1, -33], cab: [-4, -49], inc: -0.25, cara: { ojos: "entornados", brasa: true },
+  bD: { h: [-11, -43], c: [-15, -33], m: [-13, -44], tipo: "agarre", ang: -120 }, hacha: { ang: -120, detras: true },
+  bL: { h: [8, -44], c: [14, -36], m: [8, -30] },
+  cola: [-6, -22, 140, 6, 15],
+});
+const BUR_SOPLA: Pose = con(GUARDIA, {
+  nombre: "Burla: sopla", texto: "Adelanta la barbilla hacia el rival y le echa el humo a la cara, con media sonrisa.",
+  N: [0, -45], W: [0, -33], cab: [1, -48], inc: 0.12, vcab: "perfil", cara: { ojos: "entornados" },
+  bL: { h: [9, -43], c: [14, -35], m: [9, -29] },
+  cola: [-6, -22, 158, 6, 13],
+});
+const BUR_LLAMA: Pose = con(GUARDIA, {
+  nombre: "Burla: le llama", texto: "Estira la mano libre hacia el rival con la palma arriba, invitándolo a acercarse; la hachuela sigue al hombro.",
+  N: [0, -45], W: [0, -33], cab: [0, -48], inc: 0.05, vcab: "perfil", cara: { ojos: "atentos", boca: "dientes" },
+  bL: { h: [10, -43], c: [16, -38], m: [23, -39], tipo: "abierta" },
+  orden: { bL: "delante" },
+  cola: [-6, -22, 150, 6, 15],
+});
+const BUR_LLAMA_B: Pose = con(BUR_LLAMA, {
+  nombre: "Burla: le llama (dedos)", texto: "Cierra los dedos hacia sí: «ven».",
+  bL: { h: [10, -43], c: [15, -38], m: [20, -41], tipo: "puno" },
+  cola: [-6, -22, 158, 6, 14],
+});
+const BURLA: Clave[] = [[0, GUARDIA], [4, BUR_CALADA], [16, BUR_SOPLA], [30, BUR_LLAMA], [35, BUR_LLAMA_B], [39, BUR_LLAMA], [43, BUR_LLAMA_B], [47, BUR_LLAMA], [54, GUARDIA]];
+
 const GOLPES_NUEVOS: Partial<Record<IdGolpe, Clave[]>> = {
+  burla: BURLA,
   ligero_arriba: [[0, LAR_AMAGO], [3, LAR_ESTOCADA], [8, LIGERO_VUELTA], [11, GUARDIA]],
   medio_arriba: [[0, MAR_CARGA], [7, MAR_ARCO], [11, MAR_DETRAS], [16, MEDIO_VUELTA], [21, GUARDIA]],
   antiaereo: [[0, AGACHADA], [3, BAT_CARGA], [12, BAT_FRENTE], [15, BAT_ARRIBA], [20, BAT_SIGUE], [30, BAT_ASIENTA], [38, GUARDIA]],
@@ -1634,6 +1674,8 @@ export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | nu
     if (_golpe?.carga && l.golpeT === _golpe.carga.t && l.carga > 0) pose = esfuerzoPose(pose, l.carga);
     // estudiar desde arriba: casi quieta en el aire, respira
     if (l.golpe === "esp_lado_aire" && l.golpeT < 26) pose = tronco(pose, 0, -respiro(l.golpeT, 24));
+    // burla: el humo de la calada sale hacia el rival, sube y se deshace
+    if (l.golpe === "burla" && l.golpeT >= 16 && l.golpeT < 46) { const t = l.golpeT; return D(con(pose, { efectos: (g) => humoQueSube(g, q(13 + Math.min(8, (t - 16) / 2), -50), (t - 16) / 30) })); }
     // escalada: el arpón con cuerda sale de la mano (si se clava, la cuerda la dibuja el escenario hasta el ancla)
     if (l.golpe === "esp_arriba" && l.golpeT >= 4 && !l.ancla) return D(con(pose, { efectos: cuerdaEscalada(pose, l.golpeT) }));
     return D(pose, GIRO_AEREO[l.golpe]?.(l.golpeT));
@@ -1679,6 +1721,8 @@ export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | nu
     }
     case "paralizado": return D(PARADA);
     case "reaparicion": return D(GUARDIA);
+    // KO: sale volando dando vueltas, como despedida (antes, el arte antiguo)
+    case "ko": return D(Math.floor(l.t / 6) % 2 ? DESPEDIDA_B : DESPEDIDA);
     case "indefenso": return D(ciclo([[0, INDEFENSA], [7, INDEFENSA_B]], 14, l.t));
     default: return null;
   }
@@ -1704,6 +1748,7 @@ export const POSES_REPERTORIO: Record<string, Pose[]> = {
   "Reacciones": [BLOQUEA, BLOQUEA_GOLPE, ROTA, ROTA_B, ESQUIVA, RUEDA, GOLPEADA, GOLPEADA_LEVE, GOLPEADA_ESPALDA, DESPEDIDA, DESPEDIDA_B, DESPEDIDA_ESPALDA, TUMBADA, DESPEGA, SENTADA, RODILLA, AGARRADA, AGARRADA_TIRA, AGARRADA_PATALEA, ATRAPADA, ATRAPADA_MIRA, ATRAPADA_TIRON, INDEFENSA_B, PARADA, TRASTABILLA, INCORPORA],
   "Bordes, pared y giro": [COLGADA, COLGADA_B, TREPA, SALTO_PARED, SE_GIRA, ARRANCA, DERRAPE, PIVOTE, GIRO_FRENTE, GIRO_CRUZA, GIRO_SALE, ASIENTA],
   "Partida": [ENTRADA, ENT_TIRA, ENT_SUBE, VIC_ALZA, VICTORIA, VICTORIA_B, VICTORIA_C, DERROTA, DERROTA_B],
+  "Burla": [BUR_CALADA, BUR_SOPLA, BUR_LLAMA, BUR_LLAMA_B],
 };
 /* Golpes ya dibujados en el estilo nuevo, con sus claves (fotograma de inicio y pose) */
 const GOLPES: Partial<Record<IdGolpe, Clave[]>> = { ...GOLPES_SUELO, ...GOLPES_AIRE, ...GOLPES_ESPECIALES, ...GOLPES_NUEVOS };

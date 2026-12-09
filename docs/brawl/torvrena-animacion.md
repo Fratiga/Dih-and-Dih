@@ -112,3 +112,11 @@ Diagnóstico de las 177 animaciones del PDF (69 movimientos distintos): 43 corre
   - la patada agachada: se lee bien ampliada;
   - el KO: sigue con el arte antiguo, porque ya está fuera de la pantalla.
 - **Pendiente:** las mandíbulas de la trampa las dibuja el escenario donde se plantó la trampa, que puede quedar a unos 20 px de los pies. Para cerrarlas sobre el pie, el arte necesita saber dónde está la trampa.
+
+## Cierre (9-dic-2026)
+El usuario aprobó el PDF de la tercera pasada. Se añadieron:
+- **la burla**, con botón propio: calada, el humo al rival y la mano que llama;
+- **las mandíbulas de la trampa**, cerradas en el tobillo del pie atrapado. El chasquido de la trampa sale ahora en sus pies;
+- **el KO**, en el estilo nuevo (vueltas de despedida).
+
+**Torvrena queda cerrada** como mínimo de calidad para el resto del elenco. Lo aprendido está en la [guía de animación](guia-de-animacion.md).

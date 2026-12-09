@@ -9,8 +9,11 @@ export const B = {
   IZQ: 1, DER: 2, ARR: 4, ABA: 8,
   LIG: 16, MED: 32, FUE: 64, ESP: 128, AGA: 256, BLO: 512, SAL: 1024,
   COR: 2048,                       // correr: mantenido con una dirección, corre sin el doble toque
+  BUR: 4096,                       // burla
 } as const;
-export const BOTONES = [B.LIG, B.MED, B.FUE, B.ESP, B.AGA, B.BLO, B.SAL] as const;
+/* ESP ya no es un botón del jugador (9-dic-2026): lo pone el detector de movimientos (sim/movimientos.ts) al hacer un
+   movimiento de palanca y pulsar un golpe; la CPU lo sigue usando directamente */
+export const BOTONES = [B.LIG, B.MED, B.FUE, B.ESP, B.AGA, B.BLO, B.SAL, B.BUR] as const;
 export const GOLPEAR = B.LIG | B.MED | B.FUE;
 
 /* Caja relativa a los pies del personaje mirando a la derecha: x hacia delante, y hacia abajo (negativo = arriba). En píxeles. */
@@ -87,6 +90,7 @@ export type IdGolpe =
   | "esp_neutral" | "esp_lado" | "esp_arriba" | "esp_abajo"
   | "agarre" | "lanzar_adelante" | "lanzar_atras" | "lanzar_arriba" | "lanzar_abajo"
   | "levantarse" | "definitiva"
+  | "burla"                        // la burla (botón propio): sin cajas, solo provoca
   | "esp_alt"                      // variante de un especial que decide el kit (p. ej. tirar de la cadena)
   | "esp_neutral_cadena"           // versión del especial neutral que solo sale cancelando otro golpe (ventana con «como»)
   | IdGolpeAgarre;
@@ -104,6 +108,9 @@ export interface DefPersonaje {
   id: string;
   nombre: string;
   ancho: number; alto: number;     // caja de cuerpo (píxeles)
+  /* cuánto llega el arma más allá de la mano (píxeles): el cuerpo se adelanta con el golpe hasta ahí y no más
+     (docs/combat-design-reference.md, «cuerpo que se adelanta»). 0 = golpea con el cuerpo, todo es vulnerable */
+  disjunto?: number;
   mRetroceso: number;              // multiplicador de retroceso: 0,85 los pesados, 1,15 los ligeros
   caminar: number; correr: number; accSuelo: number; friccion: number;
   accAire: number; velAire: number; friccionAire: number;
@@ -115,7 +122,7 @@ export interface DefPersonaje {
   recursos?: Record<string, number>;   // contadores propios del kit (arpones, trampas...), se reponen al reaparecer
   kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
-  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | "esp_neutral_cadena" | "ligero_arriba" | "medio_arriba" | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
+  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | "esp_neutral_cadena" | "ligero_arriba" | "medio_arriba" | "burla" | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
   cadenas?: ReglasCadena;          // restricciones propias de sus cadenas (docs/brawl/cancelaciones.md)
 }
 
@@ -213,6 +220,10 @@ export interface Luchador {
   ultimoLado: number; ultimoLadoTick: number;    // para el doble toque de correr
   esquivasSeguidas: number; ultimaEsquiva: number;
   esquivaLista: number;            // tick de la partida desde el que puede volver a esquivar (docs/combat-design-reference.md)
+  direcciones: number[];           // últimas direcciones en notación numérica (sim/movimientos.ts)
+  miradas: (1 | -1)[];             // hacia dónde miraba en cada una
+  movimiento: string | null; movimientoReloj: number;   // último movimiento de palanca hecho con un golpe, y cuándo
+  falloPendiente: number;          // ticks de recuperación que le quedan por haber fallado el golpe
   esquivaExtra: number;            // recuperación añadida a la esquiva en curso por encadenarla (fatiga)
   saltoMantenido: boolean;
   recursos: Record<string, number>;

@@ -63,10 +63,13 @@ const sim = p => p as unknown as { pulsado(l: Luchador, b: number): boolean };
   afirma(sigueGuardado, "lo pulsado al empezar la pausa sigue guardado cuando termina");
 }
 
+// el Medio de estas pruebas no toca a nadie: dura FALLO_RECUPERACION ticks más (golpe fallado)
+const F = CFG.FALLO_RECUPERACION;
+
 // 1.2 Gana la última pulsación (antes ganaba siempre Fuerte)
 {
   const { p } = preparar(undefined, 260, 460);
-  const f = avanzar(p, 40, (i) => [i === 0 ? B.MED : i === 15 ? B.FUE : i === 17 ? B.LIG : 0, 0]);
+  const f = avanzar(p, 40, (i) => [i === 0 ? B.MED : i === 15 + F ? B.FUE : i === 17 + F ? B.LIG : 0, 0]);
   const siguiente = f.find((x, k) => k > 0 && x.golpe && x.golpe !== "medio");
   afirma(siguiente?.golpe === "ligero", `tras el medio sale el último botón pulsado (sale ${siguiente?.golpe})`);
 }
@@ -74,7 +77,7 @@ const sim = p => p as unknown as { pulsado(l: Luchador, b: number): boolean };
 // 1.3 Si llegan en el mismo tick gana el orden de siempre (Fuerte sobre Ligero)
 {
   const { p } = preparar(undefined, 260, 460);
-  const f = avanzar(p, 40, (i) => [i === 0 ? B.MED : i === 16 ? B.FUE | B.LIG : 0, 0]);
+  const f = avanzar(p, 40, (i) => [i === 0 ? B.MED : i === 16 + F ? B.FUE | B.LIG : 0, 0]);
   const siguiente = f.find((x, k) => k > 0 && x.golpe && x.golpe !== "medio");
   afirma(siguiente?.golpe === "fuerte", `dos botones a la vez: gana Fuerte (sale ${siguiente?.golpe})`);
 }
@@ -90,7 +93,7 @@ const sim = p => p as unknown as { pulsado(l: Luchador, b: number): boolean };
   const { p, a } = preparar(undefined, 260, 460);
   a.medidor = 100;
   // durante un golpe: Especial y, un tick después, Fuerte; al terminar el golpe sale el potenciado, no el Fuerte
-  const f = avanzar(p, 40, (i) => [i === 0 ? B.MED : i === 17 ? B.ESP : i === 18 ? B.ESP | B.FUE : 0, 0]);
+  const f = avanzar(p, 40, (i) => [i === 0 ? B.MED : i === 17 + F ? B.ESP : i === 18 + F ? B.ESP | B.FUE : 0, 0]);
   const tras = f.find((x, k) => k > 0 && x.golpe && x.golpe !== "medio");
   afirma(!!tras && tras.golpe!.startsWith("esp_") && a.ex, `Especial y Fuerte con un tick de diferencia, guardados: potenciado (sale ${tras?.golpe})`);
 }

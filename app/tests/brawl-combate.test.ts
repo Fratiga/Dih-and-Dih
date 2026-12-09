@@ -226,5 +226,65 @@ const R = CFG.RODAR_TOTAL, E = (CFG as any).ESQUIVA_ESPERA ?? 24;
   afirma(r.estado === "esquivaAire", `fuera del aturdimiento y pasada la espera vuelve a esquivar en el aire (está en ${r.estado})`);
 }
 
+// ---------- 5. Golpe fallado: recupera más que el acertado ----------
+{
+  const dura = (dx: number) => {
+    const { p, t, r } = partida();
+    coloca(t, 300, 0); t.estado = "quieto"; coloca(r, 300 + dx, 0, -1); r.estado = "quieto";
+    p.paso([B.MED, 0]);
+    // el reloj del golpe (sin la pausa de impacto, que solo tiene el que acierta)
+    let n = 0, i = 0;
+    while (t.estado === "ataque" && i++ < 80) { n = t.golpeT; p.paso([0, 0]); }
+    return { n, acerto: r.porcentaje > 0 };
+  };
+  const fallo = dura(200), acierto = dura(30);
+  afirma(!fallo.acerto && acierto.acerto, "un Medio falla y el otro acierta");
+  afirma(fallo.n - acierto.n >= CFG.FALLO_RECUPERACION - 1, `fallado recupera ${CFG.FALLO_RECUPERACION} ticks más (fallado ${fallo.n}, acertado ${acierto.n})`);
+}
+// 6. Tras fallar un golpe no se puede esquivar enseguida (ni cancelar el golpe fallado en esquiva)
+{
+  const { p, t, r } = partida();
+  coloca(t, 300, 0); coloca(r, 560, 0);
+  p.paso([B.LIG, 0]);
+  while (t.estado === "ataque") p.paso([0, 0]);
+  p.paso([B.BLO | B.DER, 0]);
+  afirma(t.estado !== "rodar", `justo después de fallar el Ligero no rueda (está en ${t.estado})`);
+  for (let i = 0; i < CFG.FALLO_SIN_ESQUIVA + 2; i++) p.paso([B.BLO, 0]);
+  p.paso([B.BLO | B.DER, 0]); p.paso([B.BLO, 0]);
+  afirma(t.estado === "rodar", `pasados ${CFG.FALLO_SIN_ESQUIVA} ticks, sí (está en ${t.estado})`);
+}
+// 7. El cuerpo se adelanta con el golpe: el brazo es vulnerable hasta donde empieza la hoja, y luego deja de serlo
+{
+  const { p, t } = partida();
+  coloca(t, 300, 0); t.estado = "quieto";
+  (p as any).iniciarGolpe(t, "medio");
+  const caja = TORVRENA.golpes.medio!.cajas[0];
+  const visto: number[] = [];
+  let borde = 0;
+  for (let i = 0; i < 30 && t.estado === "ataque"; i++) {
+    p.paso([0, 0]);
+    const ex = p.extendidos(t);
+    if (ex.length) { visto.push(t.golpeT); borde = Math.max(borde, ...ex.map((r) => r.x2)); }
+  }
+  afirma(visto[0] === caja.ini && visto[visto.length - 1] === caja.fin + CFG.CUERPO_EXTENDIDO, `el brazo es vulnerable de ${caja.ini} a ${caja.fin + CFG.CUERPO_EXTENDIDO} (fue de ${visto[0]} a ${visto[visto.length - 1]})`);
+  afirma(borde === (300 + caja.x + caja.w - (TORVRENA.disjunto ?? 0)) * U, `llega hasta donde empieza la hoja, no hasta la punta (${borde / U - 300} px)`);
+}
+// 8. Castigo del fallo por la mano: el Medio de Torvrena no alcanza al maniquí, pero el Ligero del maniquí alcanza su brazo
+{
+  const prueba = (cuando: number) => {
+    const { p, t, r } = partida();
+    coloca(t, 300, 0); t.estado = "quieto"; coloca(r, 351, 0, -1); r.estado = "quieto";
+    for (let i = 0; i < 30; i++) {
+      p.paso([i === 0 ? B.MED : 0, i === cuando ? B.LIG : 0]);
+      t.x = 300 * U; r.x = 351 * U;
+    }
+    return { torvrena: t.porcentaje, maniqui: r.porcentaje };
+  };
+  const castigo = prueba(8), tarde = prueba(24);
+  afirma(castigo.maniqui === 0, "el Medio de Torvrena no llega al maniquí");
+  afirma(castigo.torvrena > 0, "el Ligero del maniquí le da en el brazo mientras golpea (castigo del fallo)");
+  afirma(tarde.torvrena === 0, "si llega tarde, cuando ya recogió el brazo, no le da (no golpea a distancia)");
+}
+
 console.log(`${ok} bien, ${fallos} fallos`);
 if (fallos) process.exitCode = 1;

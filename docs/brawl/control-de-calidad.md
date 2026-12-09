@@ -2,7 +2,7 @@
 
 Revisión obligatoria antes de presentar al usuario cualquier pose, fotograma o animación. Si un punto falla, se corrige y se vuelve a revisar. Nada se enseña como terminado con un fallo conocido. Si queda algo que no se ha podido resolver, se dice de forma explícita al presentarlo.
 
-Ver también el [estándar artístico](estandar-artistico.md) y las [soluciones visuales](soluciones-visuales.md).
+Ver también el [estándar artístico](estandar-artistico.md), las [soluciones visuales](soluciones-visuales.md) y la [guía de animación](guia-de-animacion.md).
 
 ## Cómo se revisa
 

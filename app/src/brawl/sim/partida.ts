@@ -5,6 +5,7 @@
    Orden de un tick: entradas, estados y movimiento de cada luchador, proyectiles, choques,
    golpes (todos se detectan y luego se aplican a la vez), eliminaciones, reloj y final. */
 import { B, BOTONES } from "./tipos.ts";
+import { LARGO_HISTORIA, detectar, numpad } from "./movimientos.ts";
 import type { CajaGolpe, CondicionVentana, ConfigPartida, Construccion, DefPersonaje, DefProyectil, Entrada, Evento, Golpe, IdEstado, IdGolpe, Luchador, Marca, Proyectil, Salida, TipoEvento } from "./tipos.ts";
 import { KITS } from "./kits.ts";
 import { AGARRE_COMUN, CRUCE_ATURDIDO, CRUCE_RECUPERA } from "./agarres.ts";
@@ -47,7 +48,7 @@ const EN_SUELO: ReadonlySet<IdEstado> = new Set<IdEstado>([
 const FUERA_DE_JUEGO: ReadonlySet<IdEstado> = new Set<IdEstado>(["ko", "fuera", "reaparicion"]);
 const NUNCA = -1e9;
 /* Botones que piden una acción, en el orden que gana si dos llegan en el mismo tick */
-const ORDEN_ACCIONES = [B.ESP, B.AGA, B.FUE, B.MED, B.LIG, B.SAL, B.BLO];
+const ORDEN_ACCIONES = [B.ESP, B.AGA, B.FUE, B.MED, B.LIG, B.SAL, B.BLO, B.BUR];
 /* Ticks que dura cada esquiva (sin la recuperación extra por encadenarlas) */
 const duracionEsquiva = (e: IdEstado): number => (e === "rodar" ? CFG.RODAR_TOTAL : e === "esquivaAire" ? CFG.ESQUIVA_AIRE_TOTAL : CFG.ESQUIVA_TOTAL);
 /* Lo que deja hacer una ventana de cancelación: una salida (y el golpe concreto, si lo es) */
@@ -107,6 +108,7 @@ export class Partida {
         vidas: this.porVidas ? cfg.vidas : 0, medidor: 0, kos: 0, muertes: 0, espera: 0,
         ent: 0, prev: 0, pulso: BOTONES.map(() => NUNCA), reloj: 0, cadena: [], ultimaBlo: NUNCA,
         ultimoLado: 0, ultimoLadoTick: NUNCA, esquivasSeguidas: 0, ultimaEsquiva: NUNCA, esquivaLista: 0, esquivaExtra: 0,
+        direcciones: [], miradas: [], movimiento: null, movimientoReloj: NUNCA, falloPendiente: 0,
         saltoMantenido: false, toqueDoble: false,
         recursos: { ...(j.pj.recursos ?? {}) }, recargas: [], marcas: [], ancla: null,
       };
@@ -266,7 +268,7 @@ export class Partida {
         this.recibir(d, [{ a: null, p: null, d, dano: 5, c: { angulo: 90, base: 0, escala: 0 }, dir: 1, mult: 1, clave: 0, autor: c.dueno }]);
         this.ponerMarca(d, "atrapado", c.dueno, 50);
         this.luchadores[c.dueno].recargas.push({ rec: "trampas", t: 300 });
-        this.evento("trampa", c.x, c.y, c.dueno, 0, d.idx);
+        this.evento("trampa", d.x, c.y, c.dueno, 0, d.idx);   // el chasquido, en sus pies (la trampa la atrapa por el tobillo)
         return false;
       }
       return true;
@@ -283,6 +285,7 @@ export class Partida {
     l.ent = e;
     BOTONES.forEach((b, k) => { if ((e & b) && !(l.prev & b)) l.pulso[k] = l.reloj; });
     if ((e & B.BLO) && !(l.prev & B.BLO)) l.ultimaBlo = this.tick;
+    this.leerMovimiento(l, e);
     l.toqueDoble = false;
     for (const [b, lado] of [[B.IZQ, -1], [B.DER, 1]] as const) {
       if ((e & b) && !(l.prev & b)) {
@@ -290,6 +293,27 @@ export class Partida {
         l.ultimoLado = lado; l.ultimoLadoTick = this.tick;
       }
     }
+  }
+  /* Movimientos de palanca (sim/movimientos.ts): guarda la dirección de este tick (relativa a hacia dónde mira) y, si se
+     acaba de pulsar un golpe tras un movimiento, lo convierte en un especial: pone la pulsación de Especial (la misma que
+     usaba el botón) y apunta qué movimiento fue. Con Fuerte sale potenciado si hay medidor (Fuerte + Especial); con Medio
+     y Fuerte a la vez, la definitiva si hay medidor para ella. Lo demás se consume para que no salga además el golpe. */
+  private leerMovimiento(l: Luchador, e: Entrada): void {
+    if (l.pausa > 0 || this.congelado > 0) return;   // la historia avanza con el reloj propio
+    l.direcciones.push(numpad(e, l.dir)); l.miradas.push(l.dir);
+    if (l.direcciones.length > LARGO_HISTORIA + 1) { l.direcciones.shift(); l.miradas.shift(); }
+    const nuevo = (b: number) => (e & b) !== 0 && (l.prev & b) === 0;
+    const lig = nuevo(B.LIG), med = nuevo(B.MED), fue = nuevo(B.FUE);
+    if (!(lig || med || fue) || (e & B.ESP)) return;
+    const m = detectar(l.direcciones);
+    if (!m) return;
+    l.pulso[BOTONES.indexOf(B.ESP)] = l.reloj;
+    l.movimiento = m.mov; l.movimientoReloj = l.reloj;
+    // mira hacia donde miraba al empezar el movimiento (↓↙← no da media vuelta al pasar por ←)
+    l.dir = (l.miradas[m.ini] ?? l.dir) as 1 | -1;
+    if (fue && med && l.medidor >= CFG.SEGMENTO * 3) return;
+    if (fue && l.medidor >= CFG.SEGMENTO) { this.consumir(l, B.LIG, B.MED); return; }
+    this.consumir(l, B.LIG, B.MED, B.FUE);
   }
   private pulsado(l: Luchador, b: number, ventana: number = CFG.BUFER): boolean {
     return l.reloj - this.pulsoDe(l, b) <= ventana;
@@ -354,14 +378,21 @@ export class Partida {
     if (!libre) l.esquivaLista = this.tick + duracionEsquiva(estado) + l.esquivaExtra + CFG.ESQUIVA_ESPERA;
     this.evento("esquiva", l.x, l.y, l.idx);
   }
-  /* ¿Puede esquivar ya? (pasada la espera de la anterior) */
-  puedeEsquivar(l: Luchador): boolean { return this.tick >= l.esquivaLista; }
+  /* ¿Puede esquivar ya? Pasada la espera de la anterior, y no en mitad de un golpe que está fallando (no se cancela un
+     golpe fallado en esquiva) */
+  puedeEsquivar(l: Luchador): boolean {
+    if (l.estado === "ataque") { const g = this.golpeDe(l); if (g && this.golpeFallado(l, g)) return false; }
+    return this.tick >= l.esquivaLista;
+  }
+  /* Un golpe con cajas que no ha tocado a nadie ni ha sido bloqueado (los agarres tienen su propia recuperación) */
+  private golpeFallado(l: Luchador, g: Golpe): boolean { return g.cajas.length > 0 && !g.agarre && !l.acerto && !l.bloqueado; }
 
   private iniciarGolpe(l: Luchador, id: IdGolpe, ex = false): void {
     const g = this.pj(l).def.golpes[id]!;
     this.cambiar(l, "ataque");
     l.golpe = id; l.golpeN++; l.golpeT = 0; l.carga = 0; l.acerto = false; l.bloqueado = false; l.ex = ex; l.golpeados = [];
     l.cadena = this.cancelando ? [...l.cadena, id] : [id];
+    if (id.startsWith("esp_") || id === "definitiva") l.movimiento = null;
     if (id === "esp_arriba") l.recuperacionUsada = true;
     l.invul = 0;
     if (g.invulnerable) { l.invulIni = g.invulnerable[0]; l.invulFin = g.invulnerable[1]; }
@@ -372,7 +403,11 @@ export class Partida {
   private especialPorDireccion(l: Luchador): IdGolpe {
     const h = this.dirH(l), v = this.dirV(l);
     let id: IdGolpe = "esp_neutral";
-    if (v > 0) id = "esp_arriba";
+    // con un movimiento de palanca reciente manda el movimiento; si no (la CPU, que pulsa Especial), la dirección
+    if (l.movimiento && l.reloj - l.movimientoReloj <= CFG.BUFER) {
+      id = l.movimiento === "arriba" ? "esp_arriba" : l.movimiento === "abajo" ? "esp_abajo" : l.movimiento === "lado" ? "esp_lado" : "esp_neutral";
+    }
+    else if (v > 0) id = "esp_arriba";
     else if (v < 0) id = "esp_abajo";
     else if (h !== 0) { l.dir = h as 1 | -1; id = "esp_lado"; }
     // en el aire, la versión aérea del especial si el personaje la tiene
@@ -458,6 +493,13 @@ export class Partida {
         this.consumir(l, b);
         if (!especial && h !== 0) l.dir = h as 1 | -1;
         this.iniciarGolpe(l, id);
+        return true;
+      }
+      if (b === B.BUR) {
+        // la burla: solo libre y en el suelo (no sale de una ventana de cancelación)
+        this.consumir(l, B.BUR);
+        if (permite !== TODO || !this.pj(l).def.golpes.burla) continue;
+        this.iniciarGolpe(l, "burla");
         return true;
       }
       if (b === B.SAL) {
@@ -770,8 +812,10 @@ export class Partida {
     if (!v || v.estado !== "agarrado") { l.agarrado = -1; this.cambiar(l, "quieto"); return; }
     this.sujetar(l, v);
     let id: IdGolpe | null = null;
+    // agarre especial: Ligero y Medio a la vez (no hay botón de Especial; la CPU sigue pulsando Especial)
+    if (this.juntos(l, B.LIG, B.MED)) id = "agarre_especial";
     // las direcciones cuentan al pulsarlas con el rival ya agarrado (una mantenida desde antes no lanza)
-    if (this.recienPulsado(l, B.ARR)) id = "lanzar_arriba";
+    else if (this.recienPulsado(l, B.ARR)) id = "lanzar_arriba";
     else if (this.recienPulsado(l, B.ABA)) id = "lanzar_abajo";
     else if (this.recienPulsado(l, B.DER)) id = l.dir === 1 ? "lanzar_adelante" : "lanzar_atras";
     else if (this.recienPulsado(l, B.IZQ)) id = l.dir === -1 ? "lanzar_adelante" : "lanzar_atras";
@@ -888,6 +932,10 @@ export class Partida {
     if (this.enSuelo(l)) { if (!g.sinFriccion) l.vx = acercar(l.vx, 0, p.friccion); }
     else this.controlAire(l, p.velAire, p.accAire >> 1);
     if (t >= g.total) {
+      // golpe fallado (no tocó a nadie ni lo bloquearon): recupera unos ticks más y tarda en poder esquivar
+      const fallo = this.golpeFallado(l, g);
+      if (fallo && t < g.total + CFG.FALLO_RECUPERACION) return;
+      if (fallo) l.esquivaLista = Math.max(l.esquivaLista, this.tick + CFG.FALLO_SIN_ESQUIVA);
       // al terminar, lo guardado en el búfer sale en este mismo tick (sin un tick perdido en reposo)
       if (this.enSuelo(l)) { this.cambiar(l, "quieto"); this.accionSuelo(l); }
       else if (g.indefenso) this.cambiar(l, "indefenso");
@@ -1119,6 +1167,30 @@ export class Partida {
     return out;
   }
 
+  /* El cuerpo que se adelanta con el golpe: mientras las cajas están activas y CUERPO_EXTENDIDO ticks después, el brazo
+     que golpea también recibe. Es la caja de golpe sin la parte del arma (disjunto del personaje), recortada por el lado
+     que más sale del cuerpo. Así un golpe fallado se puede castigar por la mano, y el que pega con un arma larga solo
+     arriesga el brazo. */
+  extendidos(l: Luchador): { x1: number; y1: number; x2: number; y2: number }[] {
+    if (l.estado !== "ataque") return [];
+    const g = this.golpeDe(l);
+    if (!g || g.agarre) return [];
+    const dis = aU(this.pj(l).def.disjunto ?? 0), [bx1, by1, bx2, by2] = this.cuerpo(l);
+    const out: { x1: number; y1: number; x2: number; y2: number }[] = [];
+    for (const c of g.cajas) {
+      if (l.golpeT < c.ini || l.golpeT > c.fin + CFG.CUERPO_EXTENDIDO) continue;
+      const w = aU(c.w), x1 = l.dir === 1 ? l.x + aU(c.x) : l.x - aU(c.x) - w;
+      const r = { x1, y1: l.y + aU(c.y), x2: x1 + w, y2: l.y + aU(c.y) + aU(c.h) };
+      // por dónde sale más del cuerpo: ahí está el arma
+      const sale = { izq: bx1 - r.x1, der: r.x2 - bx2, arr: by1 - r.y1, aba: r.y2 - by2 };
+      const lado = (Object.keys(sale) as (keyof typeof sale)[]).reduce((a, b) => (sale[b] > sale[a] ? b : a));
+      if (sale[lado] <= 0) continue;   // dentro del cuerpo: no añade nada
+      if (lado === "izq") r.x1 += dis; else if (lado === "der") r.x2 -= dis; else if (lado === "arr") r.y1 += dis; else r.y2 -= dis;
+      if (r.x2 - r.x1 > 0 && r.y2 - r.y1 > 0) out.push(r);
+    }
+    return out;
+  }
+
   cuerpo(l: Luchador): [number, number, number, number] {
     const p = this.pj(l);
     const h = l.estado === "agachado" ? Math.round(p.h * 0.65) : l.estado === "tumbado" ? Math.round(p.h * 0.4) : p.h;
@@ -1189,7 +1261,7 @@ export class Partida {
         const clave = A.c.grupo * 8 + d.idx;
         if (A.a.golpeados.includes(clave) || impactos.some((im) => im.a === A.a && im.d === d)) continue;
         const [x1, y1, x2, y2] = this.cuerpo(d);
-        if (!solapan(A, { x1, y1, x2, y2 })) continue;
+        if (!solapan(A, { x1, y1, x2, y2 }) && !this.extendidos(d).some((r) => solapan(A, r))) continue;
         impactos.push({ a: A.a, p: null, d, dano: A.dano, c: A.c, dir: A.a.dir, mult: A.mult, clave });
       }
     }
@@ -1198,7 +1270,7 @@ export class Partida {
       for (const d of this.luchadores) {
         if (!this.rival({ idx: p.dueno, equipo: p.equipo }, d) || this.invulnerable(d)) continue;
         const [x1, y1, x2, y2] = this.cuerpo(d);
-        if (!solapan(cajaP(p), { x1, y1, x2, y2 })) continue;
+        if (!solapan(cajaP(p), { x1, y1, x2, y2 }) && !this.extendidos(d).some((r) => solapan(cajaP(p), r))) continue;
         impactos.push({ a: null, p, d, dano: p.dano, c: p, dir: p.dir, mult: 1, clave: 0 });
         destruidos.add(p.id);
         break;

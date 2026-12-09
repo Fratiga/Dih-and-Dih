@@ -186,6 +186,9 @@ const GUIONES = {
       paso("correr y ligero", B.DER | (1 << 11), 24, 0, COLOCAR(150, 480)), paso("", B.DER | (1 << 11) | B.LIG, 1, 40),
       paso("correr y medio", B.DER | (1 << 11), 24, 0, COLOCAR(150, 480)), paso("", B.DER | (1 << 11) | B.MED, 1, 40),
       paso("correr y fuerte", B.DER | (1 << 11), 24, 0, COLOCAR(150, 480)), paso("", B.DER | (1 << 11) | B.FUE, 1, 60),
+      // burla (botón propio) y un especial con movimiento de palanca, ↓↘→ + Ligero (9-dic-2026)
+      paso("burla", 1 << 12, 1, 70, COLOCAR(250, 480)),
+      paso("arpón con ↓↘→ + Ligero", B.ABA, 1, 0, COLOCAR(250, 480)), paso("", B.ABA | B.DER, 1, 0), paso("", B.DER, 1, 0), paso("", B.DER | B.LIG, 1, 40),
     ],
   },
   // los golpes de Torvrena con las cajas de golpe a la vista, para ver que el arma cae sobre su caja al golpear

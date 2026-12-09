@@ -30,6 +30,10 @@ export const CFG = {
   // la esquiva salva de un golpe, pero quien la usa queda expuesto un momento y el rival puede responder
   ESQUIVA_ESPERA: 24,
   FATIGA_RECUPERACION: 4, FATIGA_RECUPERACION_MAX: 12,   // recuperación extra (vulnerable) por cada esquiva encadenada
+  // golpe fallado (9-dic-2026): si no tocó a nadie ni lo bloquearon, recupera más y tarda un poco más en poder esquivar
+  FALLO_RECUPERACION: 5, FALLO_SIN_ESQUIVA: 7,
+  // cuerpo que se adelanta con el golpe: el brazo (hasta el arma) es vulnerable en los activos y estos ticks después
+  CUERPO_EXTENDIDO: 6,
 
   // retroceso
   RETROCESO_PORCENTAJE: 0.12,         // velocidad = (base + escala × porcentaje × 0,12) × multiplicador

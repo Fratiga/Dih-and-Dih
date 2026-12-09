@@ -18,7 +18,7 @@ Las cifras de Smash y Brawlhalla son referencias de sistema, no plantillas. Braw
 ## 2. Vocabulario
 
 - **Caja de golpe (hitbox):** zona que hace daño mientras está activa. En Brawl es un rectángulo por golpe y tramo de fotogramas (`CajaGolpe`: x, y, ancho, alto, ini, fin), relativo a los pies y mirando a la derecha.
-- **Cuerpo (hurtbox):** zona donde se recibe. Hoy en Brawl es un rectángulo fijo por personaje: un 65 % de alto al agacharse y un 40 % tumbado. No se adelanta con el brazo que golpea (ver §8).
+- **Cuerpo (hurtbox):** zona donde se recibe. En Brawl es un rectángulo por personaje (un 65 % de alto al agacharse y un 40 % tumbado). Desde el 9-dic-2026 se adelanta con el brazo que golpea (ver §8).
 - **Arranque (startup):** fotogramas hasta el primer activo. **Activos:** los que pueden golpear. **Recuperación:** desde el último activo hasta poder actuar.
 - **Ventaja:** quién actúa antes después del golpe. En guardia, el que golpea sale con ventaja = aturdimiento del bloqueo − recuperación que le queda. Si es negativa, el que bloqueó actúa antes.
 - **Castigo:** golpear al rival mientras se recupera de algo que falló o que se bloqueó. **Castigo del fallo:** golpear durante la recuperación de un golpe que no tocó nada.
@@ -73,6 +73,7 @@ Cómo se evalúa:
 | **Esquiva en el sitio** (Bloqueo + abajo) | 20 fotogramas, invulnerable del 3 al 14. | Lo mismo. |
 | **Esquiva aérea** (Bloqueo en el aire) | 22 fotogramas, invulnerable del 3 al 15, con dirección. | Una por vuelo: vuelve al tocar suelo o al recibir un golpe. Si aterriza esquivando, tiene 6 fotogramas de aterrizaje. También pone la espera. |
 | **Salir del suelo** (rodar, levantarse, golpe) | Invulnerable al empezar. | No cuenta para la espera ni la fatiga: siempre hay que poder levantarse. |
+| **Tras fallar un golpe** | No se puede esquivar durante el golpe fallado ni hasta 7 ticks después (ver §8). | Cubrirse sí. |
 
 **La espera (8-dic-2026).** Tras cualquier esquiva no se puede volver a esquivar hasta `ESQUIVA_ESPERA` = 24 fotogramas después de que termine. Entre el comienzo de una esquiva y el de la siguiente pasan como mínimo 44 fotogramas (0,73 s). Durante la espera, Bloqueo con dirección se cubre: la defensa no desaparece, pero la guardia se puede agarrar. Una pulsación hecha durante la esquiva no se guarda para encadenar otra.
 
@@ -118,9 +119,36 @@ Revisados sin cambios porque su caja ya coincide con el dibujo:
 - aéreos: neutros, adelante medio y fuerte, los de atrás y abajo medio y fuerte;
 - el ataque al levantarse y la definitiva.
 
-## 8. Lo que queda por decidir
+## 8. Cambios de sistema del 9-dic-2026
 
-- **Cuerpo que se adelanta con el golpe.** Hoy el cuerpo es fijo, así que un golpe con el brazo estirado no se puede castigar por la mano. Añadir cuerpos extendidos durante los activos y la recuperación daría castigo del fallo y contrapokes, como en Street Fighter. Es un cambio de sistema; conviene probarlo con un golpe primero.
-- **Recuperación mayor al fallar que al acertar** (como Brawlhalla). Hoy un golpe tiene la misma recuperación acierte o no.
-- **Bloqueo de esquiva tras fallar un golpe** (Brawlhalla: 7 fotogramas). Hoy se puede cancelar en esquiva donde la ventana de cancelación lo permite.
-- Cada uno se decide con pruebas y se apunta aquí.
+Los tres que quedaron por decidir el día 8, aprobados por el usuario y aplicados. Valores en `sim/cfg.ts`; pruebas en `tests/brawl-combate.test.ts`.
+
+- **El cuerpo se adelanta con el golpe** (`Partida.extendidos`, `CUERPO_EXTENDIDO` = 6). Mientras las cajas de un golpe están activas, y 6 ticks después, la caja también recibe golpes.
+  - Se le quita la parte del arma: `disjunto` del personaje (Torvrena, 12 px de hoja), recortada por el lado que más sale del cuerpo. Así se recorta delante en un golpe frontal y arriba en uno hacia arriba.
+  - Un golpe fallado se puede castigar por la mano. Quien pega con un arma larga solo arriesga el brazo, no la hoja.
+  - Ejemplo probado: el Medio de Torvrena no llega al maniquí ligero, pero el Ligero del maniquí, soltado a tiempo, le da en el brazo. Si llega cuando ya ha recogido el brazo, no.
+  - Los agarres no se adelantan.
+- **Un golpe fallado recupera más** (`FALLO_RECUPERACION` = 5).
+  - Si un golpe con cajas no toca a nadie ni lo bloquean, se queda 5 ticks más sin poder actuar.
+  - Los agarres tienen su propia recuperación al fallar y no cuentan.
+- **Tras fallar un golpe no se puede esquivar enseguida** (`FALLO_SIN_ESQUIVA` = 7).
+  - Durante un golpe que está fallando no se puede cancelar en esquiva.
+  - Al terminarlo, hay que esperar 7 ticks más.
+  - Así, fallar no se tapa con una esquiva gratis.
+
+Juntas, las tres hacen que fallar cueste: el atacante se queda vendido unos ticks más, con el brazo expuesto y sin esquiva. Acertar o ser bloqueado no cambia nada.
+
+## 9. Controles y entradas (9-dic-2026)
+
+Desde el 9-dic-2026 no hay botón de Especial. Los especiales son un movimiento de palanca y un golpe (`sim/movimientos.ts`):
+- ↓↘→ neutro;
+- ↓↙← de lado;
+- →↓↘ hacia arriba;
+- ↓·↓ hacia abajo.
+
+Con Fuerte sale el potenciado, y con Medio y Fuerte, la definitiva. Al diseñar el kit de un personaje nuevo:
+
+- **El movimiento dice hacia dónde va el especial.** Los que salen hacia delante van en ↓↘→. Los que suben, en →↓↘, que además es más difícil de hacer por accidente y conviene a las recuperaciones. Los que se quedan en el sitio o van al suelo, en ↓·↓. El de lado, en ↓↙←.
+- **El detector no toca la simulación,** solo pone la pulsación de Especial. Las reglas de cada especial siguen en el kit (`sim/kits.ts`), y la CPU puede seguir pulsando Especial directamente.
+- **Lo que antes era «botón + Especial» pasa a ser una combinación de botones de golpe.** Con el rival agarrado, Ligero y Medio a la vez hacen el agarre especial.
+- **La burla tiene botón propio.** Solo sale en el suelo y fuera de una cancelación, dura un segundo y no tiene cajas: provocar cuesta quedar vendido.

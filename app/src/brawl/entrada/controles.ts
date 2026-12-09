@@ -1,5 +1,6 @@
 /* Brawl: teclado y mandos. Convierte lo que está pulsado en la Entrada de un tick (sim/tipos.ts).
-   Siete botones para todos: Ligero, Medio, Fuerte, Especial, Agarre, Bloqueo y Salto, más Correr.
+   Siete botones para todos: Ligero, Medio, Fuerte, Agarre, Bloqueo, Salto y Burla, más Correr. No hay botón de Especial
+   (9-dic-2026): los especiales son un movimiento de la dirección y un golpe (sim/movimientos.ts).
    Las teclas y los botones del mando se pueden cambiar desde el menú y se guardan en el navegador.
    Dos jugadores pueden compartir un teclado; los mandos usan la API Gamepad (hasta 4).
    En el mando, el stick derecho hace el golpe Fuerte en su dirección, como los «strongs» de Rivals. */
@@ -15,28 +16,28 @@ export const NOMBRE_FUENTE: Record<Fuente, string> = {
 };
 
 /* Acciones que se pueden asignar. Las direcciones del mando son siempre el stick izquierdo y la cruceta. */
-export type Accion = "izq" | "der" | "arr" | "aba" | "lig" | "med" | "fue" | "esp" | "aga" | "blo" | "sal" | "cor";
+export type Accion = "izq" | "der" | "arr" | "aba" | "lig" | "med" | "fue" | "aga" | "blo" | "sal" | "bur" | "cor";
 export const ACCIONES: { id: Accion; nombre: string; bit: number }[] = [
   { id: "izq", nombre: "Izquierda", bit: B.IZQ }, { id: "der", nombre: "Derecha", bit: B.DER },
   { id: "arr", nombre: "Arriba", bit: B.ARR }, { id: "aba", nombre: "Abajo", bit: B.ABA },
   { id: "lig", nombre: "Ligero", bit: B.LIG }, { id: "med", nombre: "Medio", bit: B.MED }, { id: "fue", nombre: "Fuerte", bit: B.FUE },
-  { id: "esp", nombre: "Especial", bit: B.ESP }, { id: "aga", nombre: "Agarre", bit: B.AGA }, { id: "blo", nombre: "Bloqueo", bit: B.BLO },
-  { id: "sal", nombre: "Salto", bit: B.SAL }, { id: "cor", nombre: "Correr", bit: B.COR },
+  { id: "aga", nombre: "Agarre", bit: B.AGA }, { id: "blo", nombre: "Bloqueo", bit: B.BLO },
+  { id: "sal", nombre: "Salto", bit: B.SAL }, { id: "bur", nombre: "Burla", bit: B.BUR }, { id: "cor", nombre: "Correr", bit: B.COR },
 ];
 type Mapa = Record<Accion, string[]>;
 type Teclado = "teclado1" | "teclado2";
 const DEFECTO_TECLAS: Record<Teclado, Mapa> = {
-  teclado1: { izq: ["KeyA"], der: ["KeyD"], arr: ["KeyW"], aba: ["KeyS"], lig: ["KeyU"], med: ["KeyI"], fue: ["KeyO"], esp: ["KeyJ"], aga: ["KeyK"], blo: ["KeyL"], sal: ["Space"], cor: ["KeyQ"] },
-  teclado2: { izq: ["ArrowLeft"], der: ["ArrowRight"], arr: ["ArrowUp"], aba: ["ArrowDown"], lig: ["Numpad4"], med: ["Numpad5"], fue: ["Numpad6"], esp: ["Numpad1"], aga: ["Numpad2"], blo: ["Numpad3"], sal: ["Numpad0"], cor: ["NumpadAdd"] },
+  teclado1: { izq: ["KeyA"], der: ["KeyD"], arr: ["KeyW"], aba: ["KeyS"], lig: ["KeyU"], med: ["KeyI"], fue: ["KeyO"], aga: ["KeyK"], blo: ["KeyL"], sal: ["Space"], bur: ["KeyJ"], cor: ["KeyQ"] },
+  teclado2: { izq: ["ArrowLeft"], der: ["ArrowRight"], arr: ["ArrowUp"], aba: ["ArrowDown"], lig: ["Numpad4"], med: ["Numpad5"], fue: ["Numpad6"], aga: ["Numpad2"], blo: ["Numpad3"], sal: ["Numpad0"], bur: ["Numpad1"], cor: ["NumpadAdd"] },
 };
-// mando estándar: A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, L3 10
-const DEFECTO_MANDO: Partial<Record<Accion, number[]>> = { lig: [2], med: [3], fue: [5], esp: [1], aga: [4], blo: [6, 7], sal: [0], cor: [10] };
+// mando estándar: A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, L3 10. El Fuerte en B y la burla en RB (9-dic-2026)
+const DEFECTO_MANDO: Partial<Record<Accion, number[]>> = { lig: [2], med: [3], fue: [1], aga: [4], blo: [6, 7], sal: [0], bur: [5], cor: [10] };
 
 const copia = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 export let TECLAS: Record<Teclado, Mapa> = copia(DEFECTO_TECLAS);
 export let MANDO: Partial<Record<Accion, number[]>> = copia(DEFECTO_MANDO);
 try {
-  const g = JSON.parse(localStorage.getItem("brawlTeclas") || "null");
+  const g = JSON.parse(localStorage.getItem("brawlTeclas2") || "null");
   if (g?.teclas) for (const t of ["teclado1", "teclado2"] as Teclado[]) TECLAS[t] = { ...TECLAS[t], ...g.teclas[t] };
   if (g?.mando) MANDO = { ...MANDO, ...g.mando };
 } catch { /* sin guardado */ }
@@ -47,7 +48,7 @@ const recalcular = () => { TODAS = new Set(Object.values(TECLAS).flatMap((m) => 
 recalcular();
 function guardarTeclas(): void {
   recalcular();
-  try { localStorage.setItem("brawlTeclas", JSON.stringify({ teclas: TECLAS, mando: MANDO })); } catch { /* sin almacenamiento */ }
+  try { localStorage.setItem("brawlTeclas2", JSON.stringify({ teclas: TECLAS, mando: MANDO })); } catch { /* sin almacenamiento */ }
 }
 
 /* Cambiar una tecla: si ya la usaba otra acción del mismo teclado, esa se queda sin ella */
