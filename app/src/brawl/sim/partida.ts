@@ -48,6 +48,8 @@ const FUERA_DE_JUEGO: ReadonlySet<IdEstado> = new Set<IdEstado>(["ko", "fuera", 
 const NUNCA = -1e9;
 /* Botones que piden una acción, en el orden que gana si dos llegan en el mismo tick */
 const ORDEN_ACCIONES = [B.ESP, B.AGA, B.FUE, B.MED, B.LIG, B.SAL, B.BLO];
+/* Ticks que dura cada esquiva (sin la recuperación extra por encadenarlas) */
+const duracionEsquiva = (e: IdEstado): number => (e === "rodar" ? CFG.RODAR_TOTAL : e === "esquivaAire" ? CFG.ESQUIVA_AIRE_TOTAL : CFG.ESQUIVA_TOTAL);
 /* Lo que deja hacer una ventana de cancelación: una salida (y el golpe concreto, si lo es) */
 type Permite = (s: Salida, id?: IdGolpe) => boolean;
 const TODO: Permite = () => true;
@@ -104,7 +106,7 @@ export class Partida {
         invul: 0, invulIni: 0, invulFin: 0, ultimoGolpeador: -1, tickGolpe: NUNCA,
         vidas: this.porVidas ? cfg.vidas : 0, medidor: 0, kos: 0, muertes: 0, espera: 0,
         ent: 0, prev: 0, pulso: BOTONES.map(() => NUNCA), reloj: 0, cadena: [], ultimaBlo: NUNCA,
-        ultimoLado: 0, ultimoLadoTick: NUNCA, esquivasSeguidas: 0, ultimaEsquiva: NUNCA,
+        ultimoLado: 0, ultimoLadoTick: NUNCA, esquivasSeguidas: 0, ultimaEsquiva: NUNCA, esquivaLista: 0, esquivaExtra: 0,
         saltoMantenido: false, toqueDoble: false,
         recursos: { ...(j.pj.recursos ?? {}) }, recargas: [], marcas: [], ancla: null,
       };
@@ -335,15 +337,25 @@ export class Partida {
     l.saltosUsados = 0; l.paredUsada = false; l.esquivaAireUsada = false; l.caidaRapida = false; l.recuperacionUsada = false;
   }
 
-  private esquivar(l: Luchador, estado: IdEstado, ini: number, fin: number): void {
-    l.esquivasSeguidas = this.tick - l.ultimaEsquiva <= CFG.FATIGA_VENTANA ? l.esquivasSeguidas + 1 : 0;
-    l.ultimaEsquiva = this.tick;
+  /* Esquiva (rodar, en el sitio o en el aire). Invulnerable de ini a fin; después, vulnerable hasta el final, y no puede
+     volver a esquivar hasta ESQUIVA_ESPERA ticks después de terminar. Encadenarlas (dentro de FATIGA_VENTANA) recorta la
+     invulnerabilidad y alarga la recuperación. libre: la de levantarse del suelo, que no cuenta ni espera (siempre tiene
+     que poder levantarse). */
+  private esquivar(l: Luchador, estado: IdEstado, ini: number, fin: number, libre = false): void {
+    if (!libre) {
+      l.esquivasSeguidas = this.tick - l.ultimaEsquiva <= CFG.FATIGA_VENTANA ? l.esquivasSeguidas + 1 : 0;
+      l.ultimaEsquiva = this.tick;
+    }
     this.cambiar(l, estado);
-    const recorte = CFG.FATIGA_PASO * l.esquivasSeguidas;
+    const seguidas = libre ? 0 : l.esquivasSeguidas;
     l.invulIni = ini;
-    l.invulFin = Math.max(ini + CFG.FATIGA_MIN - 1, fin - recorte);
+    l.invulFin = Math.max(ini + CFG.FATIGA_MIN - 1, fin - CFG.FATIGA_PASO * seguidas);
+    l.esquivaExtra = Math.min(CFG.FATIGA_RECUPERACION_MAX, CFG.FATIGA_RECUPERACION * seguidas);
+    if (!libre) l.esquivaLista = this.tick + duracionEsquiva(estado) + l.esquivaExtra + CFG.ESQUIVA_ESPERA;
     this.evento("esquiva", l.x, l.y, l.idx);
   }
+  /* ¿Puede esquivar ya? (pasada la espera de la anterior) */
+  puedeEsquivar(l: Luchador): boolean { return this.tick >= l.esquivaLista; }
 
   private iniciarGolpe(l: Luchador, id: IdGolpe, ex = false): void {
     const g = this.pj(l).def.golpes[id]!;
@@ -456,10 +468,13 @@ export class Partida {
         return true;
       }
       if (b === B.BLO) {
-        if (!permite(h !== 0 || v < 0 ? "esquiva" : "guardia")) continue;
+        // con dirección es una esquiva; si todavía no puede esquivar, se cubre (la pulsación no se pierde ni se guarda
+        // para encadenar otra esquiva en cuanto acabe la espera)
+        const esquiva = (h !== 0 || v < 0) && this.puedeEsquivar(l);
+        if (!permite(esquiva ? "esquiva" : "guardia")) continue;
         this.consumir(l, B.BLO);
-        if (h !== 0) this.rodar(l, h);
-        else if (v < 0) { this.esquivar(l, "esquiva", CFG.ESQUIVA_INI, CFG.ESQUIVA_FIN); l.vx = 0; }
+        if (esquiva && h !== 0) this.rodar(l, h);
+        else if (esquiva) { this.esquivar(l, "esquiva", CFG.ESQUIVA_INI, CFG.ESQUIVA_FIN); l.vx = 0; }
         else this.cambiar(l, "guardia");
         return true;
       }
@@ -519,7 +534,7 @@ export class Partida {
   }
 
   private esquivaAire(l: Luchador, p: PjU, h: number, v: number): boolean {
-    if (!l.esquivaAireUsada) {
+    if (!l.esquivaAireUsada && this.puedeEsquivar(l)) {
       this.consumir(l, B.BLO);
       l.esquivaAireUsada = true;
       this.esquivar(l, "esquivaAire", CFG.ESQUIVA_AIRE_INI, CFG.ESQUIVA_AIRE_FIN);
@@ -615,11 +630,13 @@ export class Partida {
         if (l.t >= (l.aturdido || CFG.ATERRIZAJE)) { l.aturdido = 0; this.cambiar(l, "quieto"); }
         return;
       case "rodar":
-        if (l.t >= CFG.RODAR_TOTAL) { l.vx = 0; this.cambiar(l, "quieto"); }
+        // el desplazamiento acaba a su hora; la recuperación extra por encadenar esquivas la pasa quieta
+        if (l.t >= CFG.RODAR_TOTAL) l.vx = 0;
+        if (l.t >= CFG.RODAR_TOTAL + l.esquivaExtra) { l.vx = 0; this.cambiar(l, "quieto"); }
         return;
       case "esquiva":
         l.vx = 0;
-        if (l.t >= CFG.ESQUIVA_TOTAL) this.cambiar(l, "quieto");
+        if (l.t >= CFG.ESQUIVA_TOTAL + l.esquivaExtra) this.cambiar(l, "quieto");
         return;
       case "guardia":
         l.vx = acercar(l.vx, 0, p.friccion);
@@ -628,8 +645,9 @@ export class Partida {
         if (l.aguante <= 0) { this.romperGuardia(l); return; }
         if (this.pulsado(l, B.AGA)) { this.empezarAgarre(l); return; }
         if (this.pulsado(l, B.SAL)) { this.consumir(l, B.SAL); this.cambiar(l, "presalto"); l.saltoMantenido = true; return; }
-        if (h !== 0 && (this.recienPulsado(l, B.IZQ) || this.recienPulsado(l, B.DER))) { this.rodar(l, h); return; }
-        if (v < 0 && this.recienPulsado(l, B.ABA)) { this.esquivar(l, "esquiva", CFG.ESQUIVA_INI, CFG.ESQUIVA_FIN); l.vx = 0; return; }
+        // desde la guardia: rodar o esquivar en el sitio, solo si ya pasó la espera de la esquiva anterior
+        if (this.puedeEsquivar(l) && h !== 0 && (this.recienPulsado(l, B.IZQ) || this.recienPulsado(l, B.DER))) { this.rodar(l, h); return; }
+        if (this.puedeEsquivar(l) && v < 0 && this.recienPulsado(l, B.ABA)) { this.esquivar(l, "esquiva", CFG.ESQUIVA_INI, CFG.ESQUIVA_FIN); l.vx = 0; return; }
         if (!(l.ent & B.BLO) && l.t >= CFG.GUARDIA_MIN) this.cambiar(l, "quieto");
         return;
       case "guardiaRota":
@@ -659,7 +677,7 @@ export class Partida {
         l.vx = acercar(l.vx, 0, p.friccion * 2);
         if (l.t >= CFG.TUMBADO) {
           if (this.pulsado(l, B.LIG) || this.pulsado(l, B.MED) || this.pulsado(l, B.FUE)) { this.consumir(l, B.LIG, B.MED, B.FUE); this.iniciarGolpe(l, "levantarse"); l.invulIni = 1; l.invulFin = 8; return; }
-          if (h !== 0) { this.esquivar(l, "rodar", 1, CFG.RODAR_FIN); l.vx = Math.round((h * p.rodar) / CFG.RODAR_TOTAL); return; }
+          if (h !== 0) { this.esquivar(l, "rodar", 1, CFG.RODAR_FIN, true); l.vx = Math.round((h * p.rodar) / CFG.RODAR_TOTAL); return; }
           if (l.ent !== 0 || l.t >= CFG.TUMBADO_MAX) { this.cambiar(l, "levantar"); l.invulIni = 1; l.invulFin = CFG.LEVANTAR - 5; }
         }
         return;
@@ -712,7 +730,7 @@ export class Partida {
       }
       case "esquivaAire":
         if (l.t === CFG.ESQUIVA_AIRE_MOV) { l.vx = l.vx >> 1; l.vy = l.vy >> 1; }
-        if (l.t >= CFG.ESQUIVA_AIRE_TOTAL) this.cambiar(l, "aire");
+        if (l.t >= CFG.ESQUIVA_AIRE_TOTAL + l.esquivaExtra) this.cambiar(l, "aire");
         return;
       case "aturdido":
         if (l.aturdido > 0) l.aturdido--;

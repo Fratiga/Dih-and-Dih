@@ -212,6 +212,8 @@ export interface Luchador {
   ultimaBlo: number;
   ultimoLado: number; ultimoLadoTick: number;    // para el doble toque de correr
   esquivasSeguidas: number; ultimaEsquiva: number;
+  esquivaLista: number;            // tick de la partida desde el que puede volver a esquivar (docs/combat-design-reference.md)
+  esquivaExtra: number;            // recuperación añadida a la esquiva en curso por encadenarla (fatiga)
   saltoMantenido: boolean;
   recursos: Record<string, number>;
   recargas: { rec: string; t: number }[];

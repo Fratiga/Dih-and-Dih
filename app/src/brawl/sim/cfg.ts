@@ -26,6 +26,10 @@ export const CFG = {
   ESQUIVA_TOTAL: 20, ESQUIVA_INI: 3, ESQUIVA_FIN: 14,
   ESQUIVA_AIRE_TOTAL: 22, ESQUIVA_AIRE_MOV: 10, ESQUIVA_AIRE_INI: 3, ESQUIVA_AIRE_FIN: 15,
   FATIGA_VENTANA: 120, FATIGA_PASO: 3, FATIGA_MIN: 4,
+  // tras una esquiva (en el suelo o en el aire) no se puede volver a esquivar hasta pasados estos ticks desde que termina:
+  // la esquiva salva de un golpe, pero quien la usa queda expuesto un momento y el rival puede responder
+  ESQUIVA_ESPERA: 24,
+  FATIGA_RECUPERACION: 4, FATIGA_RECUPERACION_MAX: 12,   // recuperación extra (vulnerable) por cada esquiva encadenada
 
   // retroceso
   RETROCESO_PORCENTAJE: 0.12,         // velocidad = (base + escala × porcentaje × 0,12) × multiplicador

@@ -115,7 +115,8 @@ Durante la pausa de impacto, el golpeado inclina el ángulo de lanzamiento hasta
 - **Bloqueo perfecto (parada):** los 6 primeros ticks de la guardia. Si un golpe cuerpo a cuerpo llega en ese margen, el atacante queda paralizado 40 ticks y quien paró es invulnerable 10 ticks. Si llega un proyectil, lo devuelve y pasa a ser suyo.
 - **Esquivas en el suelo:** Bloqueo + lado para rodar (invulnerable del tick 4 al 14, 20 en total) y Bloqueo + abajo para esquivar en el sitio.
 - **Esquiva aérea:** Bloqueo en el aire. Una por vuelo, en cualquier dirección, con un desplazamiento fijo. Invulnerable del tick 3 al 15 y 10 ticks sin poder actuar al terminar.
-- **Esquivas seguidas:** cada esquiva en menos de 2 segundos desde la anterior pierde 3 ticks de invulnerabilidad, con un mínimo de 4.
+- **Esquivas seguidas:** cada esquiva en menos de 2 segundos desde la anterior pierde 3 ticks de invulnerabilidad (mínimo 4) y recupera 4 ticks más (máximo +12).
+- **Espera entre esquivas (8-dic-2026):** tras cualquier esquiva, en el suelo o en el aire, no se puede volver a esquivar hasta 24 ticks después de que termine; mientras tanto, Bloqueo con dirección se cubre. Antes se podían encadenar machacando el botón. Diseño y razones en [combat-design-reference.md](combat-design-reference.md).
 - **Agarre:** solo en el suelo y a corta distancia. Sale en el tick 7; si no agarra a nadie, deja 24 ticks expuesto. Gana a la guardia y pierde contra los golpes.
 - **Con un rival agarrado:** hasta 45 ticks para elegir. Dirección + cualquier botón de golpe da el lanzamiento adelante, atrás, arriba o abajo. Si no se elige, lo suelta.
 - **Correr** (30-nov-2026): dos toques en la misma dirección con menos de 0,4 s entre ellos, o mantener el botón Correr (Q, + del numérico, L3 en el mando) con la dirección.
