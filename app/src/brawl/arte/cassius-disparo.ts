@@ -1,80 +1,261 @@
-/* Brawl: el disparo cargado de Cassius, su animación de referencia (docs/brawl/cassius-animacion.md, §2). Cuatro
-   poses clave, cada una una ilustración propia con su silueta: desenfunda, carga, disparo y presume. Coordenadas en
-   píxeles desde los pies, mirando a la derecha. Brazo de la ballesta: el cercano a la cámara. */
-import { polvo, q, rayas } from "./torvrena-fuerte.ts";
-import type { Concepto, V } from "./torvrena-fuerte.ts";
-import { ballesta, brazoCassius, brilloCarga, cabezaCassius, humoCigarro, piernaCassius, ponchoCassius, torsoCassius } from "./cassius-piezas.ts";
+/* Brawl: el disparo cargado de Cassius, su animación de referencia (docs/brawl/cassius-animacion.md, §2).
+   Cada pose es un cuerpo entero descrito por sus puntos (como el repertorio de Torvrena): así las claves se dibujan
+   como ilustraciones y los intermedios salen de mezclarlas. Coordenadas en píxeles desde los pies, mirando a la
+   derecha. Brazo de la ballesta (D): el cercano a la cámara. Brazo L: el lejano.
+   Orden de capas: brazo lejano, pierna lejana, pierna cercana, entrepierna, torso, poncho, brazo cercano (con el
+   poncho cayendo sobre su hombro), ballesta y cabeza (la cabeza va antes del brazo si este pasa por delante de ella). */
+import { lerp, polvo, q, rayas } from "./torvrena-fuerte.ts";
+import type { Concepto, TipoMano, V } from "./torvrena-fuerte.ts";
+import { disco } from "./pixel.ts";
+import {
+  ballesta, brazoCassius, brilloCarga, cabezaCassius, entrepierna, humoCigarro, piernaCassius, ponchoCassius, ponchoSobreHombro, torsoCassius,
+} from "./cassius-piezas.ts";
+import type { CaraCassius } from "./cassius-piezas.ts";
 
 const gr = (x: number) => (x * Math.PI) / 180;
 
-/* cada pose guarda dónde quedó la punta del cigarro y la del virote, para el humo y el brillo de la capa de efectos */
-function pose(nombre: string, texto: string, cuerpo: (g: CanvasRenderingContext2D, m: { cig: V; virote: V }) => void, efectos?: (g: CanvasRenderingContext2D, m: { cig: V; virote: V }) => void): Concepto {
-  const m = { cig: [0, 0] as V, virote: [0, 0] as V };
-  return { nombre, texto, cuerpo: (g) => cuerpo(g, m), efectos: efectos && ((g) => efectos(g, m)) };
+/* ---------- La pose ---------- */
+
+export interface BrazoC { h: V; c: V; m: V; tipo: TipoMano; ang?: number }   // ang en grados (empuñadura)
+export interface PoseC {
+  nombre: string; texto: string;
+  C: V; W: V; N: V;
+  cab: V; inc: number; ala?: number; alza?: number; pelo?: V; cara: CaraCassius;   // inc en grados
+  bL: BrazoC; bD: BrazoC;
+  pL: [V, V, V, V]; pD: [V, V, V, V];                     // cadera, rodilla, tobillo, punta
+  poncho: { frente: number; vuelo?: V; lado?: V };
+  ballesta?: { ang: number; tensa: number; brillo?: number; virote?: boolean; abajo?: V };   // en la mano D
+  cabezaAntes?: boolean;                                   // la cabeza se dibuja antes del brazo D (el brazo pasa por delante)
+  efectos?: (g: CanvasRenderingContext2D, m: Marcas) => void;
+}
+export type Marcas = { cig: V; virote: V; boca: V };
+
+const Pq = (p: V): V => q(p[0], p[1]);
+
+export function pintarPoseC(g: CanvasRenderingContext2D, p: PoseC, m: Marcas): void {
+  const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N);
+  brazoCassius(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo, gr(p.bL.ang ?? 0));
+  piernaCassius(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
+  piernaCassius(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
+  entrepierna(g, C, Pq(p.pL[1]), Pq(p.pD[1]));
+  torsoCassius(g, N, W, C);
+  ponchoCassius(g, N, C, { frente: p.poncho.frente, vuelo: p.poncho.vuelo, lado: p.poncho.lado });
+  const cabeza = () => {
+    m.cig = cabezaCassius(g, Pq(p.cab), gr(p.inc), p.cara, p.ala ?? 0, p.alza ?? 0, p.pelo ?? [0, 0]);
+    const d: V = [Math.cos(gr(p.inc)), Math.sin(gr(p.inc))];
+    m.boca = [Pq(p.cab)[0] + d[0] * 5.6 - d[1] * 3, Pq(p.cab)[1] + d[1] * 5.6 + d[0] * 3];
+  };
+  if (p.cabezaAntes) cabeza();
+  brazoCassius(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo, gr(p.bD.ang ?? 0));
+  ponchoSobreHombro(g, Pq(p.bD.h), Pq(p.bD.c));
+  if (p.ballesta) {
+    const b = p.ballesta;
+    m.virote = ballesta(g, Pq(p.bD.m), gr(b.ang), b.tensa, b.brillo ?? 0, b.abajo ?? [0, 1], b.virote ?? b.tensa > 0.5);
+  }
+  if (!p.cabezaAntes) cabeza();
 }
 
-export const CONCEPTOS_CASSIUS: Concepto[] = [
-  pose("1. Desenfunda",
-    "La saca de la funda de un tirón y la trae por delante de la cadera, todavía apuntando al suelo: el codo atrás, el hombro encogido, un poco encorvado sobre el arma. La barbilla alta hacia el rival, la sonrisa enorme y la otra mano suelta atrás. Silueta alta y estrecha, con el codo como pico.",
-    (g, m) => {
-      const C = q(0, -27), W = q(0, -35), N = q(1, -46);
-      brazoCassius(g, q(-1, -44), q(-6, -37), q(-9, -31), false, "abierta");
-      piernaCassius(g, q(2, -27), q(6, -14), q(7, -2), q(12, -1), false);
-      piernaCassius(g, q(-2, -27), q(-3, -14), q(-5, -2), q(0, -1), true);
-      torsoCassius(g, N, W, C, 0.6);
-      ponchoCassius(g, N, W, [-2, 0], 0.3);
-      brazoCassius(g, q(-1, -43), q(-7, -37), q(4, -33), true, "agarre", gr(55));
-      m.virote = ballesta(g, q(4, -33), gr(55), 1, 0, [-1, 0]);
-      m.cig = cabezaCassius(g, q(3, -52), gr(-6), { boca: "sonrisa", cigarro: 14 }, 0.05);
-    },
-    (g, m) => humoCigarro(g, m.cig)),
-  pose("2. Carga",
-    "De perfil, el brazo estirado del todo y la ballesta en línea con él, recta hacia el rival; la otra mano en la cadera. Erguido y un poco echado atrás, las piernas abiertas de lado. Todo quieto menos la punta del virote, que brilla, y una gota de sudor que lo delata. Silueta en «T» tumbada.",
-    (g, m) => {
-      const C = q(-1, -27), W = q(-2, -35), N = q(-2, -46);
-      brazoCassius(g, q(-3, -44), q(-9, -38), q(-5, -32), false, "puno");
-      piernaCassius(g, q(1, -27), q(6, -14), q(10, -2), q(15, -1), false);
-      piernaCassius(g, q(-3, -27), q(-7, -14), q(-10, -2), q(-5, -1), true);
-      torsoCassius(g, N, W, C, 0.1);
-      ponchoCassius(g, N, W, [0, 0], 0.1);
-      brazoCassius(g, q(-1, -44), q(8, -44), q(17, -44), true, "agarre", 0);
-      m.virote = ballesta(g, q(17, -44), 0, 1, 2);
-      m.cig = cabezaCassius(g, q(0, -52), gr(-4), { boca: "dientes", cigarro: 8, sudor: 1 });
-    },
-    (g, m) => { brilloCarga(g, m.virote, 2); humoCigarro(g, m.cig); }),
-  pose("3. Disparo",
-    "El retroceso le puede: la ballesta salta hacia arriba, el cuerpo se va hacia atrás en diagonal, el pie de delante resbala con la punta levantada y el de atrás aguanta doblado. El sombrero se le levanta, la boca se abre y el poncho se le va hacia delante. El otro brazo, atrás de contrapeso. Silueta en diagonal hacia atrás, la contraria a la de un golpe.",
-    (g, m) => {
-      const C = q(-4, -25), W = q(-7, -33), N = q(-10, -44);
-      brazoCassius(g, q(-11, -41), q(-18, -44), q(-25, -41), false, "abierta");
-      piernaCassius(g, q(-2, -25), q(5, -15), q(13, -4), q(17, -7), false);
-      piernaCassius(g, q(-6, -25), q(-13, -14), q(-11, -2), q(-6, -1), true);
-      torsoCassius(g, N, W, C, 0.2);
-      ponchoCassius(g, N, W, [10, 2], -0.3);
-      // el brazo sale por debajo de la barbilla y la muñeca se dobla hacia arriba con el culatazo
-      m.cig = cabezaCassius(g, q(-11, -51), gr(-18), { boca: "abierta", cigarro: -30 }, -0.35, 3, [3, -1]);
-      brazoCassius(g, q(-8, -41), q(0, -43), q(8, -51), true, "agarre", gr(-40));
-      ballesta(g, q(8, -51), gr(-40), 0, 0);
-    },
-    (g) => {
-      // el virote sale disparado y la cuerda restalla
-      rayas(g, [[q(20, -64), q(40, -76)], [q(24, -58), q(42, -69)], [q(17, -69), q(29, -76)]]);
-      polvo(g, q(17, 0), 1, 3);
-      polvo(g, q(-11, 0), -1, 2);
-    }),
-  pose("4. Presume",
-    "Se recompone como si nada: alza la ballesta inclinada por delante de la cara, con la punta todavía humeando, y le sopla. Echado atrás sobre la pierna de atrás, la de delante cruzada con la punta en el suelo, la otra mano en la cadera. Silueta compacta y vertical.",
-    (g, m) => {
-      const C = q(-2, -27), W = q(-3, -35), N = q(-3, -46);
-      brazoCassius(g, q(-4, -44), q(-10, -38), q(-6, -32), false, "puno");
-      piernaCassius(g, q(0, -27), q(-1, -14), q(4, -2), q(8, -2), false);
-      piernaCassius(g, q(-4, -27), q(-6, -14), q(-7, -2), q(-2, -1), true);
-      torsoCassius(g, N, W, C, 0.5);
-      ponchoCassius(g, N, W, [-1, 0], 0);
-      m.cig = cabezaCassius(g, q(-1, -52), gr(4), { boca: "sopla", cigarro: 50 }, -0.1);
-      // ya recargada (la cuerda tensa, sin virote), la alza inclinada por delante del ala
-      brazoCassius(g, q(-2, -44), q(4, -36), q(10, -40), true, "agarre", gr(-50));
-      m.virote = ballesta(g, q(10, -40), gr(-50), 1, 0, [1, 0], false);
-    },
-    (g, m) => humoCigarro(g, [m.virote[0], m.virote[1] - 1], [1, 0], 0)),
-];
+export function conceptoC(p: PoseC): Concepto {
+  const m: Marcas = { cig: [0, 0], virote: [0, 0], boca: [0, 0] };
+  return { nombre: p.nombre, texto: p.texto, cuerpo: (g) => pintarPoseC(g, p, m), efectos: p.efectos && ((g) => p.efectos!(g, m)) };
+}
+
+/* Mezcla de dos poses: los puntos y los ángulos se interpolan; lo que no se puede mezclar (la cara, el tipo de mano,
+   el orden) lo da la pose más cercana. */
+const mv = (a: V, b: V, k: number): V => lerp(a, b, k);
+const mn = (a: number, b: number, k: number) => a + (b - a) * k;
+const mo = (a: V | undefined, b: V | undefined, k: number): V => lerp(a ?? [0, 0], b ?? [0, 0], k);
+function mb(a: BrazoC, b: BrazoC, k: number): BrazoC {
+  return { h: mv(a.h, b.h, k), c: mv(a.c, b.c, k), m: mv(a.m, b.m, k), tipo: k < 0.5 ? a.tipo : b.tipo, ang: mn(a.ang ?? 0, b.ang ?? 0, k) };
+}
+const mp = (a: [V, V, V, V], b: [V, V, V, V], k: number): [V, V, V, V] => [mv(a[0], b[0], k), mv(a[1], b[1], k), mv(a[2], b[2], k), mv(a[3], b[3], k)];
+export function mezclaC(a: PoseC, b: PoseC, k: number, nombre = `${a.nombre} → ${b.nombre}`): PoseC {
+  const cerca = k < 0.5 ? a : b;
+  const ba = a.ballesta, bb = b.ballesta;
+  return {
+    nombre, texto: "",
+    C: mv(a.C, b.C, k), W: mv(a.W, b.W, k), N: mv(a.N, b.N, k),
+    cab: mv(a.cab, b.cab, k), inc: mn(a.inc, b.inc, k), ala: mn(a.ala ?? 0, b.ala ?? 0, k), alza: mn(a.alza ?? 0, b.alza ?? 0, k), pelo: mo(a.pelo, b.pelo, k), cara: cerca.cara,
+    bL: mb(a.bL, b.bL, k), bD: mb(a.bD, b.bD, k), pL: mp(a.pL, b.pL, k), pD: mp(a.pD, b.pD, k),
+    poncho: { frente: mn(a.poncho.frente, b.poncho.frente, k), vuelo: mo(a.poncho.vuelo, b.poncho.vuelo, k), lado: mo(a.poncho.lado, b.poncho.lado, k) },
+    ballesta: ba && bb ? { ang: mn(ba.ang, bb.ang, k), tensa: k < 0.5 ? ba.tensa : bb.tensa, brillo: k < 0.5 ? ba.brillo : bb.brillo, virote: k < 0.5 ? ba.virote : bb.virote, abajo: k < 0.5 ? ba.abajo : bb.abajo } : cerca.ballesta,
+    cabezaAntes: cerca.cabezaAntes,
+    efectos: undefined,
+  };
+}
+
+/* ---------- Las cuatro poses clave ---------- */
+
+export const DESENFUNDA: PoseC = {
+  nombre: "1. Desenfunda",
+  texto: "La saca de la funda de un tirón y la trae por delante de la cadera, todavía apuntando al suelo: el codo atrás, el hombro encogido, un poco encorvado sobre el arma. La barbilla alta hacia el rival, la sonrisa enorme y la otra mano suelta atrás. Silueta alta y estrecha, con el codo como pico.",
+  C: [0, -27], W: [0, -35], N: [1, -46],
+  cab: [3, -52], inc: -6, ala: 0.05, cara: { boca: "sonrisa", cigarro: 14 },
+  bL: { h: [-1, -44], c: [-6, -37], m: [-9, -31], tipo: "abierta" },
+  bD: { h: [-1, -43], c: [-7, -37], m: [4, -33], tipo: "agarre", ang: 55 },
+  pL: [[2, -27], [6, -14], [7, -2], [12, -1]], pD: [[-2, -27], [-3, -14], [-5, -2], [0, -1]],
+  poncho: { frente: 0.6, vuelo: [-2, 0], lado: [-2, 1] },
+  ballesta: { ang: 55, tensa: 1, abajo: [-1, 0] },
+  efectos: (g, m) => humoCigarro(g, m.cig),
+};
+
+/* La postura de tiro: la carga sin brillo ni sudor (de aquí sale y aquí vuelve cada disparo) */
+export const POSTURA: PoseC = {
+  nombre: "Postura",
+  texto: "La postura de tiro: de perfil, el brazo estirado y la ballesta en línea con él, la otra mano en la cadera.",
+  C: [-1, -27], W: [-2, -35], N: [-2, -46],
+  cab: [0, -52], inc: -4, cara: { boca: "sonrisa", cigarro: 8 },
+  bL: { h: [-3, -44], c: [-9, -38], m: [-5, -32], tipo: "puno" },
+  bD: { h: [-1, -44], c: [8, -44], m: [17, -44], tipo: "agarre", ang: 0 },
+  pL: [[1, -27], [6, -14], [10, -2], [15, -1]], pD: [[-3, -27], [-7, -14], [-10, -2], [-5, -1]],
+  poncho: { frente: 0.1, lado: [1, -4] },
+  ballesta: { ang: 0, tensa: 1 },
+  efectos: (g, m) => humoCigarro(g, m.cig),
+};
+
+export const CARGA: PoseC = {
+  ...POSTURA,
+  nombre: "2. Carga",
+  texto: "De perfil, el brazo estirado del todo y la ballesta en línea con él, recta hacia el rival; la otra mano en la cadera. Erguido y un poco echado atrás, las piernas abiertas de lado. El brazo alzado levanta el costado del poncho. Todo quieto menos la punta del virote, que brilla, y una gota de sudor que lo delata. Silueta en «T» tumbada.",
+  cara: { boca: "dientes", cigarro: 8, sudor: 1 },
+  ballesta: { ang: 0, tensa: 1, brillo: 2 },
+  efectos: (g, m) => { brilloCarga(g, m.virote, 2); humoCigarro(g, m.cig); },
+};
+
+export const DISPARO: PoseC = {
+  nombre: "3. Disparo",
+  texto: "El retroceso le puede: la ballesta salta hacia arriba, el cuerpo se va hacia atrás en diagonal, el pie de delante resbala con la punta levantada y el de atrás aguanta doblado. El sombrero se le levanta, la boca se abre y el poncho se le va hacia delante. El otro brazo, atrás de contrapeso. Silueta en diagonal hacia atrás, la contraria a la de un golpe.",
+  C: [-4, -25], W: [-7, -33], N: [-10, -44],
+  cab: [-11, -51], inc: -18, ala: -0.35, alza: 3, pelo: [3, -1], cara: { boca: "abierta", cigarro: -30 },
+  bL: { h: [-11, -41], c: [-18, -44], m: [-25, -41], tipo: "abierta" },
+  bD: { h: [-8, -41], c: [0, -43], m: [8, -51], tipo: "agarre", ang: -40 },
+  pL: [[-2, -25], [5, -15], [13, -4], [17, -7]], pD: [[-6, -25], [-13, -14], [-11, -2], [-6, -1]],
+  poncho: { frente: 0.2, vuelo: [8, -1], lado: [3, -3] },
+  ballesta: { ang: -40, tensa: 0 },
+  cabezaAntes: true,
+  efectos: (g) => {
+    rayas(g, [[q(30, -48), q(54, -48)], [q(34, -45), q(50, -45)], [q(36, -51), q(48, -51)]]);
+    polvo(g, q(17, 0), 1, 3);
+    polvo(g, q(-11, 0), -1, 2);
+  },
+};
+
+export const PRESUME: PoseC = {
+  nombre: "4. Presume",
+  texto: "Se recompone como si nada: alza la ballesta inclinada por delante de la cara y le echa encima una bocanada de su cigarro, para que parezca que humea como un revólver (una ballesta no echa humo: es puro postureo). Echado atrás sobre la pierna de atrás, la de delante cruzada con la punta en el suelo, la otra mano en la cadera. Silueta compacta y vertical.",
+  C: [-2, -27], W: [-3, -35], N: [-3, -46],
+  cab: [-1, -52], inc: 4, ala: -0.1, cara: { boca: "sopla", cigarro: 50 },
+  bL: { h: [-4, -44], c: [-10, -38], m: [-6, -32], tipo: "puno" },
+  bD: { h: [-2, -44], c: [4, -36], m: [10, -40], tipo: "agarre", ang: -50 },
+  pL: [[0, -27], [-1, -14], [4, -2], [8, -2]], pD: [[-4, -27], [-6, -14], [-7, -2], [-2, -1]],
+  poncho: { frente: 0.5, vuelo: [-1, 0], lado: [1, -2] },
+  ballesta: { ang: -50, tensa: 1, virote: false, abajo: [1, 0] },
+  cabezaAntes: true,
+  efectos: (g, m) => bocanadaSobre(g, m.boca, m.virote, 1),
+};
+
+/* La bocanada sale de los labios y envuelve la punta de la ballesta (k de 0 a 1: cuánto ha llegado) */
+export function bocanadaSobre(g: CanvasRenderingContext2D, boca: V, punta: V, k: number): void {
+  const n = Math.max(1, Math.round(k * 4));
+  for (let i = 0; i <= n; i++) {
+    const p = lerp(boca, punta, (i / 4) * Math.min(1, k * 1.1));
+    g.save(); g.globalAlpha = 0.45 + i * 0.08; disco(g, p[0], p[1] - i * 0.5, i < 2 ? 1 : 2, "#d9d2ca"); g.restore();
+  }
+}
+
+export const CLAVES_CASSIUS: PoseC[] = [DESENFUNDA, CARGA, DISPARO, PRESUME];
+export const CONCEPTOS_CASSIUS: Concepto[] = CLAVES_CASSIUS.map(conceptoC);
+
+/* ---------- Intermedios y temporización ----------
+   Ticks a 60 por segundo. Desenfundar es el especial ↓↙← (sale de la funda a la postura); en la postura, Ligero
+   mantenido carga (nivel 1 a los 30 ticks, 2 a los 70) y al soltar dispara. El disparo cargado del todo termina
+   presumiendo, y eso alarga su recuperación (es castigable: no se puede contener). */
+
+/* Anticipación de desenfundar: echa la mano atrás, a la funda, y recoge el cuerpo (la ballesta aún no se ve) */
+export const ECHA_MANO: PoseC = {
+  nombre: "Echa mano",
+  texto: "Anticipación: la mano baja a la funda de la cadera de atrás, el codo se dispara hacia arriba y el cuerpo se recoge un poco.",
+  C: [0, -26], W: [-1, -34], N: [-1, -45],
+  cab: [1, -51], inc: 2, ala: 0.1, cara: { boca: "sonrisa", cigarro: 18 },
+  bL: { h: [0, -43], c: [5, -37], m: [9, -32], tipo: "abierta" },
+  bD: { h: [-2, -43], c: [-12, -40], m: [-8, -29], tipo: "agarre", ang: 100 },
+  pL: [[2, -26], [6, -13], [7, -2], [12, -1]], pD: [[-2, -26], [-4, -13], [-5, -2], [0, -1]],
+  poncho: { frente: 0.5, vuelo: [0, 0], lado: [-3, 1] },
+  efectos: (g, m) => humoCigarro(g, m.cig),
+};
+
+export interface Fotograma { pose: PoseC; fase: string; efectos?: (g: CanvasRenderingContext2D, m: Marcas) => void }
+
+const conCara = (p: PoseC, cara: CaraCassius): PoseC => ({ ...p, cara });
+/* Desenfundar: t de 0 a 13 */
+export function fotogramaDesenfundar(t: number): Fotograma {
+  if (t <= 2) return { pose: ECHA_MANO, fase: "desenfundar", efectos: ECHA_MANO.efectos };
+  if (t <= 5) return { pose: DESENFUNDA, fase: "desenfundar", efectos: DESENFUNDA.efectos };
+  if (t <= 7) return { pose: mezclaC(DESENFUNDA, POSTURA, 0.55), fase: "desenfundar" };
+  if (t <= 9) return { pose: mezclaC(DESENFUNDA, POSTURA, 0.88), fase: "desenfundar" };
+  // asienta: la ballesta se pasa un pelo hacia arriba y vuelve
+  if (t <= 11) return { pose: { ...POSTURA, bD: { ...POSTURA.bD, m: [17, -45], ang: -4 }, ballesta: { ang: -4, tensa: 1 } }, fase: "desenfundar", efectos: POSTURA.efectos };
+  return { pose: POSTURA, fase: "postura", efectos: POSTURA.efectos };
+}
+/* Cargando: t ticks con el botón mantenido. El brillo crece por niveles; con la carga llena le tiembla el pulso
+   (un píxel cada dos fotogramas) y suda. */
+export const NIVEL_1 = 30, NIVEL_2 = 70;
+export const nivelCarga = (t: number) => (t >= NIVEL_2 ? 2 : t >= NIVEL_1 ? 1 : 0);
+export function fotogramaCarga(t: number): Fotograma {
+  const nivel = nivelCarga(t);
+  const tiembla = nivel === 2 && (t >> 1) & 1 ? -1 : 0;
+  const pose: PoseC = {
+    ...CARGA,
+    cara: nivel === 2 ? CARGA.cara : { boca: "dientes", cigarro: 8 },
+    bD: { ...CARGA.bD, m: [17, -44 + tiembla] },
+    ballesta: { ang: 0, tensa: 1, brillo: nivel },
+  };
+  return { pose, fase: `carga ${nivel}`, efectos: (g, m) => { brilloCarga(g, m.virote, nivel, t); humoCigarro(g, m.cig); } };
+}
+/* El disparo al soltar: t desde que suelta. lleno: con la carga completa termina presumiendo. Devuelve null al acabar. */
+export function fotogramaDisparo(t: number, lleno: boolean): Fotograma | null {
+  // el virote sale recto hacia la mira (a la altura de la postura): estela que se aleja
+  const rayasVirote = (g: CanvasRenderingContext2D) => rayas(g, [[q(24 + t * 6, -48), q(46 + t * 6, -48)], [q(28 + t * 6, -45), q(42 + t * 6, -45)]]);
+  // un disparo flojo no lo echa atrás del todo: solo la mitad del retroceso
+  const retro = lleno ? DISPARO : mezclaC(POSTURA, DISPARO, 0.5, "3. Disparo (flojo)");
+  if (t <= 1) return { pose: mezclaC(CARGA, retro, 0.6, "Suelta"), fase: "disparo", efectos: (g) => rayasVirote(g) };
+  if (t <= 5) return { pose: { ...retro, cara: DISPARO.cara, cabezaAntes: true }, fase: "disparo", efectos: (g, m) => { if (t <= 3) rayasVirote(g); if (lleno) { polvo(g, q(17, 0), 1, 3); polvo(g, q(-11, 0), -1, 2); } } };
+  // con el cigarro apuntando arriba, el humo le cruzaría la cara: en el retroceso no se dibuja
+  if (t <= 8) return { pose: mezclaC(retro, lleno ? PRESUME : POSTURA, 0.4), fase: "recupera", efectos: () => {} };
+  if (!lleno) {
+    if (t <= 11) return { pose: mezclaC(retro, POSTURA, 0.8), fase: "recupera" };
+    if (t <= 13) return { pose: POSTURA, fase: "recupera", efectos: POSTURA.efectos };
+    return null;
+  }
+  if (t <= 11) return { pose: mezclaC(retro, PRESUME, 0.8), fase: "presume" };
+  if (t <= 40) {
+    // la bocanada sale y llega a la punta; luego respira satisfecho (la ballesta sube un píxel)
+    const k = Math.min(1, (t - 12) / 14), b = t > 30 ? 1 : 0;
+    const pose = conCara({ ...PRESUME, bD: { ...PRESUME.bD, m: [10, -40 - b] } }, { boca: t < 28 ? "sopla" : "sonrisa", cigarro: t < 28 ? 50 : 10 });
+    return { pose, fase: "presume", efectos: (g, m) => { if (t < 34) bocanadaSobre(g, m.boca, m.virote, k); else humoCigarro(g, m.cig); } };
+  }
+  if (t <= 43) return { pose: mezclaC(PRESUME, POSTURA, 0.45), fase: "recupera" };
+  if (t <= 46) return { pose: mezclaC(PRESUME, POSTURA, 0.85), fase: "recupera" };
+  return null;
+}
+
+/* La demostración entera, para revisar: desenfunda, espera, carga hasta el final, dispara y presume; después un
+   disparo flojo sin cargar. */
+export function demostracion(): Fotograma[] {
+  const fs: Fotograma[] = [];
+  for (let t = 0; t <= 13; t++) fs.push(fotogramaDesenfundar(t));
+  for (let t = 0; t < 12; t++) fs.push({ pose: POSTURA, fase: "postura", efectos: POSTURA.efectos });
+  for (let t = 0; t <= 80; t++) fs.push(fotogramaCarga(t));
+  for (let t = 0; ; t++) { const f = fotogramaDisparo(t, true); if (!f) break; fs.push(f); }
+  for (let t = 0; t < 16; t++) fs.push({ pose: POSTURA, fase: "postura", efectos: POSTURA.efectos });
+  for (let t = 0; t < 6; t++) fs.push(fotogramaCarga(t));
+  for (let t = 0; ; t++) { const f = fotogramaDisparo(t, false); if (!f) break; fs.push(f); }
+  for (let t = 0; t < 20; t++) fs.push({ pose: POSTURA, fase: "postura", efectos: POSTURA.efectos });
+  return fs;
+}
+export function conceptoDeFotograma(f: Fotograma): Concepto {
+  const m: Marcas = { cig: [0, 0], virote: [0, 0], boca: [0, 0] };
+  // el humo del cigarro no se corta entre dibujos: si el fotograma no dice otra cosa, sigue saliendo
+  const ef = f.efectos ?? ((g: CanvasRenderingContext2D, mm: Marcas) => humoCigarro(g, mm.cig));
+  return { nombre: f.pose.nombre, texto: f.fase, cuerpo: (g) => pintarPoseC(g, f.pose, m), efectos: (g) => ef(g, m) };
+}

@@ -12,8 +12,8 @@ import type { TipoMano, V } from "./torvrena-fuerte.ts";
    poncho y pantalón del mismo rojo anaranjado, como en las referencias. */
 export const CAS = {
   sombrero: "#d4572a", sombreroS: "#9e3b1a", sombreroL: "#f08049", cinta: "#6e1d2a", pluma: "#f4cc4e", plumaS: "#b8892a",
-  piel: "#b07a50", pielS: "#82543a", pielL: "#cd9466", nariz: "#c48a5c",
-  pelo: "#5a351f", peloS: "#3a2114", peloL: "#7c4c2c",
+  piel: "#bb8a62", pielS: "#8d6242", pielL: "#d6a77c", nariz: "#cc9970",
+  pelo: "#5c3a1d", peloS: "#3b2412", peloL: "#80552c",
   camisa: "#efe7c6", camisaS: "#c8bd94", camisaL: "#fffbe8",
   poncho: "#d6562a", ponchoS: "#9c391a", ponchoL: "#f07a46", ribete: "#f4b834",
   pantalon: "#c64e2a", pantalonS: "#8f361b", pantalonL: "#e06a3c",
@@ -41,12 +41,14 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
   const d: V = [Math.cos(inc), Math.sin(inc)];
   const n: V = [-d[1], d[0]];
   const P = (a: number, b: number): V => sum(sum(piv, por(d, a)), por(n, b));
-  // pelo largo por detrás: de la nuca hasta los hombros, en mechones
-  // pelo largo por detrás: cae de la nuca hasta los hombros y se abre en tres mechones
+  // melena ondulada y con volumen: sale ancha de debajo del ala y cae hasta los hombros en ondas
   const cae = (a: number, b: number, k: number): V => sum(P(a, b), por(pelo, k));
-  poligono(g, [P(-1, -4), P(-5, -3.5), P(-6.5, 1), cae(-8, 6, 1), cae(-6.5, 5, 0.8), cae(-6, 7.5, 1), cae(-4.5, 6, 0.7), cae(-3, 7, 0.8), P(-2.5, 4), P(-2, 0)], CAS.pelo);
-  linea(g, ...P(-4.5, -1), ...cae(-6.2, 6, 0.9), CAS.peloS, 1);
-  linea(g, ...P(-5, -2.5), ...cae(-7, 3, 0.5), CAS.peloL, 1);
+  poligono(g, [P(0, -4), P(-6, -4), P(-8, 0), cae(-9, 4, 0.8), cae(-8, 7, 1), cae(-9.5, 9, 1), cae(-6.5, 8.5, 1), cae(-5, 10, 0.9), cae(-3.5, 8, 0.7), P(-2, 5), P(-1.5, 0)], CAS.pelo);
+  // ondas: sombras en S y un brillo arriba
+  linea(g, ...P(-5, -2), ...cae(-6.5, 2, 0.5), CAS.peloS, 1); linea(g, ...cae(-6.5, 2, 0.5), ...cae(-5.5, 5, 0.8), CAS.peloS, 1); linea(g, ...cae(-5.5, 5, 0.8), ...cae(-6.5, 8, 1), CAS.peloS, 1);
+  linea(g, ...P(-6, -3), ...P(-7.5, 0), CAS.peloL, 1);
+  // mechón de delante de la oreja
+  poligono(g, [P(-0.5, -4), P(1, -4), P(0, 2), P(-1, 3)], CAS.pelo);
   // cara: alargada, con la mandíbula ancha y la nariz grande
   poligono(g, [P(-3, -3.5), P(3, -3.5), P(4, -1), P(4.5, 2), P(4, 5), P(1, 6), P(-2, 5), P(-3, 2)], CAS.piel);
   poligono(g, [P(-3, -3.5), P(-1.5, -3.5), P(-1.5, 4), P(-2.5, 4.5), P(-3, 2)], CAS.pielS);
@@ -55,11 +57,11 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
   // patilla y barba fina por la mandíbula, perilla en la barbilla
   linea(g, ...P(-1.5, -1), ...P(-1.5, 4), CAS.pelo, 1);
   poligono(g, [P(-1.5, 4), P(1, 5.5), P(3.5, 5), P(4.5, 6.5), P(2, 8), P(-0.5, 6.5)], CAS.pelo);
-  // oreja con el aro dorado
-  const oreja = P(-0.5, 0.5);
-  rect(g, Math.round(oreja[0]), Math.round(oreja[1]), 1, 2, CAS.pielS);
-  const aro = P(-0.5, 2.6);
-  rect(g, Math.round(aro[0]), Math.round(aro[1]), 1, 1, CAS.oro);
+  // aro dorado grande colgando bajo la oreja (la oreja la tapa el mechón)
+  const aro = P(-0.8, 3.6);
+  rect(g, Math.round(aro[0]) - 1, Math.round(aro[1]), 1, 2, CAS.oro);
+  rect(g, Math.round(aro[0]), Math.round(aro[1]) + 2, 1, 1, CAS.oro);
+  rect(g, Math.round(aro[0]) + 1, Math.round(aro[1]), 1, 2, CAS.oro);
   // boca: la sonrisa enorme, la seña de Cassius
   const boca = cara.boca ?? "sonrisa";
   if (boca === "sonrisa" || boca === "dientes") {
@@ -75,8 +77,8 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
     poligono(g, [P(4, 2.4), P(5.6, 2.6), P(5.6, 3.8), P(4, 3.8)], CAS.pielS);
     rect(g, Math.round(P(5.4, 3)[0]), Math.round(P(5.4, 3)[1]), 1, 1, CAS.sombra);
   }
-  // bigote encima de la boca, con las puntas caídas
-  poligono(g, [P(0.5, 1), P(4.8, 1.2), P(6, 2.8), P(4.6, 2.2), P(1, 2.4)], CAS.pelo);
+  // bigote de manillar encima de la boca, con la punta retorcida hacia arriba
+  poligono(g, [P(0.5, 1.2), P(4.6, 1.2), P(6, 1.6), P(6.6, 0.4), P(7, 1), P(6.2, 2.6), P(4.4, 2.4), P(1, 2.4)], CAS.pelo);
   // cigarro desde la comisura (con la boca abierta o soplando, cuelga de la otra)
   let puntaCig: V = P(8, 3);
   if (!Number.isNaN(cara.cigarro ?? 0)) {
@@ -120,65 +122,74 @@ export function sombreroCassius(g: CanvasRenderingContext2D, base: V, ang: numbe
   linea(g, ...H(-8, -0.4), ...H(10, -0.4), CAS.sombreroL, 1);
 }
 
-/* ---------- Torso, poncho y cintura ---------- */
+/* ---------- Torso, poncho y entrepierna ---------- */
 
-/* Camisa crema del cuello a la cintura, cinturón con hebilla y funda, y el paño verde. N cuello, W cintura, C cadera.
-   frente: 0 de perfil, 1 de tres cuartos de frente (ensancha el pecho). */
-export function torsoCassius(g: CanvasRenderingContext2D, N: V, W: V, C: V, frente = 0.5, funda = true): void {
-  const d = uni(res(N, W)), n: V = [d[1], -d[0]];   // n: hacia delante del pecho
-  const ancho = 3.6 + frente * 1.4;
+/* Lo que queda debajo del poncho: el cuello y la camisa crema (asoma en las mangas y bajo los brazos). */
+export function torsoCassius(g: CanvasRenderingContext2D, N: V, W: V, C: V): void {
+  const d = uni(res(N, W)), n: V = [d[1], -d[0]];
   const T = (base: V, a: number, b: number): V => sum(sum(base, por(n, a)), por(d, b));
-  // cuello
-  poligono(g, [T(N, -1, 3), T(N, 1.5, 3), T(N, 1.5, -0.5), T(N, -1, -0.5)], CAS.pielS);
-  // camisa: pecho algo más ancho que la cintura
-  poligono(g, [T(N, -ancho + 0.5, 0), T(N, ancho, 0), T(W, ancho - 0.8, 0), T(W, -ancho + 1, 0)], CAS.camisa);
-  poligono(g, [T(N, -ancho + 0.5, 0), T(N, -ancho + 2, 0), T(W, -ancho + 2.2, 0), T(W, -ancho + 1, 0)], CAS.camisaS);
-  linea(g, ...T(N, ancho - 1, -1), ...T(W, ancho - 1.6, 1), CAS.camisaL, 1);
-  // cuello abierto en pico
-  poligono(g, [T(N, 0.5, 0.2), T(N, 2.6, 0.2), T(N, 1.6, -2.6)], CAS.pielS);
-  // pantalón hasta el cinturón
-  poligono(g, [T(W, -ancho + 1, 0), T(W, ancho - 0.8, 0), T(C, ancho - 0.2, 0), T(C, -ancho + 0.4, 0)], CAS.pantalon);
-  poligono(g, [T(W, -ancho + 1, -1), T(W, -ancho + 2.2, -1), T(C, -ancho + 1.6, 0), T(C, -ancho + 0.4, 0)], CAS.pantalonS);
-  // paño verde: cuelga del cinturón por delante de la cadera hasta la entrepierna, un poco más estrecho abajo
-  poligono(g, [T(W, -1, -0.5), T(W, ancho - 0.4, -0.5), T(C, ancho - 0.6, -3), T(C, 0.4, -3.5)], CAS.pano);
-  linea(g, ...T(W, -1, -0.8), ...T(C, 0.4, -3.2), CAS.panoS, 1);
-  // cinturón con hebilla dorada
-  poligono(g, [T(W, -ancho + 0.8, 0.8), T(W, ancho - 0.4, 0.8), T(W, ancho - 0.4, -1), T(W, -ancho + 0.8, -1)], CAS.cinturon);
-  const hebilla = T(W, ancho - 1.6, 0);
-  rect(g, Math.round(hebilla[0]) - 1, Math.round(hebilla[1]) - 1, 2, 2, CAS.oro);
-  if (funda) {
-    // funda de la ballesta: una bolsa pequeña colgando del cinturón, en la cadera de atrás
-    poligono(g, [T(W, -ancho - 1, -0.5), T(W, -ancho + 1.5, -0.5), T(C, -ancho + 1.5, -1), T(C, -ancho - 0.5, -2)], CAS.cueroS);
+  poligono(g, [T(N, -1.5, 3), T(N, 1.5, 3), T(N, 2, -1), T(N, -1.5, -1)], CAS.pielS);
+  poligono(g, [T(N, -4, 0), T(N, 4, 0), T(C, 3.5, 2), T(C, -3.5, 2)], CAS.camisa);
+}
+
+/* El verde que asoma entre las chaparreras: una uve en la entrepierna, por encima de los muslos y por debajo del
+   poncho (las chaparreras son perneras sueltas y no se juntan arriba) */
+export function entrepierna(g: CanvasRenderingContext2D, C: V, rodA: V, rodB: V): void {
+  const abajo = sum(lerp(lerp(rodA, rodB, 0.5), C, 0.5), [0, -1]);
+  poligono(g, [sum(C, [-4, -1]), sum(C, [4, -1]), abajo], CAS.pano);
+  linea(g, ...sum(C, [-4, -1]), ...abajo, CAS.panoS, 1);
+}
+
+export interface OpcionesPoncho {
+  frente?: number;   // 0 de perfil, 1 de tres cuartos de frente
+  vuelo?: V;         // inercia: cuánto se van las puntas de abajo
+  lado?: V;          // la esquina del costado (la del brazo cercano) sube o baja: un brazo alzado la levanta
+  largo?: number;    // 1 hasta la cadera
+}
+/* Poncho de verdad: cubre el tronco desde los hombros hasta la cadera, con el escote en pico, una punta por delante
+   (sobre la entrepierna), otra por detrás y la esquina del costado; cerca del borde, la banda de triángulos amarillos.
+   Va encima del torso y del brazo lejano, y debajo del brazo cercano (que sale por el costado). */
+export function ponchoCassius(g: CanvasRenderingContext2D, N: V, C: V, o: OpcionesPoncho = {}): void {
+  const frente = o.frente ?? 0.4, vuelo = o.vuelo ?? [0, 0], lado = o.lado ?? [0, 0], largo = o.largo ?? 1;
+  const d = uni(res(N, C)), n: V = [d[1], -d[0]];
+  const T = (base: V, a: number, b: number): V => sum(sum(base, por(n, a)), por(d, b));
+  const baja = (largo - 1) * 8;
+  // en forma de A: estrecho en el cuello, ancho abajo; la punta de delante es la más baja
+  const hombroD = T(N, 4 + frente, -1.5), hombroA = T(N, -5 - frente, -1.5);
+  const puntaD = sum(T(C, 5 + frente * 3, -3 - baja), por(vuelo, 0.6));
+  const esquina = sum(sum(T(C, -1.5, 1.5 - baja), lado), por(vuelo, 0.4));
+  const puntaA = sum(T(C, -10 - frente, 0 - baja), vuelo);
+  const contorno: V[] = [T(N, -2, 1.5), T(N, 2.5, 1.5), hombroD, puntaD, esquina, puntaA, hombroA];
+  poligono(g, contorno, CAS.poncho);
+  // la mitad de atrás en sombra y el pliegue que cae del hombro a la esquina
+  poligono(g, [T(N, -2, 1.5), hombroA, puntaA, lerp(esquina, puntaA, 0.3), lerp(T(N, -2, 1.5), esquina, 0.5)], CAS.ponchoS);
+  linea(g, ...T(N, 1, -1), ...lerp(esquina, puntaD, 0.25), CAS.ponchoS, 1);
+  linea(g, ...sum(hombroD, por(n, -1)), ...sum(lerp(hombroD, puntaD, 0.5), por(n, -1)), CAS.ponchoL, 1);
+  // escote en pico: asoma el pecho
+  poligono(g, [T(N, 0, 1.5), T(N, 3, 1.5), T(N, 1.8, -4.5)], CAS.piel);
+  linea(g, ...T(N, 1.2, 0), ...T(N, 1.6, -3), CAS.pielS, 1);
+  // banda de triángulos, paralela al borde de abajo y a dos píxeles de él
+  const tramos: [V, V][] = [[puntaD, esquina], [esquina, puntaA]];
+  const centro = lerp(N, C, 0.5);
+  for (const [a, b] of tramos) {
+    const arriba = uni(res(centro, lerp(a, b, 0.5)));
+    const a2 = sum(a, por(arriba, 2.2)), b2 = sum(b, por(arriba, 2.2));
+    linea(g, ...a2, ...b2, CAS.ribete, 1);
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nTri = Math.max(1, Math.round(L / 3));
+    for (let k = 0; k < nTri; k++) {
+      const p = lerp(a2, b2, (k + 0.5) / nTri);
+      const pico = sum(p, por(arriba, 1.6));
+      linea(g, ...lerp(a2, b2, k / nTri), ...pico, CAS.ribete, 1);
+      linea(g, ...pico, ...lerp(a2, b2, (k + 1) / nTri), CAS.ribete, 1);
+    }
   }
 }
 
-/* Poncho sobre los hombros, como una capa corta: tapa los hombros, deja ver la camisa por delante, cae por la
-   espalda hasta la cintura y lleva el ribete de triángulos amarillos. vuelo: cuánto se va el borde de atrás (inercia);
-   abierto: 0 cae, 1 se levanta hacia atrás. Va encima del torso y debajo del brazo de la ballesta. */
-export function ponchoCassius(g: CanvasRenderingContext2D, N: V, W: V, vuelo: V = [0, 0], abierto = 0): void {
-  const d = uni(res(N, W)), n: V = [d[1], -d[0]];
-  const T = (base: V, a: number, b: number): V => sum(sum(base, por(n, a)), por(d, b));
-  const largo = Math.hypot(N[0] - W[0], N[1] - W[1]);
-  const pecho = T(N, 4.5, -5.5);                                         // borde de delante, sobre el pecho
-  const atras = sum(T(N, -9 - abierto * 5, -largo + 1 + abierto * 7), vuelo);   // punta de atrás, a la altura de la cintura
-  const medio = sum(lerp(pecho, atras, 0.5), por(d, -2 + abierto * 2));     // el borde cuelga un poco entre las dos
-  const pts: V[] = [T(N, 1.5, 1.5), T(N, 4, -0.5), pecho, medio, atras, T(N, -6 - abierto * 3, -2), T(N, -3, 1.5)];
-  poligono(g, pts, CAS.poncho);
-  // sombra de la parte de atrás y pliegues que bajan de los hombros
-  poligono(g, [T(N, -3, 1.5), T(N, -6 - abierto * 3, -2), atras, lerp(medio, atras, 0.45)], CAS.ponchoS);
-  linea(g, ...T(N, 1, 0), ...lerp(pecho, medio, 0.6), CAS.ponchoS, 1);
-  linea(g, ...T(N, 2.5, 0.8), ...T(N, 4.2, -2.5), CAS.ponchoL, 1);
-  // ribete: una banda amarilla con triángulos que apuntan hacia arriba
-  const borde: V[] = [pecho, medio, atras];
-  for (let k = 0; k < 2; k++) {
-    const a = borde[k], b = borde[k + 1], arriba = uni(sum(res(T(N, 0, 0), lerp(a, b, 0.5)), [0, 0]));
-    linea(g, ...sum(a, por(arriba, 0.6)), ...sum(b, por(arriba, 0.6)), CAS.ribete, 1);
-    const nTri = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
-    for (let i = 0; i < nTri; i++) {
-      const p0 = lerp(a, b, (i + 0.2) / nTri), p1 = lerp(a, b, (i + 0.8) / nTri), pc = sum(lerp(p0, p1, 0.5), por(arriba, 3));
-      poligono(g, [sum(p0, por(arriba, 1)), sum(p1, por(arriba, 1)), pc], CAS.ribete);
-    }
-  }
+/* El poncho cae por encima del arranque del brazo cercano: un pico de tela sobre el hombro */
+export function ponchoSobreHombro(g: CanvasRenderingContext2D, hom: V, codo: V): void {
+  const dd = uni(res(codo, hom)), nn: V = [-dd[1], dd[0]];
+  poligono(g, [sum(hom, por(nn, -3.4)), sum(hom, por(nn, 3.4)), sum(sum(hom, por(dd, 4.5)), por(nn, 2.6)), sum(sum(hom, por(dd, 4.5)), por(nn, -2.6))], CAS.poncho);
+  linea(g, ...sum(sum(hom, por(dd, 4)), por(nn, -2.4)), ...sum(sum(hom, por(dd, 4)), por(nn, 2.4)), CAS.ribete, 1);
 }
 
 /* ---------- Manos con guante ---------- */
@@ -239,16 +250,18 @@ export function brazoCassius(g: CanvasRenderingContext2D, hom: V, codo: V, m: V,
 
 /* ---------- Piernas ---------- */
 
-/* Pantalón ancho que se abre hacia abajo y tapa la caña de la bota; bota de vaquero con tacón y punta fina. */
+/* Chaparreras: anchas desde el muslo, abiertas abajo como campana sobre la bota, con la costura de fuera marcada. */
 export function piernaCassius(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, cerca: boolean): void {
   const [c, cs, cl] = cerca ? [CAS.pantalon, CAS.pantalonS, CAS.pantalonL] : [CAS.pantalonS, "#6a2714", null];
   botaCassius(g, tob, punta, cerca);
   const bajo = sum(tob, por(uni(res(tob, rod)), -1));
-  if (cerca) { miembro(g, cad, rod, 3.6, 3.2, CONTORNO_C, CONTORNO_C, null, 0.3, -1); miembro(g, rod, bajo, 3.2, 3.8, CONTORNO_C, CONTORNO_C, null, 0, -1); }
-  miembro(g, cad, rod, 2.8, 2.4, c, cs, cl, 0.3, -1);
-  miembro(g, rod, bajo, 2.4, 3, c, cs, cl, 0, -1);
+  if (cerca) { miembro(g, cad, rod, 4, 3.4, CONTORNO_C, CONTORNO_C, null, 0.2, -1); miembro(g, rod, bajo, 3.4, 4.6, CONTORNO_C, CONTORNO_C, null, 0, -1); }
+  miembro(g, cad, rod, 3.2, 2.6, c, cs, cl, 0.2, -1);
+  miembro(g, rod, bajo, 2.6, 3.8, c, cs, cl, 0, -1);
+  // costura de fuera, de la cadera a la campana
   const dl = uni(res(tob, rod)), nl: V = [-dl[1], dl[0]];
-  linea(g, ...sum(bajo, por(nl, -2.6)), ...sum(bajo, por(nl, 2.6)), cs, 1);
+  if (cerca) linea(g, ...sum(cad, por(uni(res(rod, cad)), 2)), ...sum(rod, por(nl, -0.5)), cs, 1);
+  linea(g, ...sum(bajo, por(nl, -3.4)), ...sum(bajo, por(nl, 3.4)), cs, 1);
 }
 export function botaCassius(g: CanvasRenderingContext2D, tob: V, punta: V, cerca: boolean): void {
   const d = uni(res(punta, tob)), n: V = [-d[1], d[0]];
