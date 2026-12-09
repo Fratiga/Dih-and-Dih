@@ -64,3 +64,51 @@ El reposo y el desplazamiento van pronto, no al final: dan la coherencia visual 
 - **Nuevos dibujos:** colgada del borde, trepar, salto en pared, golpes hacia arriba, batazo y la cuerda de la escalada.
 - **Revisión:** cajas de golpe comprobadas con el guion `cajas` (los golpes con las cajas a la vista).
 - **Falta:** la burla, que el juego no tiene botón para ella.
+
+## Tercera pasada: calidad (8-dic-2026)
+Diagnóstico de las 177 animaciones del PDF (69 movimientos distintos): 43 correctos, 23 pulibles y 3 deficientes. Se corrigió todo en una sola pasada, sin tocar la jugabilidad (velocidades, cajas, duraciones ni ventanas).
+
+- **Giro de la carrera** (`dibujoGiro`, 8 fotogramas):
+  - de la carrera al derrape hay un dibujo de paso;
+  - derrape con el talón clavado (2 fotogramas, mientras aún desliza);
+  - pivota sobre ese pie, de frente a la cámara y con la hachuela por detrás de la cabeza;
+  - sale mirando al otro lado (en espejo), empujando con el mismo pie.
+  - El ciclo de carrera empieza (`INICIO_CARRERA`) con el pie que pivotó detrás, así que el arranque sigue sin saltos.
+  - Al terminar el giro no se vuelve a girar (antes salía también el giro sin carrera).
+- **Giro sin carrera** (`dibujoSeGira`): mirando aún al lado de antes, de frente y llega a la guardia.
+- **Arranque** (`dibujoArranque`): el cuerpo pasa de tres cuartos a perfil según lo recorrido; las piernas ya son las del ciclo de carrera, así que el pie que empuja no patina.
+- **Correr y andar:** más peso. Al correr se hunde 2 px en la pisada y se vuelca; al andar baja 1 px al apoyar. La hachuela rebota con más retraso.
+- **Frenazo:** al parar asienta el peso y baja la hachuela al hombro (`ASIENTA`) antes del reposo.
+- **Agachada:** más baja y encorvada. Al agacharse y al levantarse (de la agachada o del aterrizaje) hay un dibujo de paso.
+- **Salto:** sube estirada con las piernas atrás y cae abierta buscando el suelo, con un dibujo de paso entre sube, cumbre y cae.
+- **Carga máxima del fuerte** (`usarCarga`) y cargas del fuerte abajo y del batazo (`esfuerzoPose`): se hunde por tramos, contiene el aire, aprieta el mango y la cola da latigazos. Sin carga es la pose de siempre.
+- **Estados sostenidos** (`ciclo`):
+  - agarrada: empuja, tira para soltarse y patalea;
+  - atrapada: tira del pie, lo mira y da un tirón;
+  - indefensa: manotea;
+  - colgada: el tirón al agarrarse y luego se balancea;
+  - estudiar desde arriba: respira.
+- **Aéreos que no se leían:**
+  - cabezazo: el cuerpo entero detrás de la cabeza;
+  - patada: la pierna cercana, por debajo de la falda;
+  - revés ligero: la hachuela por delante y el puño solo detrás;
+  - revés fuerte: brazo y hoja estirados atrás, estela por encima;
+  - pomo abajo: el puño por debajo de todo.
+- **Agarres:**
+  - lanzar adelante: carga, empujón con todo el cuerpo y vuelta;
+  - lanzar arriba: carga, se estira y lo mira subir;
+  - agarre que falla: se pasa de largo y se rehace;
+  - el brazo de la hachuela sigue al hombro al alcanzar, fallar, sujetar y cargar los lanzamientos: se quedaba en el sitio de la guardia, tieso y separado del cuerpo (lo vio el usuario);
+  - pomo, rodillazo y arpón: se ven por encima o por delante del agarrado.
+- **Suelo:**
+  - fuerte abajo: recupera la hachuela agachada (`FA_RECOGE`), sin pasar por la carga del medio abajo;
+  - batazo: el seguimiento rodea el hombro y vuelve a la guardia (`BAT_ASIENTA`).
+- **Entrada, victoria y derrota:** van con su propio reloj, porque el de la partida está parado.
+  - Entrada: respira y el humo sube.
+  - Victoria: remata, respira, sacude dos veces y suelta la bocanada.
+  - Derrota: jadea y se hunde más.
+- **Sin tocar, a propósito:**
+  - el ataque al levantarse: usa el barrido del medio abajo, que es el mismo gesto;
+  - la patada agachada: se lee bien ampliada;
+  - el KO: sigue con el arte antiguo, porque ya está fuera de la pantalla.
+- **Pendiente:** las mandíbulas de la trampa las dibuja el escenario donde se plantó la trampa, que puede quedar a unos 20 px de los pies. Para cerrarlas sobre el pie, el arte necesita saber dónde está la trampa.

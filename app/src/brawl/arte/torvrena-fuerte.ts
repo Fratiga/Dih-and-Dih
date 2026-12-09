@@ -474,10 +474,11 @@ export function polvo(g: CanvasRenderingContext2D, p: V, haciaX: number, n = 5):
 /* Tiempo de la partida para lo que se mueve solo aunque el dibujo esté quieto (el humo mientras carga) */
 let tiempo = 0;
 export function usarTiempo(t: number): void { tiempo = t; }
-export function humo(g: CanvasRenderingContext2D, p: V): void {
+/* t: reloj propio (la entrada, la victoria y la derrota pasan con el reloj de la partida parado) */
+export function humo(g: CanvasRenderingContext2D, p: V, t = tiempo): void {
   // volutas que suben, crecen y se deshacen en bucle
   for (let i = 0; i < 3; i++) {
-    const k = ((tiempo * 0.7 + i * 12) % 36) / 36, r = 1 + Math.round(k * 2);
+    const k = ((t * 0.7 + i * 12) % 36) / 36, r = 1 + Math.round(k * 2);
     const x = p[0] + k * 5 + i, y = p[1] - k * 16;
     g.save(); g.globalAlpha = 1 - k * k;
     disco(g, x, y, r, "#a8a4b0"); disco(g, x - 1, y - 1, Math.max(1, r - 1), "#cfccd6");
@@ -612,6 +613,21 @@ export const CONCEPTOS: Concepto[] = [
 
 /* ---------- Dibujos intermedios del fuerte ---------- */
 
+/* Carga sostenida: ticks que lleva aguantando el botón (0 si no carga). La carga máxima no se congela: se hunde por
+   tramos cuanto más aguanta, los hombros suben al contener el aire, el puño aprieta el mango (la hoja cede un poco y
+   vuelve), el brazo libre tiembla estirado y la cola da latigazos. Todo en escalones de un píxel. */
+let cargaT = 0;
+export function usarCarga(n: number): void { cargaT = n; }
+function esfuerzo(): { s: number; b: number; ap: number; m: number; cola: number } {
+  if (cargaT <= 0) return { s: 0, b: 0, ap: 0, m: 0, cola: 0 };
+  const s = cargaT >= 36 ? 2 : cargaT >= 12 ? 1 : 0;
+  const b = Math.round(0.5 - 0.5 * Math.cos(((cargaT % 26) / 26) * Math.PI * 2));
+  const ap = cargaT % 18 >= 12 && cargaT % 18 < 16 ? 1 : 0;
+  const m = Math.floor(cargaT / 7) % 2;
+  const cola = [0, 4, 8, 4][Math.floor(cargaT / 9) % 4];
+  return { s, b, ap, m, cola };
+}
+
 export const INTERMEDIOS: Concepto[] = [
   {
     nombre: "Pisada",
@@ -635,17 +651,20 @@ export const INTERMEDIOS: Concepto[] = [
     nombre: "Carga máxima",
     texto: "Sigue enroscándose mientras carga: más agachada y arqueada hacia atrás, la hachuela todavía más lejos, el brazo libre estirado al máximo hacia el rival y la brasa del puro encendida por el esfuerzo. Es la pose que aguanta mientras se mantiene el botón.",
     cuerpo: (g) => {
-      const C = q(-5, -16), W = q(-8, -25), N = q(-13, -37);
-      colaGata(g, q(-10, -14), 142, 7, 15);
-      coleta(g, q(-18, -48), 122, 6, 15); coleta(g, q(-15, -46), 112, 5, 15);
-      pierna(g, q(0, -16), q(9, -10), q(17, -3), q(24, -2), false);
-      pierna(g, q(-10, -15), q(-19, -9), q(-15, -3), q(-8, -1), true);
-      falda(g, "frente", W, C, [{ cad: q(0, -16), rod: q(9, -10) }, { cad: q(-10, -15), rod: q(-19, -9) }], { vuelo: [-2, 0] });
+      // sin carga sostenida (e = 0) es exactamente la pose de siempre
+      const e = esfuerzo(), y = e.s, u = e.s - e.b;
+      const C = q(-5, -16 + y), W = q(-8, -25 + y), N = q(-13, -37 + u);
+      colaGata(g, q(-10, -14 + y), 142 + e.cola, 7, 15 - e.cola / 4);
+      coleta(g, q(-18, -48 + u), 122 + e.b * 3, 6, 15); coleta(g, q(-15, -46 + u), 112 + e.b * 3, 5, 15);
+      pierna(g, q(0, -16 + y), q(9, -10 + y), q(17, -3), q(24, -2), false);
+      pierna(g, q(-10, -15 + y), q(-19, -9 + y), q(-15, -3), q(-8, -1), true);
+      falda(g, "frente", W, C, [{ cad: q(0, -16 + y), rod: q(9, -10 + y) }, { cad: q(-10, -15 + y), rod: q(-19, -9 + y) }], { vuelo: [-2 + e.m, 0] });
       torso(g, "frente", N, W, C);
-      brazo(g, q(-2, -38), q(8, -42), q(18, -45), true, "abierta");
-      cabeza(g, q(-11, -41), 0.15, "perfil", { ojos: "furia", boca: "dientes", brasa: true }, N);
-      hachuelaEnMano(g, q(-28, -55), (-125 * Math.PI) / 180, 15);
-      brazo(g, q(-24, -32), q(-35, -41), q(-28, -55), true, "agarre", (-125 * Math.PI) / 180);
+      brazo(g, q(-2, -38 + u), q(8, -42 + u), q(18, -45 + u - e.m), true, "abierta");
+      cabeza(g, q(-11, -41 + u), 0.15, "perfil", { ojos: "furia", boca: "dientes", brasa: true }, N);
+      const ang = ((-125 + e.ap * 4) * Math.PI) / 180;
+      hachuelaEnMano(g, q(-28 + e.ap, -55 + u + e.ap), ang, 15);
+      brazo(g, q(-24, -32 + u), q(-35, -41 + u), q(-28 + e.ap, -55 + u + e.ap), true, "agarre", ang);
     },
     efectos: (g) => { humo(g, q(2, -55)); polvo(g, q(24, 0), 1, 2); },
   },
@@ -1230,9 +1249,10 @@ export const escalon = (v: number) => Math.round(v);
 export function dibujoAndar(fase: number): Concepto {
   const pc = pieCiclo(fase, 0.5, CICLO_ANDAR, 4), pl = pieCiclo(fase + 0.5, 0.5, CICLO_ANDAR, 4);
   const cruce = Math.abs(Math.sin(fase * Math.PI * 2));            // 1 cuando las piernas se cruzan (más alta)
-  const bob = cruce > 0.66 ? 2 : cruce > 0.25 ? 1 : 0;
+  // pesada: al apoyar el pie se hunde un píxel por debajo de la guardia y sube al cruzar las piernas
+  const bob = cruce > 0.7 ? 2 : cruce > 0.32 ? 1 : cruce > 0.12 ? 0 : -1;
   const tarde = Math.sin((fase * 2 - 0.15) * Math.PI * 2);         // el rebote de la hachuela, con retraso
-  const brazoL = -pl[0] / ((0.5 * CICLO_ANDAR) / 2);               // el brazo libre va al revés que su pierna
+  const brazoL = (-pl[0] / ((0.5 * CICLO_ANDAR) / 2)) * 1.15;      // el brazo libre va al revés que su pierna
   return {
     nombre: "Andar",
     texto: "Anda pesada y segura, la hachuela al hombro rebotando con cada paso y la mano libre balanceándose.",
@@ -1250,7 +1270,8 @@ export function dibujoAndar(fase: number): Concepto {
       const rodC = piernaIK(g, cadC, tobC, sum(tobC, [6, pc[1] < -1 ? 1 : 2]), true);
       falda(g, "tres", W, C, muslosFalda({ cad: cadL, rod: rodL }, { cad: cadC, rod: rodC }), { vuelo: [-2, 0] });
       torso(g, "tres", N, W, C);
-      const ang = ((-120 + escalon(tarde * 3)) * Math.PI) / 180;
+      // la hachuela pesa: rebota con el paso, con retraso respecto al hombro
+      const ang = ((-120 + escalon(tarde * 5)) * Math.PI) / 180;
       hachuelaEnMano(g, q(-11, -42 - bob), ang, 15);
       brazo(g, q(-9, -41 - bob), q(-14, -31 - bob), q(-11, -42 - bob), true, "agarre", ang);
       cabeza(g, q(-2, -47 - bob), -0.05, "tres", { ojos: "entornados" }, N);
@@ -1263,7 +1284,9 @@ export function dibujoCorrer(fase: number): Concepto {
   const pc = pieCarrera(fase, ap, CICLO_CORRER), pl = pieCarrera(fase + 0.5, ap, CICLO_CORRER);
   // más baja a media pisada, más alta en el vuelo entre pisadas
   const s2 = (fase * 2) % 1;
-  const bob = s2 < ap ? (Math.abs(s2 - ap / 2) < ap / 4 ? -1 : 0) : 1;
+  // pesada: al recibir el peso en la pisada se hunde dos píxeles, empuja y vuela uno por encima
+  const bob = s2 < ap ? (s2 < ap * 0.2 || s2 >= ap * 0.8 ? -1 : -2) : s2 < ap + (1 - ap) * 0.6 ? 1 : 0;
+  const lean = bob === -2 ? 1 : 0;   // en lo más hondo de la pisada el pecho se vuelca un poco más
   const A = (ap * CICLO_CORRER) / 2;
   const brazoL = -pl[0] / A, tarde = Math.sin((fase * 2 - 0.2) * Math.PI * 2);
   return {
@@ -1272,9 +1295,9 @@ export function dibujoCorrer(fase: number): Concepto {
     cuerpo: (g) => {
       const y = -22 - bob;
       // volcada hacia delante: el pecho por delante de la cadera, empujando
-      const C = q(2, y), W = q(8, y - 8), N = q(16, y - 18);
+      const C = q(2, y), W = q(8, y - 8), N = q(16 + lean, y - 18);
       // brazo izquierdo (lejano) bombeando, por detrás del cuerpo
-      const homL = q(13, y - 17);
+      const homL = q(13 + lean, y - 17);
       brazo(g, homL, q(12 + escalon(brazoL * 7), y - 9), q(18 + escalon(brazoL * 13), y - 13 + escalon(Math.abs(brazoL) * 3)), false, "puno");
       coleta(g, q(9, y - 30), 172 + escalon(tarde * 4), -2, 18); coleta(g, q(11, y - 28), 165 + escalon(tarde * 4), -2, 17);
       colaGata(g, q(-3, y + 1), 182 + escalon(tarde * 5), -2, 8);
@@ -1288,11 +1311,11 @@ export function dibujoCorrer(fase: number): Concepto {
       const meceF = escalon(Math.sin(fase * Math.PI * 4) * 2);
       falda(g, "perfil", W, C, [{ cad, rod: sum(cad, [8 + meceF, 11]) }, { cad: sum(cad, [-2, 0]), rod: sum(cad, [-9 - meceF, 10]) }], { vuelo: [-5, -1] });
       torso(g, "perfil", N, W, C);
-      cabeza(g, q(20, y - 21), 0.32, "perfil", { ojos: "atentos" }, N);
-      // la hachuela al hombro, inclinada hacia atrás por la carrera y rebotando
-      const ang = ((-140 + escalon(tarde * 5)) * Math.PI) / 180;
-      hachuelaEnMano(g, q(9, y - 18), ang, 15);
-      brazo(g, q(12, y - 16), q(5, y - 8), q(9, y - 18), true, "agarre", ang);
+      cabeza(g, q(20 + lean, y - 21), 0.32, "perfil", { ojos: "atentos" }, N);
+      // la hachuela al hombro, inclinada hacia atrás por la carrera y rebotando con retraso
+      const ang = ((-140 + escalon(tarde * 7)) * Math.PI) / 180;
+      hachuelaEnMano(g, q(9 + lean, y - 18), ang, 15);
+      brazo(g, q(12 + lean, y - 16), q(5, y - 8), q(9 + lean, y - 18), true, "agarre", ang);
     },
     efectos: (g) => {
       if (pc[1] === 0 && Math.abs(pc[0]) > A - 3) polvo(g, q(3 + pc[0], 0), -1, 2);

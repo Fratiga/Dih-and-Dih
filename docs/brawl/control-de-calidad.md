@@ -67,3 +67,14 @@ Las mediciones (cuánto se mueve la hoja, la cadera o la cabeza de un fotograma 
 - [ ] La temporización tiene ritmo propio: anticipación legible, impacto sostenido y recuperación que devuelve el equilibrio.
 - [ ] El movimiento secundario (tela, pelo, cola) va con retraso y se pasa de largo, sin repetir la pose del cuerpo.
 - [ ] Revisada reproduciéndola a velocidad real y fotograma a fotograma.
+- [ ] Ninguna pose sostenida se queda congelada (cargas, agarrada, trampa, caída indefensa, colgada, entrada, victoria y derrota). Respira, hace fuerza o forcejea según la situación, con cambios de un píxel y un dibujo de paso entre cada dos poses. No se mueve por moverse: lo que hace explica dónde está.
+- [ ] Al cambiar de estado no salta: agacharse, levantarse de cuclillas, terminar un frenazo o un giro y arrancar a correr tienen su dibujo de paso.
+- [ ] Los pies apoyados no patinan: en los ciclos (andar, correr, arranque) van atados a la distancia recorrida. El único pie que se desliza es el del derrape, y a propósito.
+
+### Trampas que ya han salido (tercera pasada de Torvrena, 8-dic-2026)
+- Un arma que sube por encima de la cabeza (giro, pomo al agarrado, arpón clavado) cruza la cara si el brazo va por delante. El brazo pasa por detrás de la cabeza y la mano asoma por encima.
+- Lo que golpea a un rival pegado (rodillazo, arpón, pomo) queda tapado por su cuerpo. El golpe se lleva por encima o se da con la pierna cercana, por delante de la falda.
+- Una pierna lejana que patea queda escondida tras la falda: patea la cercana, con el vuelo de la falda levantado.
+- Una cola con el ángulo hacia abajo en una pose agachada o echada atrás atraviesa el suelo. Se mira el borde inferior de cada pose baja.
+- El humo que sube desde una cabeza gacha le cruza la cara. Sin cabeza alta, no hay humo.
+- Un golpe hacia atrás con la hachuela al hombro queda tapado por la hoja. La hachuela se va por delante, de contrapeso, y el puño queda solo.

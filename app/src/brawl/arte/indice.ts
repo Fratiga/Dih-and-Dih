@@ -4,11 +4,15 @@
 import type { Golpe, Luchador } from "../sim/tipos.ts";
 import * as torvrena from "./torvrena.ts";
 import {
-  CICLO_ANDAR, CICLO_CORRER, cazaCuerpo, cazaDetras, cazaEncima, dibujoAndar, dibujoCorrer, dibujoFrenar, dibujoGirar, dibujoReposo,
-  dibujoCaza, dibujoFuerte, fuerteCuerpo, usarTiempo, fuerteDetras, fuerteEncima, manoCaza, marcas, usarArpones, usarPaleta, usarViento,
+  CICLO_ANDAR, CICLO_CORRER, cazaCuerpo, cazaDetras, cazaEncima, dibujoAndar, dibujoCorrer, dibujoFrenar, dibujoReposo,
+  dibujoCaza, dibujoFuerte, fuerteCuerpo, usarCarga, usarTiempo, fuerteDetras, fuerteEncima, manoCaza, marcas, usarArpones, usarPaleta, usarViento,
 } from "./torvrena-fuerte.ts";
 import type { Concepto } from "./torvrena-fuerte.ts";
-import { ARRANCA, ATRAPADA, SE_GIRA, concepto, dibujoDerrota, dibujoEntrada, dibujoRepertorio, dibujoVictoria } from "./torvrena-repertorio.ts";
+import {
+  anotarEstado, dibujoArranque, dibujoAsienta, dibujoAtrapada, dibujoDerrota, dibujoEntrada, dibujoGiro, dibujoRepertorio, dibujoSeGira,
+  dibujoSeLevanta, dibujoTrasGiro, dibujoVictoria, estadoAnterior,
+} from "./torvrena-repertorio.ts";
+import type { Dibujo } from "./torvrena-repertorio.ts";
 import { arteDeEsqueleto } from "./esqueleto.ts";
 import type { ArteDatos } from "./esqueleto.ts";
 
@@ -56,11 +60,15 @@ const U = 100;
 const vieneDeGuardia = new WeakMap<Luchador, boolean>();
 /* dónde empezó a andar o a correr: el ciclo de pasos va atado a la distancia recorrida desde ahí */
 const arranque = new WeakMap<Luchador, { estado: string; x: number }>();
-function fase(l: Luchador, ciclo: number, inicio: number): number {
+function recorrido(l: Luchador): number {
   let a = arranque.get(l);
   if (!a || a.estado !== l.estado) { a = { estado: l.estado, x: l.x }; arranque.set(l, a); }
-  return inicio + (((l.x - a.x) / U) * l.dir) / ciclo;
+  return ((l.x - a.x) / U) * l.dir;
 }
+const fase = (l: Luchador, ciclo: number, inicio: number): number => inicio + recorrido(l) / ciclo;
+/* Inicio del ciclo de carrera: el pie cercano acaba de empujar atrás y el lejano viene por delante, como en el arranque
+   y como al salir del giro (el pie que pivotó queda detrás) */
+const INICIO_CARRERA = 0.29;
 /* Momento de la partida, que pone el escenario antes de dibujar: la cuenta atrás (fotogramas que quedan) y el final
    (fotogramas desde el final, y quién ganó). Entrada, victoria y derrota se dibujan sobre lo que esté haciendo. */
 let momento = { cuenta: 0, fin: -1, ganadores: [] as number[] };
@@ -89,9 +97,16 @@ const lados = new WeakMap<Luchador, { dir: number; desde: number }>();
 function anotarLado(l: Luchador): void {
   const a = lados.get(l);
   if (!a) { lados.set(l, { dir: l.dir, desde: -99 }); return; }
-  if (a.dir !== l.dir) { a.dir = l.dir; a.desde = (l.estado === "quieto" || l.estado === "caminar") && l.suelo >= 0 ? tickActual : -99; }
+  // al terminar el giro de la carrera ya se dio la vuelta (dibujoGiro): no se gira otra vez
+  const trasGiro = estadoAnterior(l) === "girar" || (l.estado !== "girar" && ultimoEstado.get(l) === "girar");
+  if (a.dir !== l.dir) { a.dir = l.dir; a.desde = (l.estado === "quieto" || l.estado === "caminar") && l.suelo >= 0 && !trasGiro ? tickActual : -99; }
 }
-const girando = (l: Luchador) => { const a = lados.get(l); return !!a && tickActual - a.desde < 6 && (l.estado === "quieto" || l.estado === "caminar"); };
+const ultimoEstado = new WeakMap<Luchador, string>();
+/* ticks desde que se dio la vuelta sin carrera (o -1 si no se está girando) */
+const girando = (l: Luchador): number => { const a = lados.get(l); return a && tickActual - a.desde < 6 && (l.estado === "quieto" || l.estado === "caminar") ? tickActual - a.desde : -1; };
+const conEspejo = (d: Dibujo): Concepto => (d.espejo ? enEspejo(d.c) : d.c);
+/* frenazo: el l.t en que dejó de deslizar (para asentar el peso antes del reposo) */
+const frenos = new WeakMap<Luchador, number>();
 
 /* el dibujo nuevo que toca, o null si este estado sigue con el arte antiguo */
 function dibujoNuevo(l: Luchador, golpe: Golpe | null = null): Concepto | null {
@@ -102,20 +117,28 @@ function dibujoNuevo(l: Luchador, golpe: Golpe | null = null): Concepto | null {
     const d = dibujoRepertorio(l, golpe);
     return d ? (d.espejo ? enEspejo(d.c) : d.c) : null;
   }
-  if (girando(l)) return concepto(SE_GIRA);
-  // atrapada en una trampa: no puede moverse mientras dura la marca
-  if (l.marcas.some((m) => m.tipo === "atrapado") && (l.estado === "quieto" || l.estado === "caminar")) return concepto(ATRAPADA);
+  if (l.estado !== "quieto") frenos.delete(l);
+  const tg = girando(l);
+  if (tg >= 0) return conEspejo(dibujoSeGira(tg));
+  // atrapada en una trampa: no puede moverse mientras dura la marca (50 ticks); forcejea con el pie
+  const trampa = l.marcas.find((m) => m.tipo === "atrapado");
+  if (trampa && (l.estado === "quieto" || l.estado === "caminar")) return dibujoAtrapada(Math.max(0, 50 - trampa.t));
   switch (l.estado) {
     case "quieto": {
-      // al soltar la carrera sigue deslizando un poco: frenazo hasta que casi para
+      // al soltar la carrera sigue deslizando un poco: frenazo hasta que casi para; luego asienta el peso
       const v = Math.abs(l.vx) / U;
-      if (v > 1.9) return dibujoFrenar(Math.min(1, (v - 1.9) / 1.7));
+      if (v > 1.9) { frenos.set(l, l.t + 1); return dibujoFrenar(Math.min(1, (v - 1.9) / 1.7)); }
+      const f = frenos.get(l);
+      if (f !== undefined && l.t - f < 5) return dibujoAsienta(l.t - f);
+      const antes = estadoAnterior(l);
+      if (l.t < 4 && (antes === "agachado" || antes === "aterrizaje")) return dibujoSeLevanta(l.t);
+      if (l.t < 4 && antes === "girar") return dibujoTrasGiro(l.t);
       return dibujoReposo(l.t, vieneDeGuardia.get(l) ?? false);
     }
     case "caminar": return dibujoAndar(fase(l, CICLO_ANDAR, 0.25));
-    // los primeros fotogramas, el arranque: de tres cuartos a perfil
-    case "correr": return l.t < 6 ? concepto(ARRANCA) : dibujoCorrer(fase(l, CICLO_CORRER, 0.1));
-    case "girar": return dibujoGirar(l.t);
+    // los primeros fotogramas, el arranque: de tres cuartos a perfil, con las piernas ya en el ciclo de carrera
+    case "correr": return l.t < 6 ? dibujoArranque(recorrido(l), fase(l, CICLO_CORRER, INICIO_CARRERA)) : dibujoCorrer(fase(l, CICLO_CORRER, INICIO_CARRERA));
+    case "girar": return conEspejo(dibujoGiro(l.t));
     default: return null;
   }
 }
@@ -132,11 +155,14 @@ const torvrenaArte: ArtePersonaje = {
     tickActual = tick;
     usarTiempo(tick);
     anotarLado(l);
+    anotarEstado(l);
+    ultimoEstado.set(l, l.estado);
     usarViento(vientoDe(l));
     // cargando (mantiene el botón con el golpe detenido en su fotograma de carga): tiembla de esfuerzo, un píxel a cada
     // lado cada dos fotogramas, más fuerte cuanto más carga
     const cargando = l.estado === "ataque" && !!golpe?.carga && l.golpeT === golpe.carga.t && l.carga > 0;
     const temblor = cargando ? ((tick >> 1) & 1 ? 1 : -1) * (l.carga > golpe!.carga!.max / 2 ? 1.5 : 1) : 0;
+    usarCarga(cargando ? l.carga : 0);
     g.save(); g.translate(Math.round(temblor), 0);
     if (enFuerte(l)) vieneDeGuardia.set(l, l.golpeT >= 40);
     else if (enCaza(l)) vieneDeGuardia.set(l, l.golpeT >= 20);
