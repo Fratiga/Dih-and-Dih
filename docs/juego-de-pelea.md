@@ -278,50 +278,62 @@ Prepara el terreno y castiga a quien cae en él. Es táctica y paciente.
 - la maldición que marca al rival;
 - un señuelo que recibe un golpe por él.
 
-Lo propio de Cassius es el miedo: la barra no es «concentración» sino **temple**, y se le va más deprisa cuanto más cerca tiene al rival.
+Lo propio de Cassius es el miedo: la barra no es «concentración» sino **coraje**, y se le va más deprisa cuanto más cerca tiene al rival.
+
+De Mega Man viene el **disparo cargado**: mantener el botón carga el virote y soltarlo lo dispara, más fuerte cuanto más haya cargado.
 
 **Fuentes:**
 - **la ficha:** Destreza 24, Sabiduría 22, Fuerza 10, ballesta 1d10+1d8 perforante, 25 virotes, Marca del cazador, Golpe del céfiro, Zancada, Asesino de colosos, Defensa ante ataques múltiples y estilo Arquería;
 - **la crónica:** cobarde y codicioso, charlatán con carisma, jefe de Billy, Voss y Victor, la vez que volvió a por Torvrena;
 - **la carta de Triunfos:** «Cobarde: no puede bloquear», y el vínculo de su banda, «Billy tapa»;
-- **tus dibujos y los retratos del elenco:** el normal, con la sonrisa enorme; el de elegirlo, con un ojo asomando y sudando.
+- **tus dibujos y los retratos del elenco:** el normal, con la sonrisa enorme; el de elegirlo, con un ojo asomando y sudando;
+- **lo que pidió el jugador de Cassius (9-dic-2026):** cargar el disparo para que pegue más, como en Mega Man, y un ataque en el que se tropieza y cae hacia delante sobre el rival, con un movimiento de abajo y al lado.
 
 **Peso y movimiento**
 - **Ligero y frágil:** sale volando con poco (retroceso ×1,15; Torvrena tiene ×0,9). *Fuente: ficha (Fuerza 10) y lo que me dijiste, «cómicamente débil».*
 - **Rápido andando y corriendo**, el más rápido de los que hay. *Fuente: conjuro Zancada (Longstrider).*
 - **Guardia de cobarde:** aguante 70 (Torvrena, 110). Se le rompe enseguida. *Fuente: carta de Triunfos, «Cobarde: no puede bloquear». Todos bloquean, como pediste, así que se traduce en una guardia peor.*
 
-**La ballesta: postura, munición y temple** (su mecánica propia)
+**La ballesta: postura, munición y coraje** (su mecánica propia)
 - **Desenfundar** (↓↙← + golpe: la mano baja y va atrás, a la funda de la cadera). Saca la ballesta de mano y apunta. Aparece una **mira** sobre el rival más cercano, que tarda en asentarse (unos 40 ticks). Mientras no está asentada, los virotes se desvían un poco; asentada, van rectos a donde está.
-  - **Dentro de la postura** puede andar (despacio), pero **no puede cubrirse**. Ligero dispara, Medio recarga, Fuerte apunta con calma y Bloqueo enfunda (unos 8 ticks, y entonces ya se cubre). Saltar o recibir un golpe le hace perder la postura.
+  - **Dentro de la postura** puede andar (despacio), pero **no puede cubrirse**. Ligero dispara (y, mantenido, carga), Medio recarga, Fuerte apunta con calma y Bloqueo enfunda (unos 8 ticks, y entonces ya se cubre). Saltar o recibir un golpe le hace perder la postura.
   - *Fuente: la ballesta de su ficha y tu dibujo (la sostiene con el brazo estirado, como una pistola). La forma, de At the Ready de Happy Chaos.*
-- **Disparar** (Ligero en postura): un virote rápido hacia la mira, 6 %. Gasta un virote y algo de temple. *Fuente: ataque de ballesta, 1d10+1d8.*
-- **Apuntar con calma** (Fuerte en postura, mantenido): se planta quieto, la mira se asienta enseguida y, al soltar, el virote sale más rápido y más recto (9 %) con un empujón que lo saca de distancia.
-  - Es su mejor disparo y su momento más vulnerable: no se mueve mientras apunta.
+- **Disparar** (Ligero en postura): un virote rápido hacia la mira, 6 %. Gasta un virote y algo de coraje. *Fuente: ataque de ballesta, 1d10+1d8.*
+- **Disparo cargado** (Ligero mantenido en postura): como el cañón de Mega Man. Mientras mantiene el botón, tensa la cuerda y la punta del virote se ilumina más y más. Al soltar, dispara. Puede andar despacio mientras carga.
+  - **Tres niveles:** sin cargar, 6 %; medio cargado (unos 30 ticks), 9 % y algo más rápido; cargado del todo (unos 70 ticks), 14 %, atraviesa al primer rival y lo empuja lejos.
+  - **Cuesta:** un solo virote, pero cargar gasta coraje sin parar, y si le pegan mientras carga, pierde la carga.
+  - *Fuente: lo que pidió el jugador de Cassius.*
+- **Apuntar con calma** (Fuerte en postura, mantenido): se planta quieto, la mira se asienta enseguida y la carga sube el doble de rápido. Al soltar, el virote sale recto a donde está la mira, con la fuerza de la carga que llevara.
+  - Es la forma rápida de llegar al disparo cargado del todo, y su momento más vulnerable: no se mueve mientras apunta.
   - Contra el rival marcado, la mira se asienta casi al instante.
   - *Fuente: estilo de combate Arquería (+2 al ataque). Es tu idea del «Steady Aim» con la Marca del cazador.*
 - **Cargador de 5 virotes.** No se recarga solo. Con el cargador vacío, la ballesta hace clic.
 - **Recargar** (Medio en postura, o ↓·↓ + golpe fuera de ella): rellena el cargador entero en unos 40 ticks. Durante la recarga recibe más retroceso (es un contragolpe), así que recargar delante del rival se castiga. *Fuente: los 25 virotes de su ficha (cinco cargadores). La forma, del Reload de Happy Chaos.*
-- **Temple:**
+- **Coraje:**
   - **Se gasta:** con la ballesta fuera, con cada disparo y, sobre todo, cuando hay un rival cerca. Pegado a él, se le va el doble de deprisa.
   - **Se recupera:** solo, con la ballesta enfundada y lejos de los rivales.
   - **Si se le acaba:** le tiembla el pulso, se le escurre la ballesta y la recoge torpemente (unos 40 ticks vulnerables). No puede volver a desenfundar hasta recuperar un tercio.
-  - *Fuente: lo que me dijiste, «confiado, pero en secreto un cobarde». La forma, de la barra de concentración de Happy Chaos.*
+  - *Fuente: lo que me dijiste, «confiado, pero en secreto un cobarde». El nombre lo elegiste tú. La forma, de la barra de concentración de Happy Chaos.*
 
 **Especiales** (cada uno con su movimiento: ver «Movimientos por personaje» abajo)
-- **Marca del cazador** (↓↘→ + golpe): lanza la marca como una bola en arco. Si da, el rival queda marcado unos 5 segundos o hasta que a Cassius le peguen (se le va la concentración).
+- **Tropezón** (↓↘→ + golpe, abajo y al lado): echa a correr hacia el rival, se le engancha la bota y cae de bruces encima de él, con todo el cuerpo. Es lo más fuerte que hace sin la ballesta (8 %, y lo tumba), porque no es un golpe: es todo Cassius cayéndole encima.
+  - **Cuesta:** acaba tirado en el suelo, boca abajo. Si falla o se lo bloquean, tarda en levantarse y está vendido.
+  - Con Medio cae más lejos y con Ligero más cerca.
+  - *Fuente: lo que pidió el jugador de Cassius.*
+- **Marca del cazador** (↓↘→↗ + golpe): lanza la marca como una bola en arco, por eso el movimiento termina hacia arriba. Si da, el rival queda marcado unos 5 segundos o hasta que a Cassius le peguen (pierde la marca).
   - **Contra el marcado:** la mira se asienta enseguida y los virotes hacen un 30 % más.
   - *Fuente: conjuro Marca del cazador. La forma, de Curse de Happy Chaos.*
 - **Golpe del céfiro** (←↙↓↘→, media luna hacia delante, + golpe): un desplazamiento rapidísimo que atraviesa al rival sin que lo golpeen. El siguiente virote hace más daño.
   - Es su forma de salir cuando lo arrinconan, y la de reposicionarse. Al terminar queda unos ticks vendido, de espaldas al rival si lo cruzó.
   - *Fuente: conjuro Zephyr Strike de su ficha. La forma, de Roll de Happy Chaos.*
-- **«¡Billy, cúbreme!»** (↓·↓ + golpe con la ballesta fuera; fuera de la postura, ↓·↓ es recargar). Billy, su matón cabra, aparece un momento delante de él, se come un golpe y se va, mientras Cassius retrocede.
-  - **Cuesta medio segmento de medidor:** a Billy hay que pagarle.
-  - *Fuente: la crónica (Billy trabajaba para él) y el vínculo de su banda en Triunfos, «Billy tapa». La forma, de Scapegoat de Happy Chaos (que, además, es una cabra).*
+- **«¡Cúbreme!»** (↓·↓ + golpe con la ballesta fuera; fuera de la postura, ↓·↓ es recargar). Uno de sus antiguos matones aparece un momento delante de él, se come un golpe y se va, mientras Cassius retrocede.
+  - **Sale uno de los tres al azar:** Billy, Voss o Victor. Es solo aspecto: los tres hacen exactamente lo mismo.
+  - **Cuesta medio segmento de medidor:** a la banda hay que pagarle.
+  - *Fuente: la crónica (los tres trabajaban para él), el vínculo de su banda en Triunfos, «Billy tapa», y tu decisión de que salgan los tres. La forma, de Scapegoat de Happy Chaos (que, además, es una cabra, como Billy).*
 - **Zancada** (↓↙←↖ + golpe): su recuperación. Un salto enorme **hacia atrás** y hacia arriba, una vez por vuelo, y luego queda indefenso. El movimiento termina con la palanca hacia atrás y arriba: huir es lo suyo. *Fuente: conjuro Zancada (Longstrider) y su cobardía.*
 - **En el aire:**
-  - **Disparo al vuelo** (↓↙← + golpe): un solo virote en diagonal hacia abajo, sin postura. Gasta virote y temple.
-  - **Marca del cazador aérea** (↓↘→ + golpe).
+  - **Disparo al vuelo** (↓↙← + golpe): un solo virote en diagonal hacia abajo, sin postura. Gasta virote y coraje.
+  - **Marca del cazador aérea** (↓↘→↗ + golpe).
 
 **Golpes normales: los de alguien que no sabe pelear**
 Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones largas. La gracia está en la animación: cierra los ojos, aparta la cara, se tropieza. *Fuente: Fuerza 10 en su ficha y lo que me dijiste, «sus golpes físicos deben sentirse poco profesionales y débiles».*
@@ -337,7 +349,7 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
   - Ligero: un manotazo al aire.
   - Medio: sombrerazo, golpeando con el sombrero.
   - Batazo: un disparo de la ballesta hacia arriba sin postura, que gasta un virote. Es su único antiaéreo de verdad, y si no tiene virotes, hace clic.
-- **Al correr:** se tropieza y cae hacia delante de hombro. *Es la gracia de su torpeza.*
+- **Al correr:** un empujón con los dos brazos y los ojos cerrados, que se queda corto. (El tropezón de verdad es un especial: ver arriba.)
 - **Aéreos:** pataleo, patadas torpes y un pisotón con las dos botas. El de abajo fuerte es un culatazo en picado.
 - **Agarre y lanzamientos:** agarra mal y lanza poco (no tiene fuerza). Su lanzamiento hacia atrás es un empujón y salir corriendo.
 - **Agarre especial** (Ligero + Medio con el rival agarrado): **le dispara a quemarropa**. El único lanzamiento que hace daño de verdad. Gasta un virote.
@@ -347,11 +359,11 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
 - **Defensa ante ataques múltiples:** dentro de un mismo combo, cada golpe del mismo rival le hace menos daño que el anterior. Frágil, pero escurridizo. *Fuente: rasgo de su ficha.*
 - No entra Enemigo predilecto (draconianos, mutantes y no muertos): en el juego no hay esos rivales.
 
-**Burla: presumir.** Hace girar la ballesta en el dedo y sopla la punta, como un pistolero. Dura un segundo largo y es vulnerable, pero **le devuelve temple**: hacerse el valiente le calma los nervios.
+**Burla: presumir.** Hace girar la ballesta en el dedo y sopla la punta, como un pistolero. Dura un segundo largo y es vulnerable, pero **le devuelve coraje**: hacerse el valiente le calma los nervios.
 - Es la única burla con efecto, y se paga como el Focus de Happy Chaos: mucho tiempo quieto delante del rival.
 - *Fuente: carismático y charlatán, de la crónica.*
 
-**Definitiva, «Esta vez no huye»** (3 segmentos). Deja de temblar, se le ve el ojo por primera vez y vacía el cargador entero sobre el rival marcado, esté donde esté.
+**Definitiva, «Sin Perdón»** (3 segmentos). Deja de temblar, se le ve el ojo por primera vez y vacía el cargador entero sobre el rival marcado, esté donde esté.
 - **Si no hay rival marcado,** dispara al más cercano.
 - **Al terminar,** sopla la ballesta y vuelve a sudar.
 - **Si no tiene virotes,** no sale: al menos uno tiene que haber.
@@ -359,8 +371,8 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
 
 **Animación y personalidad**
 - **Reposo de dos caras:**
-  - **Lejos del rival y con temple:** chulo. Mastica el puro, enseña la sonrisa enorme y gira la ballesta.
-  - **Rival cerca o temple bajo:** el retrato de elegirlo. Le asoma un ojo bajo el ala del sombrero, suda y sonríe a la fuerza.
+  - **Lejos del rival y con coraje:** chulo. Mastica el puro, enseña la sonrisa enorme y gira la ballesta.
+  - **Rival cerca o coraje bajo:** el retrato de elegirlo. Le asoma un ojo bajo el ala del sombrero, suda y sonríe a la fuerza.
   - El jugador ve el miedo de Cassius sin mirar la barra.
 - **Nunca se le ven los ojos,** salvo con miedo (uno) y en la definitiva.
 - **Golpes y reacciones exagerados:** grita, se le vuela el sombrero, rueda por el suelo. Lo que en Torvrena es peso, en Cassius es aspaviento.
@@ -369,14 +381,22 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
 - **Derrota:** se hace el muerto, y luego mira de reojo para ver si funcionó.
 
 **Cómo se le gana (para que no sea un tirador imbatible)**
-- **De cerca, en postura,** no se puede cubrir y no tiene golpes que asusten. Encima, el temple se le va el doble de rápido.
-- **Recargar, apuntar con calma y presumir** son momentos largos y quietos. Quien los lea, castiga.
-- **La mira tarda en asentarse:** los primeros virotes se desvían. Esquivar o moverse sin parar le hace gastar munición y temple.
+- **De cerca, en postura,** no se puede cubrir y no tiene golpes que asusten. Encima, el coraje se le va el doble de rápido.
+- **Recargar, cargar el disparo, apuntar con calma y presumir** son momentos largos. Quien le pegue mientras carga, le quita la carga.
+- **El tropezón** lo deja tirado en el suelo si falla. Quien los lea, castiga.
+- **La mira tarda en asentarse:** los primeros virotes se desvían. Esquivar o moverse sin parar le hace gastar munición y coraje.
 - **Con la guardia débil y saliendo volando con poco,** una buena entrada le cuesta caro.
-- **Sus salidas** (céfiro, Billy y Zancada) tienen coste o recuperación, y son castigables si se leen.
+- **Sus salidas** (céfiro, «¡Cúbreme!» y Zancada) tienen coste o recuperación, y son castigables si se leen.
 
 **Movimientos por personaje (cambio de sistema que propongo).** Hoy cada movimiento corresponde a una dirección fija, igual para todos: ↓↘→ es el neutro, ↓↙← el de lado, etc.
-- **Para Cassius** propongo que cada kit diga qué movimiento saca cada especial y que pueda tener más de cuatro: tiene seis. Así cada movimiento puede contar lo que hace: ↓↙← es echar mano a la funda, la media luna hacia delante es lanzarse, y ↓↙←↖ es huir hacia atrás y arriba.
+- **Para Cassius** propongo que cada kit diga qué movimiento saca cada especial y que pueda tener más de cuatro: tiene siete. Así cada movimiento puede contar lo que hace:
+  - ↓↙← es echar mano a la funda;
+  - ↓↘→ es lanzarse hacia delante (y tropezar);
+  - ↓↘→↗ es lanzar algo en arco;
+  - la media luna hacia delante (←↙↓↘→) es cruzar al rival;
+  - ↓·↓ es recargar o llamar a la banda;
+  - ↓↙←↖ es huir hacia atrás y arriba.
+  - Cuando un movimiento contiene a otro (↓↘→ está dentro de ↓↘→↗ y de la media luna), gana el más largo que se haya completado. Así ya funciona con Torvrena.
 - **Torvrena** seguiría igual.
 
 #### Hooey Magoo: pegador pesado y luchador de agarre
@@ -513,6 +533,11 @@ Informe por consola: `node tests/brawl-cuerpo.ts [personaje] [animación]`.
   - **Cara:** pelo castaño largo, barba y bigote, piel morena, cigarro en la boca, aro dorado en la oreja. Sonrisa ancha de dientes grandes.
   - **Ropa:** camisa larga color crema, poncho o capa rojo anaranjado con ribete de triángulos amarillos, pantalón ancho rojo anaranjado con un paño verde en la cadera, cinturón marrón con funda, guantes y botas marrones.
   - **Arma:** una ballesta de mano que sostiene con el brazo estirado, como una pistola.
+  - **Dibujos del 9-dic-2026:** dispara con el brazo muy estirado y la ballesta horizontal, el poncho ondeando detrás y el humo del cigarro saliendo de lado, la otra mano en la cadera. En el boceto de la cara, los ojos son una franja negra bajo el ala, la sonrisa ocupa media cara y lleva un puro grueso.
+- **Billy, Voss y Victor**, la banda de Cassius (referencias del 9-dic-2026; en Brawl solo salen en «¡Cúbreme!»):
+  - **Billy** (hombre bestia cabra): cuernos largos curvados hacia atrás con clavos, chaqueta negra de cuero con pinchos y chapas, camiseta amarilla rota, cadena con candado al cuello, pantalón negro roto con tirantes rojos y amarillos, muñequera de pinchos y botas desparejas. Lleva un bate con clavos.
+  - **Voss** (humana): capucha y capa verde oscuro, pelo blanco con flequillo recto, antifaz negro, ojos verdes, vestido azul grisáceo con cinturón marrón, guantes y botas altas marrones con hebillas. Sonrisa pícara.
+  - **Victor** (hombre bestia murciélago): pelaje verde, orejas enormes rosadas, hocico de cerdo con colmillos, ojos blancos medio cerrados, cigarro. Traje azul, camisa blanca y corbata roja, zapatos negros. Elegante y con cara de aburrido.
 - **Torvrena** (dibujos del 30-nov-2026 y su token del tablero): mujer enorme y muy musculosa, ruda y malhumorada, con la mirada a medio cerrar.
   - **Cara:** mandíbula ancha, piel morena, a veces un puro o un cigarro en la boca.
   - **Pelo:** castaño oscuro, largo, con flequillo recto y dos coletas con lazos rosas. Orejas de gato.
