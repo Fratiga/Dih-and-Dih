@@ -57,6 +57,7 @@ export const CFG = {
   MEDIDOR_HACER: 1, MEDIDOR_RECIBIR: 0.6, MEDIDOR_PARADA: 30,
   EX_DANO: 1.3, EX_RETROCESO: 1.15,
   DEFINITIVA_PAUSA: 20,
+  POSTURA_ANDAR: 0.5,                 // en una postura de tiro anda a la mitad (Cassius)
   CARGA_DANO: 0.4,                    // +40 % de daño con la carga completa
 
   // partida

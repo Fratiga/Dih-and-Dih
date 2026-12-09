@@ -37,8 +37,10 @@ export interface DefProyectil {
   x: number; y: number;            // salida, relativa a los pies
   dano: number; angulo: number; base: number; escala: number;
   fuerza: number;                  // para choques entre proyectiles
-  efecto?: "enganchar";            // al acertar deja al rival enganchado con una cadena
+  efecto?: "enganchar" | "marcar"; // al acertar deja al rival enganchado con una cadena / marcado (Marca del cazador)
   recogible?: boolean;             // si no acierta, queda en el escenario y su dueño lo puede recoger
+  virote?: boolean;                // es un virote de ballesta (los kits lo distinguen de los golpes)
+  perfora?: boolean;               // atraviesa al primer rival y sigue
 }
 
 export interface Golpe {
@@ -47,7 +49,7 @@ export interface Golpe {
   aereo?: boolean;
   aterrizaje?: number;             // ticks de aterrizaje si toca el suelo a medias
   impulsos?: { t: number; vx?: number; vy?: number }[]; // fija la velocidad propia en ese tick (vx hacia delante)
-  carga?: { t: number; max: number };                   // se puede mantener en el tick t hasta max ticks (golpes fuertes)
+  carga?: { t: number; max: number; boton?: number };   // se puede mantener en el tick t hasta max ticks manteniendo el botón (Fuerte si no se dice)
   proyectil?: { t: number; def: DefProyectil };
   proyectiles?: { t: number; def: DefProyectil }[];       // varios proyectiles (por ejemplo, en abanico)
   invulnerable?: [number, number];
@@ -93,6 +95,7 @@ export type IdGolpe =
   | "burla"                        // la burla (botón propio): sin cajas, solo provoca
   | "esp_alt"                      // variante de un especial que decide el kit (p. ej. tirar de la cadena)
   | "esp_neutral_cadena"           // versión del especial neutral que solo sale cancelando otro golpe (ventana con «como»)
+  | `esp_k_${string}`              // golpes propios de un kit (los de la postura de Cassius, sus especiales de más)
   | IdGolpeAgarre;
 /* Aéreos: la dirección elige el golpe (neutro, adelante, atrás, arriba, abajo) y el botón su fuerza.
    Cada personaje define el de Medio; los de Ligero (_l) y Fuerte (_f) salen de él (sim/aereos.ts) salvo que los defina. */
@@ -122,12 +125,16 @@ export interface DefPersonaje {
   recursos?: Record<string, number>;   // contadores propios del kit (arpones, trampas...), se reponen al reaparecer
   kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
-  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | "esp_neutral_cadena" | "ligero_arriba" | "medio_arriba" | "burla" | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
+  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | "esp_neutral_cadena" | "ligero_arriba" | "medio_arriba" | "burla" | `esp_k_${string}` | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
+  /* Movimientos de palanca propios (docs/juego-de-pelea.md, «Movimientos por personaje»): cada uno saca su golpe. Si un
+     personaje no los define, usa los comunes (sim/movimientos.ts). pasos: direcciones en notación numérica separadas por
+     comas, con alternativas con «|» («2,3|6,9»; ↓·↓ es «1|2|3,4|5|6|7|8|9,1|2|3»). ventana: ticks en que tiene que caber (por defecto la común). En el aire, si existe, sale «<golpe>_aire». */
+  movimientos?: { pasos: string; golpe: IdGolpe; ventana?: number }[];
   cadenas?: ReglasCadena;          // restricciones propias de sus cadenas (docs/brawl/cancelaciones.md)
 }
 
 /* Marcas que un kit deja sobre un rival */
-export interface Marca { tipo: "enganchado" | "estudiado" | "atrapado"; de: number; t: number }
+export interface Marca { tipo: "enganchado" | "estudiado" | "atrapado" | "cazado" | "cegado" | "cubierto"; de: number; t: number }
 
 /* Objetos que un kit deja en el escenario (trampas, arpones clavados) */
 export interface Construccion {
@@ -231,6 +238,7 @@ export interface Luchador {
   marcas: Marca[];
   ancla: [number, number] | null;  // punto al que tira de sí misma (escalada con arpón)
   toqueDoble: boolean;             // este tick se pulsó dos veces el mismo lado (correr)
+  botonEspecial: number;           // con qué golpe se hizo el último movimiento de palanca (B.LIG, B.MED o B.FUE)
 }
 
 export interface Proyectil {
@@ -242,12 +250,15 @@ export interface Proyectil {
   vida: number;
   dano: number; angulo: number; base: number; escala: number; fuerza: number;
   dir: 1 | -1;
-  efecto?: "enganchar";
+  efecto?: "enganchar" | "marcar";
   recogible?: boolean;
+  virote?: boolean;
+  perfora?: boolean;
+  alcanzados?: number[];           // rivales ya atravesados (los que perforan no los vuelven a tocar)
   origen: number;                  // quien lo lanzó primero (a quien vuelve el arpón)
 }
 
-export type TipoEvento = "enganche" | "tirar" | "trampa" | "armadura" | "estudio" | "recoger" | "golpe" | "parada" | "bloqueo" | "agarre" | "guardiaRota" | "choque" | "ko" | "tech" | "salto" | "aterrizaje" | "esquiva" | "definitiva" | "cancelacion" | "reaparicion" | "muerteSubita" | "fin";
+export type TipoEvento = "virote" | "clic" | "señuelo" | "marcado" | "panico" | "enganche" | "tirar" | "trampa" | "armadura" | "estudio" | "recoger" | "golpe" | "parada" | "bloqueo" | "agarre" | "guardiaRota" | "choque" | "ko" | "tech" | "salto" | "aterrizaje" | "esquiva" | "definitiva" | "cancelacion" | "reaparicion" | "muerteSubita" | "fin";
 export interface Evento { tipo: TipoEvento; x: number; y: number; idx: number; fuerza?: number; otro?: number }
 
 export interface ConfigJugador { pj: DefPersonaje; equipo: number }

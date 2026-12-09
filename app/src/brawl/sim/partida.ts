@@ -5,7 +5,7 @@
    Orden de un tick: entradas, estados y movimiento de cada luchador, proyectiles, choques,
    golpes (todos se detectan y luego se aplican a la vez), eliminaciones, reloj y final. */
 import { B, BOTONES } from "./tipos.ts";
-import { LARGO_HISTORIA, detectar, numpad } from "./movimientos.ts";
+import { LARGO_HISTORIA, detectar, numpad, secuenciasPropias } from "./movimientos.ts";
 import type { CajaGolpe, CondicionVentana, ConfigPartida, Construccion, DefPersonaje, DefProyectil, Entrada, Evento, Golpe, IdEstado, IdGolpe, Luchador, Marca, Proyectil, Salida, TipoEvento } from "./tipos.ts";
 import { KITS } from "./kits.ts";
 import { AGARRE_COMUN, CRUCE_ATURDIDO, CRUCE_RECUPERA } from "./agarres.ts";
@@ -108,7 +108,7 @@ export class Partida {
         vidas: this.porVidas ? cfg.vidas : 0, medidor: 0, kos: 0, muertes: 0, espera: 0,
         ent: 0, prev: 0, pulso: BOTONES.map(() => NUNCA), reloj: 0, cadena: [], ultimaBlo: NUNCA,
         ultimoLado: 0, ultimoLadoTick: NUNCA, esquivasSeguidas: 0, ultimaEsquiva: NUNCA, esquivaLista: 0, esquivaExtra: 0,
-        direcciones: [], miradas: [], movimiento: null, movimientoReloj: NUNCA, falloPendiente: 0,
+        direcciones: [], miradas: [], movimiento: null, movimientoReloj: NUNCA, falloPendiente: 0, botonEspecial: 0,
         saltoMantenido: false, toqueDoble: false,
         recursos: { ...(j.pj.recursos ?? {}) }, recargas: [], marcas: [], ancla: null,
       };
@@ -213,6 +213,7 @@ export class Partida {
   /* Marcas, recargas, construcciones y cadenas: una vez por tick, después de los golpes */
   private mundoDeKits(): void {
     for (const l of this.luchadores) {
+      if (!FUERA_DE_JUEGO.has(l.estado)) this.kit(l)?.cadaTick?.(this, l);
       for (const r of l.recargas) if (--r.t <= 0) this.devolver(l.idx, r.rec);
       l.recargas = l.recargas.filter((r) => r.t > 0);
       for (const m of [...l.marcas]) if (--m.t <= 0) this.quitarMarca(l, m);
@@ -300,17 +301,18 @@ export class Partida {
      y Fuerte a la vez, la definitiva si hay medidor para ella. Lo demás se consume para que no salga además el golpe. */
   private leerMovimiento(l: Luchador, e: Entrada): void {
     if (l.pausa > 0 || this.congelado > 0) return;   // la historia avanza con el reloj propio
-    l.direcciones.push(numpad(e, l.dir)); l.miradas.push(l.dir);
+    l.direcciones.push(numpad(e, 1)); l.miradas.push(l.dir);   // en absoluto: el detector las lee según la mirada del inicio
     if (l.direcciones.length > LARGO_HISTORIA + 1) { l.direcciones.shift(); l.miradas.shift(); }
     const nuevo = (b: number) => (e & b) !== 0 && (l.prev & b) === 0;
     const lig = nuevo(B.LIG), med = nuevo(B.MED), fue = nuevo(B.FUE);
     if (!(lig || med || fue) || (e & B.ESP)) return;
-    const m = detectar(l.direcciones);
+    const m = detectar(l.direcciones, secuenciasPropias(this.pj(l).def), l.miradas);
     if (!m) return;
     l.pulso[BOTONES.indexOf(B.ESP)] = l.reloj;
     l.movimiento = m.mov; l.movimientoReloj = l.reloj;
+    l.botonEspecial = med ? B.MED : fue ? B.FUE : B.LIG;
     // mira hacia donde miraba al empezar el movimiento (↓↙← no da media vuelta al pasar por ←)
-    l.dir = (l.miradas[m.ini] ?? l.dir) as 1 | -1;
+    l.dir = m.dir;
     if (fue && med && l.medidor >= CFG.SEGMENTO * 3) return;
     if (fue && l.medidor >= CFG.SEGMENTO) { this.consumir(l, B.LIG, B.MED); return; }
     this.consumir(l, B.LIG, B.MED, B.FUE);
@@ -404,7 +406,8 @@ export class Partida {
     const h = this.dirH(l), v = this.dirV(l);
     let id: IdGolpe = "esp_neutral";
     // con un movimiento de palanca reciente manda el movimiento; si no (la CPU, que pulsa Especial), la dirección
-    if (l.movimiento && l.reloj - l.movimientoReloj <= CFG.BUFER) {
+    if (l.movimiento && l.reloj - l.movimientoReloj <= CFG.BUFER && this.pj(l).def.movimientos) id = l.movimiento as IdGolpe;
+    else if (l.movimiento && l.reloj - l.movimientoReloj <= CFG.BUFER) {
       id = l.movimiento === "arriba" ? "esp_arriba" : l.movimiento === "abajo" ? "esp_abajo" : l.movimiento === "lado" ? "esp_lado" : "esp_neutral";
     }
     else if (v > 0) id = "esp_arriba";
@@ -419,6 +422,12 @@ export class Partida {
   /* Comandos de varios botones a la vez (definitiva y especial potenciado): van antes que cualquier botón suelto.
      Devuelve true si empezó algo. permite: lo que deja hacer una ventana de cancelación (si no, todo). */
   private combosDeMedidor(l: Luchador, permite: Permite = TODO): boolean {
+    if (l.medidor >= CFG.SEGMENTO * 3 && this.juntos(l, B.FUE, B.ESP, B.MED) && permite("definitiva", "definitiva") && !(this.kit(l)?.puedeDefinitiva?.(this, l) ?? true)) {
+      // la pidió pero el kit no la deja (Cassius sin virotes): no sale nada, ni se gasta el medidor en otra cosa
+      this.consumir(l, B.FUE, B.ESP, B.MED, B.LIG);
+      this.evento("clic", l.x, l.y - this.pj(l).h / 2, l.idx);
+      return true;
+    }
     if (l.medidor >= CFG.SEGMENTO * 3 && this.juntos(l, B.FUE, B.ESP, B.MED) && permite("definitiva", "definitiva")) {
       this.consumir(l, B.FUE, B.ESP, B.MED);
       l.medidor -= CFG.SEGMENTO * 3;
@@ -488,10 +497,11 @@ export class Partida {
         const especial = l.estado === "correr" && b === B.LIG ? "carrera" : b === B.FUE && v > 0 ? "antiaereo"
           : v > 0 && b === B.LIG && golpes.ligero_arriba ? "ligero_arriba" : v > 0 && b === B.MED && golpes.medio_arriba ? "medio_arriba" : null;
         const abajo = v < 0;
-        const id: IdGolpe = especial ?? (b === B.LIG ? (abajo ? "ligero_abajo" : "ligero") : b === B.MED ? (abajo ? "medio_abajo" : "medio") : (abajo ? "fuerte_abajo" : "fuerte"));
+        const propio = this.kit(l)?.normal?.(this, l, b, v);
+        const id: IdGolpe = propio ?? especial ?? (b === B.LIG ? (abajo ? "ligero_abajo" : "ligero") : b === B.MED ? (abajo ? "medio_abajo" : "medio") : (abajo ? "fuerte_abajo" : "fuerte"));
         if (!permite(categoriaGolpe(id), id)) continue;
         this.consumir(l, b);
-        if (!especial && h !== 0) l.dir = h as 1 | -1;
+        if (!especial && !propio && h !== 0) l.dir = h as 1 | -1;
         this.iniciarGolpe(l, id);
         return true;
       }
@@ -513,6 +523,8 @@ export class Partida {
         // con dirección es una esquiva; si todavía no puede esquivar, se cubre (la pulsación no se pierde ni se guarda
         // para encadenar otra esquiva en cuanto acabe la espera)
         const esquiva = (h !== 0 || v < 0) && this.puedeEsquivar(l);
+        const enLugar = !esquiva && permite === TODO ? this.kit(l)?.bloqueo?.(this, l) : undefined;
+        if (enLugar) { this.consumir(l, B.BLO); this.iniciarGolpe(l, enLugar); return true; }
         if (!permite(esquiva ? "esquiva" : "guardia")) continue;
         this.consumir(l, B.BLO);
         if (esquiva && h !== 0) this.rodar(l, h);
@@ -628,6 +640,7 @@ export class Partida {
       case "quieto":
         if (this.accionSuelo(l) || bajar()) return;
         l.vx = acercar(l.vx, 0, p.friccion);
+        if (this.kit(l)?.enPostura?.(this, l)) { this.mirarAlRival(l); if (h !== 0) this.cambiar(l, "caminar"); return; }
         if (h !== 0) {
           l.dir = h as 1 | -1;
           this.cambiar(l, l.toqueDoble || (l.ent & B.COR) ? "correr" : "caminar");
@@ -636,6 +649,7 @@ export class Partida {
       case "caminar":
         if (this.accionSuelo(l) || bajar()) return;
         if (h === 0) { this.cambiar(l, "quieto"); return; }
+        if (this.kit(l)?.enPostura?.(this, l)) { this.mirarAlRival(l); l.vx = acercar(l.vx, Math.round(h * p.caminar * CFG.POSTURA_ANDAR), p.accSuelo); return; }
         if (v < 0 && !enPasable) { this.cambiar(l, "agachado"); return; }
         l.dir = h as 1 | -1;
         if (l.toqueDoble || (l.ent & B.COR)) { this.cambiar(l, "correr"); return; }
@@ -793,6 +807,12 @@ export class Partida {
     }
   }
 
+  /* En una postura de tiro mira siempre al rival más cercano */
+  mirarAlRival(l: Luchador): void {
+    const o = this.rivalMasCercano(l);
+    if (o && o.x !== l.x) l.dir = o.x > l.x ? 1 : -1;
+  }
+
   private controlAire(l: Luchador, vel: number, acc: number): void {
     const h = this.dirH(l);
     if (h !== 0) l.vx = acercar(l.vx, h * vel, acc);
@@ -885,7 +905,7 @@ export class Partida {
     const p = this.pj(l), g = this.golpeDe(l);
     if (!g) { this.cambiar(l, "quieto"); return; }
     // carga del golpe fuerte
-    if (g.carga && l.golpeT === g.carga.t && (l.ent & B.FUE) && l.carga < g.carga.max) l.carga++;
+    if (g.carga && l.golpeT === g.carga.t && (l.ent & (g.carga.boton ?? B.FUE)) && l.carga < g.carga.max) l.carga++;
     else l.golpeT++;
     const t = l.golpeT;
     // pasar a potenciado si llega el otro botón en los primeros ticks
@@ -1122,9 +1142,30 @@ export class Partida {
       x: l.x + aU(d.x) * l.dir, y: l.y + aU(d.y), vx: aU(d.vx) * l.dir, vy: aU(d.vy ?? 0), g: aU(d.gravedad ?? 0),
       w: aU(d.w), h: aU(d.h), vida: d.vida,
       dano: Math.round(d.dano * mult), angulo: d.angulo, base: d.base * (l.ex ? CFG.EX_RETROCESO : 1), escala: d.escala, fuerza: d.fuerza + (l.ex ? 2 : 0),
-      dir: l.dir, efecto: d.efecto, recogible: d.recogible, origen: l.idx,
+      dir: l.dir, efecto: d.efecto, recogible: d.recogible, virote: d.virote, perfora: d.perfora, origen: l.idx,
     });
   }
+  /* Un virote apuntado (kits de tirador): sale de (x, y) relativos a los pies hacia el ángulo ang (grados: 0 delante,
+     + arriba), a vel píxeles por tick */
+  dispararVirote(l: Luchador, o: { x: number; y: number; ang: number; vel: number; dano: number; base: number; escala: number; angulo: number; perfora?: boolean; vida?: number }): void {
+    const vx = (cos1024(o.ang) * o.vel) / 1024, vy = -(sin1024(o.ang) * o.vel) / 1024;
+    this.lanzarProyectil(l, { w: 10, h: 4, vx, vy, vida: o.vida ?? 60, x: o.x, y: o.y, dano: o.dano, angulo: o.angulo, base: o.base, escala: o.escala, fuerza: 2, virote: true, perfora: o.perfora });
+    this.evento("virote", l.x + aU(o.x) * l.dir, l.y + aU(o.y), l.idx, o.dano);
+  }
+  /* El rival vivo más cercano (o null) */
+  rivalMasCercano(l: Luchador): Luchador | null {
+    let mejor: Luchador | null = null, d = Infinity;
+    for (const o of this.luchadores) {
+      if (!this.rival(l, o) || FUERA_DE_JUEGO.has(o.estado)) continue;
+      const dd = Math.abs(o.x - l.x) + Math.abs(o.y - l.y);
+      if (dd < d) { d = dd; mejor = o; }
+    }
+    return mejor;
+  }
+  /* Para los kits: empezar un golpe propio ya, o terminar el que está en curso */
+  forzarGolpe(l: Luchador, id: IdGolpe): void { this.iniciarGolpe(l, id); }
+  acabarGolpe(l: Luchador): void { this.cambiar(l, this.enSuelo(l) ? "quieto" : "aire"); }
+  emitirEvento(tipo: TipoEvento, x: number, y: number, idx: number, fuerza?: number, otro?: number): void { this.evento(tipo, x, y, idx, fuerza, otro); }
 
   private moverProyectiles(): void {
     const lim = this.cfg.escenario.limites;
@@ -1271,6 +1312,12 @@ export class Partida {
         if (!this.rival({ idx: p.dueno, equipo: p.equipo }, d) || this.invulnerable(d)) continue;
         const [x1, y1, x2, y2] = this.cuerpo(d);
         if (!solapan(cajaP(p), { x1, y1, x2, y2 }) && !this.extendidos(d).some((r) => solapan(cajaP(p), r))) continue;
+        if (p.perfora) {
+          if (p.alcanzados?.includes(d.idx)) continue;
+          impactos.push({ a: null, p, d, dano: p.dano, c: p, dir: p.dir, mult: 1, clave: 0 });
+          (p.alcanzados ??= []).push(d.idx);
+          continue;
+        }
         impactos.push({ a: null, p, d, dano: p.dano, c: p, dir: p.dir, mult: 1, clave: 0 });
         destruidos.add(p.id);
         break;
@@ -1316,8 +1363,17 @@ export class Partida {
         else this.bloquear(d, suyos);
         continue;
       }
+      if (this.kit(d)?.esquivaGolpe?.(this, d)) {
+        for (const im of suyos) if (im.a) { im.a.acerto = true; im.a.golpeados.push(im.clave); im.a.pausa = Math.max(im.a.pausa, CFG.PAUSA_BASE + 4); }
+        this.evento("señuelo", d.x + d.dir * 14 * U, d.y - (this.pj(d).h >> 1), d.idx);
+        continue;
+      }
       if (this.kit(d)?.armadura?.(this, d)) { this.aguantar(d, suyos); continue; }
       this.recibir(d, suyos);
+      for (const im of suyos) if (im.p && im.p.efecto === "marcar") {
+        this.ponerMarca(d, "cazado", im.p.origen, 300);
+        this.evento("marcado", d.x, d.y - (this.pj(d).h >> 1), im.p.origen, 0, d.idx);
+      }
       for (const im of suyos) if (im.p && im.p.efecto === "enganchar") {
         this.ponerMarca(d, "enganchado", im.p.origen, 240);
         this.enganchoEsteTick.add(im.p.id);
@@ -1388,8 +1444,11 @@ export class Partida {
     for (const im of suyos) {
       const a = im.a ?? (im.p ? this.luchadores[im.p.origen] : null);
       const k = a ? this.kit(a) : null;
-      if (a && k?.modDano) im.dano = Math.round(k.modDano(this, a, d, im.dano));
+      if (a && k?.modDano) im.dano = Math.round(k.modDano(this, a, d, im.dano, im.p));
     }
+    const autorRec = suyos[0].a ?? (suyos[0].p ? this.luchadores[suyos[0].p.origen] : null);
+    const rec = this.kit(d)?.modRecibido?.(this, d, autorRec) ?? {};
+    if (rec.dano !== undefined) for (const im of suyos) im.dano = Math.round(im.dano * rec.dano);
     let total = suyos.reduce((s, im) => s + im.dano, 0);
     const autorPrevio = suyos[0].a?.idx ?? suyos[0].p?.dueno ?? suyos[0].autor ?? -1;
     const estudio = autorPrevio >= 0 ? this.marca(d, "estudiado", autorPrevio) : null;
@@ -1397,7 +1456,7 @@ export class Partida {
     d.porcentaje = Math.min(999, d.porcentaje + total);
     let fuerte = suyos[0], vel = -1;
     for (const im of suyos) {
-      const v = this.retroceso(im.c, d.porcentaje, d, im.mult);
+      const v = this.retroceso(im.c, d.porcentaje, d, im.mult) * (rec.retroceso ?? 1);
       if (v > vel) { vel = v; fuerte = im; }
     }
     const pausa = Math.min(CFG.PAUSA_MAX, CFG.PAUSA_BASE + Math.floor(total * CFG.PAUSA_DANO)) + (fuerte.c.pausaExtra ?? 0);
@@ -1425,6 +1484,7 @@ export class Partida {
     }
     // al recibir un golpe recupera saltos, salto en pared y esquiva aérea, como en Rivals
     this.aterrizarReset(d);
+    this.kit(d)?.alRecibir?.(this, d);
     this.evento("golpe", d.x, d.y - (this.pj(d).h >> 1), d.idx, vel, autor);
   }
 

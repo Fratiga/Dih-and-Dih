@@ -2,19 +2,36 @@
    Un kit no cambia las reglas comunes: decide si un especial puede salir, qué pasa en ciertos
    ticks de sus golpes, cuánto daño hace contra quién y si aguanta un golpe. Todo determinista. */
 import type { Partida } from "./partida.ts";
-import type { Golpe, IdGolpe, Luchador } from "./tipos.ts";
+import type { Golpe, IdGolpe, Luchador, Proyectil } from "./tipos.ts";
 import { U } from "./cfg.ts";
-import { cos1024, sin1024 } from "./mates.ts";
+import { cos1024, sin1024, siguienteAzar } from "./mates.ts";
+import { B } from "./tipos.ts";
 
 export interface Kit {
   /* Antes de empezar un especial: devuelve el golpe que sale de verdad, o null si no puede (sin recursos) */
   especial?(p: Partida, l: Luchador, id: IdGolpe): IdGolpe | null;
   /* En cada tick de un golpe propio, después de avanzarlo */
   tick?(p: Partida, l: Luchador, id: IdGolpe, g: Golpe, t: number): void;
-  /* Daño de un golpe propio contra un rival concreto */
-  modDano?(p: Partida, a: Luchador, d: Luchador, dano: number): number;
+  /* Daño de un golpe propio contra un rival concreto (pr: el proyectil, si lo fue) */
+  modDano?(p: Partida, a: Luchador, d: Luchador, dano: number, pr: Proyectil | null): number;
   /* Al recibir un golpe: true si lo aguanta sin ser interrumpido */
   armadura?(p: Partida, d: Luchador): boolean;
+  /* Al recibir un golpe: true si algo se lo come entero (un señuelo); no hay daño ni interrupción */
+  esquivaGolpe?(p: Partida, d: Luchador): boolean;
+  /* Golpe recibido por este luchador: multiplicadores de daño y de retroceso */
+  modRecibido?(p: Partida, d: Luchador, autor: Luchador | null): { dano?: number; retroceso?: number };
+  /* Después de recibir un golpe (pierde la postura, la marca que puso...) */
+  alRecibir?(p: Partida, d: Luchador): void;
+  /* Una vez por tick, con el luchador en juego */
+  cadaTick?(p: Partida, l: Luchador): void;
+  /* Postura propia en el suelo (la de tiro de Cassius): anda despacio, no corre ni se agacha y mira al rival */
+  enPostura?(p: Partida, l: Luchador): boolean;
+  /* Golpe normal en el suelo: devuelve otro golpe para ese botón (en la postura), o undefined para el de siempre */
+  normal?(p: Partida, l: Luchador, boton: number, v: number): IdGolpe | undefined;
+  /* Bloqueo sin dirección en el suelo: un golpe en lugar de la guardia (enfundar), o undefined para cubrirse */
+  bloqueo?(p: Partida, l: Luchador): IdGolpe | undefined;
+  /* ¿Puede salir la definitiva? (por ejemplo, hace falta munición) */
+  puedeDefinitiva?(p: Partida, l: Luchador): boolean;
 }
 
 /* ---------- Torvrena: arpones, trampas, estudiar a la presa ---------- */
@@ -102,3 +119,159 @@ const TORVRENA: Kit = {
 };
 
 export const KITS: Record<string, Kit> = { torvrena: TORVRENA };
+
+/* ---------- Cassius: la ballesta, la postura de tiro, el coraje y la marca ----------
+   docs/juego-de-pelea.md, «Cassius Coldgrave». Recursos: virotes (cargador de 5), coraje (0-1000), postura (1: ballesta
+   fuera), mira (0-40: asentada a 40), panico (1: sin coraje, no puede desenfundar hasta recuperar un tercio), cefiro (1:
+   el siguiente virote pega más), nivel (carga del último disparo), sinVirote (el agarre especial hizo clic). */
+const POSTURA_GOLPES = new Set<IdGolpe>(["esp_lado", "esp_k_disparo", "esp_k_apuntar", "esp_k_recarga", "esp_abajo", "burla"]);
+const CORAJE_MAX = 1000, CORAJE_PANICO = 333;
+export const NIVELES_CARGA = [30, 70];            // ticks de carga para el nivel 1 y el 2
+const DANO_VIROTE = [6, 9, 14], VEL_VIROTE = [9, 11, 13], RETRO_VIROTE: [number, number][] = [[3.5, 0.25], [5, 0.45], [7.5, 0.8]];
+const BOCA_BALLESTA: [number, number] = [30, -48];   // la punta del virote en la postura (píxeles desde los pies)
+const cerca = (a: Luchador, b: Luchador, px: number) => Math.abs(a.x - b.x) < px * U && Math.abs(a.y - b.y) < 60 * U;
+const nivelDe = (carga: number) => (carga >= NIVELES_CARGA[1] ? 2 : carga >= NIVELES_CARGA[0] ? 1 : 0);
+
+/* Dispara un virote hacia el rival (marcado, si lo hay; si no, el más cercano). La mira sin asentar lo desvía. */
+function disparar(p: Partida, l: Luchador, nivel: number, desde: [number, number], o: { exacto?: boolean; ang?: number; vida?: number } = {}): void {
+  const R = l.recursos;
+  if ((R.virotes ?? 0) <= 0) { p.emitirEvento("clic", l.x + l.dir * desde[0] * U, l.y + desde[1] * U, l.idx); return; }
+  R.virotes--;
+  const objetivo = p.luchadores.find((o2) => p.marca(o2, "cazado", l.idx)) ?? p.rivalMasCercano(l);
+  let ang = o.ang ?? 0;
+  if (o.ang === undefined && objetivo) {
+    const mx = l.x + l.dir * desde[0] * U, my = l.y + desde[1] * U;
+    const tx = objetivo.x, ty = objetivo.y - Math.round(p.pj(objetivo).h * 0.55);
+    ang = Math.round((Math.atan2(my - ty, (tx - mx) * l.dir) * 180) / Math.PI);
+    ang = Math.max(-35, Math.min(35, ang));
+  }
+  if (!o.exacto) ang += Math.round((1 - (R.mira ?? 0) / 40) * 10 * (siguienteAzar(p.azar) * 2 - 1));
+  let dano = DANO_VIROTE[nivel];
+  if (R.cefiro) { dano += 3; R.cefiro = 0; }
+  const [base, escala] = RETRO_VIROTE[nivel];
+  p.dispararVirote(l, { x: desde[0], y: desde[1], ang, vel: VEL_VIROTE[nivel], dano, base, escala, angulo: 30, perfora: nivel === 2, vida: o.vida });
+  R.coraje = Math.max(0, (R.coraje ?? 0) - 60);
+}
+
+const CASSIUS: Kit = {
+  enPostura: (_p, l) => (l.recursos.postura ?? 0) > 0,
+
+  normal(_p, l, boton) {
+    if (!l.recursos.postura) return undefined;
+    return boton === B.LIG ? "esp_k_disparo" : boton === B.MED ? "esp_k_recarga" : "esp_k_apuntar";
+  },
+  bloqueo: (_p, l) => (l.recursos.postura ? "esp_k_enfundar" : undefined),
+  puedeDefinitiva: (_p, l) => (l.recursos.virotes ?? 0) > 0,
+
+  especial(p, l, id) {
+    const R = l.recursos, suelo = l.suelo >= 0;
+    if (id === "esp_lado") {
+      if (R.postura) return "esp_k_enfundar";
+      if (R.panico) { p.emitirEvento("panico", l.x, l.y - 60 * U, l.idx); return null; }
+      return id;
+    }
+    if (id === "esp_abajo") {
+      if (!suelo) return null;
+      if (!R.postura) return (R.virotes ?? 0) < 5 ? "esp_k_recarga" : null;
+      if (l.medidor < 50) return null;   // a la banda hay que pagarle: medio segmento
+      l.medidor -= 50;
+      return id;
+    }
+    if ((id === "esp_k_tropezon" || id === "esp_k_cefiro") && !suelo) return null;
+    return id;
+  },
+
+  cadaTick(p, l) {
+    const R = l.recursos;
+    // la postura solo sigue quieto, andando o con sus golpes de tiro
+    if (R.postura && !(l.estado === "quieto" || l.estado === "caminar" || (l.estado === "ataque" && POSTURA_GOLPES.has(l.golpe!)))) R.postura = 0;
+    const rival = p.rivalMasCercano(l);
+    const pegado = !!rival && cerca(l, rival, 70);
+    if (R.postura) {
+      R.mira = rival && p.marca(rival, "cazado", l.idx) ? 40 : Math.min(40, (R.mira ?? 0) + 1);
+      const cargando = l.estado === "ataque" && (l.golpe === "esp_k_disparo" || l.golpe === "esp_k_apuntar") && l.golpeT === 2;
+      R.coraje = (R.coraje ?? 0) - (2 + (pegado ? 3 : 0) + (cargando ? 2 : 0));
+      if (R.coraje <= 0) {
+        R.coraje = 0; R.postura = 0; R.panico = 1;
+        p.emitirEvento("panico", l.x, l.y - 60 * U, l.idx);
+        if (l.estado !== "ataque" || POSTURA_GOLPES.has(l.golpe!)) p.forzarGolpe(l, "esp_k_cae");
+      }
+    } else {
+      R.mira = 0;
+      R.coraje = Math.min(CORAJE_MAX, (R.coraje ?? 0) + (pegado ? 1 : 4));
+    }
+    if (R.panico && R.coraje >= CORAJE_PANICO) R.panico = 0;
+  },
+
+  tick(p, l, id, g, t) {
+    const R = l.recursos;
+    if (id === "esp_lado" && t === 5) { R.postura = 1; R.mira = 0; p.mirarAlRival(l); }
+    if (id === "esp_k_enfundar" && t === 6) R.postura = 0;
+    if (id === "esp_k_disparo" || id === "esp_k_apuntar") {
+      if (t === 2) {
+        if (id === "esp_k_apuntar") { R.mira = 40; if (l.carga > 0 && l.carga < (g.carga?.max ?? 70)) l.carga++; l.vx = 0; }
+        else {
+          // cargando el virote puede andar, despacio
+          const h = ((l.ent & B.DER) ? 1 : 0) - ((l.ent & B.IZQ) ? 1 : 0);
+          l.vx = Math.round(h * p.pj(l).caminar * 0.4);
+          p.mirarAlRival(l);
+        }
+      } else l.vx = 0;
+      if (t === 3) { R.nivel = nivelDe(l.carga); disparar(p, l, R.nivel, BOCA_BALLESTA); }
+      // solo el disparo cargado del todo termina presumiendo (recuperación larga); el resto vuelve a la postura
+      if (t === 14 && (R.nivel ?? 0) < 2) p.acabarGolpe(l);
+    }
+    if (id === "esp_k_recarga" && t === 34) R.virotes = 5;
+    if (id === "esp_abajo" && t === 2) p.ponerMarca(l, "cubierto", l.idx, 40);
+    if (id === "esp_k_tropezon" && t === 6) {
+      const v = l.botonEspecial === B.MED ? 5.6 : l.botonEspecial === B.LIG ? 3.4 : 4.5;
+      l.vx = Math.round(v * U) * l.dir;
+    }
+    if (id === "esp_k_cefiro" && t === 14) R.cefiro = 1;
+    if (id === "esp_lado_aire" && t === 6) { R.nivel = 0; disparar(p, l, 0, [14, -38], { ang: -40 }); R.coraje = Math.max(0, R.coraje + 20); }
+    if (id === "antiaereo" && t === 9) { R.nivel = 0; disparar(p, l, 0, [4, -64], { ang: 80 }); }
+    if (id === "definitiva" && [24, 30, 36, 42, 48].includes(t)) disparar(p, l, 1, [24, -48], { exacto: true, vida: 120 });
+    if (id === "agarre_especial" && t === (g.lanzamiento?.t ?? 0) - 1) {
+      if ((R.virotes ?? 0) > 0) { R.virotes--; R.sinVirote = 0; p.emitirEvento("virote", l.x + l.dir * 14 * U, l.y - 40 * U, l.idx, 11); }
+      else { R.sinVirote = 1; p.emitirEvento("clic", l.x + l.dir * 14 * U, l.y - 40 * U, l.idx); }
+    }
+    if (id === "burla" && t === 58) R.coraje = Math.min(CORAJE_MAX, (R.coraje ?? 0) + 350);
+    if (id === "medio_abajo" && t === 10) {
+      // patada de tierra: ciega un momento al que tiene delante
+      const presa = p.rivalDelante(l, 40 * U);
+      if (presa) p.ponerMarca(presa, "cegado", l.idx, 60);
+    }
+  },
+
+  modDano(p, a, d, dano, pr) {
+    if (a.golpe === "agarre_especial" && !pr && a.recursos.sinVirote) return 2;
+    if (!pr?.virote) return dano;
+    let x = dano;
+    if (p.marca(d, "cazado", a.idx)) x *= 1.3;            // Marca del cazador
+    if (d.porcentaje >= 50) x += 1;                         // Asesino de colosos
+    return x;
+  },
+
+  // Defensa ante ataques múltiples: dentro de un combo, cada golpe del mismo rival le hace menos; recargando, contragolpe
+  modRecibido(p, d, autor) {
+    const enCombo = !!autor && d.ultimoGolpeador === autor.idx && p.tick - d.tickGolpe < 60 && (d.estado === "aturdido" || d.pausa > 0);
+    const recargando = d.estado === "ataque" && d.golpe === "esp_k_recarga";
+    return { dano: enCombo ? 0.8 : 1, retroceso: recargando ? 1.3 : 1 };
+  },
+
+  alRecibir(p, d) {
+    d.recursos.postura = 0;
+    // le pegan: se le va la concentración y la marca que tenía puesta se pierde
+    for (const o of p.luchadores) o.marcas = o.marcas.filter((m) => !(m.tipo === "cazado" && m.de === d.idx));
+  },
+
+  // «¡Cúbreme!»: el de la banda que aparezca se come el golpe entero
+  esquivaGolpe(p, d) {
+    const m = p.marca(d, "cubierto");
+    if (!m) return false;
+    d.marcas = d.marcas.filter((x) => x !== m);
+    return true;
+  },
+};
+
+KITS.cassius = CASSIUS;

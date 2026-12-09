@@ -59,6 +59,19 @@ export class IABasica {
       this.sostener = 0; this.pulsar = B.BLO; this.espera = 6;
       return this.salida();
     }
+    // Cassius (provisional hasta la CPU de la fase 5): de lejos desenfunda y dispara; recarga con el cargador vacío;
+    // si se le echan encima, enfunda
+    if (yo.pj === "cassius" && yo.suelo >= 0) {
+      const R = yo.recursos;
+      if (R.postura) {
+        this.sostener = 0;
+        if (adx < 60 * U) this.pulsar = B.BLO;
+        else if ((R.virotes ?? 0) <= 0) this.pulsar = B.MED;
+        else this.pulsar = azar() < 0.2 ? B.FUE : B.LIG;
+        return this.salida();
+      }
+      if (adx > 110 * U && !R.panico && azar() < 0.5) { this.sostener = 0; this.pulsar = B.ESP | hacia; return this.salida(); }
+    }
     // atacar si está a tiro
     if (adx < 42 * U && Math.abs(dy) < 30 * U) {
       this.sostener = 0;
@@ -114,7 +127,8 @@ export class IABasica {
     if (bajo && yo.vy > 0 && (this.alterna++ & 1) === 0) {
       if (!yo.paredUsada && azar() < 0.5) e = (e & ~(B.DER | B.IZQ)) | B.SAL;
       else if (yo.saltosUsados < 1) e |= B.SAL;
-      else e |= B.ESP | B.ARR;
+      // la Zancada de Cassius va hacia atrás: solo sirve de espaldas al escenario
+      else if (yo.pj !== "cassius" || (yo.dir === 1) !== (yo.x < centro)) e |= B.ESP | B.ARR;
     }
     return e;
   }

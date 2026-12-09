@@ -37,10 +37,44 @@ export const LARGO_HISTORIA = VENTANA_MOVIMIENTO + MARGEN_GOLPE;
 /* ¿La historia de direcciones (de la más antigua a la actual) termina con un movimiento? Si caben varios, gana el que
    terminó más tarde (andar hacia delante y hacer ↓↘→ contiene también →↓↘, pero lo último fue →); a igualdad, el orden
    de SECUENCIAS. */
-export function detectar(hist: number[]): { mov: Movimiento; ini: number } | null {
+/* Movimientos propios de un personaje (DefPersonaje.movimientos): «2,3|6,9» → predicados. Se guardan ya traducidos. */
+export interface SecuenciaPropia { mov: string; pasos: ((d: number) => boolean)[]; ventana: number }
+const traducidas = new WeakMap<object, SecuenciaPropia[]>();
+export function secuenciasPropias(def: { movimientos?: { pasos: string; golpe: string; ventana?: number }[] }): SecuenciaPropia[] | null {
+  if (!def.movimientos) return null;
+  let s = traducidas.get(def);
+  if (!s) {
+    s = def.movimientos.map((m) => ({
+      mov: m.golpe, ventana: m.ventana ?? VENTANA_MOVIMIENTO,
+      pasos: m.pasos.split(",").map((alt) => { const ok = alt.split("|").map(Number); return (d: number) => ok.includes(d); }),
+    }));
+    traducidas.set(def, s);
+  }
+  return s;
+}
+
+/* Espejo de una dirección numérica (izquierda por derecha) */
+const ESPEJO = [0, 3, 2, 1, 6, 5, 4, 9, 8, 7];
+
+/* hist: direcciones. Sin miradas, ya vienen relativas a hacia dónde mira (las pruebas del detector). Con miradas,
+   vienen en absoluto (como si mirara a la derecha) y cada movimiento se lee según hacia dónde miraba al empezarlo:
+   así ←→ o la media luna que empieza hacia atrás funcionan aunque pulsar ← le dé la vuelta a mitad del movimiento.
+   Devuelve también hacia dónde se leyó (dir). */
+export function detectar(hist: number[], propias: SecuenciaPropia[] | null = null, miradas?: (1 | -1)[]): { mov: string; ini: number; dir: 1 | -1 } | null {
+  if (!miradas) { const m = detectarRel(hist, propias); return m ? { ...m, dir: 1 } : null; }
+  let mejor: { mov: string; ini: number; dir: 1 | -1; fin: number } | null = null;
+  for (const o of [1, -1] as const) {
+    const rel = o === 1 ? hist : hist.map((d) => ESPEJO[d]);
+    const m = detectarRel(rel, propias, (ini) => miradas[ini] === o);
+    if (m && (!mejor || m.fin > mejor.fin)) mejor = { ...m, dir: o };
+  }
+  return mejor && { mov: mejor.mov, ini: mejor.ini, dir: mejor.dir };
+}
+function detectarRel(hist: number[], propias: SecuenciaPropia[] | null, valeInicio: (ini: number) => boolean = () => true): { mov: string; ini: number; fin: number } | null {
   const n = hist.length;
-  let mejor: { mov: Movimiento; ini: number } | null = null, mejorFin = -1;
-  for (const [mov, pasos] of SECUENCIAS) {
+  let mejor: { mov: string; ini: number; fin: number } | null = null, mejorFin = -1;
+  const lista: [string, ((d: number) => boolean)[], number][] = propias ? propias.map((p) => [p.mov, p.pasos, p.ventana]) : SECUENCIAS.map(([m, ps]) => [m, ps, VENTANA_MOVIMIENTO]);
+  for (const [mov, pasos, ventana] of lista) {
     // buscar la secuencia hacia atrás: el último paso en los últimos MARGEN_GOLPE ticks y todo dentro de la ventana
     let i = pasos.length - 1, fin = -1, j = n - 1;
     for (; j >= 0 && n - 1 - j <= LARGO_HISTORIA; j--) {
@@ -49,7 +83,7 @@ export function detectar(hist: number[]): { mov: Movimiento; ini: number } | nul
         if (--i < 0) break;
       }
     }
-    if (i < 0 && fin - j <= VENTANA_MOVIMIENTO && fin > mejorFin) { mejor = { mov, ini: j }; mejorFin = fin; }
+    if (i < 0 && fin - j <= ventana && fin > mejorFin && valeInicio(j)) { mejor = { mov, ini: j, fin }; mejorFin = fin; }
   }
   return mejor;
 }

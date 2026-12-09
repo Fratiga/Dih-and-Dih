@@ -219,7 +219,7 @@ export function fotogramaDisparo(t: number, lleno: boolean): Fotograma | null {
   // un disparo flojo no lo echa atrás del todo: solo la mitad del retroceso
   const retro = lleno ? DISPARO : mezclaC(POSTURA, DISPARO, 0.5, "3. Disparo (flojo)");
   if (t <= 1) return { pose: mezclaC(CARGA, retro, 0.6, "Suelta"), fase: "disparo", efectos: (g) => rayasVirote(g) };
-  if (t <= 5) return { pose: { ...retro, cara: DISPARO.cara, cabezaAntes: true }, fase: "disparo", efectos: (g, m) => { if (t <= 3) rayasVirote(g); if (lleno) { polvo(g, q(17, 0), 1, 3); polvo(g, q(-11, 0), -1, 2); } } };
+  if (t <= 5) return { pose: { ...retro, cara: DISPARO.cara, cabezaAntes: true }, fase: "disparo", efectos: (g) => { if (t <= 3) rayasVirote(g); if (lleno) { polvo(g, q(17, 0), 1, 3); polvo(g, q(-11, 0), -1, 2); } } };
   // con el cigarro apuntando arriba, el humo le cruzaría la cara: en el retroceso no se dibuja
   if (t <= 8) return { pose: mezclaC(retro, lleno ? PRESUME : POSTURA, 0.4), fase: "recupera", efectos: () => {} };
   if (!lleno) {

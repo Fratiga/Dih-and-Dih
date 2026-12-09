@@ -3,6 +3,7 @@
    Hay uno ligero y uno pesado para probar los extremos de peso y velocidad.
    Cajas en píxeles, relativas a los pies y mirando a la derecha (y negativa = arriba). */
 import type { CajaGolpe, DefPersonaje, Golpe } from "../sim/tipos.ts";
+import { CASSIUS } from "./personajes/cassius.ts";
 
 const c = (x: number, y: number, w: number, h: number, ini: number, fin: number, dano: number, angulo: number, base: number, escala: number, grupo = 1, pausaExtra = 0): CajaGolpe =>
   ({ x, y, w, h, ini, fin, dano, angulo, base, escala, grupo, pausaExtra });
@@ -88,4 +89,4 @@ export const PERSONAJES_PRUEBA: DefPersonaje[] = [MANIQUI_LIGERO, MANIQUI_PESADO
 
 /* Personajes de la campaña ya hechos */
 import { TORVRENA } from "./personajes/torvrena.ts";
-export const PERSONAJES: DefPersonaje[] = [TORVRENA, MANIQUI_LIGERO, MANIQUI_PESADO];
+export const PERSONAJES: DefPersonaje[] = [TORVRENA, MANIQUI_LIGERO, MANIQUI_PESADO, CASSIUS];
