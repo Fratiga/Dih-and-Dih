@@ -115,7 +115,7 @@ Diagnóstico de las 177 animaciones del PDF (69 movimientos distintos): 43 corre
 
 ## Cierre (9-dic-2026)
 El usuario aprobó el PDF de la tercera pasada. Se añadieron:
-- **la burla**, con botón propio: calada, el humo al rival y la mano que llama;
+- **la burla**, con botón propio: se cruje el cuello, como en sus esperas del arte antiguo (pedido del usuario);
 - **las mandíbulas de la trampa**, cerradas en el tobillo del pie atrapado. El chasquido de la trampa sale ahora en sus pies;
 - **el KO**, en el estilo nuevo (vueltas de despedida).
 

@@ -143,12 +143,12 @@ Juntas, las tres hacen que fallar cueste: el atacante se queda vendido unos tick
 Desde el 9-dic-2026 no hay botón de Especial. Los especiales son un movimiento de palanca y un golpe (`sim/movimientos.ts`):
 - ↓↘→ neutro;
 - ↓↙← de lado;
-- →↓↘ hacia arriba;
+- ↓↘→↗ hacia arriba (termina con la palanca arriba; hasta el 9-dic era →↓↘, difícil de hacer);
 - ↓·↓ hacia abajo.
 
 Con Fuerte sale el potenciado, y con Medio y Fuerte, la definitiva. Al diseñar el kit de un personaje nuevo:
 
-- **El movimiento dice hacia dónde va el especial.** Los que salen hacia delante van en ↓↘→. Los que suben, en →↓↘, que además es más difícil de hacer por accidente y conviene a las recuperaciones. Los que se quedan en el sitio o van al suelo, en ↓·↓. El de lado, en ↓↙←.
+- **El movimiento dice hacia dónde va el especial.** Los que salen hacia delante van en ↓↘→. Los que suben, en un movimiento que termina con la palanca arriba (↓↘→↗): se lee y se hace fácil, y no hay que tener miedo a terminar hacia arriba. El →↓↘ resultó difícil de hacer. Los que se quedan en el sitio o van al suelo, en ↓·↓. El de lado, en ↓↙←.
 - **El detector no toca la simulación,** solo pone la pulsación de Especial. Las reglas de cada especial siguen en el kit (`sim/kits.ts`), y la CPU puede seguir pulsando Especial directamente.
 - **Lo que antes era «botón + Especial» pasa a ser una combinación de botones de golpe.** Con el rival agarrado, Ligero y Medio a la vez hacen el agarre especial.
 - **La burla tiene botón propio.** Solo sale en el suelo y fuera de una cancelación, dura un segundo y no tiene cajas: provocar cuesta quedar vendido.

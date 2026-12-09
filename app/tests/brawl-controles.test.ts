@@ -31,16 +31,19 @@ const { ABA, DER, IZQ, LIG, MED, FUE } = B;
 // 1. El detector, en notación numérica
 afirma(detectar([5, 2, 3, 6])?.mov === "neutral", "2-3-6 es el especial neutro");
 afirma(detectar([5, 2, 1, 4])?.mov === "lado", "2-1-4 es el de lado");
-afirma(detectar([5, 6, 2, 3])?.mov === "arriba", "6-2-3 es el de arriba");
+afirma(detectar([5, 2, 3, 6, 9])?.mov === "arriba", "2-3-6-9 es el de arriba (termina con la palanca arriba)");
+afirma(detectar([5, 2, 3, 9])?.mov === "arriba", "2-3-9 también vale para el de arriba");
+afirma(detectar([5, 2, 3, 6, 6])?.mov === "neutral", "2-3-6 sin llegar arriba sigue siendo el neutro");
+afirma(detectar([5, 6, 2, 3])?.mov !== "arriba", "el antiguo 6-2-3 ya no es el de arriba");
 afirma(detectar([5, 2, 5, 2])?.mov === "abajo", "2-5-2 es el de abajo");
-afirma(detectar([6, 6, 6, 2, 3, 6])?.mov === "neutral", "andando hacia delante y haciendo 2-3-6 sale el neutro, no el de arriba");
+afirma(detectar([6, 6, 6, 2, 3, 6])?.mov === "neutral", "andando hacia delante y haciendo 2-3-6 sale el neutro");
 afirma(detectar([2, 2, 2, 2])?.mov !== "abajo", "mantener abajo no es el especial de abajo (hay que soltar entre medias)");
 afirma(detectar([2, 3, 6, 5, 5, 5, 5, 5, 5, 5, 5])?.mov === undefined, "si el golpe llega mucho después, ya no cuenta");
 
 // 2. En el juego: cada movimiento + golpe saca su especial
 { const { p, t } = partida(); afirma(secuencia(p, t, [ABA, ABA | DER, DER, DER | LIG]) === "esp_neutral", "↓↘→ + Ligero: arpón encadenado"); }
 { const { p, t } = partida(); const g = secuencia(p, t, [ABA, ABA | IZQ, IZQ, IZQ | LIG]); afirma(g === "esp_lado" && t.dir === 1, `↓↙← + Ligero: estudiar, mirando adonde miraba (${g}, mira ${t.dir})`); }
-{ const { p, t } = partida(); afirma(secuencia(p, t, [DER, ABA, ABA | DER, ABA | DER | MED]) === "esp_arriba", "→↓↘ + Medio: escalada"); }
+{ const { p, t } = partida(); afirma(secuencia(p, t, [ABA, ABA | DER, DER, DER | B.ARR, DER | B.ARR | MED]) === "esp_arriba", "↓↘→↗ + Medio: escalada"); }
 { const { p, t } = partida(); afirma(secuencia(p, t, [ABA, 0, ABA, ABA | LIG]) === "esp_abajo", "↓·↓ + Ligero: trampa"); }
 { const { p, t } = partida(); afirma(secuencia(p, t, [ABA, ABA, ABA, ABA | LIG]) === "ligero_abajo", "abajo mantenido + Ligero: el golpe agachado, no un especial"); }
 { const { p, t } = partida(); afirma(secuencia(p, t, [DER, DER, DER, DER, ABA, ABA | DER, DER | LIG]) === "esp_neutral", "andando y ↓↘→ + Ligero: el neutro, no la escalada"); }

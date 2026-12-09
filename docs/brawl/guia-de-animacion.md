@@ -74,7 +74,7 @@ Cada tira es una grabación del juego (`node tools/brawl-grabar.mjs <guion>`). S
 **La victoria: un final que respira.** Alza la hachuela, el peso remata y vuelve, respira con ella en alto, la sacude dos veces y suelta una bocanada.
 ![La victoria](guia/victoria.png)
 
-**La burla: personalidad.** Calada, el humo a la cara del rival y la mano que llama. Dice quién es sin una palabra.
+**La burla: personalidad.** Se cruje el cuello sin manos, como un boxeador: cabeza atrás (crac), cabeza vencida adelante (crac) y los hombros encogidos con media sonrisa. Dice quién es sin una palabra. La primera versión llevaba la mano a la nuca, pero con su brazo el codo asomaba por delante de la cara.
 ![La burla](guia/burla.png)
 
 ## 5. Lista de revisión por bloque

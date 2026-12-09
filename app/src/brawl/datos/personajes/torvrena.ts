@@ -78,7 +78,7 @@ export const TORVRENA: DefPersonaje = {
     lanzar_abajo: { total: 30, cajas: [], lanzamiento: { t: 12, dano: 9, angulo: 270, base: 0, escala: 0, tumbar: true } },
     // Agarre + Especial: le clava un arpón con cadena y lo aparta de un empujón; la cadena no lo deja irse lejos
     agarre_especial: { total: 28, cajas: [], lanzamiento: { t: 12, dano: 5, angulo: 15, base: 7, escala: 0.2 } },
-    // la burla: da una calada, le echa el humo al rival y le hace señas con la mano (1 s, sin cajas, vulnerable)
+    // la burla: se cruje el cuello (1 s, sin cajas, vulnerable)
     burla: { total: 60, cajas: [] },
     levantarse: { total: 30, cajas: [c(-34, -18, 68, 16, 8, 12, 6, 30, 6, 0.3)] },
     // Cacería: los tres arpones en abanico, tira de todos (t 38) y remata con la hachuela

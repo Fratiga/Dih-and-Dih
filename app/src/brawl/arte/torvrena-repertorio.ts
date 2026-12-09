@@ -1614,34 +1614,44 @@ function cuerdaEscalada(p: Pose, t: number): (g: CanvasRenderingContext2D) => vo
   };
 }
 
-/* Burla (botón propio, 60 ticks): da una calada con la barbilla alta, le echa el humo al rival y le hace señas con la
-   mano para que se acerque. Sin cajas: provoca y se queda vendida un segundo. */
-const BUR_CALADA: Pose = con(GUARDIA, {
-  nombre: "Burla: calada", texto: "Saca pecho y da una calada larga con la barbilla alta; la brasa se enciende y entorna los ojos.",
-  N: [-2, -46], W: [-1, -33], cab: [-4, -49], inc: -0.25, cara: { ojos: "entornados", brasa: true },
-  bD: { h: [-11, -43], c: [-15, -33], m: [-13, -44], tipo: "agarre", ang: -120 }, hacha: { ang: -120, detras: true },
-  bL: { h: [8, -44], c: [14, -36], m: [8, -30] },
-  cola: [-6, -22, 140, 6, 15],
+/* Burla (botón propio, 60 ticks): se cruje el cuello, como en sus esperas del arte antiguo (pedido del usuario el
+   9-dic-2026). Sin manos, como un boxeador: con la mano en la nuca el codo asomaba por delante de la cara (el brazo de
+   Torvrena no llega a pasar por encima de la cabeza). Afloja los hombros, echa la cabeza atrás subiendo el hombro (crac),
+   la vence hacia delante y de lado (crac), encoge los hombros con media sonrisa y vuelve a la guardia. Sin cajas: provoca
+   y se queda vendida un segundo. */
+const CUE_MANO: Pose = con(GUARDIA, {
+  nombre: "Burla: afloja los hombros", texto: "Baja la barbilla y deja caer los hombros, preparando el cuello; la mano libre sigue en la cadera.",
+  N: [-2, -44], W: [-1, -32], cab: [-2, -47], inc: 0.15, cara: { ojos: "entornados" },
+  bL: { h: [8, -42], c: [14, -34], m: [8, -29] },
+  bD: { h: [-11, -41], c: [-15, -31], m: [-13, -42], tipo: "agarre", ang: -120 }, hacha: { ang: -120, detras: true },
 });
-const BUR_SOPLA: Pose = con(GUARDIA, {
-  nombre: "Burla: sopla", texto: "Adelanta la barbilla hacia el rival y le echa el humo a la cara, con media sonrisa.",
-  N: [0, -45], W: [0, -33], cab: [1, -48], inc: 0.12, vcab: "perfil", cara: { ojos: "entornados" },
-  bL: { h: [9, -43], c: [14, -35], m: [9, -29] },
-  cola: [-6, -22, 158, 6, 13],
+const CUE_ATRAS: Pose = con(GUARDIA, {
+  nombre: "Burla: cuello atrás", texto: "Echa la cabeza atrás y hacia el hombro de la hachuela, que sube a su encuentro: el cuello cruje.",
+  N: [-3, -46], cab: [-6, -49], inc: -0.55, cara: { ojos: "entornados", boca: "dientes" },
+  bD: { h: [-12, -45], c: [-16, -35], m: [-14, -46], tipo: "agarre", ang: -118 }, hacha: { ang: -118, detras: true },
+  coletas: [[0, 0, 125, -3, 16], [0, 0, 115, -3, 15]],
 });
-const BUR_LLAMA: Pose = con(GUARDIA, {
-  nombre: "Burla: le llama", texto: "Estira la mano libre hacia el rival con la palma arriba, invitándolo a acercarse; la hachuela sigue al hombro.",
-  N: [0, -45], W: [0, -33], cab: [0, -48], inc: 0.05, vcab: "perfil", cara: { ojos: "atentos", boca: "dientes" },
-  bL: { h: [10, -43], c: [16, -38], m: [23, -39], tipo: "abierta" },
-  orden: { bL: "delante" },
-  cola: [-6, -22, 150, 6, 15],
+const CUE_DELANTE: Pose = con(GUARDIA, {
+  nombre: "Burla: cuello adelante", texto: "Vence la cabeza hacia delante y hacia el otro hombro, que sube: cruje otra vez.",
+  N: [-1, -45], cab: [1, -47], inc: 0.6, cara: { ojos: "entornados", boca: "dientes" },
+  bL: { h: [9, -45], c: [14, -36], m: [8, -30] },
+  coletas: [[0, 0, 85, -3, 16], [0, 0, 78, -3, 15]],
 });
-const BUR_LLAMA_B: Pose = con(BUR_LLAMA, {
-  nombre: "Burla: le llama (dedos)", texto: "Cierra los dedos hacia sí: «ven».",
-  bL: { h: [10, -43], c: [15, -38], m: [20, -41], tipo: "puno" },
-  cola: [-6, -22, 158, 6, 14],
+const CUE_HOMBROS: Pose = con(GUARDIA, {
+  nombre: "Burla: encoge los hombros", texto: "Encoge los dos hombros, los suelta y mira al rival con media sonrisa.",
+  N: [-2, -47], W: [-1, -34], cab: [-3, -50], inc: -0.05, cara: { ojos: "atentos", boca: "dientes" },
+  bL: { h: [8, -45], c: [14, -37], m: [8, -30] },
+  bD: { h: [-11, -44], c: [-15, -34], m: [-13, -45], tipo: "agarre", ang: -120 }, hacha: { ang: -120, detras: true },
 });
-const BURLA: Clave[] = [[0, GUARDIA], [4, BUR_CALADA], [16, BUR_SOPLA], [30, BUR_LLAMA], [35, BUR_LLAMA_B], [39, BUR_LLAMA], [43, BUR_LLAMA_B], [47, BUR_LLAMA], [54, GUARDIA]];
+const BURLA: Clave[] = [[0, GUARDIA], [5, CUE_MANO], [12, CUE_ATRAS], [24, CUE_MANO], [30, CUE_DELANTE], [42, CUE_HOMBROS], [52, GUARDIA]];
+/* Crujido: tres rayitas que saltan de la nuca y se apagan (n: ticks desde el crujido) */
+function crujido(g: CanvasRenderingContext2D, cab: V, n: number): void {
+  const l = n < 4 ? n : 8 - n;
+  if (l <= 0) return;
+  const [cx, cy] = q(cab[0] - 7, cab[1] + 3);
+  g.fillStyle = "#fff2c8";
+  for (let k = 0; k <= l; k++) { g.fillRect(cx - 1 - k, cy - 1 - k, 1, 1); g.fillRect(cx - 2 - k, cy + 1, 1, 1); g.fillRect(cx - 1 - k, cy + 3 + k, 1, 1); }
+}
 
 const GOLPES_NUEVOS: Partial<Record<IdGolpe, Clave[]>> = {
   burla: BURLA,
@@ -1674,8 +1684,11 @@ export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | nu
     if (_golpe?.carga && l.golpeT === _golpe.carga.t && l.carga > 0) pose = esfuerzoPose(pose, l.carga);
     // estudiar desde arriba: casi quieta en el aire, respira
     if (l.golpe === "esp_lado_aire" && l.golpeT < 26) pose = tronco(pose, 0, -respiro(l.golpeT, 24));
-    // burla: el humo de la calada sale hacia el rival, sube y se deshace
-    if (l.golpe === "burla" && l.golpeT >= 16 && l.golpeT < 46) { const t = l.golpeT; return D(con(pose, { efectos: (g) => humoQueSube(g, q(13 + Math.min(8, (t - 16) / 2), -50), (t - 16) / 30) })); }
+    // burla: el crujido del cuello, al echar la cabeza atrás y al vencerla adelante
+    if (l.golpe === "burla") {
+      const t = l.golpeT, n = t >= 12 && t < 20 ? t - 11 : t >= 30 && t < 38 ? t - 29 : 0;
+      if (n) { const cab = pose.cab; return D(con(pose, { efectos: (g) => crujido(g, cab, n) })); }
+    }
     // escalada: el arpón con cuerda sale de la mano (si se clava, la cuerda la dibuja el escenario hasta el ancla)
     if (l.golpe === "esp_arriba" && l.golpeT >= 4 && !l.ancla) return D(con(pose, { efectos: cuerdaEscalada(pose, l.golpeT) }));
     return D(pose, GIRO_AEREO[l.golpe]?.(l.golpeT));
@@ -1748,7 +1761,7 @@ export const POSES_REPERTORIO: Record<string, Pose[]> = {
   "Reacciones": [BLOQUEA, BLOQUEA_GOLPE, ROTA, ROTA_B, ESQUIVA, RUEDA, GOLPEADA, GOLPEADA_LEVE, GOLPEADA_ESPALDA, DESPEDIDA, DESPEDIDA_B, DESPEDIDA_ESPALDA, TUMBADA, DESPEGA, SENTADA, RODILLA, AGARRADA, AGARRADA_TIRA, AGARRADA_PATALEA, ATRAPADA, ATRAPADA_MIRA, ATRAPADA_TIRON, INDEFENSA_B, PARADA, TRASTABILLA, INCORPORA],
   "Bordes, pared y giro": [COLGADA, COLGADA_B, TREPA, SALTO_PARED, SE_GIRA, ARRANCA, DERRAPE, PIVOTE, GIRO_FRENTE, GIRO_CRUZA, GIRO_SALE, ASIENTA],
   "Partida": [ENTRADA, ENT_TIRA, ENT_SUBE, VIC_ALZA, VICTORIA, VICTORIA_B, VICTORIA_C, DERROTA, DERROTA_B],
-  "Burla": [BUR_CALADA, BUR_SOPLA, BUR_LLAMA, BUR_LLAMA_B],
+  "Burla": [CUE_MANO, CUE_ATRAS, CUE_DELANTE, CUE_HOMBROS],
 };
 /* Golpes ya dibujados en el estilo nuevo, con sus claves (fotograma de inicio y pose) */
 const GOLPES: Partial<Record<IdGolpe, Clave[]>> = { ...GOLPES_SUELO, ...GOLPES_AIRE, ...GOLPES_ESPECIALES, ...GOLPES_NUEVOS };

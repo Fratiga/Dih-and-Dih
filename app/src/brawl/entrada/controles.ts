@@ -30,14 +30,15 @@ const DEFECTO_TECLAS: Record<Teclado, Mapa> = {
   teclado1: { izq: ["KeyA"], der: ["KeyD"], arr: ["KeyW"], aba: ["KeyS"], lig: ["KeyU"], med: ["KeyI"], fue: ["KeyO"], aga: ["KeyK"], blo: ["KeyL"], sal: ["Space"], bur: ["KeyJ"], cor: ["KeyQ"] },
   teclado2: { izq: ["ArrowLeft"], der: ["ArrowRight"], arr: ["ArrowUp"], aba: ["ArrowDown"], lig: ["Numpad4"], med: ["Numpad5"], fue: ["Numpad6"], aga: ["Numpad2"], blo: ["Numpad3"], sal: ["Numpad0"], bur: ["Numpad1"], cor: ["NumpadAdd"] },
 };
-// mando estándar: A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, L3 10. El Fuerte en B y la burla en RB (9-dic-2026)
-const DEFECTO_MANDO: Partial<Record<Accion, number[]>> = { lig: [2], med: [3], fue: [1], aga: [4], blo: [6, 7], sal: [0], bur: [5], cor: [10] };
+// mando estándar: A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, L3 10. El Fuerte en B, el agarre en RB y la burla en
+// LB, lejos de los botones de golpe (9-dic-2026)
+const DEFECTO_MANDO: Partial<Record<Accion, number[]>> = { lig: [2], med: [3], fue: [1], aga: [5], blo: [6, 7], sal: [0], bur: [4], cor: [10] };
 
 const copia = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 export let TECLAS: Record<Teclado, Mapa> = copia(DEFECTO_TECLAS);
 export let MANDO: Partial<Record<Accion, number[]>> = copia(DEFECTO_MANDO);
 try {
-  const g = JSON.parse(localStorage.getItem("brawlTeclas2") || "null");
+  const g = JSON.parse(localStorage.getItem("brawlTeclas3") || "null");
   if (g?.teclas) for (const t of ["teclado1", "teclado2"] as Teclado[]) TECLAS[t] = { ...TECLAS[t], ...g.teclas[t] };
   if (g?.mando) MANDO = { ...MANDO, ...g.mando };
 } catch { /* sin guardado */ }
@@ -48,7 +49,7 @@ const recalcular = () => { TODAS = new Set(Object.values(TECLAS).flatMap((m) => 
 recalcular();
 function guardarTeclas(): void {
   recalcular();
-  try { localStorage.setItem("brawlTeclas2", JSON.stringify({ teclas: TECLAS, mando: MANDO })); } catch { /* sin almacenamiento */ }
+  try { localStorage.setItem("brawlTeclas3", JSON.stringify({ teclas: TECLAS, mando: MANDO })); } catch { /* sin almacenamiento */ }
 }
 
 /* Cambiar una tecla: si ya la usaba otra acción del mismo teclado, esa se queda sin ella */

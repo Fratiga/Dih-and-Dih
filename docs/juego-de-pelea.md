@@ -53,7 +53,7 @@ Siete botones más la dirección. Son los mismos para todos los personajes. Desd
 | Ligero | Golpe rápido y corto. Abre los combos |
 | Medio | Golpe de alcance y velocidad intermedios |
 | Fuerte | Golpe lento y potente. De pie y hacia arriba se carga manteniendo el botón (+40 % de daño) |
-| Burla | Provoca: una animación de un segundo sin cajas, solo en el suelo y fuera de una cancelación |
+| Burla | Provoca: una animación de un segundo sin cajas, solo en el suelo y fuera de una cancelación. Torvrena se cruje el cuello |
 | Agarre | Agarra a un rival cercano. Con él agarrado, una dirección lo lanza y cada botón hace algo distinto (ver «Con el rival agarrado») |
 | Bloqueo | Mantener: guardia. Con dirección: esquiva. En el aire: esquiva aérea |
 | Salto | Tocar: salto corto. Mantener: salto completo. En el aire: saltos extra |
@@ -66,10 +66,10 @@ Siete botones más la dirección. Son los mismos para todos los personajes. Desd
 |---|---|---|
 | Neutro | ↓↘→ | El cuarto de círculo hacia delante: los que salen hacia delante (el arpón) |
 | Lado | ↓↙← | El cuarto de círculo hacia atrás. Sin media vuelta: mira adonde miraba al empezar |
-| Arriba | →↓↘ | El «puño del dragón»: los que suben (la escalada) |
+| Arriba | ↓↘→↗ (vale ↓↘↗) | El cuarto de círculo que termina con la palanca arriba: los que suben (la escalada). Hasta el 9-dic-2026 era →↓↘, que al usuario le costaba hacer |
 | Abajo | ↓ · ↓ | Dos veces abajo, soltando entre medias (la trampa, en el suelo) |
 
-Si caben dos movimientos (andar hacia delante y hacer ↓↘→ también contiene →↓↘), gana el que terminó más tarde. En el aire salen las versiones aéreas. Mantener abajo y pulsar un golpe sigue siendo el golpe agachado. La CPU usa los especiales directamente.
+Si caben dos movimientos (↓↘→↗ también contiene ↓↘→), gana el que terminó más tarde. En el aire salen las versiones aéreas. Mantener abajo y pulsar un golpe sigue siendo el golpe agachado. La CPU usa los especiales directamente.
 
 **Combinaciones con medidor:**
 - Movimiento + Fuerte: especial potenciado (1 segmento). Sin medidor sale el especial normal.
@@ -84,8 +84,8 @@ Si caben dos movimientos (andar hacia delante y hacer ↓↘→ también contien
 | Ligero | U | 4 del numérico | X |
 | Medio | I | 5 | Y |
 | Fuerte | O | 6 | B o stick derecho (Fuerte en esa dirección) |
-| Burla | J | 1 | RB |
-| Agarre | K | 2 | LB |
+| Burla | J | 1 | LB (lejos de los golpes) |
+| Agarre | K | 2 | RB |
 | Bloqueo | L | 3 | LT o RT |
 | Salto | Espacio | 0 | A |
 

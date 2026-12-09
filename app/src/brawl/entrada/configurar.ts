@@ -11,7 +11,7 @@ export function panelControles(): HTMLElement {
   const notas = document.createElement("p");
   notas.textContent = "Correr: dos toques seguidos en la misma dirección (menos de 0,4 s) o mantener Correr con la dirección. " +
     "En el aire, la dirección elige el aéreo (neutro, adelante, atrás, arriba, abajo) y Ligero, Medio o Fuerte su fuerza. " +
-    "Especiales (no hay botón de Especial): un movimiento de la dirección y luego Ligero o Medio. ↓↘→ especial neutro, ↓↙← especial de lado, →↓↘ especial hacia arriba, ↓·↓ (dos veces abajo) especial hacia abajo. " +
+    "Especiales (no hay botón de Especial): un movimiento de la dirección y luego Ligero o Medio. ↓↘→ especial neutro, ↓↙← especial de lado, ↓↘→↗ especial hacia arriba, ↓·↓ (dos veces abajo) especial hacia abajo. " +
     "Con Fuerte sale el especial potenciado (1 segmento); con Medio y Fuerte a la vez, la definitiva (3 segmentos). " +
     "Ligero + Medio tras acertar o ser bloqueado: cancelación (1 segmento). Bloqueo mantenido: guardia; sus primeros ticks son el bloqueo perfecto. " +
     "Con un rival agarrado: una dirección lo lanza; Ligero, Medio y Fuerte hacen su golpe; Ligero y Medio a la vez, el agarre especial; Bloqueo pasa por detrás; Agarre lo suelta. Burla: provoca. " +

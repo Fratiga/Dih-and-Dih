@@ -18,13 +18,14 @@ export function numpad(e: Entrada, dir: 1 | -1): number {
   return 5 + f + (v > 0 ? 3 : v < 0 ? -3 : 0);
 }
 
-/* Las secuencias, de la que manda más a la que menos (la del dragón contiene un cuarto de círculo):
-   arriba  →↓↘ (623): sube, como un puñetazo del dragón
+/* Las secuencias (si caben varias gana la que terminó más tarde; a igualdad, el orden de la lista):
+   arriba  ↓↘→↗ (2369): el cuarto de círculo que termina con la palanca arriba; vale también ↓↘↗. Antes era →↓↘
+           (el puño del dragón), que al usuario le costaba hacer (9-dic-2026)
    neutral ↓↘→ (236): hacia delante, el cuarto de círculo de los proyectiles
    lado    ↓↙← (214): el cuarto de círculo hacia atrás
    abajo   ↓·↓ (2·2): dos veces abajo, soltando entre medias */
 const SECUENCIAS: [Movimiento, ((d: number) => boolean)[]][] = [
-  ["arriba", [(d) => d === 6, (d) => d === 2 || d === 1, (d) => d === 3]],
+  ["arriba", [(d) => d === 2, (d) => d === 3 || d === 6, (d) => d === 9]],
   ["neutral", [(d) => d === 2, (d) => d === 3, (d) => d === 6]],
   ["lado", [(d) => d === 2, (d) => d === 1, (d) => d === 4]],
   ["abajo", [(d) => d === 2 || d === 1 || d === 3, (d) => d >= 4, (d) => d === 2 || d === 1 || d === 3]],
