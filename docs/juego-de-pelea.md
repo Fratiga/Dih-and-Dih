@@ -266,21 +266,118 @@ Prepara el terreno y castiga a quien cae en él. Es táctica y paciente.
 - **Pasiva, Aguantar el impacto:** dos veces por vida, un golpe recibido mientras ataca no la interrumpe y le hace menos daño. *Fuente: ficha de combate, reacción de 2 usos que reduce el daño.*
 - **Definitiva, Cacería:** lanza los tres arpones a la vez, arrastra a los enganchados y remata con la hachuela. *Fuente: los tres arpones de su equipo.*
 
-#### Cassius Coldgrave: el que guarda la distancia («zoner»)
+#### Cassius Coldgrave: el pistolero que no quiere pelear (revisado el 9-dic-2026, pendiente de tu aprobación)
 
-Inspirado en Happy Chaos (Guilty Gear Strive): una postura de tiro con munición y un foco que mejora la puntería. Pelea sucio y huye.
+**Quién es.** Un pistolero de ballesta, chulo y charlatán, que por dentro está muerto de miedo. Con la ballesta en la mano es temible: tiene muy buena puntería y sus virotes hacen buen daño. Sin ella es un desastre: no tiene fuerza (Fuerza 10 en su ficha), pega como quien no ha peleado nunca y cualquier golpe lo manda lejos. Todo su kit gira en torno a una pregunta: ¿le dejas tiempo para apuntar? Lo que haga más daño se paga con tiempo quieto y vulnerable, y si lo presionan de cerca, le tiembla el pulso.
 
-- **Peso:** ligero y rápido. *Fuente: conjuro Zancada (Longstrider) y la bio, «cobarde».*
-- **Mecánica propia, Marca del cazador y foco:** marca a un rival. Mientras esté marcado, la **barra de foco** de Cassius sube mientras no le golpean. Con foco alto, sus disparos a ese rival vuelan más rectos, llegan más lejos y hacen más daño. Recibir un golpe baja el foco. *Fuente: conjuro Marca del cazador de su ficha. La forma viene del Focus de Happy Chaos, como pediste.*
-- **Especial neutral, Postura de tiro:** saca la ballesta. En la postura, Ligero dispara, Medio recarga, Fuerte apunta (sube el foco más rápido) y Bloqueo la guarda. Cargador de 6 virotes. *Fuente: ataque a distancia de su ficha (1d10+1d8 perforante) y el estilo de combate Arquería. La postura sigue a la de Happy Chaos.*
-- **Especial abajo, Marca del cazador:** lanza la marca contra el rival más cercano a la vista. *Fuente: conjuro Marca del cazador.*
-- **Especial lado, Golpe del céfiro:** un desplazamiento rápido que atraviesa a los rivales sin que lo golpeen. El siguiente disparo hace más daño. *Fuente: conjuro Zephyr Strike de su ficha.*
-- **Especial arriba, Huida:** un salto hacia atrás para escapar, en la línea de su cobardía. *Sin fuente en la ficha; aprobado por ti.*
-- **Golpe sucio, Patada de tierra:** atrás + Medio mientras huye. Levanta tierra hacia el rival y lo deja cegado un momento. *Fuente: lo que me dijiste, «patea tierra mientras huye».*
-- **Pasiva, Asesino de colosos:** más daño contra rivales que ya tienen daño acumulado. *Fuente: rasgo de su ficha, +1d8 contra criaturas por debajo de su máximo de PV.*
-- **Pasiva, Defensa ante ataques múltiples:** dentro de un mismo combo, cada golpe del mismo rival le hace menos daño. *Fuente: rasgo de su ficha, +4 a la CA contra el resto de ataques de esa criatura en su turno.*
-- **Guardia débil:** su barra de aguante es menor. *Fuente: carta de Triunfos, «Cobarde: no puede bloquear».* Todos los personajes bloquean, como pediste, así que se traduce en una guardia peor.
-- **Definitiva, El cargador entero:** vacía la ballesta en una ráfaga que persigue al rival marcado. *Fuente: la ballesta y la Marca del cazador.*
+**Inspiración.** Happy Chaos (Guilty Gear Strive), como pediste, en el manejo del arma:
+- la postura de tiro, en la que no puede cubrirse;
+- la mira que tarda en asentarse sobre el rival;
+- el cargador que solo se rellena recargando a mano;
+- una barra de concentración que se gasta apuntando;
+- la maldición que marca al rival;
+- un señuelo que recibe un golpe por él.
+
+Lo propio de Cassius es el miedo: la barra no es «concentración» sino **temple**, y se le va más deprisa cuanto más cerca tiene al rival.
+
+**Fuentes:**
+- **la ficha:** Destreza 24, Sabiduría 22, Fuerza 10, ballesta 1d10+1d8 perforante, 25 virotes, Marca del cazador, Golpe del céfiro, Zancada, Asesino de colosos, Defensa ante ataques múltiples y estilo Arquería;
+- **la crónica:** cobarde y codicioso, charlatán con carisma, jefe de Billy, Voss y Victor, la vez que volvió a por Torvrena;
+- **la carta de Triunfos:** «Cobarde: no puede bloquear», y el vínculo de su banda, «Billy tapa»;
+- **tus dibujos y los retratos del elenco:** el normal, con la sonrisa enorme; el de elegirlo, con un ojo asomando y sudando.
+
+**Peso y movimiento**
+- **Ligero y frágil:** sale volando con poco (retroceso ×1,15; Torvrena tiene ×0,9). *Fuente: ficha (Fuerza 10) y lo que me dijiste, «cómicamente débil».*
+- **Rápido andando y corriendo**, el más rápido de los que hay. *Fuente: conjuro Zancada (Longstrider).*
+- **Guardia de cobarde:** aguante 70 (Torvrena, 110). Se le rompe enseguida. *Fuente: carta de Triunfos, «Cobarde: no puede bloquear». Todos bloquean, como pediste, así que se traduce en una guardia peor.*
+
+**La ballesta: postura, munición y temple** (su mecánica propia)
+- **Desenfundar** (↓↙← + golpe: la mano baja y va atrás, a la funda de la cadera). Saca la ballesta de mano y apunta. Aparece una **mira** sobre el rival más cercano, que tarda en asentarse (unos 40 ticks). Mientras no está asentada, los virotes se desvían un poco; asentada, van rectos a donde está.
+  - **Dentro de la postura** puede andar (despacio), pero **no puede cubrirse**. Ligero dispara, Medio recarga, Fuerte apunta con calma y Bloqueo enfunda (unos 8 ticks, y entonces ya se cubre). Saltar o recibir un golpe le hace perder la postura.
+  - *Fuente: la ballesta de su ficha y tu dibujo (la sostiene con el brazo estirado, como una pistola). La forma, de At the Ready de Happy Chaos.*
+- **Disparar** (Ligero en postura): un virote rápido hacia la mira, 6 %. Gasta un virote y algo de temple. *Fuente: ataque de ballesta, 1d10+1d8.*
+- **Apuntar con calma** (Fuerte en postura, mantenido): se planta quieto, la mira se asienta enseguida y, al soltar, el virote sale más rápido y más recto (9 %) con un empujón que lo saca de distancia.
+  - Es su mejor disparo y su momento más vulnerable: no se mueve mientras apunta.
+  - Contra el rival marcado, la mira se asienta casi al instante.
+  - *Fuente: estilo de combate Arquería (+2 al ataque). Es tu idea del «Steady Aim» con la Marca del cazador.*
+- **Cargador de 5 virotes.** No se recarga solo. Con el cargador vacío, la ballesta hace clic.
+- **Recargar** (Medio en postura, o ↓·↓ + golpe fuera de ella): rellena el cargador entero en unos 40 ticks. Durante la recarga recibe más retroceso (es un contragolpe), así que recargar delante del rival se castiga. *Fuente: los 25 virotes de su ficha (cinco cargadores). La forma, del Reload de Happy Chaos.*
+- **Temple:**
+  - **Se gasta:** con la ballesta fuera, con cada disparo y, sobre todo, cuando hay un rival cerca. Pegado a él, se le va el doble de deprisa.
+  - **Se recupera:** solo, con la ballesta enfundada y lejos de los rivales.
+  - **Si se le acaba:** le tiembla el pulso, se le escurre la ballesta y la recoge torpemente (unos 40 ticks vulnerables). No puede volver a desenfundar hasta recuperar un tercio.
+  - *Fuente: lo que me dijiste, «confiado, pero en secreto un cobarde». La forma, de la barra de concentración de Happy Chaos.*
+
+**Especiales** (cada uno con su movimiento: ver «Movimientos por personaje» abajo)
+- **Marca del cazador** (↓↘→ + golpe): lanza la marca como una bola en arco. Si da, el rival queda marcado unos 5 segundos o hasta que a Cassius le peguen (se le va la concentración).
+  - **Contra el marcado:** la mira se asienta enseguida y los virotes hacen un 30 % más.
+  - *Fuente: conjuro Marca del cazador. La forma, de Curse de Happy Chaos.*
+- **Golpe del céfiro** (←↙↓↘→, media luna hacia delante, + golpe): un desplazamiento rapidísimo que atraviesa al rival sin que lo golpeen. El siguiente virote hace más daño.
+  - Es su forma de salir cuando lo arrinconan, y la de reposicionarse. Al terminar queda unos ticks vendido, de espaldas al rival si lo cruzó.
+  - *Fuente: conjuro Zephyr Strike de su ficha. La forma, de Roll de Happy Chaos.*
+- **«¡Billy, cúbreme!»** (↓·↓ + golpe con la ballesta fuera; fuera de la postura, ↓·↓ es recargar). Billy, su matón cabra, aparece un momento delante de él, se come un golpe y se va, mientras Cassius retrocede.
+  - **Cuesta medio segmento de medidor:** a Billy hay que pagarle.
+  - *Fuente: la crónica (Billy trabajaba para él) y el vínculo de su banda en Triunfos, «Billy tapa». La forma, de Scapegoat de Happy Chaos (que, además, es una cabra).*
+- **Zancada** (↓↙←↖ + golpe): su recuperación. Un salto enorme **hacia atrás** y hacia arriba, una vez por vuelo, y luego queda indefenso. El movimiento termina con la palanca hacia atrás y arriba: huir es lo suyo. *Fuente: conjuro Zancada (Longstrider) y su cobardía.*
+- **En el aire:**
+  - **Disparo al vuelo** (↓↙← + golpe): un solo virote en diagonal hacia abajo, sin postura. Gasta virote y temple.
+  - **Marca del cazador aérea** (↓↘→ + golpe).
+
+**Golpes normales: los de alguien que no sabe pelear**
+Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones largas. La gracia está en la animación: cierra los ojos, aparta la cara, se tropieza. *Fuente: Fuerza 10 en su ficha y lo que me dijiste, «sus golpes físicos deben sentirse poco profesionales y débiles».*
+- **Ligero, bofetada:** con la mano abierta y apartando la cara.
+- **Medio, patadita:** una patada a la espinilla que casi le hace perder el equilibrio.
+- **Fuerte, culatazo:** el único golpe que de verdad empuja, con la culata de la ballesta. Lento y se pasa de largo; si falla, tropieza.
+- **Abajo:**
+  - Ligero: un pisotón.
+  - Medio: **patada de tierra**, que levanta tierra a la cara del rival y lo deja cegado un instante (no ve la mira de Cassius ni dónde está).
+  - Fuerte: un barrido que lo deja sentado.
+  - *Fuente de la patada de tierra: lo que me dijiste, «pelea sucio, patea tierra al huir».*
+- **Hacia arriba:**
+  - Ligero: un manotazo al aire.
+  - Medio: sombrerazo, golpeando con el sombrero.
+  - Batazo: un disparo de la ballesta hacia arriba sin postura, que gasta un virote. Es su único antiaéreo de verdad, y si no tiene virotes, hace clic.
+- **Al correr:** se tropieza y cae hacia delante de hombro. *Es la gracia de su torpeza.*
+- **Aéreos:** pataleo, patadas torpes y un pisotón con las dos botas. El de abajo fuerte es un culatazo en picado.
+- **Agarre y lanzamientos:** agarra mal y lanza poco (no tiene fuerza). Su lanzamiento hacia atrás es un empujón y salir corriendo.
+- **Agarre especial** (Ligero + Medio con el rival agarrado): **le dispara a quemarropa**. El único lanzamiento que hace daño de verdad. Gasta un virote.
+
+**Pasivas**
+- **Asesino de colosos:** sus virotes hacen un poco más (+1) a quien ya tiene más del 50 %. *Fuente: rasgo de su ficha, +1d8 contra criaturas heridas.*
+- **Defensa ante ataques múltiples:** dentro de un mismo combo, cada golpe del mismo rival le hace menos daño que el anterior. Frágil, pero escurridizo. *Fuente: rasgo de su ficha.*
+- No entra Enemigo predilecto (draconianos, mutantes y no muertos): en el juego no hay esos rivales.
+
+**Burla: presumir.** Hace girar la ballesta en el dedo y sopla la punta, como un pistolero. Dura un segundo largo y es vulnerable, pero **le devuelve temple**: hacerse el valiente le calma los nervios.
+- Es la única burla con efecto, y se paga como el Focus de Happy Chaos: mucho tiempo quieto delante del rival.
+- *Fuente: carismático y charlatán, de la crónica.*
+
+**Definitiva, «Esta vez no huye»** (3 segmentos). Deja de temblar, se le ve el ojo por primera vez y vacía el cargador entero sobre el rival marcado, esté donde esté.
+- **Si no hay rival marcado,** dispara al más cercano.
+- **Al terminar,** sopla la ballesta y vuelve a sudar.
+- **Si no tiene virotes,** no sale: al menos uno tiene que haber.
+- *Fuente: la crónica, la única vez que, en vez de huir, volvió a por Torvrena. La forma, de Deus Ex Machina de Happy Chaos (busca al rival en toda la pantalla).*
+
+**Animación y personalidad**
+- **Reposo de dos caras:**
+  - **Lejos del rival y con temple:** chulo. Mastica el puro, enseña la sonrisa enorme y gira la ballesta.
+  - **Rival cerca o temple bajo:** el retrato de elegirlo. Le asoma un ojo bajo el ala del sombrero, suda y sonríe a la fuerza.
+  - El jugador ve el miedo de Cassius sin mirar la barra.
+- **Nunca se le ven los ojos,** salvo con miedo (uno) y en la definitiva.
+- **Golpes y reacciones exagerados:** grita, se le vuela el sombrero, rueda por el suelo. Lo que en Torvrena es peso, en Cassius es aspaviento.
+- **Entrada:** llega silbando con el sombrero calado y se toca el ala, saludando.
+- **Victoria:** presume y le cuenta a nadie lo bien que lo hizo, y sopla la ballesta.
+- **Derrota:** se hace el muerto, y luego mira de reojo para ver si funcionó.
+
+**Cómo se le gana (para que no sea un tirador imbatible)**
+- **De cerca, en postura,** no se puede cubrir y no tiene golpes que asusten. Encima, el temple se le va el doble de rápido.
+- **Recargar, apuntar con calma y presumir** son momentos largos y quietos. Quien los lea, castiga.
+- **La mira tarda en asentarse:** los primeros virotes se desvían. Esquivar o moverse sin parar le hace gastar munición y temple.
+- **Con la guardia débil y saliendo volando con poco,** una buena entrada le cuesta caro.
+- **Sus salidas** (céfiro, Billy y Zancada) tienen coste o recuperación, y son castigables si se leen.
+
+**Movimientos por personaje (cambio de sistema que propongo).** Hoy cada movimiento corresponde a una dirección fija, igual para todos: ↓↘→ es el neutro, ↓↙← el de lado, etc.
+- **Para Cassius** propongo que cada kit diga qué movimiento saca cada especial y que pueda tener más de cuatro: tiene seis. Así cada movimiento puede contar lo que hace: ↓↙← es echar mano a la funda, la media luna hacia delante es lanzarse, y ↓↙←↖ es huir hacia atrás y arriba.
+- **Torvrena** seguiría igual.
 
 #### Hooey Magoo: pegador pesado y luchador de agarre
 
