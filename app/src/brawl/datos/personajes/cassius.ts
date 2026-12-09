@@ -22,7 +22,7 @@ export const CASSIUS: DefPersonaje = {
   disjunto: 4,          // la culata de la ballesta, en los golpes con ella
   kit: "cassius",
   // virotes en el cargador, coraje (0-1000), postura de tiro, mira asentada (0-40), pánico, céfiro cargado, último nivel de carga
-  recursos: { virotes: 5, coraje: 1000, postura: 0, mira: 0, panico: 0, cefiro: 0, nivel: 0, sinVirote: 0 },
+  recursos: { virotes: 5, coraje: 1000, postura: 0, mira: 0, panico: 0, cefiro: 0, nivel: 0, clic: 0, sinVirote: 0 },
   movimientos: [
     { pasos: "4,1,2,3,6", golpe: "esp_k_cefiro" },                 // media luna hacia delante: cruzar al rival
     { pasos: "2,1,4,7", golpe: "esp_arriba" },                     // ↓↙←↖: Zancada, huir hacia atrás y arriba

@@ -251,6 +251,55 @@ const GUIONES = {
     ticks: 900,
   },
 };
+/* ---------- Cassius (9-dic-2026): los guiones de siempre con él (índice 3 en PERSONAJES) y uno con todo su kit ---------- */
+const AIRE_ALTO = "{ const l = e.p.luchadores[0]; l.y = 160 * 100; l.vy = -900; l.suelo = -1; l.estado = 'aire'; l.t = 20; }";
+const POSTURA = "{ const l = e.p.luchadores[0]; l.recursos.postura = 1; l.recursos.mira = 40; }";
+/* un movimiento de palanca: una dirección por tick y el golpe en la última */
+const mov = (nombre, dirs, esperar, antes = "") => dirs.map((d, i) => paso(i ? "" : nombre, d, 1, i === dirs.length - 1 ? esperar : 0, i ? "" : antes));
+for (const id of ["suelo", "aire", "aereos", "reacciones", "desplazamiento", "momentos"]) {
+  GUIONES[`cassius-${id}`] = { ...GUIONES[id], luchadores: [3, 1] };
+}
+GUIONES["cassius-reposo"] = { luchadores: [3, 1], fuentes: ["maniqui", "maniqui"], pasos: [paso("reposo", 0, 1, 440, COLOCAR(250, 480)), paso("reposo con miedo", 0, 1, 90, COLOCAR(250, 290))] };
+GUIONES["cassius-golpes"] = {
+  luchadores: [3, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    paso("ligero", B.LIG, 1, 30, COLOCAR(250, 282)),
+    paso("medio", B.MED, 1, 40, COLOCAR(250, 282)),
+    paso("fuerte", B.FUE, 1, 60, COLOCAR(250, 285)),
+    paso("ligero arriba", B.ARR | B.LIG, 1, 30, COLOCAR(250, 480)),
+    paso("medio arriba", B.ARR | B.MED, 1, 40, COLOCAR(250, 480)),
+    paso("disparo arriba", B.ARR | B.FUE, 1, 50, COLOCAR(250, 480)),
+    paso("burla", 1 << 12, 1, 80, COLOCAR(250, 480)),
+  ],
+};
+GUIONES["cassius-kit"] = {
+  luchadores: [3, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    ...mov("desenfundar", [B.ABA, B.ABA | B.IZQ, B.IZQ, B.IZQ | B.LIG], 30, COLOCAR(200, 420)),
+    paso("disparo", B.LIG, 1, 30, COLOCAR(200, 420) + POSTURA),
+    paso("disparo cargado", B.LIG, 80, 60, COLOCAR(200, 420) + POSTURA),
+    paso("apuntar con calma", B.FUE, 40, 40, COLOCAR(200, 420) + POSTURA),
+    paso("andar en la postura", B.DER, 40, 10, COLOCAR(150, 480) + POSTURA),
+    paso("recargar", B.MED, 1, 45, COLOCAR(200, 420) + POSTURA + "e.p.luchadores[0].recursos.virotes = 1;"),
+    paso("clic sin virotes", B.LIG, 1, 25, COLOCAR(200, 420) + POSTURA + "e.p.luchadores[0].recursos.virotes = 0;"),
+    paso("enfundar", B.BLO, 1, 20, COLOCAR(200, 420) + POSTURA),
+    paso("se le cae", 0, 1, 50, COLOCAR(200, 420) + POSTURA + "e.p.luchadores[0].recursos.coraje = 2;"),
+    ...mov("marca del cazador", [0, B.IZQ, B.IZQ, B.DER | B.LIG], 50, COLOCAR(220, 330)),
+    ...mov("tropezón", [B.ABA, B.ABA | B.DER, B.DER | B.MED], 60, COLOCAR(220, 320)),
+    ...mov("céfiro", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.LIG], 40, COLOCAR(240, 300)),
+    ...mov("cúbreme", [B.ABA, 0, B.ABA | B.LIG], 40, COLOCAR(250, 300) + POSTURA + "medidor(0, 100);"),
+    ...mov("zancada", [B.ABA, B.ABA | B.IZQ, B.IZQ, B.IZQ | B.ARR | B.LIG], 70, COLOCAR(300, 480)),
+    ...mov("disparo al vuelo", [B.ABA, B.ABA | B.IZQ, B.IZQ | B.LIG], 50, COLOCAR(250, 480) + AIRE_ALTO),
+    ...mov("marca aérea", [0, B.IZQ, B.IZQ, B.DER | B.LIG], 50, COLOCAR(250, 480) + AIRE_ALTO),
+    paso("agarre que falla", B.AGA, 1, 40, COLOCAR(250, 400)),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 312)), paso("lanzar adelante", B.DER, 1, 50),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 312)), paso("lanzar atrás", B.IZQ, 1, 50),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 312)), paso("lanzar arriba", B.ARR, 1, 50),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 312)), paso("lanzar abajo", B.ABA, 1, 50),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 312)), paso("a quemarropa", B.LIG | B.MED, 1, 50),
+    ...mov("sin perdón", [B.ABA, B.ABA | B.DER, B.DER | B.MED | B.FUE], 140, COLOCAR(200, 420) + "medidor(0, 300);"),
+  ],
+};
 const G = GUIONES[guionId];
 if (!G) { console.error(`Guion desconocido: ${guionId}. Hay: ${Object.keys(GUIONES).join(", ")}`); process.exit(1); }
 

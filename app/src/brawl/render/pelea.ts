@@ -9,7 +9,7 @@ import { leer, pausaPulsada } from "../entrada/controles.ts";
 import type { Fuente } from "../entrada/controles.ts";
 import { anchoTexto, dibujarTexto } from "./letra.ts";
 import { IABasica } from "../ia/basica.ts";
-import { ARTE, usarMomento } from "../arte/indice.ts";
+import { ARTE, usarMomento, usarRivales } from "../arte/indice.ts";
 import { contornear, crearLienzos } from "../arte/pixel.ts";
 import { EFECTOS, crearTexturasEfectos } from "./efectos-px.ts";
 import { SON, sonidoGolpe } from "./sonido.ts";
@@ -325,6 +325,25 @@ export class EscenaPelea extends Phaser.Scene {
         this.chispas.explode(24, x, y);
         cam.shake(160, 0.008);
         break;
+      case "virote":
+        SON.virote();
+        this.chispas.explode(3, x, y);
+        break;
+      case "clic":
+        SON.clic();
+        break;
+      case "señuelo":
+        SON.armadura();
+        this.chispas.explode(10, x, y);
+        this.destellos.push({ x, y, r: 16, vida: 10, max: 10, color: 0xfff1b8, anillo: true });
+        break;
+      case "marcado":
+        this.fx("estudio", x, y);
+        SON.estudio();
+        break;
+      case "panico":
+        SON.clic();
+        break;
       case "choque":
         SON.choque();
         this.destellos.push({ x, y, r: 14, vida: 10, max: 10, color: 0xfff1b8, anillo: true });
@@ -389,6 +408,7 @@ export class EscenaPelea extends Phaser.Scene {
   }
 
   private dibujarLuchador(l: Luchador, i: number): void {
+    if (i === 0) usarRivales(this.p.luchadores);
     const g = this.gLuchadores[i], marca = this.marcas[i].img, datos = this.textoDatos[i];
     g.clear();
     const oculto = l.estado === "ko" || l.estado === "fuera";
@@ -462,6 +482,17 @@ export class EscenaPelea extends Phaser.Scene {
     if (p.marca(l, "atrapado")) {
       g.fillStyle(0x8f96a3, 1).fillRect(-10, h / 2 - 4, 20, 4);
       for (let k = -9; k <= 7; k += 4) g.fillStyle(0xdfe4ea, 1).fillTriangle(k, h / 2 - 4, k + 2, h / 2 - 8, k + 4, h / 2 - 4);
+    }
+    if (p.marca(l, "cazado")) {
+      // la Marca del cazador: una mira que gira sobre la cabeza
+      const yy = -h / 2 - 18, a = p.tick / 10;
+      g.lineStyle(1, 0xb8e07a, 1).strokeCircle(0, yy, 5);
+      for (let k = 0; k < 4; k++) { const b = a + (k * Math.PI) / 2; g.lineBetween(Math.cos(b) * 3, yy + Math.sin(b) * 3, Math.cos(b) * 8, yy + Math.sin(b) * 8); }
+      g.fillStyle(0xf4f7d8, 1).fillRect(-1, yy - 1, 2, 2);
+    }
+    if (p.marca(l, "cegado")) {
+      // tierra en la cara: unos granos que dan vueltas alrededor de la cabeza
+      for (let k = 0; k < 6; k++) { const b = p.tick / 5 + k; g.fillStyle(0xb8a888, 0.9).fillRect(Math.round(Math.cos(b) * 7), Math.round(-h / 2 + 6 + Math.sin(b * 1.3) * 3), 2, 2); }
     }
     if (p.marca(l, "estudiado")) {
       const yy = -h / 2 - 18 + Math.round(Math.sin(p.tick / 8));
@@ -567,6 +598,26 @@ export class EscenaPelea extends Phaser.Scene {
         g.fillStyle(0xc9ced6, 1).fillTriangle(x + ux * 3 + uy * 3, y + uy * 3 - ux * 3, x + ux * 8, y + uy * 8, x + ux * 3 - uy * 3, y + uy * 3 + ux * 3);
         continue;
       }
+      if (pr.virote) {
+        // virote de ballesta: asta clara, punta de metal y plumas, con una estela corta
+        const x = pr.x / U, y = pr.y / U, vl = Math.hypot(pr.vx, pr.vy) || 1, ux = pr.vx / vl, uy = pr.vy / vl;
+        g.lineStyle(1, 0xfff1b8, pr.perfora ? 0.7 : 0.35).lineBetween(x - ux * 22, y - uy * 22, x - ux * 8, y - uy * 8);
+        g.lineStyle(2, OSCURO, 1).lineBetween(x - ux * 9, y - uy * 9, x + ux * 2, y + uy * 2);
+        g.lineStyle(1, 0xc9a46a, 1).lineBetween(x - ux * 8, y - uy * 8, x + ux * 1, y + uy * 1);
+        g.fillStyle(0xd8dde4, 1).fillTriangle(x + ux * 4, y + uy * 4, x + ux * 1 - uy * 2, y + uy * 1 + ux * 2, x + ux * 1 + uy * 2, y + uy * 1 - ux * 2);
+        g.fillStyle(0xf4b834, 1).fillRect(x - ux * 9 - 1, y - uy * 9 - 1, 2, 2);
+        if (pr.perfora) g.fillStyle(0xffe08a, 0.8).fillCircle(x + ux * 3, y + uy * 3, 2);
+        continue;
+      }
+      if (pr.efecto === "marcar") {
+        // la Marca del cazador: una bola de luz verde dorada que gira, con su estela
+        const x = pr.x / U, y = pr.y / U, a = this.p.tick / 4;
+        g.fillStyle(0xb8e07a, 0.25).fillCircle(x - pr.vx / U * 2, y - pr.vy / U * 2, 4);
+        g.fillStyle(0xb8e07a, 0.5).fillCircle(x, y, 5);
+        g.fillStyle(0xf4f7d8, 1).fillCircle(x, y, 2);
+        for (let k = 0; k < 4; k++) { const b = a + (k * Math.PI) / 2; g.fillStyle(0xe8f5a8, 1).fillRect(Math.round(x + Math.cos(b) * 6), Math.round(y + Math.sin(b) * 6), 1, 1); }
+        continue;
+      }
       const c = COLORES[pr.dueno % 4];
       const x = pr.x / U, y = pr.y / U, w = pr.w / U, h = pr.h / U;
       g.fillStyle(c, 0.35).fillRect(x - w / 2 - (pr.vx > 0 ? 8 : -8) - w / 2, y - h / 4, w, h / 2);
@@ -610,6 +661,13 @@ export class EscenaPelea extends Phaser.Scene {
       for (let k = 0; k < (l.recursos.arpones ?? 0); k++) { m.fillStyle(0xc9ced6, 1).fillRect(rx, 26, 2, 6); m.fillStyle(0x6b4a2e, 1).fillRect(rx, 30, 2, 2); rx += 4; }
       if (l.recursos.trampas !== undefined) rx += 3;
       for (let k = 0; k < (l.recursos.trampas ?? 0); k++) { m.fillStyle(0x8f96a3, 1).fillRect(rx, 28, 6, 3); rx += 8; }
+      // Cassius: los virotes del cargador y la barra de coraje (amarilla; roja con miedo, gris en pánico)
+      if (l.recursos.virotes !== undefined) {
+        for (let k = 0; k < 5; k++) { const hay = k < l.recursos.virotes; m.fillStyle(hay ? 0xc9a46a : 0x3a3644, 1).fillRect(rx, 25, 1, 7); m.fillStyle(hay ? 0xd8dde4 : 0x3a3644, 1).fillRect(rx, 25, 1, 2); rx += 3; }
+        const cor = Math.max(0, Math.min(1, (l.recursos.coraje ?? 0) / 1000));
+        m.fillStyle(0x2a2733, 1).fillRect(90, 34, 50, 2);
+        m.fillStyle(l.recursos.panico ? 0x6a6575 : cor < 0.33 ? 0xff6a4a : 0xf4b834, 1).fillRect(90, 34, Math.round(50 * cor), 2);
+      }
       const ret = this.retratos[i], arteR = ARTE[l.pj];
       if (ret && arteR) {
         const ctx = ret.tex.getContext();

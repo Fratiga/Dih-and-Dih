@@ -66,6 +66,10 @@ export function sonidoGolpe(fuerza: number): void {
 
 export const SON = {
   // la hoja de la hachuela al acertar: filo metálico que corta
+  // la cuerda de la ballesta: un chasquido seco y una vibración corta
+  virote: () => { ruido(0.04, 0.3, 2600, "bandpass", 1800, 3); tono(420, 0.09, "triangle", 0.12, 160); },
+  // sin virotes: el clic del gatillo
+  clic: () => { tono(3200, 0.02, "square", 0.08); tono(2200, 0.02, "square", 0.06, 0, 0.05); },
   tajo: () => { ruido(0.12, 0.3, 5000, "bandpass", 1600, 2); tono(1900, 0.08, "triangle", 0.12, 900); },
   // silbido de un golpe al soltarlo (más grave y largo cuanto más fuerte)
   silbido: (fuerte: number) => ruido(0.1 + fuerte * 0.1, 0.12 + fuerte * 0.08, 500, "bandpass", 2600 - fuerte * 900, 1.6),

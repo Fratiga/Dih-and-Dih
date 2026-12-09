@@ -14,6 +14,13 @@ import {
 } from "./torvrena-repertorio.ts";
 import type { Dibujo } from "./torvrena-repertorio.ts";
 import { arteDeEsqueleto } from "./esqueleto.ts";
+import { anotarEstadoC, dibujoAtrapadoC, dibujoCassius, dibujoDerrotaC, dibujoEntradaC, dibujoVictoriaC, usarMiedo } from "./cassius-repertorio.ts";
+import type { DibujoC } from "./cassius-repertorio.ts";
+import { conceptoDeFotograma } from "./cassius-disparo.ts";
+import { cabezaCassius, ponchoCassius, secuaz, usarPaletaC } from "./cassius-piezas.ts";
+import type { Secuaz } from "./cassius-piezas.ts";
+import { contornear, crearLienzos } from "./pixel.ts";
+import { CONTORNO } from "./torvrena-fuerte.ts";
 import type { ArteDatos } from "./esqueleto.ts";
 
 export interface ArtePersonaje {
@@ -204,10 +211,77 @@ const torvrenaArte: ArtePersonaje = {
   },
 };
 
-export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte };
+/* ---------- Cassius (arte/cassius-repertorio.ts, arte/cassius-disparo.ts, arte/cassius-piezas.ts) ---------- */
+/* El dibujo de cada luchador se calcula una vez por fotograma (dibujar) y lo reutilizan las capas de detrás y de
+   encima, que necesitan las marcas del cuerpo (punta del cigarro, de la ballesta, boca) */
+const dibujosC = new WeakMap<Luchador, { c: Concepto; giro: number; espejo: boolean; tick: number }>();
+function dibujoDeCassius(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto; giro: number; espejo: boolean } | null {
+  const ya = dibujosC.get(l);
+  if (ya && ya.tick === tick) return ya;
+  let d: DibujoC | null = null;
+  const enMomento = momento.cuenta > 0 || (momento.fin >= 0 && l.estado !== "ko" && l.estado !== "fuera");
+  if (momento.cuenta > 0) d = dibujoEntradaC(150 - momento.cuenta);
+  else if (enMomento) d = momento.ganadores.includes(l.idx) ? dibujoVictoriaC(momento.fin) : dibujoDerrotaC(momento.fin);
+  if (!d) {
+    if (l.estado !== "caminar" && l.estado !== "correr") arranque.delete(l);
+    const trampa = l.marcas.find((m) => m.tipo === "atrapado");
+    if (trampa && (l.estado === "quieto" || l.estado === "caminar")) d = dibujoAtrapadoC(Math.max(0, 50 - trampa.t));
+    else d = dibujoCassius(l, golpe, (ciclo) => fase(l, ciclo, 0.25));
+  }
+  if (!d) return null;
+  const c = conceptoDeFotograma(d.f);
+  const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, espejo: !!d.espejo, tick };
+  dibujosC.set(l, r);
+  return r;
+}
+/* ¿Tiene miedo? Con el rival encima o con poco coraje se le nota (el reposo de dos caras) */
+const rivales: { lista: Luchador[] } = { lista: [] };
+usarMiedo((l) => (l.recursos.coraje ?? 1000) < 300 || rivales.lista.some((o) => o !== l && o.estado !== "ko" && o.estado !== "fuera" && Math.abs(o.x - l.x) < 50 * U && Math.abs(o.y - l.y) < 40 * U));
+export function usarRivales(ls: Luchador[]): void { rivales.lista = ls; }
+const SECUACES: Secuaz[] = ["billy", "voss", "victor"];
+let lienzoSecuaz: ReturnType<typeof crearLienzos> | null = null;
+const cassiusArte: ArtePersonaje = {
+  ANCHO: 128, ALTO: 112, OX: 64, OY: 104,
+  dibujar(g, l, golpe, tick, paleta) {
+    anotarEstadoC(l);
+    usarPaletaC(paleta);
+    const d = dibujoDeCassius(l, golpe, tick);
+    if (!d) return;
+    g.save(); g.translate(d.c.dx ?? 0, 0); d.c.cuerpo(g); g.restore();
+  },
+  detras(g, l, golpe, tick, paleta) {
+    const d = dibujoDeCassius(l, golpe, tick);
+    if (d) { usarPaletaC(paleta); capa(g, d.c, "fondo", paleta); }
+  },
+  encima(g, l, golpe, tick, paleta) {
+    const d = dibujoDeCassius(l, golpe, tick);
+    if (d) { usarPaletaC(paleta); capa(g, d.c, "efectos", paleta); }
+    // «¡Cúbreme!»: uno de su banda se planta delante
+    if (l.estado === "ataque" && l.golpe === "esp_abajo") {
+      const t = l.golpeT, k = t < 2 ? 0 : t < 5 ? (t - 1) / 4 : t < 24 ? 1 : Math.max(0, 1 - (t - 24) / 5);
+      // con su contorno, como cualquier luchador, y un poco por delante de él (Cassius retrocede)
+      const lz = lienzoSecuaz ??= crearLienzos(128, 112);
+      lz.ga.clearRect(0, 0, 128, 112);
+      secuaz(lz.ga, SECUACES[l.golpeN % 3], [64 + 24, 104], 1, !l.marcas.some((m) => m.tipo === "cubierto") && t > 4);
+      g.save(); g.globalAlpha = k; contornear(lz, g, CONTORNO); g.restore();
+    }
+  },
+  retrato(g, paleta) {
+    usarPaletaC(paleta);
+    const lz = crearLienzos(32, 32);
+    ponchoCassius(lz.ga, [15, 27], [15, 44], { frente: 0.8 });
+    cabezaCassius(lz.ga, [14, 21], -0.08, { boca: "sonrisa", cigarro: 12 });
+    contornear(lz, g, CONTORNO);
+  },
+  giro(l, golpe) { return dibujoDeCassius(l, golpe, tickActual)?.giro ?? 0; },
+  mano() { return null; },
+};
+
+export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte, cassius: cassiusArte };
 
 /* Para revisar (grabador y hoja de evaluación): el nombre del dibujo de Torvrena que se ve en este fotograma */
 export function nombreDibujo(l: Luchador, golpe: Golpe | null): string {
+  if (l.pj === "cassius") return dibujosC.get(l)?.c.nombre ?? "";
   if (l.pj !== "torvrena") return "";
   if (enFuerte(l)) return dibujoFuerte(l.golpeT).nombre.replace(/^\d\. /, "");
   if (enCaza(l)) return dibujoCaza(l.golpeT).nombre;

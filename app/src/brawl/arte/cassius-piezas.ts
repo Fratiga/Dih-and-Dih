@@ -28,11 +28,12 @@ export const CONTORNO_C = "#0a0710";
 /* ---------- Cabeza y sombrero ---------- */
 
 export interface CaraCassius {
-  boca?: "sonrisa" | "dientes" | "abierta" | "sopla";
+  boca?: "sonrisa" | "dientes" | "abierta" | "sopla" | "mueca" | "o";   // mueca: aprieta los dientes con la cara torcida (golpea con los ojos cerrados); o: susto
   ojo?: boolean;        // con miedo: le asoma un ojo bajo el ala
   sudor?: number;       // gotas de sudor (0 a 2)
   cigarro?: number;     // ángulo del cigarro respecto a la cara (grados, + hacia abajo); NaN: sin cigarro
   brasa?: boolean;
+  sinSombrero?: boolean; // se lo ha quitado (lo lleva en la mano)
 }
 /* Cabeza de perfil o tres cuartos, mirando hacia delante (+x). piv: centro de la cara. inc: inclinación (radianes,
    + mira abajo). ala: inclinación propia del sombrero sobre la cabeza (+ la punta del ala baja). alza: el sombrero
@@ -72,6 +73,14 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
     // boca abierta del susto: hueco oscuro con la fila de dientes de arriba
     poligono(g, [P(1, 2), P(5.2, 1.6), P(5, 5.4), P(2, 5.4)], CAS.sombra);
     poligono(g, [P(1.4, 2.2), P(5, 1.9), P(5, 3), P(1.6, 3.2)], CAS.dientes);
+  } else if (boca === "mueca") {
+    // mueca: los dientes apretados en una boca torcida hacia abajo y una arruga de esfuerzo en la mejilla
+    poligono(g, [P(0.5, 2.6), P(5, 1.8), P(5.2, 4), P(1, 4.6)], CAS.sombra);
+    poligono(g, [P(1, 2.9), P(4.8, 2.2), P(4.8, 3.6), P(1.4, 4.1)], CAS.dientes);
+    linea(g, ...P(1.2, 3.5), ...P(4.8, 2.9), CAS.sombra, 1);
+    linea(g, ...P(-0.5, 0.5), ...P(0.5, 1.8), CAS.pielS, 1);
+  } else if (boca === "o") {
+    poligono(g, [P(2.5, 2.4), P(4.6, 2.2), P(4.8, 4.8), P(2.6, 5)], CAS.sombra);
   } else {
     // sopla: labios en pico, hacia delante
     poligono(g, [P(4, 2.4), P(5.6, 2.6), P(5.6, 3.8), P(4, 3.8)], CAS.pielS);
@@ -99,7 +108,11 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
     const s = P(1.5 + i * 2.5, -0.8 + i * 1.5);
     rect(g, Math.round(s[0]), Math.round(s[1]), 1, 2, CAS.sudor);
   }
-  sombreroCassius(g, sum(sum(piv, por(d, 0.6)), por(n, -4.4 - alza)), inc + ala);
+  if (cara.sinSombrero) {
+    // sin sombrero: la coronilla con el pelo aplastado y la franja de los ojos se convierte en cejas pobladas
+    poligono(g, [P(-4, -3), P(-2, -6), P(3, -6), P(4.5, -3)], CAS.pelo);
+    linea(g, ...P(-1, -5), ...P(3, -5), CAS.peloL, 1);
+  } else sombreroCassius(g, sum(sum(piv, por(d, 0.6)), por(n, -4.4 - alza)), inc + ala);
   return puntaCig;
 }
 
@@ -323,4 +336,77 @@ export function humoCigarro(g: CanvasRenderingContext2D, p: V, viento: V = [2, 0
     const q: V = [p[0] + o[0] + viento[0] * (-o[1] / 3) + k, p[1] + o[1] + viento[1] * (-o[1] / 3)];
     disco(g, q[0], q[1], r, "rgba(207,200,192,0.65)");
   }
+}
+
+/* ---------- Paletas (cuatro jugadores con Cassius) ---------- */
+const BASE = { ...CAS };
+const PALETAS_C: Partial<typeof CAS>[] = [
+  {},
+  // azul: sombrero, poncho y chaparreras azul pizarra
+  { sombrero: "#3f6fb0", sombreroS: "#2a4a7c", sombreroL: "#6a95cf", poncho: "#4072b3", ponchoS: "#29487a", ponchoL: "#6c98d2", pantalon: "#3a66a3", pantalonS: "#263f6b", pantalonL: "#5f88c4", cinta: "#1e2a44" },
+  // verde oliva
+  { sombrero: "#6f8a3a", sombreroS: "#4a5e25", sombreroL: "#94b05a", poncho: "#71903c", ponchoS: "#4b6126", ponchoL: "#97b55e", pantalon: "#68833a", pantalonS: "#465925", pantalonL: "#8aa654", pano: "#b0463a", panoS: "#7a2e26" },
+  // morado
+  { sombrero: "#7a4aa6", sombreroS: "#523072", sombreroL: "#9d70c6", poncho: "#7c4ca9", ponchoS: "#523174", ponchoL: "#a074c9", pantalon: "#70449a", pantalonS: "#4a2c68", pantalonL: "#9168b8" },
+];
+export function usarPaletaC(i: number): void { Object.assign(CAS, BASE, PALETAS_C[i % PALETAS_C.length]); }
+
+/* ---------- La banda: el señuelo de «¡Cúbreme!» ----------
+   Billy (hombre bestia cabra, punk con bate de clavos), Voss (humana encapuchada con antifaz) o Victor (hombre bestia
+   murciélago, traje azul). Cosmético: los tres hacen lo mismo. Se plantan delante con los brazos abiertos.
+   pie: los pies; k: aparece (0 a 1) y se va; golpe: encaja el golpe (se echa atrás). */
+export type Secuaz = "billy" | "voss" | "victor";
+export function secuaz(g: CanvasRenderingContext2D, quien: Secuaz, pie: V, k: number, golpe = false): void {
+  if (k <= 0) return;
+  const P = (x: number, y: number): V => [pie[0] + x + (golpe ? -2 : 0), pie[1] + y];
+  const C2 = "#0a0710";
+  const col = quien === "billy"
+    ? { cuerpo: "#2b2a33", cuerpoS: "#1b1a21", camisa: "#e8b23a", pierna: "#1e1d24", piernaS: "#121117", bota: "#6b4a2e", piel: "#7a6a5c", pielS: "#5a4c40" }
+    : quien === "voss"
+      ? { cuerpo: "#5a6e88", cuerpoS: "#3e4e64", camisa: "#2f5a3a", pierna: "#7a4e2e", piernaS: "#553420", bota: "#7a4e2e", piel: "#e8b48a", pielS: "#c48e66" }
+      : { cuerpo: "#2c4a8a", cuerpoS: "#1e3466", camisa: "#f2f0ea", pierna: "#1e2238", piernaS: "#12152a", bota: "#151515", piel: "#4f7a5e", pielS: "#3a5c46" };
+  g.save();
+  g.globalAlpha = Math.min(1, k);
+  // piernas abiertas, plantado
+  miembro(g, P(-2, -24), P(-6, 0), 3, 2.6, col.pierna, col.piernaS, null, 0, 1);
+  miembro(g, P(3, -24), P(8, 0), 3, 2.6, col.pierna, col.piernaS, null, 0, 1);
+  poligono(g, [P(-9, -2), P(-3, -2), P(-3, 1), P(-10, 1)], col.bota);
+  poligono(g, [P(6, -2), P(12, -2), P(13, 1), P(6, 1)], col.bota);
+  // tronco
+  poligono(g, [P(-6, -44), P(7, -44), P(6, -22), P(-5, -22)], col.cuerpo);
+  poligono(g, [P(-6, -44), P(-2, -44), P(-2, -22), P(-5, -22)], col.cuerpoS);
+  poligono(g, [P(-1, -44), P(3, -44), P(2, -30), P(0, -30)], col.camisa);
+  // brazos abiertos en cruz, cubriendo a su jefe
+  miembro(g, P(-5, -42), P(-14, -46), 2.6, 2.2, col.cuerpo, col.cuerpoS, null, 0, 1);
+  miembro(g, P(6, -42), P(15, -46), 2.6, 2.2, col.cuerpo, col.cuerpoS, null, 0, 1);
+  disco(g, P(-15, -46)[0], P(-15, -46)[1], 2, col.piel);
+  disco(g, P(16, -46)[0], P(16, -46)[1], 2, col.piel);
+  // cabeza de cada uno
+  const H = P(1, -50);
+  if (quien === "billy") {
+    disco(g, H[0], H[1], 5, col.piel);
+    poligono(g, [P(3, -50), P(9, -48), P(8, -45), P(3, -46)], col.pielS);   // hocico de cabra
+    linea(g, ...P(-2, -54), ...P(-8, -60), "#4a3a2c", 2); linea(g, ...P(-8, -60), ...P(-12, -56), "#4a3a2c", 2);   // cuernos curvados
+    linea(g, ...P(1, -55), ...P(-4, -62), "#4a3a2c", 2); linea(g, ...P(-4, -62), ...P(-9, -59), "#4a3a2c", 2);
+    rect(g, H[0] + 2, H[1] - 2, 2, 1, "#ffd23a");
+    linea(g, ...P(-2, -44), ...P(4, -44), "#b8b8c0", 1);   // cadena con candado
+    // bate de clavos en la mano de delante
+    linea(g, ...P(16, -46), ...P(22, -60), "#8a5a34", 3);
+    for (const [x, y] of [[20, -56], [21, -59], [22, -62]] as V[]) rect(g, P(x, y)[0], P(x, y)[1], 2, 1, "#c9ced6");
+  } else if (quien === "voss") {
+    poligono(g, [P(-6, -46), P(-5, -56), P(1, -59), P(7, -55), P(7, -46)], "#2f5a3a");   // capucha
+    disco(g, H[0] + 1, H[1], 4, col.piel);
+    poligono(g, [P(-2, -54), P(5, -54), P(5, -50), P(-2, -50)], "#ece9e2");   // flequillo blanco
+    poligono(g, [P(-1, -51), P(6, -51), P(6, -49), P(-1, -49)], C2);          // antifaz
+    rect(g, H[0] + 3, H[1] - 1, 1, 1, "#7fd6a0");
+    poligono(g, [P(-6, -46), P(-11, -20), P(-6, -22)], "#2f5a3a");            // capa
+  } else {
+    disco(g, H[0], H[1], 5, col.piel);
+    poligono(g, [P(-3, -54), P(-7, -66), P(1, -56)], "#d98b9a");               // orejas enormes
+    poligono(g, [P(2, -55), P(5, -67), P(6, -54)], "#d98b9a");
+    poligono(g, [P(4, -50), P(8, -50), P(8, -46), P(4, -46)], "#e7a0a8");       // hocico de cerdo
+    rect(g, H[0] + 1, H[1] - 2, 2, 1, "#ffffff");
+    linea(g, ...P(1, -44), ...P(1, -32), "#c0303a", 2);                        // corbata roja
+  }
+  g.restore();
 }

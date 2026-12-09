@@ -217,7 +217,7 @@ const CASSIUS: Kit = {
           p.mirarAlRival(l);
         }
       } else l.vx = 0;
-      if (t === 3) { R.nivel = nivelDe(l.carga); disparar(p, l, R.nivel, BOCA_BALLESTA); }
+      if (t === 3) { R.nivel = nivelDe(l.carga); R.clic = (R.virotes ?? 0) <= 0 ? 1 : 0; disparar(p, l, R.nivel, BOCA_BALLESTA); }
       // solo el disparo cargado del todo termina presumiendo (recuperación larga); el resto vuelve a la postura
       if (t === 14 && (R.nivel ?? 0) < 2) p.acabarGolpe(l);
     }

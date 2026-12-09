@@ -8,7 +8,7 @@ import { lerp, polvo, q, rayas } from "./torvrena-fuerte.ts";
 import type { Concepto, TipoMano, V } from "./torvrena-fuerte.ts";
 import { disco } from "./pixel.ts";
 import {
-  ballesta, brazoCassius, brilloCarga, cabezaCassius, entrepierna, humoCigarro, piernaCassius, ponchoCassius, ponchoSobreHombro, torsoCassius,
+  ballesta, brazoCassius, brilloCarga, cabezaCassius, entrepierna, humoCigarro, piernaCassius, ponchoCassius, ponchoSobreHombro, sombreroCassius, torsoCassius,
 } from "./cassius-piezas.ts";
 import type { CaraCassius } from "./cassius-piezas.ts";
 
@@ -26,6 +26,12 @@ export interface PoseC {
   poncho: { frente: number; vuelo?: V; lado?: V };
   ballesta?: { ang: number; tensa: number; brillo?: number; virote?: boolean; abajo?: V };   // en la mano D
   cabezaAntes?: boolean;                                   // la cabeza se dibuja antes del brazo D (el brazo pasa por delante)
+  bDBajoPoncho?: boolean;                                  // el brazo cercano cuelga bajo el poncho (solo asoma la mano)
+  bLDelante?: boolean;                                     // el brazo lejano pasa por delante del cuerpo (cubrirse, agarrar)
+  pDDetras?: boolean;                                      // la pierna cercana va por detrás de la lejana (al cruzarlas)
+  sinPoncho?: boolean;                                     // sin la esquina del poncho sobre el hombro cercano
+  sombreroMano?: number;                                   // lleva el sombrero en la mano cercana, girado tantos grados
+  fondo?: (g: CanvasRenderingContext2D, m: Marcas) => void;
   efectos?: (g: CanvasRenderingContext2D, m: Marcas) => void;
 }
 export type Marcas = { cig: V; virote: V; boca: V };
@@ -34,30 +40,40 @@ const Pq = (p: V): V => q(p[0], p[1]);
 
 export function pintarPoseC(g: CanvasRenderingContext2D, p: PoseC, m: Marcas): void {
   const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N);
-  brazoCassius(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo, gr(p.bL.ang ?? 0));
-  piernaCassius(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
-  piernaCassius(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
+  const brazoL = () => brazoCassius(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo, gr(p.bL.ang ?? 0));
+  const brazoD = () => brazoCassius(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo, gr(p.bD.ang ?? 0));
+  const piernaL = () => piernaCassius(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
+  const piernaD = () => piernaCassius(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
+  if (!p.bLDelante) brazoL();
+  if (p.pDDetras) { piernaD(); piernaL(); } else { piernaL(); piernaD(); }
   entrepierna(g, C, Pq(p.pL[1]), Pq(p.pD[1]));
   torsoCassius(g, N, W, C);
+  if (p.bDBajoPoncho) brazoD();
   ponchoCassius(g, N, C, { frente: p.poncho.frente, vuelo: p.poncho.vuelo, lado: p.poncho.lado });
+  let cabezaPuesta = false;
   const cabeza = () => {
+    if (cabezaPuesta) return;
+    cabezaPuesta = true;
     m.cig = cabezaCassius(g, Pq(p.cab), gr(p.inc), p.cara, p.ala ?? 0, p.alza ?? 0, p.pelo ?? [0, 0]);
     const d: V = [Math.cos(gr(p.inc)), Math.sin(gr(p.inc))];
     m.boca = [Pq(p.cab)[0] + d[0] * 5.6 - d[1] * 3, Pq(p.cab)[1] + d[1] * 5.6 + d[0] * 3];
   };
+  // con la cabeza antes y el brazo lejano por delante (cubrirse), los dos brazos pasan por delante de la cara
+  if (p.cabezaAntes && p.bLDelante) cabeza();
+  if (p.bLDelante) brazoL();
   if (p.cabezaAntes) cabeza();
-  brazoCassius(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo, gr(p.bD.ang ?? 0));
-  ponchoSobreHombro(g, Pq(p.bD.h), Pq(p.bD.c));
+  if (!p.bDBajoPoncho) { brazoD(); if (!p.sinPoncho) ponchoSobreHombro(g, Pq(p.bD.h), Pq(p.bD.c)); }
   if (p.ballesta) {
     const b = p.ballesta;
     m.virote = ballesta(g, Pq(p.bD.m), gr(b.ang), b.tensa, b.brillo ?? 0, b.abajo ?? [0, 1], b.virote ?? b.tensa > 0.5);
   }
   if (!p.cabezaAntes) cabeza();
+  if (p.sombreroMano !== undefined) sombreroCassius(g, Pq(p.bD.m), gr(p.sombreroMano));
 }
 
 export function conceptoC(p: PoseC): Concepto {
   const m: Marcas = { cig: [0, 0], virote: [0, 0], boca: [0, 0] };
-  return { nombre: p.nombre, texto: p.texto, cuerpo: (g) => pintarPoseC(g, p, m), efectos: p.efectos && ((g) => p.efectos!(g, m)) };
+  return { nombre: p.nombre, texto: p.texto, cuerpo: (g) => pintarPoseC(g, p, m), fondo: p.fondo && ((g) => p.fondo!(g, m)), efectos: p.efectos && ((g) => p.efectos!(g, m)) };
 }
 
 /* Mezcla de dos poses: los puntos y los ángulos se interpolan; lo que no se puede mezclar (la cara, el tipo de mano,
@@ -79,7 +95,7 @@ export function mezclaC(a: PoseC, b: PoseC, k: number, nombre = `${a.nombre} →
     bL: mb(a.bL, b.bL, k), bD: mb(a.bD, b.bD, k), pL: mp(a.pL, b.pL, k), pD: mp(a.pD, b.pD, k),
     poncho: { frente: mn(a.poncho.frente, b.poncho.frente, k), vuelo: mo(a.poncho.vuelo, b.poncho.vuelo, k), lado: mo(a.poncho.lado, b.poncho.lado, k) },
     ballesta: ba && bb ? { ang: mn(ba.ang, bb.ang, k), tensa: k < 0.5 ? ba.tensa : bb.tensa, brillo: k < 0.5 ? ba.brillo : bb.brillo, virote: k < 0.5 ? ba.virote : bb.virote, abajo: k < 0.5 ? ba.abajo : bb.abajo } : cerca.ballesta,
-    cabezaAntes: cerca.cabezaAntes,
+    cabezaAntes: cerca.cabezaAntes, sombreroMano: cerca.sombreroMano, bDBajoPoncho: cerca.bDBajoPoncho, bLDelante: cerca.bLDelante, pDDetras: cerca.pDDetras, sinPoncho: cerca.sinPoncho,
     efectos: undefined,
   };
 }

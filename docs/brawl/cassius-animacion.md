@@ -53,6 +53,70 @@ Las poses son datos (puntos del cuerpo) y los intermedios salen de mezclarlas (`
 
 Herramientas: `tools/brawl-tira-fotogramas.py` (fotogramas sueltos ampliados) y `tools/brawl-gif-tira.py` (el GIF) sobre la tira que guarda la página.
 
-Estado (9-dic-2026): poses corregidas con la referencia del usuario; intermedios y temporización hechos, pendientes de su visto bueno. Siguiente: pasarlo al juego (Cassius jugable con la postura, la carga y el disparo) y seguir por bloques (guía, §6).
+Estado (9-dic-2026): aprobada por el usuario («adelante»). Después se hizo todo el repertorio de una vez, a petición suya, y no por bloques.
+
+## 4. El repertorio entero
+
+- **Dónde está.** `app/src/brawl/arte/cassius-repertorio.ts`, con las poses de todo lo demás, y `arte/indice.ts`, que lo conecta al juego.
+- **Cómo se describe.** Cada dibujo es una pose de cuerpo entero (`PoseC`).
+- **Qué cubre.** Las secciones de la guía, §2:
+  - **Reposo de dos caras:**
+    - chulo: respira, se toca el ala y tira la ceniza;
+    - con miedo (rival encima o poco coraje): encogido, un ojo asomando, sudando y temblando.
+  - **Desplazamiento:**
+    - andar chulesco con la mano en la cadera;
+    - correr sujetándose el sombrero;
+    - arranque, derrape, pivote y asentar el peso.
+  - **Salto y aire:**
+    - impulso, subir, cumbre, caer y aterrizar;
+    - el doble salto pataleando;
+    - esquiva aérea hecho una bola;
+    - indefenso agitando los brazos;
+    - salto en pared.
+  - **Golpes sin la ballesta, todos torpes y con los ojos cerrados:**
+    - bofetada, patadita a la espinilla, culatazo que se pasa de largo;
+    - pisotón, patada de tierra, barrido que lo deja sentado;
+    - manotazo, sombrerazo;
+    - empujón al correr.
+  - **Aéreos:** pataleo, molinete, patadas, coz, culatazos, sombrerazo y las dos botas.
+  - **La postura de tiro (animación de referencia):**
+    - desenfundar, cargar y disparar;
+    - presumir tras la carga llena;
+    - apuntar con calma, recargar y enfundar;
+    - el clic sin virotes;
+    - se le cae la ballesta sin coraje.
+  - **Especiales:**
+    - Marca del cazador (suelo y aire);
+    - disparo al vuelo, disparo hacia arriba;
+    - Zancada, céfiro, tropezón;
+    - «¡Cúbreme!», con Billy, Voss o Victor (dibujados en `cassius-piezas.ts`, `secuaz`);
+    - «Sin Perdón», con el ojo a la vista.
+  - **Agarres:**
+    - alcanzar, fallar, sujetar con el brazo estirado y miedo;
+    - los cuatro lanzamientos (el de atrás, empujar y salir corriendo);
+    - golpes al agarrado;
+    - a quemarropa.
+  - **Defensa y reacciones:**
+    - la guardia del cobarde, encajar, guardia rota con estrellitas;
+    - agazaparse, rodar;
+    - golpeado (flojo, de frente, por la espalda), despedido;
+    - tumbado, levantarse, recuperación técnica;
+    - agarrado (empuja, tira, patalea), atrapado en una trampa;
+    - parado, trastabillar, KO.
+  - **Bordes:** colgado y trepar.
+  - **Partida:**
+    - entrada silbando y tocándose el ala;
+    - victoria contándolo y echando humo a la ballesta;
+    - derrota haciéndose el muerto y mirando de reojo.
+- **En pantalla.**
+  - Virotes con asta, punta y plumas; los que perforan, con estela brillante.
+  - La bola de la marca.
+  - La mira sobre el rival marcado y la tierra en la cara del cegado.
+  - En el marcador, los virotes del cargador y la barra de coraje.
+  - Sonidos de la cuerda y del clic.
+- **Paletas:** cuatro, para cuatro jugadores con Cassius (roja, azul, oliva y morada).
+- **Grabación.** `node tools/brawl-grabar.mjs cassius-<guion>`, con los guiones reposo, desplazamiento, kit, suelo, golpes, aire, aereos, reacciones y momentos.
+- **PDF de evaluación.** `python tools/brawl-pdf-cassius.py <carpeta> <salida.pdf>`, con los textos de `node tools/brawl-textos-cassius.ts`.
+
 
 Cómo se revisan: el visor de Brawl (`tools/brawl-visor.cmd`) sirve `concepto-cassius.html`; con `?guardar=<nombre>` guarda la hoja en `app/visor-capturas`, y `python tools/brawl-recortes.py <hoja> <carpeta>` recorta y amplía cada pose.
