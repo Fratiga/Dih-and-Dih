@@ -377,7 +377,7 @@ const conTorvrena = () => new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj
     const [t, d] = p.luchadores;
     poner(p, t, 300, 1); poner(p, d, 326, -1);
     if (estudiar) for (let k = 0; k < 32; k++) p.paso([k === 0 ? B.ESP | B.DER : 0, 0]);
-    for (let k = 0; k < 8; k++) { p.paso([k === 0 ? B.MED : 0, 0]); if (d.estado === "aturdido") return d.aturdido; }
+    for (let k = 0; k < 14; k++) { p.paso([k === 0 ? B.MED : 0, 0]); if (d.estado === "aturdido") return d.aturdido; }   // el Medio va al ritmo lento (datos/ritmo.ts)
     return 0;
   };
   const normal = aturdido(false), estudiado = aturdido(true);

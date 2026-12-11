@@ -4,7 +4,7 @@
    mirando a la derecha; contorno al final) es la común de Brawl. Referencias de aspecto en docs/juego-de-pelea.md. */
 import { disco, linea, poligono, rect } from "./pixel.ts";
 import { miembro } from "../cuerpo/dibujo.ts";
-import { caja, lerp, por, res, sum, uni } from "./torvrena-fuerte.ts";
+import { caja, curvaSuave, lerp, por, res, sum, uni } from "./torvrena-fuerte.ts";
 import type { TipoMano, V } from "./torvrena-fuerte.ts";
 
 /* ---------- Paleta ---------- */
@@ -97,21 +97,27 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
     linea(g, ...c0, ...puntaCig, CAS.cigarro, 1);
     rect(g, Math.round(puntaCig[0]), Math.round(puntaCig[1]), 1, 1, cara.brasa ? "#ffd27a" : CAS.brasa);
   }
-  // ojos: la franja de sombra del ala; con miedo asoma uno
-  poligono(g, [P(-1.2, -3.6), P(5, -3.8), P(5.4, -1.4), P(-1.2, -1.2)], CAS.sombra);
+  // la mirada siempre en sombra: el ala tapa los ojos de la sien a la nariz, en una sola mancha (sin sombrero, el
+  // flequillo). Solo en «Sin Perdón» asoma un ojo (cara.ojo)
+  if (!cara.sinSombrero) poligono(g, [P(-2.4, -4.6), P(5.6, -4.6), P(6.2, -0.2), P(4.2, 0.4), P(1, 0), P(-2.4, 0)], CAS.sombra);
   if (cara.ojo) {
     const o = P(3, -2.4);
     rect(g, Math.round(o[0]) - 1, Math.round(o[1]), 3, 1, CAS.ojo);
     rect(g, Math.round(o[0]) + 1, Math.round(o[1]), 1, 1, CAS.sombra);
   }
   for (let i = 0; i < (cara.sudor ?? 0); i++) {
-    const s = P(1.5 + i * 2.5, -0.8 + i * 1.5);
+    // las gotas por la mejilla y la sien de atrás, lejos de donde estarían los ojos
+    const s = P(-2 + i * 1.2, 2.5 + i * 2);
     rect(g, Math.round(s[0]), Math.round(s[1]), 1, 2, CAS.sudor);
   }
   if (cara.sinSombrero) {
-    // sin sombrero: la coronilla con el pelo aplastado y la franja de los ojos se convierte en cejas pobladas
-    poligono(g, [P(-4, -3), P(-2, -6), P(3, -6), P(4.5, -3)], CAS.pelo);
-    linea(g, ...P(-1, -5), ...P(3, -5), CAS.peloL, 1);
+    // sin sombrero, la cabeza entera: el cráneo redondo con la melena aplastada por el sombrero y el flequillo largo
+    // cayendo sobre los ojos (la mirada sigue sin verse)
+    poligono(g, [P(-5, -2), P(-5.5, -5.5), P(-3.5, -8.5), P(0, -9.5), P(3.5, -8.5), P(5.2, -6), P(5.4, -3)], CAS.pelo);
+    linea(g, ...P(-3, -8), ...P(2.5, -8.6), CAS.peloL, 1);
+    // flequillo: mechones que bajan hasta la nariz tapando los ojos
+    poligono(g, [P(-1, -6), P(5.6, -6), P(6, -1), P(4.6, -2.2), P(3.4, -0.4), P(2.2, -2), P(0.8, -0.6), P(-0.4, -2.6)], CAS.pelo);
+    linea(g, ...P(2.2, -5.5), ...P(2.2, -2), CAS.peloS, 1); linea(g, ...P(4.4, -5.5), ...P(4.6, -2.2), CAS.peloS, 1);
   } else sombreroCassius(g, sum(sum(piv, por(d, 0.6)), por(n, -4.4 - alza)), inc + ala);
   return puntaCig;
 }
@@ -139,10 +145,10 @@ export function sombreroCassius(g: CanvasRenderingContext2D, base: V, ang: numbe
 
 /* Lo que queda debajo del poncho: el cuello y la camisa crema (asoma en las mangas y bajo los brazos). */
 export function torsoCassius(g: CanvasRenderingContext2D, N: V, W: V, C: V): void {
-  const d = uni(res(N, W)), n: V = [d[1], -d[0]];
+  const d = uni(res(N, W)), n: V = [-d[1], d[0]];   // n: hacia delante del pecho
   const T = (base: V, a: number, b: number): V => sum(sum(base, por(n, a)), por(d, b));
   poligono(g, [T(N, -1.5, 3), T(N, 1.5, 3), T(N, 2, -1), T(N, -1.5, -1)], CAS.pielS);
-  poligono(g, [T(N, -4, 0), T(N, 4, 0), T(C, 3.5, 2), T(C, -3.5, 2)], CAS.camisa);
+  poligono(g, [T(N, -3, 0), T(N, 3, 0), T(C, 2.6, 2), T(C, -2.6, 2)], CAS.camisa);
 }
 
 /* El verde que asoma entre las chaparreras: una uve en la entrepierna, por encima de los muslos y por debajo del
@@ -155,45 +161,86 @@ export function entrepierna(g: CanvasRenderingContext2D, C: V, rodA: V, rodB: V)
 
 export interface OpcionesPoncho {
   frente?: number;   // 0 de perfil, 1 de tres cuartos de frente
-  vuelo?: V;         // inercia: cuánto se van las puntas de abajo
+  vuelo?: V;         // inercia propia de la pose: hacia dónde se va el bajo
   lado?: V;          // la esquina del costado (la del brazo cercano) sube o baja: un brazo alzado la levanta
   largo?: number;    // 1 hasta la cadera
+  rodillas?: V[];    // rodillas: si una sube por delante, la tela se apoya en ella
 }
-/* Poncho de verdad: cubre el tronco desde los hombros hasta la cadera, con el escote en pico, una punta por delante
-   (sobre la entrepierna), otra por detrás y la esquina del costado; cerca del borde, la banda de triángulos amarillos.
-   Va encima del torso y del brazo lejano, y debajo del brazo cercano (que sale por el costado). */
+/* El poncho es tela (revisión del usuario, 10-dic-2026: «que se sienta como una tela», como la falda de Torvrena).
+   Cuelga de los hombros y el bajo es una curva de cinco puntos que:
+   - se queda atrás con la inercia y sigue el movimiento del cuerpo con retraso (el viento de la pose más el del juego,
+     usarVientoC, que lleva el muelle del cuello), más cuanto más lejos de los hombros;
+   - ondula siempre un poco, como tela que respira, y más cuando se mueve;
+   - se apoya en la rodilla que sube por delante;
+   - entre las puntas cae en curva por su peso.
+   Los bordes, los pliegues y la banda de triángulos siguen al bajo. */
 export function ponchoCassius(g: CanvasRenderingContext2D, N: V, C: V, o: OpcionesPoncho = {}): void {
-  const frente = o.frente ?? 0.4, vuelo = o.vuelo ?? [0, 0], lado = o.lado ?? [0, 0], largo = o.largo ?? 1;
-  const d = uni(res(N, C)), n: V = [d[1], -d[0]];
+  const tope = (v: V, max: number): V => { const l = Math.hypot(v[0], v[1]); return l > max ? [(v[0] / l) * max, (v[1] / l) * max] : v; };
+  const frente = o.frente ?? 0.4, largo = o.largo ?? 1;
+  // la inercia de la pose y la del juego juntas, con tope: cuelga de los hombros, nunca es una bandera
+  const vel = Math.hypot(vientoHumo[0], vientoHumo[1]);
+  // hacia atrás ondea libre (al correr, al caer); hacia delante se queda corta: tela empujada, no una bandera
+  const v0 = sum(o.vuelo ?? [0, 0], [vientoHumo[0] * 3.6, vientoHumo[1] * 2.6]);
+  const vuelo: V = [Math.max(-7, Math.min(2.5, v0[0])), Math.max(-5, Math.min(3, v0[1]))], lado = tope(o.lado ?? [0, 0], 2.5);
+  // d: hacia arriba del tronco; n: hacia delante del pecho (+x mirando a la derecha). Hasta el 10-dic-2026 n apuntaba
+  // hacia atrás y el poncho salía del revés (el escote en la nuca y la punta larga delante)
+  const d = uni(res(N, C)), n: V = [-d[1], d[0]];
   const T = (base: V, a: number, b: number): V => sum(sum(base, por(n, a)), por(d, b));
   const baja = (largo - 1) * 8;
-  // en forma de A: estrecho en el cuello, ancho abajo; la punta de delante es la más baja
-  const hombroD = T(N, 4 + frente, -1.5), hombroA = T(N, -5 - frente, -1.5);
-  const puntaD = sum(T(C, 5 + frente * 3, -3 - baja), por(vuelo, 0.6));
-  const esquina = sum(sum(T(C, -1.5, 1.5 - baja), lado), por(vuelo, 0.4));
-  const puntaA = sum(T(C, -10 - frente, 0 - baja), vuelo);
-  const contorno: V[] = [T(N, -2, 1.5), T(N, 2.5, 1.5), hombroD, puntaD, esquina, puntaA, hombroA];
-  poligono(g, contorno, CAS.poncho);
-  // la mitad de atrás en sombra y el pliegue que cae del hombro a la esquina
-  poligono(g, [T(N, -2, 1.5), hombroA, puntaA, lerp(esquina, puntaA, 0.3), lerp(T(N, -2, 1.5), esquina, 0.5)], CAS.ponchoS);
-  linea(g, ...T(N, 1, -1), ...lerp(esquina, puntaD, 0.25), CAS.ponchoS, 1);
-  linea(g, ...sum(hombroD, por(n, -1)), ...sum(lerp(hombroD, puntaD, 0.5), por(n, -1)), CAS.ponchoL, 1);
+  const hombroD = T(N, 3.5 + frente, -1.5), hombroA = T(N, -4 - frente, -1.5);
+  // el bajo: punta de delante, caída, esquina del costado, caída y punta de atrás; cada punto se lleva más inercia cuanto
+  // más lejos de los hombros, y ondula con el tiempo (una onda que corre de delante atrás)
+  const amp = 0.35 + Math.min(1.3, vel * 1.4);
+  const onda = (i: number) => Math.sin(tiempoHumo / 6.5 + i * 1.15) * amp;
+  const bajo: V[] = [
+    T(C, 4 + frente * 2.5, -3 - baja),
+    T(C, 1.5 + frente, -1 - baja),
+    sum(T(C, -1.5, 1.5 - baja), lado),
+    T(C, -5 - frente / 2, -1.8 - baja),
+    T(C, -8 - frente, 0 - baja),
+  ].map((p, i) => {
+    // con el viento de cara (la tela se va atrás) la de delante se pega al pecho y vuela la de atrás; empujada hacia
+    // delante se mueve más entera
+    const w = vuelo[0] < 0 ? [0.12, 0.3, 0.55, 0.85, 1][i] : [0.6, 0.72, 0.85, 0.93, 1][i];
+    return sum(sum(p, [vuelo[0] * w, vuelo[1] * (0.5 + w * 0.5)]), por(d, onda(i) * (i === 2 ? 0.5 : 1)));
+  });
+  // la rodilla que sube por delante levanta la tela: la punta de delante se apoya encima
+  for (const R of o.rodillas ?? []) {
+    const adelante = (R[0] - C[0]) * n[0] + (R[1] - C[1]) * n[1], arriba = (R[0] - bajo[0][0]) * d[0] + (R[1] - bajo[0][1]) * d[1];
+    if (adelante > 2 && arriba > -1) {
+      bajo[0] = lerp(bajo[0], sum(sum(R, por(n, 1.5)), por(d, 1.5)), 0.85);
+      bajo[1] = lerp(bajo[1], sum(R, por(d, 0.5)), 0.5);
+    }
+  }
+  const curva = curvaSuave(bajo, 4);
+  // los bordes de los lados: de los hombros al bajo, combados por la inercia
+  const medioD = sum(lerp(hombroD, bajo[0], 0.5), por(vuelo, vuelo[0] < 0 ? 0.05 : 0.3)), medioA = sum(lerp(hombroA, bajo[4], 0.5), por(vuelo, 0.5));
+  const contorno: V[] = [T(N, -2, 1.5), T(N, 2.5, 1.5), hombroD, medioD, ...curva, medioA, hombroA];
+  // relleno en abanico desde el centro de la tela: aunque al inclinarse o con el viento el contorno se cruce consigo
+  // mismo, no quedan huecos (con un solo polígono, el cruce dejaba ver la camisa)
+  const centroTela = lerp(lerp(N, C, 0.55), lerp(medioD, medioA, 0.5), 0.3);
+  for (let k = 0; k < contorno.length; k++) poligono(g, [centroTela, contorno[k], contorno[(k + 1) % contorno.length]], CAS.poncho);
+  // la mitad de atrás en sombra, y los pliegues que tiran de los hombros hacia el bajo (se mueven con él)
+  poligono(g, [T(N, -2, 1.5), hombroA, medioA, bajo[4], bajo[3], lerp(T(N, -2, 1.5), bajo[2], 0.55)], CAS.ponchoS);
+  linea(g, ...T(N, 1, -1), ...lerp(bajo[1], bajo[2], 0.3), CAS.ponchoS, 1);
+  linea(g, ...T(N, -1.5, 0), ...lerp(bajo[2], bajo[3], 0.5), CAS.ponchoS, 1);
+  linea(g, ...sum(hombroD, por(n, -1)), ...sum(medioD, por(n, -1)), CAS.ponchoL, 1);
   // escote en pico: asoma el pecho
   poligono(g, [T(N, 0, 1.5), T(N, 3, 1.5), T(N, 1.8, -4.5)], CAS.piel);
   linea(g, ...T(N, 1.2, 0), ...T(N, 1.6, -3), CAS.pielS, 1);
-  // banda de triángulos, paralela al borde de abajo y a dos píxeles de él
-  const tramos: [V, V][] = [[puntaD, esquina], [esquina, puntaA]];
+  // la banda de triángulos, pegada a la curva del bajo, dos píxeles por dentro
   const centro = lerp(N, C, 0.5);
-  for (const [a, b] of tramos) {
-    const arriba = uni(res(centro, lerp(a, b, 0.5)));
-    const a2 = sum(a, por(arriba, 2.2)), b2 = sum(b, por(arriba, 2.2));
-    linea(g, ...a2, ...b2, CAS.ribete, 1);
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nTri = Math.max(1, Math.round(L / 3));
-    for (let k = 0; k < nTri; k++) {
-      const p = lerp(a2, b2, (k + 0.5) / nTri);
-      const pico = sum(p, por(arriba, 1.6));
-      linea(g, ...lerp(a2, b2, k / nTri), ...pico, CAS.ribete, 1);
-      linea(g, ...pico, ...lerp(a2, b2, (k + 1) / nTri), CAS.ribete, 1);
+  const banda = curva.map((p) => sum(p, por(uni(res(centro, p)), 2.2)));
+  for (let k = 0; k + 1 < banda.length; k++) linea(g, ...banda[k], ...banda[k + 1], CAS.ribete, 1);
+  let acum = 0;
+  for (let k = 0; k + 1 < banda.length; k++) {
+    const a = banda[k], b = banda[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    acum += L;
+    if (acum >= 3) {
+      acum = 0;
+      const pico = sum(b, por(uni(res(centro, b)), 1.6));
+      linea(g, ...a, ...pico, CAS.ribete, 1);
+      linea(g, ...pico, ...(banda[k + 2] ?? b), CAS.ribete, 1);
     }
   }
 }
@@ -207,7 +254,7 @@ export function ponchoSobreHombro(g: CanvasRenderingContext2D, hom: V, codo: V):
 
 /* ---------- Manos con guante ---------- */
 
-function manoGuante(g: CanvasRenderingContext2D, m: V, dir: V, tipo: TipoMano, cerca: boolean, angMango = 0, haciaCodo: V = [0, 1]): void {
+function manoGuante(g: CanvasRenderingContext2D, m: V, dir: V, tipo: TipoMano, cerca: boolean, angMango = 0, haciaCodo: V = [0, 1], palma = false): void {
   const k = cerca ? CAS.cuero : CAS.cueroS, ks = cerca ? CAS.cueroS : "#3e2617", kl = cerca ? CAS.cueroL : null;
   if (tipo === "agarre") {
     // puño cerrado sobre la empuñadura: un bloque de 4×3 con los nudillos
@@ -220,6 +267,15 @@ function manoGuante(g: CanvasRenderingContext2D, m: V, dir: V, tipo: TipoMano, c
     return;
   }
   const n: V = [-dir[1], dir[0]];
+  if (palma) {
+    // la palma de la bofetada: grande, abierta del todo, con los cuatro dedos separados y el pulgar
+    poligono(g, caja(m, dir, n, -1.4, 2, -2.6, 2.6), k);
+    for (const j of [-1.5, -0.5, 0.5, 1.5]) { const b = sum(sum(m, por(dir, 1.8)), por(n, j * 1.5)), t = sum(b, sum(por(dir, 3.4 - Math.abs(j) * 0.5), por(n, j * 0.6))); linea(g, ...b, ...t, k, 1); }
+    const pul = sum(m, por(n, -2.6)); linea(g, ...pul, ...sum(pul, sum(por(dir, 1.6), por(n, -1.6))), k, 1);
+    linea(g, ...sum(m, sum(por(dir, -1), por(n, 1.6))), ...sum(m, sum(por(dir, 1.4), por(n, 1.6))), ks, 1);
+    if (kl) linea(g, ...sum(m, sum(por(dir, -0.8), por(n, -1.4))), ...sum(m, sum(por(dir, 1.4), por(n, -1.4))), kl, 1);
+    return;
+  }
   if (tipo === "abierta") {
     poligono(g, caja(m, dir, n, -1.2, 1.4, -1.6, 1.6), k);
     for (const j of [-1, 0, 1]) { const b = sum(sum(m, por(dir, 1.2)), por(n, j * 1.2)), t = sum(b, sum(por(dir, 2.4 - Math.abs(j) * 0.4), por(n, j * 0.5))); linea(g, ...b, ...t, k, 1); }
@@ -236,7 +292,7 @@ function manoGuante(g: CanvasRenderingContext2D, m: V, dir: V, tipo: TipoMano, c
 
 /* Brazo largo y flaco: manga crema hasta media altura del antebrazo, guante de cuero con la boca ancha y la mano.
    El cercano lleva un contorno propio para separarse del cuerpo. */
-export function brazoCassius(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cerca: boolean, tipo: TipoMano, angMano = 0): void {
+export function brazoCassius(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cerca: boolean, tipo: TipoMano, angMano = 0, palma = false): void {
   const [c, cs, cl] = cerca ? [CAS.camisa, CAS.camisaS, CAS.camisaL] : [CAS.camisaS, "#9d9372", null];
   const [k, ks, kl] = cerca ? [CAS.cuero, CAS.cueroS, CAS.cueroL] : [CAS.cueroS, "#3e2617", null];
   const dc = uni(res(m, codo));
@@ -249,16 +305,16 @@ export function brazoCassius(g: CanvasRenderingContext2D, hom: V, codo: V, m: V,
   } else muneca = sum(m, por(dc, -1.8));
   const medio = lerp(codo, muneca, 0.6);
   if (cerca) {
-    miembro(g, hom, codo, 3.2, 2.8, CONTORNO_C, CONTORNO_C, null, 0.3, 1);
-    miembro(g, codo, muneca, 2.8, 2.6, CONTORNO_C, CONTORNO_C, null, 0, 1);
+    miembro(g, hom, codo, 2.8, 2.4, CONTORNO_C, CONTORNO_C, null, 0.1, 1);
+    miembro(g, codo, muneca, 2.4, 2.2, CONTORNO_C, CONTORNO_C, null, 0, 1);
   }
-  miembro(g, hom, codo, 2.2, 1.8, c, cs, cl, 0.3, 1);
-  miembro(g, codo, medio, 1.8, 2, c, cs, cl, 0, 1);
+  miembro(g, hom, codo, 1.8, 1.4, c, cs, cl, 0.1, 1);
+  miembro(g, codo, medio, 1.4, 1.6, c, cs, cl, 0, 1);
   // caña del guante, que se abre hacia el codo
-  miembro(g, medio, muneca, 2.2, 1.5, k, ks, kl, 0, 1);
+  miembro(g, medio, muneca, 1.8, 1.2, k, ks, kl, 0, 1);
   const nb: V = [-dc[1], dc[0]];
-  linea(g, ...sum(medio, por(nb, -2.2)), ...sum(medio, por(nb, 2.2)), ks, 1);
-  manoGuante(g, tipo === "agarre" ? m : sum(muneca, por(dc, 1.6)), dc, tipo, cerca, angMano, res(codo, m));
+  linea(g, ...sum(medio, por(nb, -1.8)), ...sum(medio, por(nb, 1.8)), ks, 1);
+  manoGuante(g, tipo === "agarre" ? m : sum(muneca, por(dc, palma ? 2 : 1.6)), dc, tipo, cerca, angMano, res(codo, m), palma);
 }
 
 /* ---------- Piernas ---------- */
@@ -268,13 +324,13 @@ export function piernaCassius(g: CanvasRenderingContext2D, cad: V, rod: V, tob: 
   const [c, cs, cl] = cerca ? [CAS.pantalon, CAS.pantalonS, CAS.pantalonL] : [CAS.pantalonS, "#6a2714", null];
   botaCassius(g, tob, punta, cerca);
   const bajo = sum(tob, por(uni(res(tob, rod)), -1));
-  if (cerca) { miembro(g, cad, rod, 4, 3.4, CONTORNO_C, CONTORNO_C, null, 0.2, -1); miembro(g, rod, bajo, 3.4, 4.6, CONTORNO_C, CONTORNO_C, null, 0, -1); }
-  miembro(g, cad, rod, 3.2, 2.6, c, cs, cl, 0.2, -1);
-  miembro(g, rod, bajo, 2.6, 3.8, c, cs, cl, 0, -1);
+  if (cerca) { miembro(g, cad, rod, 3.4, 2.8, CONTORNO_C, CONTORNO_C, null, 0, -1); miembro(g, rod, bajo, 2.8, 4.2, CONTORNO_C, CONTORNO_C, null, 0, -1); }
+  miembro(g, cad, rod, 2.6, 2, c, cs, cl, 0, -1);
+  miembro(g, rod, bajo, 2, 3.4, c, cs, cl, 0, -1);
   // costura de fuera, de la cadera a la campana
   const dl = uni(res(tob, rod)), nl: V = [-dl[1], dl[0]];
   if (cerca) linea(g, ...sum(cad, por(uni(res(rod, cad)), 2)), ...sum(rod, por(nl, -0.5)), cs, 1);
-  linea(g, ...sum(bajo, por(nl, -3.4)), ...sum(bajo, por(nl, 3.4)), cs, 1);
+  linea(g, ...sum(bajo, por(nl, -3)), ...sum(bajo, por(nl, 3)), cs, 1);
 }
 export function botaCassius(g: CanvasRenderingContext2D, tob: V, punta: V, cerca: boolean): void {
   const d = uni(res(punta, tob)), n: V = [-d[1], d[0]];
@@ -320,6 +376,21 @@ export function ballesta(g: CanvasRenderingContext2D, m: V, ang: number, tensa =
   return puntaVirote;
 }
 
+/* La ballesta enfundada: una funda de cuero colgando de la cadera hacia el suelo, con la culata de madera asomando por
+   arriba y la punta de las palas plegadas (la ballesta entera, con la cuerda, solo se ve en la mano). eje: hacia el
+   suelo a lo largo del muslo (radianes) */
+export function fundaCassius(g: CanvasRenderingContext2D, f: V, eje: number): void {
+  const d: V = [Math.cos(eje), Math.sin(eje)], n: V = [-d[1], d[0]];
+  const A = (a: number, b: number): V => sum(sum(f, por(d, a)), por(n, b));
+  // culata y empuñadura asomando
+  poligono(g, [A(-4.5, -1.2), A(0, -1.4), A(0, 1.4), A(-3.5, 1.6)], CAS.madera);
+  linea(g, ...A(-4, 0.6), ...A(0, 0.6), CAS.maderaS, 1);
+  // la funda: más ancha arriba (donde van las palas plegadas) y en punta abajo
+  poligono(g, [A(0, -2.2), A(0, 2.2), A(9, 1.4), A(10.5, 0), A(9, -1.4)], CAS.cueroS);
+  linea(g, ...A(0.5, -1.6), ...A(8.5, -1), CAS.cuero, 1);
+  linea(g, ...A(0, -2.6), ...A(0, 2.6), CAS.metalS, 1);
+}
+
 /* El brillo de la carga en la punta del virote (va en la capa de efectos, sin contorno): crece con la carga */
 export function brilloCarga(g: CanvasRenderingContext2D, p: V, nivel: number, t = 0): void {
   if (nivel <= 0) return;
@@ -329,12 +400,27 @@ export function brilloCarga(g: CanvasRenderingContext2D, p: V, nivel: number, t 
   if (nivel >= 2) for (const [dx, dy] of [[5, 0], [-4, -3], [-3, 4], [1, -5]] as V[]) rect(g, Math.round(p[0] + dx), Math.round(p[1] + dy), 1, 1, "#ffe08a");
 }
 
-/* Humo del cigarro: tres volutas que suben (o se arrastran con el viento) */
-export function humoCigarro(g: CanvasRenderingContext2D, p: V, viento: V = [2, 0], k = 0): void {
-  const pts: [V, number][] = [[[1, -1], 1], [[2, -3], 1], [[2, -6], 2]];
-  for (const [o, r] of pts) {
-    const q: V = [p[0] + o[0] + viento[0] * (-o[1] / 3) + k, p[1] + o[1] + viento[1] * (-o[1] / 3)];
-    disco(g, q[0], q[1], r, "rgba(207,200,192,0.65)");
+/* Humo del cigarro, vivo: volutas que nacen en la brasa, suben meciéndose, crecen y se deshacen, una detrás de otra,
+   con el reloj del juego (usarTiempoC). Cuando se mueve, el humo se queda atrás (usarVientoC: el viento contrario a su
+   velocidad, en píxeles por fotograma). Antes eran tres bolitas fijas: el usuario lo vio tieso (10-dic-2026) */
+let tiempoHumo = 0;
+let vientoHumo: V = [0, 0];
+export function usarTiempoC(t: number): void { tiempoHumo = t; }
+export function usarVientoC(v: V): void { vientoHumo = v; }
+const VIDA_VOLUTA = 54, VOLUTAS = 4;
+export function humoCigarro(g: CanvasRenderingContext2D, p: V, viento: V = [0, 0], _k = 0): void {
+  for (let i = 0; i < VOLUTAS; i++) {
+    const edad = (tiempoHumo + (i * VIDA_VOLUTA) / VOLUTAS) % VIDA_VOLUTA, k = edad / VIDA_VOLUTA;
+    // sube despacio y se frena; se mece a un lado y al otro, y se la lleva el viento
+    const sube = 13 * (1 - (1 - k) * (1 - k));
+    const mece = Math.sin(edad / 7 + i * 1.7) * (0.6 + k * 1.6);
+    const x = p[0] + 0.5 + mece + (viento[0] + vientoHumo[0] * 6) * k * 3;
+    const y = p[1] - 1 - sube + (viento[1] + vientoHumo[1] * 6) * k * 2;
+    const r = k < 0.2 ? 0 : k < 0.55 ? 1 : 2;
+    g.save();
+    g.globalAlpha = k < 0.12 ? k / 0.12 * 0.7 : 0.7 * (1 - k) + 0.05;
+    disco(g, x, y, r, k < 0.5 ? "#d8d2ca" : "#b8b2ac");
+    g.restore();
   }
 }
 

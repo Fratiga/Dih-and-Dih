@@ -5,12 +5,13 @@
    floja. La postura de tiro, el cargador, el coraje y la marca viven en sim/kits.ts.
    Cajas en píxeles, relativas a los pies, mirando a la derecha. Las cifras son de partida y se ajustan probando. */
 import { B } from "../../sim/tipos.ts";
+import { conRitmo } from "../ritmo.ts";
 import type { CajaGolpe, DefPersonaje } from "../../sim/tipos.ts";
 
 const c = (x: number, y: number, w: number, h: number, ini: number, fin: number, dano: number, angulo: number, base: number, escala: number, grupo = 1, pausaExtra = 0): CajaGolpe =>
   ({ x, y, w, h, ini, fin, dano, angulo, base, escala, grupo, pausaExtra });
 
-export const CASSIUS: DefPersonaje = {
+export const CASSIUS: DefPersonaje = conRitmo({
   id: "cassius", nombre: "Cassius",
   ancho: 20, alto: 64, mRetroceso: 1.15,
   caminar: 1.9, correr: 4.0, accSuelo: 0.45, friccion: 0.5,
@@ -71,8 +72,10 @@ export const CASSIUS: DefPersonaje = {
     esp_k_tropezon: { total: 54, sinFriccion: true, impulsos: [{ t: 20, vx: 0 }], cajas: [c(0, -30, 30, 28, 12, 17, 8, 30, 6.5, 0.5)] },
     esp_k_cefiro: { total: 30, sinFriccion: true, invulnerable: [3, 13], impulsos: [{ t: 3, vx: 9 }, { t: 13, vx: 0.5 }], cajas: [] },
     // la postura de tiro
-    esp_k_disparo: { total: 46, sinFriccion: true, carga: { t: 2, max: 70, boton: B.LIG }, cajas: [] }, // Ligero mantenido carga; al soltar dispara
-    esp_k_apuntar: { total: 46, carga: { t: 2, max: 70, boton: B.FUE }, cajas: [] },                 // Fuerte: quieto, carga el doble
+    // en la postura (usuario, 10-dic-2026): Ligero recarga, Medio dispara de frente y Fuerte en diagonal hacia arriba;
+    // los dos disparos se cargan manteniendo el botón (hasta 70 ticks) y salen al soltarlo
+    esp_k_disparo: { total: 46, sinFriccion: true, carga: { t: 2, max: 70, boton: B.MED }, cajas: [] }, // de frente
+    esp_k_alto: { total: 46, sinFriccion: true, carga: { t: 2, max: 70, boton: B.FUE }, cajas: [] },    // en diagonal hacia arriba
     esp_k_enfundar: { total: 8, cajas: [] },
     esp_k_cae: { total: 44, cajas: [] },                                                             // sin coraje: se le escurre la ballesta
     // agarre y lanzamientos: agarra mal y lanza poco
@@ -88,4 +91,4 @@ export const CASSIUS: DefPersonaje = {
     // «Sin Perdón»: vacía el cargador sobre el rival marcado (o el más cercano), esté donde esté
     definitiva: { total: 80, invulnerable: [1, 22], cajas: [] },
   },
-};
+});

@@ -298,19 +298,16 @@ De Mega Man viene el **disparo cargado**: mantener el botón carga el virote y s
 
 **La ballesta: postura, munición y coraje** (su mecánica propia)
 - **Desenfundar** (↓↙← + golpe: la mano baja y va atrás, a la funda de la cadera). Saca la ballesta de mano y apunta. Aparece una **mira** sobre el rival más cercano, que tarda en asentarse (unos 40 ticks). Mientras no está asentada, los virotes se desvían un poco; asentada, van rectos a donde está.
-  - **Dentro de la postura** puede andar (despacio), pero **no puede cubrirse**. Ligero dispara (y, mantenido, carga), Medio recarga, Fuerte apunta con calma y Bloqueo enfunda (unos 8 ticks, y entonces ya se cubre). Saltar o recibir un golpe le hace perder la postura.
+  - **Dentro de la postura** puede andar (despacio), pero **no puede cubrirse**. Ligero recarga, Medio dispara de frente (mantenido, carga), Fuerte dispara en diagonal hacia arriba (también se carga) y Bloqueo enfunda. *Botones cambiados por el usuario el 10-dic-2026; antes Ligero disparaba, Medio recargaba y Fuerte apuntaba con calma.* (unos 8 ticks, y entonces ya se cubre). Saltar o recibir un golpe le hace perder la postura.
   - *Fuente: la ballesta de su ficha y tu dibujo (la sostiene con el brazo estirado, como una pistola). La forma, de At the Ready de Happy Chaos.*
-- **Disparar** (Ligero en postura): un virote rápido hacia la mira, 6 %. Gasta un virote y algo de coraje. *Fuente: ataque de ballesta, 1d10+1d8.*
-- **Disparo cargado** (Ligero mantenido en postura): como el cañón de Mega Man. Mientras mantiene el botón, tensa la cuerda y la punta del virote se ilumina más y más. Al soltar, dispara. Puede andar despacio mientras carga.
+- **Disparar** (Medio en postura): un virote rápido de frente (con una pequeña ayuda de puntería, ±12°), 6 %. Gasta un virote y algo de coraje. *Fuente: ataque de ballesta, 1d10+1d8.*
+- **Disparo cargado** (Medio o Fuerte mantenidos en postura): como el cañón de Mega Man. Mientras mantiene el botón, tensa la cuerda y la punta del virote se ilumina más y más. Al soltar, dispara. Puede andar despacio mientras carga.
   - **Tres niveles:** sin cargar, 6 %; medio cargado (unos 30 ticks), 9 % y algo más rápido; cargado del todo (unos 70 ticks), 14 %, atraviesa al primer rival y lo empuja lejos.
   - **Cuesta:** un solo virote, pero cargar gasta coraje sin parar, y si le pegan mientras carga, pierde la carga.
   - *Fuente: lo que pidió el jugador de Cassius.*
-- **Apuntar con calma** (Fuerte en postura, mantenido): se planta quieto, la mira se asienta enseguida y la carga sube el doble de rápido. Al soltar, el virote sale recto a donde está la mira, con la fuerza de la carga que llevara.
-  - Es la forma rápida de llegar al disparo cargado del todo, y su momento más vulnerable: no se mueve mientras apunta.
-  - Contra el rival marcado, la mira se asienta casi al instante.
-  - *Fuente: estilo de combate Arquería (+2 al ataque). Es tu idea del «Steady Aim» con la Marca del cazador.*
+- **Disparo alto** (Fuerte en postura): el virote sale en diagonal hacia arriba (40°), contra los que saltan o están en una plataforma. Se carga igual. Sustituye a «apuntar con calma» (cambio del usuario, 10-dic-2026). La mira se sigue asentando sola en la postura y al instante contra el marcado.
 - **Cargador de 5 virotes.** No se recarga solo. Con el cargador vacío, la ballesta hace clic.
-- **Recargar** (Medio en postura, o ↓·↓ + golpe fuera de ella): rellena el cargador entero en unos 40 ticks. Durante la recarga recibe más retroceso (es un contragolpe), así que recargar delante del rival se castiga. *Fuente: los 25 virotes de su ficha (cinco cargadores). La forma, del Reload de Happy Chaos.*
+- **Recargar** (Ligero en postura, o ↓·↓ + golpe fuera de ella): rellena el cargador entero en unos 40 ticks. Durante la recarga recibe más retroceso (es un contragolpe), así que recargar delante del rival se castiga. *Fuente: los 25 virotes de su ficha (cinco cargadores). La forma, del Reload de Happy Chaos.*
 - **Coraje:**
   - **Se gasta:** con la ballesta fuera, con cada disparo y, sobre todo, cuando hay un rival cerca. Pegado a él, se le va el doble de deprisa.
   - **Se recupera:** solo, con la ballesta enfundada y lejos de los rivales.
@@ -384,7 +381,7 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
 
 **Cómo se le gana (para que no sea un tirador imbatible)**
 - **De cerca, en postura,** no se puede cubrir y no tiene golpes que asusten. Encima, el coraje se le va el doble de rápido.
-- **Recargar, cargar el disparo, apuntar con calma y presumir** son momentos largos. Quien le pegue mientras carga, le quita la carga.
+- **Recargar, cargar el disparo y presumir** son momentos largos. Quien le pegue mientras carga, le quita la carga.
 - **El tropezón** lo deja tirado en el suelo si falla. Quien los lea, castiga.
 - **La mira tarda en asentarse:** los primeros virotes se desvían. Esquivar o moverse sin parar le hace gastar munición y coraje.
 - **Con la guardia débil y saliendo volando con poco,** una buena entrada le cuesta caro.
@@ -527,6 +524,23 @@ Informe por consola: `node tests/brawl-cuerpo.ts [personaje] [animación]`.
 - Al elegir un personaje, su retrato pasa a la versión «pick», en la rejilla y en la tarjeta, hasta que empieza la partida.
 - Retratos del usuario: originales en `assets/rosterimagenes` (1024 px, sin subir a git); copias a 384 px en `app/src/brawl/elenco`.
 - Elenco y cuáles son jugables en `app/src/brawl/elenco.ts`. Hoy son Torvrena, Cassius, Darian, Eledar, Hooey, Laia y Ryn, más los dos maniquíes. Solo se juega con Torvrena y los maniquíes; los demás salen con «Pronto» y no dejan empezar.
+
+### Ritmo de ligeros y medios, y zancadas (10-dic-2026)
+
+El usuario vio que los ligeros y los medios iban demasiado rápido para leerse, y que el paso al andar parecía apurado para lo que avanzan.
+- **Ritmo:** los ligeros y medios de suelo y aire de Torvrena y Cassius duran un 35 % más (`datos/ritmo.ts`, `conRitmo`). Se escalan por igual:
+  - la anticipación;
+  - los fotogramas activos;
+  - los impulsos;
+  - las ventanas de cancelación;
+  - la recuperación.
+  
+  El daño y el retroceso no cambian. El dibujo lee el mismo factor (`tiempoDibujo`), así que cada pose se sostiene más y sigue cayendo sobre su caja.
+- **Zancadas:**
+  - Torvrena pasa de un ciclo de andar de 52 a 64 px.
+  - Cassius da zancadas largas y desgarbadas (ciclo de 64 px), y su cadera baja al abrir las piernas.
+  - En los dos, el pie apoyado no patina.
+  - Si aun así se ve apurado, lo siguiente sería bajar la velocidad de andar, que ya es jugabilidad.
 
 ### Referencias de aspecto
 

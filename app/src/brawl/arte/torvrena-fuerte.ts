@@ -1216,7 +1216,9 @@ export function pieCiclo(fase: number, apoyo: number, ciclo: number, alza: numbe
   const k = (s - apoyo) / (1 - apoyo), e = k * k * (3 - 2 * k);
   return [-A + e * 2 * A, -Math.sin(k * Math.PI) * alza];
 }
-export const CICLO_ANDAR = 52, CICLO_CORRER = 72;
+/* Andar: el ciclo de 52 px se veía apurado para lo que avanza (usuario, 10-dic-2026); con 64 px la zancada es más larga
+   y cada paso dura más (el pie apoyado sigue sin patinar: la zancada sale del ciclo) */
+export const CICLO_ANDAR = 64, CICLO_CORRER = 72;
 /* La falda solo sabe apoyarse en dos muslos separados y en el orden de la guardia: al dar el paso se le pasan unos
    muslos normalizados (las piernas de verdad se dibujan donde están; bajo la falda no se ven) */
 export function muslosFalda(a: Muslo, b: Muslo): [Muslo, Muslo] {

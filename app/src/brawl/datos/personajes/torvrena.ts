@@ -2,6 +2,7 @@
    Fuente: su ficha de combate (data/stats.js), su equipo y su carta de Triunfos.
    Prepara el terreno con 3 arpones encadenados y 2 trampas de mandíbula, y castiga con la hachuela.
    Las mecánicas propias viven en sim/kits.ts. Cajas en píxeles, relativas a los pies, mirando a la derecha. */
+import { conRitmo } from "../ritmo.ts";
 import type { CajaGolpe, DefPersonaje, DefProyectil } from "../../sim/tipos.ts";
 
 const c = (x: number, y: number, w: number, h: number, ini: number, fin: number, dano: number, angulo: number, base: number, escala: number, grupo = 1, pausaExtra = 0): CajaGolpe =>
@@ -13,7 +14,7 @@ const arpon = (vy = 0, vx = 8): DefProyectil => ({
   efecto: "enganchar", recogible: true,
 });
 
-export const TORVRENA: DefPersonaje = {
+export const TORVRENA: DefPersonaje = conRitmo({
   id: "torvrena", nombre: "Torvrena",
   ancho: 26, alto: 62, mRetroceso: 0.9,
   caminar: 1.7, correr: 3.6, accSuelo: 0.4, friccion: 0.5,
@@ -88,4 +89,4 @@ export const TORVRENA: DefPersonaje = {
       cajas: [c(-10, -64, 70, 64, 46, 50, 18, 40, 10, 1.1, 1, 6)],
     },
   },
-};
+});

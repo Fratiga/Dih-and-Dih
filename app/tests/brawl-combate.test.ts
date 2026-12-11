@@ -172,7 +172,8 @@ const R = CFG.RODAR_TOTAL, E = (CFG as any).ESQUIVA_ESPERA ?? 24;
   const { p, t, r } = partida();
   coloca(t, 300, 0); coloca(r, 330, 0, -1);
   p.paso([B.LIG, B.BLO | B.ABA]);
-  for (let i = 0; i < 14; i++) p.paso([0, i % 2 ? B.BLO | B.ABA : B.ABA]);
+  // el Ligero va al ritmo lento (datos/ritmo.ts): se espera a que termine
+  for (let i = 0; i < 22; i++) p.paso([0, i % 2 ? B.BLO | B.ABA : B.ABA]);
   afirma(r.porcentaje === 0, "el primer Ligero lo esquiva");
   p.paso([B.AGA, B.BLO | B.ABA]);
   for (let i = 0; i < 12; i++) p.paso([0, i % 2 ? B.BLO | B.ABA : B.ABA]);
@@ -280,7 +281,7 @@ const R = CFG.RODAR_TOTAL, E = (CFG as any).ESQUIVA_ESPERA ?? 24;
     }
     return { torvrena: t.porcentaje, maniqui: r.porcentaje };
   };
-  const castigo = prueba(8), tarde = prueba(24);
+  const castigo = prueba(12), tarde = prueba(24);   // el Medio va al ritmo lento (datos/ritmo.ts): el brazo sale más tarde
   afirma(castigo.maniqui === 0, "el Medio de Torvrena no llega al maniquí");
   afirma(castigo.torvrena > 0, "el Ligero del maniquí le da en el brazo mientras golpea (castigo del fallo)");
   afirma(tarde.torvrena === 0, "si llega tarde, cuando ya recogió el brazo, no le da (no golpea a distancia)");

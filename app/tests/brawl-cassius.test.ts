@@ -43,22 +43,22 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   afirma(c.recursos.postura === 1, "tras desenfundar está en postura");
   afirma(c.dir === 1, "sigue mirando al rival (↓↙← no le da la vuelta)");
 }
-// 2. En la postura, Ligero dispara un virote (gasta uno) y vuelve a la postura
+// 2. En la postura, Medio dispara un virote de frente (gasta uno) y vuelve a la postura
 {
   const { p, c } = partida();
   enPostura(p, c);
-  afirma(meter(p, c, [LIG], 0) === "esp_k_disparo", "Ligero en la postura es el disparo");
+  afirma(meter(p, c, [MED], 0) === "esp_k_disparo", "Medio en la postura es el disparo de frente");
   esperar(p, 3);
   afirma(virotes(p).length === 1 && c.recursos.virotes === 4, "un toque dispara un virote y quedan 4");
   afirma(virotes(p)[0].dano === 6, "sin cargar hace 6");
   esperar(p, 20);
   afirma(c.recursos.postura === 1 && c.estado !== "ataque", "tras un disparo flojo vuelve a la postura");
 }
-// 3. Mantener Ligero carga: nivel 2 a los 70 ticks, virote de 14 que perfora, y presume (recuperación larga)
+// 3. Mantener Medio carga: nivel 2 a los 70 ticks, virote de 14 que perfora, y presume (recuperación larga)
 {
   const { p, c } = partida(180, 490);
   enPostura(p, c);
-  esperar(p, 80, LIG); p.paso([0, 0]); p.paso([0, 0]);
+  esperar(p, 80, MED); p.paso([0, 0]); p.paso([0, 0]);
   const v = virotes(p)[0];
   afirma(!!v && v.dano === 14 && !!v.perfora, "la carga llena hace un virote de 14 que perfora");
   afirma(c.recursos.nivel === 2, "nivel 2 apuntado");
@@ -68,16 +68,16 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
 {
   const { p, c } = partida(180, 490);
   enPostura(p, c);
-  esperar(p, 40, LIG); p.paso([0, 0]); p.paso([0, 0]);
+  esperar(p, 40, MED); p.paso([0, 0]); p.paso([0, 0]);
   afirma(virotes(p)[0]?.dano === 9, "a media carga (40 ticks) hace 9");
 }
-// 4. Medio recarga (el cargador vuelve a 5); Bloqueo enfunda; fuera de la postura Bloqueo es la guardia
+// 4. Ligero recarga (el cargador vuelve a 5); Bloqueo enfunda; fuera de la postura Bloqueo es la guardia
 {
   const { p, c } = partida(180, 490);
   enPostura(p, c);
-  meter(p, c, [LIG], 20); meter(p, c, [LIG], 20);
+  meter(p, c, [MED], 20); meter(p, c, [MED], 20);
   afirma(c.recursos.virotes === 3, "dos disparos: quedan 3");
-  afirma(meter(p, c, [MED], 0) === "esp_k_recarga", "Medio en la postura recarga");
+  afirma(meter(p, c, [LIG], 0) === "esp_k_recarga", "Ligero en la postura recarga");
   esperar(p, 40);
   afirma(c.recursos.virotes === 5, "tras recargar, 5 virotes");
   afirma(meter(p, c, [BLO], 0) === "esp_k_enfundar", "Bloqueo en la postura enfunda");
@@ -86,6 +86,19 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   meter(p, c, [BLO], 0, 0);
   afirma(c.estado === "guardia", "fuera de la postura, Bloqueo es la guardia");
 }
+// 4b. Fuerte dispara en diagonal hacia arriba (y también se carga)
+{
+  const { p, c } = partida(180, 490);
+  enPostura(p, c);
+  afirma(meter(p, c, [FUE], 0) === "esp_k_alto", "Fuerte en la postura es el disparo alto");
+  esperar(p, 3);
+  const v = virotes(p)[0];
+  afirma(!!v && v.vy < 0 && Math.abs(v.vy) > v.vx * 0.5 * Math.sign(v.vx), "el virote sale en diagonal hacia arriba");
+  const q = partida(180, 490);
+  enPostura(q.p, q.c);
+  esperar(q.p, 80, FUE); q.p.paso([0, 0]); q.p.paso([0, 0]);
+  afirma(virotes(q.p)[0]?.dano === 14, "el alto también se carga del todo");
+}
 // 5. Sin virotes, la ballesta hace clic y no sale nada
 {
   const { p, c } = partida(180, 490);
@@ -93,7 +106,7 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   c.recursos.virotes = 0;
   const antes = p.proyectiles.length;
   let clic = false;
-  meter(p, c, [LIG], 0);
+  meter(p, c, [MED], 0);
   for (let i = 0; i < 6; i++) { p.paso([0, 0]); if (p.eventos.some((e) => e.tipo === "clic")) clic = true; }
   afirma(clic && p.proyectiles.length === antes, "sin virotes: clic y nada");
 }
@@ -140,7 +153,7 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   enPostura(p, c);
   afirma(c.recursos.mira === 40, "con el rival marcado la mira está asentada");
   const antes = r.porcentaje;
-  meter(p, c, [LIG], 0);
+  meter(p, c, [MED], 0);
   for (let i = 0; i < 40 && r.porcentaje === antes; i++) p.paso([0, 0]);
   afirma(r.porcentaje - antes === Math.round(6 * 1.3), `al marcado el virote le hace un 30 % más (${r.porcentaje - antes})`);
   const q = partida(300, 330);
@@ -232,7 +245,7 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   r.porcentaje = 60;
   enPostura(p, c);
   c.recursos.mira = 40;
-  meter(p, c, [LIG], 0);
+  meter(p, c, [MED], 0);
   for (let i = 0; i < 40 && r.porcentaje === 60; i++) p.paso([0, 0]);
   afirma(r.porcentaje - 60 === 7, `con 60 % el virote hace 6 + 1 (${r.porcentaje - 60})`);
 }
@@ -241,7 +254,7 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   const corre = () => {
     const { p, c } = partida(200, 480, 9);
     enPostura(p, c);
-    meter(p, c, [LIG], 10); esperar(p, 30, LIG); meter(p, c, [0, IZQ, IZQ, DER | LIG], 30);
+    meter(p, c, [MED], 10); esperar(p, 30, MED); meter(p, c, [0, IZQ, IZQ, DER | LIG], 30);
     return p.instantanea();
   };
   afirma(corre() === corre(), "dos partidas iguales dan el mismo estado");

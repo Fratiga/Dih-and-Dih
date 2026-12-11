@@ -65,9 +65,10 @@ export class IABasica {
       const R = yo.recursos;
       if (R.postura) {
         this.sostener = 0;
+        // en la postura: Ligero recarga, Medio dispara de frente, Fuerte en diagonal hacia arriba
         if (adx < 60 * U) this.pulsar = B.BLO;
-        else if ((R.virotes ?? 0) <= 0) this.pulsar = B.MED;
-        else this.pulsar = azar() < 0.2 ? B.FUE : B.LIG;
+        else if ((R.virotes ?? 0) <= 0) this.pulsar = B.LIG;
+        else this.pulsar = dy < -30 * U ? B.FUE : B.MED;
         return this.salida();
       }
       if (adx > 110 * U && !R.panico && azar() < 0.5) { this.sostener = 0; this.pulsar = B.ESP | hacia; return this.salida(); }

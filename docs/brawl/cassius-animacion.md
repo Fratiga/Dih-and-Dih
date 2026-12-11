@@ -120,3 +120,49 @@ Estado (9-dic-2026): aprobada por el usuario («adelante»). Después se hizo to
 
 
 Cómo se revisan: el visor de Brawl (`tools/brawl-visor.cmd`) sirve `concepto-cassius.html`; con `?guardar=<nombre>` guarda la hoja en `app/visor-capturas`, y `python tools/brawl-recortes.py <hoja> <carpeta>` recorta y amplía cada pose.
+
+## 5. Revisión del usuario (10-dic-2026)
+
+Tras el primer PDF, el usuario pidió una corrección de dirección artística (sin rehacer el personaje ni tocar el kit):
+
+- **Larguirucho.** `alargar()` en `cassius-disparo.ts` dibuja cada pose con otras medidas:
+  - piernas un 17 % más largas y brazos un 20 % más largos;
+  - el cuello 2,5 px más largo;
+  - en los brazos doblados, la mano se queda donde estaba y el codo sale hacia afuera, huesudo;
+  - los pies siguen donde estaban.
+  
+  Además, piezas más flacas: brazos, chaparreras, torso estrecho y poncho más estrecho.
+- **Los ojos no se ven nunca** (como Jigen): una sombra sólida bajo el ala, de la sien a la nariz (lo pidió también su creador: «en lugar de las dos rayitas, ensombrecer esa línea por completo»).
+  - Sin sombrero, el cráneo entero con la melena aplastada y el flequillo tapando los ojos.
+  - Solo en «Sin Perdón» asoma un ojo.
+- **El poncho cuelga de los hombros.** La inercia lo mueve entero y poco (tope de 3,5 px): no es una bandera.
+- **La ballesta enfundada** se ve en la cadera colgando hacia el suelo: la funda de cuero con la culata asomando.
+- **El humo del cigarro está vivo:** volutas que suben, se mecen, crecen y se deshacen con el reloj del juego, y se quedan atrás al moverse.
+- **Reposo:** un bucle de 420 fotogramas que no se queda quieto.
+  - Cambia el peso de pierna, da una calada y suelta el humo, tira la ceniza y se toca el ala.
+  - El poncho se mece.
+- **Miedo:** se encoge con las rodillas juntas y tira del ala del sombrero hacia abajo con las dos manos, temblando.
+- **Valor.** Con el medidor camino de «Sin Perdón» y el coraje entero deja de comportarse como un cobarde, de forma progresiva:
+  - el reposo se planta firme, con la mano en la empuñadura;
+  - en la postura, apunta con las dos manos y las piernas abiertas;
+  - el rival encima ya no le encoge.
+  
+  Interpretación: el valor no es la barra de coraje sola, que empieza llena, sino el coraje unido al medidor. Así crece peleando y culmina en «Sin Perdón».
+- **Carrera por necesidad:** muy inclinado, apretando el sombrero, y el otro brazo agitándose para no caerse.
+- **Bofetada en cinco tiempos:**
+  1. prepara, con la palma abierta bien atrás;
+  2. impulso, con el peso de más;
+  3. contacto: la palma con los dedos arriba, «¡plaf!»;
+  4. le duele la mano y la sacude;
+  5. se recompone.
+- **Sombrerazo completo:**
+  1. se lo arranca (la cabeza entera);
+  2. lo echa atrás;
+  3. lo barre por encima como un matamoscas;
+  4. se pasa;
+  5. se lo encasqueta con la palma.
+- **Más torpeza:**
+  - manotazo como quien espanta una avispa;
+  - patadita echándose atrás con los brazos como aspas;
+  - pisotón de niño en un charco;
+  - el agarre estirándose sin querer acercarse.

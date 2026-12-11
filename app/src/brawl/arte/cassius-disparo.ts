@@ -4,11 +4,11 @@
    derecha. Brazo de la ballesta (D): el cercano a la cámara. Brazo L: el lejano.
    Orden de capas: brazo lejano, pierna lejana, pierna cercana, entrepierna, torso, poncho, brazo cercano (con el
    poncho cayendo sobre su hombro), ballesta y cabeza (la cabeza va antes del brazo si este pasa por delante de ella). */
-import { lerp, polvo, q, rayas } from "./torvrena-fuerte.ts";
+import { lerp, marcas, polvo, q, rayas } from "./torvrena-fuerte.ts";
 import type { Concepto, TipoMano, V } from "./torvrena-fuerte.ts";
-import { disco } from "./pixel.ts";
+import { disco, ik } from "./pixel.ts";
 import {
-  ballesta, brazoCassius, brilloCarga, cabezaCassius, entrepierna, humoCigarro, piernaCassius, ponchoCassius, ponchoSobreHombro, sombreroCassius, torsoCassius,
+  ballesta, brazoCassius, brilloCarga, cabezaCassius, entrepierna, fundaCassius, humoCigarro, piernaCassius, ponchoCassius, ponchoSobreHombro, sombreroCassius, torsoCassius,
 } from "./cassius-piezas.ts";
 import type { CaraCassius } from "./cassius-piezas.ts";
 
@@ -16,7 +16,7 @@ const gr = (x: number) => (x * Math.PI) / 180;
 
 /* ---------- La pose ---------- */
 
-export interface BrazoC { h: V; c: V; m: V; tipo: TipoMano; ang?: number }   // ang en grados (empuñadura)
+export interface BrazoC { h: V; c: V; m: V; tipo: TipoMano; ang?: number; palma?: boolean }   // ang en grados (empuñadura); palma: la mano abierta grande (bofetada)
 export interface PoseC {
   nombre: string; texto: string;
   C: V; W: V; N: V;
@@ -31,6 +31,7 @@ export interface PoseC {
   pDDetras?: boolean;                                      // la pierna cercana va por detrás de la lejana (al cruzarlas)
   sinPoncho?: boolean;                                     // sin la esquina del poncho sobre el hombro cercano
   sombreroMano?: number;                                   // lleva el sombrero en la mano cercana, girado tantos grados
+  sinFunda?: boolean;                                      // no dibujar la ballesta enfundada en la cadera
   fondo?: (g: CanvasRenderingContext2D, m: Marcas) => void;
   efectos?: (g: CanvasRenderingContext2D, m: Marcas) => void;
 }
@@ -38,10 +39,64 @@ export type Marcas = { cig: V; virote: V; boca: V };
 
 const Pq = (p: V): V => q(p[0], p[1]);
 
-export function pintarPoseC(g: CanvasRenderingContext2D, p: PoseC, m: Marcas): void {
+/* ---------- Proporciones: larguirucho ----------
+   Las poses se describen con unas medidas y se dibujan con otras: piernas y brazos más largos, el cuello más largo y el
+   torso estrecho (revisión del usuario, 10-dic-2026: «un flacucho desgarbado»). No es estirar el sprite: cada hueso se
+   alarga en su dirección y, en los brazos doblados, la mano se queda donde estaba (en la cadera, en el sombrero, en la
+   empuñadura) y el codo se recoloca con cinemática inversa, así que sale más afuera, huesudo. Los brazos casi estirados
+   (apuntar, empujar) se alargan enteros. Al final, todo sube o baja para que los pies sigan donde estaban. */
+const K_PIERNA = 1.17, K_BRAZO = 1.2, CUELLO = 2.5;
+const largas = new WeakMap<PoseC, PoseC>();
+const dist = (a: V, b: V) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const ext = (o: V, v: V, k: number): V => [o[0] + (v[0] - o[0]) * k, o[1] + (v[1] - o[1]) * k];
+function brazoLargo(b: BrazoC, h: V): BrazoC {
+  const sup = dist(b.h, b.c), inf = dist(b.c, b.m);
+  const recto = dist(b.h, b.m) >= 0.92 * (sup + inf);
+  if (recto || sup < 1 || inf < 1) {
+    const c = ext(h, [b.c[0] + h[0] - b.h[0], b.c[1] + h[1] - b.h[1]], K_BRAZO);
+    return { ...b, h, c, m: [c[0] + (b.m[0] - b.c[0]) * K_BRAZO, c[1] + (b.m[1] - b.c[1]) * K_BRAZO] };
+  }
+  // la mano se queda; el codo, del mismo lado que estaba, con los huesos más largos
+  const L1 = sup * K_BRAZO, L2 = inf * K_BRAZO;
+  const a = ik(h, b.m, L1, L2, 1), z = ik(h, b.m, L1, L2, -1);
+  const lado = (c: V) => Math.sign((b.m[0] - h[0]) * (c[1] - h[1]) - (b.m[1] - h[1]) * (c[0] - h[0]));
+  const original = lado(b.c);
+  const c = lado(a) === original ? a : z;
+  return { ...b, h, c };
+}
+export function alargar(p: PoseC): PoseC {
+  const ya = largas.get(p);
+  if (ya) return ya;
+  const pierna = (x: [V, V, V, V]): [V, V, V, V] => {
+    const rod = ext(x[0], x[1], K_PIERNA);
+    const tob: V = [rod[0] + (x[2][0] - x[1][0]) * K_PIERNA, rod[1] + (x[2][1] - x[1][1]) * K_PIERNA];
+    return [x[0], rod, tob, [tob[0] + x[3][0] - x[2][0], tob[1] + x[3][1] - x[2][1]]];
+  };
+  // el cuello se alarga hacia arriba del tronco: cuello, cabeza y hombros suben
+  const dN = dist(p.N, p.W) || 1, u: V = [((p.N[0] - p.W[0]) / dN) * CUELLO, ((p.N[1] - p.W[1]) / dN) * CUELLO];
+  const sube = (v: V): V => [v[0] + u[0], v[1] + u[1]];
+  const pL = pierna(p.pL), pD = pierna(p.pD);
+  // los pies siguen donde estaban: el más bajo de antes y el de ahora a la misma altura
+  const bajo = (x: [V, V, V, V]) => Math.max(x[2][1], x[3][1]);
+  const dy = Math.max(bajo(p.pL), bajo(p.pD)) - Math.max(bajo(pL), bajo(pD));
+  const m = (v: V): V => [v[0], v[1] + dy];
+  const mp = (x: [V, V, V, V]): [V, V, V, V] => [m(x[0]), m(x[1]), m(x[2]), m(x[3])];
+  const mb = (b: BrazoC): BrazoC => ({ ...b, h: m(b.h), c: m(b.c), m: m(b.m) });
+  const r: PoseC = {
+    ...p,
+    C: m(p.C), W: m(p.W), N: m(sube(p.N)), cab: m(sube(p.cab)),
+    bL: mb(brazoLargo(p.bL, sube(p.bL.h))), bD: mb(brazoLargo(p.bD, sube(p.bD.h))),
+    pL: mp(pL), pD: mp(pD),
+  };
+  largas.set(p, r);
+  return r;
+}
+
+export function pintarPoseC(g: CanvasRenderingContext2D, p0: PoseC, m: Marcas): void {
+  const p = alargar(p0);
   const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N);
   const brazoL = () => brazoCassius(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo, gr(p.bL.ang ?? 0));
-  const brazoD = () => brazoCassius(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo, gr(p.bD.ang ?? 0));
+  const brazoD = () => brazoCassius(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo, gr(p.bD.ang ?? 0), p.bD.palma);
   const piernaL = () => piernaCassius(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   const piernaD = () => piernaCassius(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   if (!p.bLDelante) brazoL();
@@ -49,7 +104,15 @@ export function pintarPoseC(g: CanvasRenderingContext2D, p: PoseC, m: Marcas): v
   entrepierna(g, C, Pq(p.pL[1]), Pq(p.pD[1]));
   torsoCassius(g, N, W, C);
   if (p.bDBajoPoncho) brazoD();
-  ponchoCassius(g, N, C, { frente: p.poncho.frente, vuelo: p.poncho.vuelo, lado: p.poncho.lado });
+  // la ballesta enfundada en la cadera de atrás, colgando hacia el suelo, cuando no la lleva en la mano
+  if (!p.ballesta && !p.sinFunda) {
+    const eje = Math.atan2(C[1] - N[1], C[0] - N[0]), atras: V = [Math.cos(eje + Math.PI / 2), Math.sin(eje + Math.PI / 2)];
+    const f: V = [C[0] + atras[0] * 3.2, C[1] + atras[1] * 3.2];
+    fundaCassius(g, f, eje + 0.12);
+  }
+  ponchoCassius(g, N, C, { frente: p.poncho.frente, vuelo: p.poncho.vuelo, lado: p.poncho.lado, rodillas: [Pq(p.pL[1]), Pq(p.pD[1])] });
+  // el cuello de este dibujo, para el muelle de la tela (el retraso del poncho al moverse el cuerpo)
+  marcas.cuello = N;
   let cabezaPuesta = false;
   const cabeza = () => {
     if (cabezaPuesta) return;

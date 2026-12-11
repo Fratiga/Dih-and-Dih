@@ -124,26 +124,29 @@ export const KITS: Record<string, Kit> = { torvrena: TORVRENA };
    docs/juego-de-pelea.md, «Cassius Coldgrave». Recursos: virotes (cargador de 5), coraje (0-1000), postura (1: ballesta
    fuera), mira (0-40: asentada a 40), panico (1: sin coraje, no puede desenfundar hasta recuperar un tercio), cefiro (1:
    el siguiente virote pega más), nivel (carga del último disparo), sinVirote (el agarre especial hizo clic). */
-const POSTURA_GOLPES = new Set<IdGolpe>(["esp_lado", "esp_k_disparo", "esp_k_apuntar", "esp_k_recarga", "esp_abajo", "burla"]);
+const POSTURA_GOLPES = new Set<IdGolpe>(["esp_lado", "esp_k_disparo", "esp_k_alto", "esp_k_recarga", "esp_abajo", "burla"]);
 const CORAJE_MAX = 1000, CORAJE_PANICO = 333;
 export const NIVELES_CARGA = [30, 70];            // ticks de carga para el nivel 1 y el 2
 const DANO_VIROTE = [6, 9, 14], VEL_VIROTE = [9, 11, 13], RETRO_VIROTE: [number, number][] = [[3.5, 0.25], [5, 0.45], [7.5, 0.8]];
 const BOCA_BALLESTA: [number, number] = [30, -48];   // la punta del virote en la postura (píxeles desde los pies)
+const BOCA_ALTA: [number, number] = [24, -66];        // apuntando en diagonal hacia arriba
+const ANG_ALTO = 40;                                  // grados del disparo en diagonal
 const cerca = (a: Luchador, b: Luchador, px: number) => Math.abs(a.x - b.x) < px * U && Math.abs(a.y - b.y) < 60 * U;
 const nivelDe = (carga: number) => (carga >= NIVELES_CARGA[1] ? 2 : carga >= NIVELES_CARGA[0] ? 1 : 0);
 
 /* Dispara un virote hacia el rival (marcado, si lo hay; si no, el más cercano). La mira sin asentar lo desvía. */
-function disparar(p: Partida, l: Luchador, nivel: number, desde: [number, number], o: { exacto?: boolean; ang?: number; vida?: number } = {}): void {
+function disparar(p: Partida, l: Luchador, nivel: number, desde: [number, number], o: { exacto?: boolean; ang?: number; ayuda?: number; vida?: number } = {}): void {
   const R = l.recursos;
   if ((R.virotes ?? 0) <= 0) { p.emitirEvento("clic", l.x + l.dir * desde[0] * U, l.y + desde[1] * U, l.idx); return; }
   R.virotes--;
   const objetivo = p.luchadores.find((o2) => p.marca(o2, "cazado", l.idx)) ?? p.rivalMasCercano(l);
   let ang = o.ang ?? 0;
-  if (o.ang === undefined && objetivo) {
+  if ((o.ang === undefined || o.ayuda) && objetivo) {
     const mx = l.x + l.dir * desde[0] * U, my = l.y + desde[1] * U;
     const tx = objetivo.x, ty = objetivo.y - Math.round(p.pj(objetivo).h * 0.55);
-    ang = Math.round((Math.atan2(my - ty, (tx - mx) * l.dir) * 180) / Math.PI);
-    ang = Math.max(-35, Math.min(35, ang));
+    const hacia = Math.round((Math.atan2(my - ty, (tx - mx) * l.dir) * 180) / Math.PI);
+    // sin ángulo dado, apunta al rival (hasta 35°); con ángulo y ayuda, solo corrige un poco hacia él
+    ang = o.ang === undefined ? Math.max(-35, Math.min(35, hacia)) : o.ang + Math.max(-o.ayuda!, Math.min(o.ayuda!, hacia - o.ang));
   }
   if (!o.exacto) ang += Math.round((1 - (R.mira ?? 0) / 40) * 10 * (siguienteAzar(p.azar) * 2 - 1));
   let dano = DANO_VIROTE[nivel];
@@ -158,7 +161,8 @@ const CASSIUS: Kit = {
 
   normal(_p, l, boton) {
     if (!l.recursos.postura) return undefined;
-    return boton === B.LIG ? "esp_k_disparo" : boton === B.MED ? "esp_k_recarga" : "esp_k_apuntar";
+    // Ligero recarga, Medio dispara de frente, Fuerte en diagonal hacia arriba
+    return boton === B.LIG ? "esp_k_recarga" : boton === B.MED ? "esp_k_disparo" : "esp_k_alto";
   },
   bloqueo: (_p, l) => (l.recursos.postura ? "esp_k_enfundar" : undefined),
   puedeDefinitiva: (_p, l) => (l.recursos.virotes ?? 0) > 0,
@@ -189,7 +193,7 @@ const CASSIUS: Kit = {
     const pegado = !!rival && cerca(l, rival, 70);
     if (R.postura) {
       R.mira = rival && p.marca(rival, "cazado", l.idx) ? 40 : Math.min(40, (R.mira ?? 0) + 1);
-      const cargando = l.estado === "ataque" && (l.golpe === "esp_k_disparo" || l.golpe === "esp_k_apuntar") && l.golpeT === 2;
+      const cargando = l.estado === "ataque" && (l.golpe === "esp_k_disparo" || l.golpe === "esp_k_alto") && l.golpeT === 2;
       R.coraje = (R.coraje ?? 0) - (2 + (pegado ? 3 : 0) + (cargando ? 2 : 0));
       if (R.coraje <= 0) {
         R.coraje = 0; R.postura = 0; R.panico = 1;
@@ -207,17 +211,20 @@ const CASSIUS: Kit = {
     const R = l.recursos;
     if (id === "esp_lado" && t === 5) { R.postura = 1; R.mira = 0; p.mirarAlRival(l); }
     if (id === "esp_k_enfundar" && t === 6) R.postura = 0;
-    if (id === "esp_k_disparo" || id === "esp_k_apuntar") {
+    if (id === "esp_k_disparo" || id === "esp_k_alto") {
       if (t === 2) {
-        if (id === "esp_k_apuntar") { R.mira = 40; if (l.carga > 0 && l.carga < (g.carga?.max ?? 70)) l.carga++; l.vx = 0; }
-        else {
-          // cargando el virote puede andar, despacio
-          const h = ((l.ent & B.DER) ? 1 : 0) - ((l.ent & B.IZQ) ? 1 : 0);
-          l.vx = Math.round(h * p.pj(l).caminar * 0.4);
-          p.mirarAlRival(l);
-        }
+        // cargando el virote puede andar, despacio, sin dejar de mirar al rival
+        const h = ((l.ent & B.DER) ? 1 : 0) - ((l.ent & B.IZQ) ? 1 : 0);
+        l.vx = Math.round(h * p.pj(l).caminar * 0.4);
+        p.mirarAlRival(l);
       } else l.vx = 0;
-      if (t === 3) { R.nivel = nivelDe(l.carga); R.clic = (R.virotes ?? 0) <= 0 ? 1 : 0; disparar(p, l, R.nivel, BOCA_BALLESTA); }
+      if (t === 3) {
+        R.nivel = nivelDe(l.carga); R.clic = (R.virotes ?? 0) <= 0 ? 1 : 0;
+        // de frente o en diagonal hacia arriba: el virote sale hacia donde apunta la ballesta (la mira lo desvía si no
+        // está asentada)
+        if (id === "esp_k_disparo") disparar(p, l, R.nivel, BOCA_BALLESTA, { ang: 0, ayuda: 12 });
+        else disparar(p, l, R.nivel, BOCA_ALTA, { ang: ANG_ALTO });
+      }
       // solo el disparo cargado del todo termina presumiendo (recuperación larga); el resto vuelve a la postura
       if (t === 14 && (R.nivel ?? 0) < 2) p.acabarGolpe(l);
     }

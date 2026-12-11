@@ -4,6 +4,7 @@
    mismas piezas que el fuerte, que es la animación de referencia. Coordenadas en píxeles desde los pies, mirando a la
    derecha. Brazo izquierdo (L): el libre, lejano a la cámara. Brazo derecho (D): el de la hachuela, cercano. */
 import type { Golpe, IdGolpe, Luchador } from "../sim/tipos.ts";
+import { tiempoDibujo } from "../datos/ritmo.ts";
 import {
   CICLO_CORRER, arco, arponEnMano, bocanada, brazo, cabeza, colaGata, coleta, falda, fantasmas, hachuelaEnMano, humo, humoQueSube,
   muslosFalda, pieCarrera, pierna, piernaIK, polvo, q, rayas, sum, torso, usarPaleta,
@@ -1679,7 +1680,8 @@ export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | nu
   if (l.estado === "ataque" && l.golpe) {
     const claves = GOLPES[l.golpe];
     if (!claves) return null;
-    let pose = enSecuencia(claves, l.golpeT);
+    // los ligeros y medios van a su ritmo (datos/ritmo.ts): cada dibujo se sostiene más
+    let pose = enSecuencia(claves, tiempoDibujo(l.golpe, l.golpeT));
     // cargando (fuerte abajo, batazo): la pose de carga aguanta con esfuerzo, como la carga máxima del fuerte
     if (_golpe?.carga && l.golpeT === _golpe.carga.t && l.carga > 0) pose = esfuerzoPose(pose, l.carga);
     // estudiar desde arriba: casi quieta en el aire, respira
@@ -1691,7 +1693,7 @@ export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | nu
     }
     // escalada: el arpón con cuerda sale de la mano (si se clava, la cuerda la dibuja el escenario hasta el ancla)
     if (l.golpe === "esp_arriba" && l.golpeT >= 4 && !l.ancla) return D(con(pose, { efectos: cuerdaEscalada(pose, l.golpeT) }));
-    return D(pose, GIRO_AEREO[l.golpe]?.(l.golpeT));
+    return D(pose, GIRO_AEREO[l.golpe]?.(tiempoDibujo(l.golpe, l.golpeT)));
   }
   switch (l.estado) {
     // al agacharse desde de pie, un dibujo de camino

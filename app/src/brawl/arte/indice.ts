@@ -14,10 +14,10 @@ import {
 } from "./torvrena-repertorio.ts";
 import type { Dibujo } from "./torvrena-repertorio.ts";
 import { arteDeEsqueleto } from "./esqueleto.ts";
-import { anotarEstadoC, dibujoAtrapadoC, dibujoCassius, dibujoDerrotaC, dibujoEntradaC, dibujoVictoriaC, usarMiedo } from "./cassius-repertorio.ts";
+import { anotarEstadoC, dibujoAtrapadoC, dibujoCassius, dibujoDerrotaC, dibujoEntradaC, dibujoVictoriaC, usarMiedo, usarValor } from "./cassius-repertorio.ts";
 import type { DibujoC } from "./cassius-repertorio.ts";
 import { conceptoDeFotograma } from "./cassius-disparo.ts";
-import { cabezaCassius, ponchoCassius, secuaz, usarPaletaC } from "./cassius-piezas.ts";
+import { cabezaCassius, ponchoCassius, secuaz, usarPaletaC, usarTiempoC, usarVientoC } from "./cassius-piezas.ts";
 import type { Secuaz } from "./cassius-piezas.ts";
 import { contornear, crearLienzos } from "./pixel.ts";
 import { CONTORNO } from "./torvrena-fuerte.ts";
@@ -236,7 +236,11 @@ function dibujoDeCassius(l: Luchador, golpe: Golpe | null, tick: number): { c: C
 }
 /* ¿Tiene miedo? Con el rival encima o con poco coraje se le nota (el reposo de dos caras) */
 const rivales: { lista: Luchador[] } = { lista: [] };
-usarMiedo((l) => (l.recursos.coraje ?? 1000) < 300 || rivales.lista.some((o) => o !== l && o.estado !== "ko" && o.estado !== "fuera" && Math.abs(o.x - l.x) < 50 * U && Math.abs(o.y - l.y) < 40 * U));
+/* El valor (0 a 1): con el medidor camino de «Sin Perdón» y el coraje entero deja de ser un cobarde. Empieza a notarse a
+   medio medidor y es pleno con los tres segmentos. Con valor, el rival encima ya no le encoge */
+const valorC = (l: Luchador) => Math.max(0, Math.min(1, (Math.min((l.recursos.coraje ?? 0) / 1000, l.medidor / 300) - 0.5) / 0.5));
+usarValor(valorC);
+usarMiedo((l) => (l.recursos.coraje ?? 1000) < 300 || (valorC(l) < 0.5 && rivales.lista.some((o) => o !== l && o.estado !== "ko" && o.estado !== "fuera" && Math.abs(o.x - l.x) < 50 * U && Math.abs(o.y - l.y) < 40 * U)));
 export function usarRivales(ls: Luchador[]): void { rivales.lista = ls; }
 const SECUACES: Secuaz[] = ["billy", "voss", "victor"];
 let lienzoSecuaz: ReturnType<typeof crearLienzos> | null = null;
@@ -245,9 +249,13 @@ const cassiusArte: ArtePersonaje = {
   dibujar(g, l, golpe, tick, paleta) {
     anotarEstadoC(l);
     usarPaletaC(paleta);
+    usarTiempoC(tick);
+    const vh = vientoDe(l);
+    usarVientoC([vh[0] * 0.8, vh[1] * 0.5]);
     const d = dibujoDeCassius(l, golpe, tick);
     if (!d) return;
     g.save(); g.translate(d.c.dx ?? 0, 0); d.c.cuerpo(g); g.restore();
+    anotarCuello(l);   // el muelle del poncho: lo que se movió el cuello entre este dibujo y el anterior
   },
   detras(g, l, golpe, tick, paleta) {
     const d = dibujoDeCassius(l, golpe, tick);
