@@ -135,8 +135,9 @@ const CENIZA: PoseC = con(GUARDIA, {
 /* Ciclos atados a la distancia: lo que avanza el cuerpo en un ciclo es lo que el pie apoyado recorre hacia atrás
    (zancada dibujada = zancada × 1,17 por alargar(), entre la parte del ciclo con el pie en el suelo), así no patina.
    Andar: zancadas largas y desgarbadas para que cada paso dure (el ciclo corto se veía apurado, 10-dic-2026) */
-const ZANCADA_ANDAR = 30, ZANCADA_CORRER = 28;
-export const CICLO_ANDAR = Math.round((ZANCADA_ANDAR * 1.17) / 0.55), CICLO_CORRER = Math.round((ZANCADA_CORRER * 1.17) / 0.45);
+const ZANCADA_ANDAR = 30, ZANCADA_CORRER = 32, APOYO_CORRER = 0.38;
+/* correr: zancadas largas con más tiempo en el aire (antes iba a unos 6 pasos por segundo) */
+export const CICLO_ANDAR = Math.round((ZANCADA_ANDAR * 1.17) / 0.55), CICLO_CORRER = Math.round((ZANCADA_CORRER * 1.17) / APOYO_CORRER);
 /* Pie en un ciclo de pasos (fase 0-1): apoyado (de delante a atrás) durante «apoyo» del ciclo y luego en el aire,
    levantado «alza», de atrás a delante. Devuelve [x, y] del tobillo. */
 function pie(fase: number, zancada: number, alza: number, apoyo = 0.55): V {
@@ -168,7 +169,7 @@ export function andar(fase: number): PoseC {
 export function correr(fase: number): PoseC {
   const f = ((fase % 1) + 1) % 1;
   const bote = Math.round(Math.abs(Math.sin(f * Math.PI * 2)) * 2);
-  const tD = pie(f, ZANCADA_CORRER, 8, 0.45), tL = pie(f + 0.5, ZANCADA_CORRER, 8, 0.45);
+  const tD = pie(f, ZANCADA_CORRER, 9, APOYO_CORRER), tL = pie(f + 0.5, ZANCADA_CORRER, 9, APOYO_CORRER);
   const C: V = [2, -26 + bote], W: V = [5, -33 + bote], N: V = [9, -42 + bote];
   const b = Math.sin(f * Math.PI * 2);
   return {

@@ -14,7 +14,7 @@ const c = (x: number, y: number, w: number, h: number, ini: number, fin: number,
 export const CASSIUS: DefPersonaje = conRitmo({
   id: "cassius", nombre: "Cassius",
   ancho: 20, alto: 64, mRetroceso: 1.15,
-  caminar: 1.9, correr: 4.0, accSuelo: 0.45, friccion: 0.5,
+  caminar: 1.4, correr: 4.0, accSuelo: 0.45, friccion: 0.5,   // andar: 1,9 → 1,4 el 11-dic-2026 (el usuario veía las piernas demasiado rápidas; más zancada ya no cabe)
   accAire: 0.3, velAire: 3.0, friccionAire: 0.06,
   gravedad: 0.46, caidaMax: 7.0, caidaRapida: 10,
   salto: 9.4, saltoCorto: 6.2, saltoAire: 8.6, saltosAire: 1,

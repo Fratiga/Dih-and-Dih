@@ -541,6 +541,9 @@ El usuario vio que los ligeros y los medios iban demasiado rápido para leerse, 
   - Cassius da zancadas largas y desgarbadas (ciclo de 64 px), y su cadera baja al abrir las piernas.
   - En los dos, el pie apoyado no patina.
   - Si aun así se ve apurado, lo siguiente sería bajar la velocidad de andar, que ya es jugabilidad.
+- **Cassius, 11-dic-2026:** al usuario le seguían pareciendo rápidas sus piernas.
+  - Anda a 1,4 px por fotograma en lugar de 1,9: más zancada ya no le cabía.
+  - Al correr da zancadas más largas, con más tiempo en el aire (unos 26 fotogramas por ciclo frente a 18), sin cambiar su velocidad de carrera.
 
 ### Referencias de aspecto
 
