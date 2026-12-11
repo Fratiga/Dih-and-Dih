@@ -79,6 +79,8 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   afirma(c.recursos.virotes === 3, "dos disparos: quedan 3");
   afirma(meter(p, c, [LIG], 0) === "esp_k_recarga", "Ligero en la postura recarga");
   esperar(p, 40);
+  afirma(c.recursos.virotes === 4, `a los 40 ticks lleva un virote más (uno cada medio segundo): ${c.recursos.virotes}`);
+  esperar(p, 40);
   afirma(c.recursos.virotes === 5, "tras recargar, 5 virotes");
   afirma(meter(p, c, [BLO], 0) === "esp_k_enfundar", "Bloqueo en la postura enfunda");
   esperar(p, 10);
@@ -151,7 +153,7 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   const { p, c, r } = partida(180, 490);
   p.ponerMarca(r, "cazado", 0, 300);
   enPostura(p, c);
-  afirma(c.recursos.mira === 40, "con el rival marcado la mira está asentada");
+  afirma(c.recursos.mira === 120, "con el rival marcado la mira está asentada");
   const antes = r.porcentaje;
   meter(p, c, [MED], 0);
   for (let i = 0; i < 40 && r.porcentaje === antes; i++) p.paso([0, 0]);
@@ -273,6 +275,51 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   } catch (e) { error = String(e); }
   afirma(!error, "CPU contra CPU sin errores " + error);
   afirma(disparos > 0, `la CPU dispara con Cassius (${disparos})`);
+}
+
+// 20. Recarga virote a virote: cualquier acción la corta y se queda con los que ya metió
+{
+  const { p, c } = partida(180, 490);
+  enPostura(p, c);
+  c.recursos.virotes = 0;
+  meter(p, c, [LIG], 0);
+  esperar(p, 45);
+  afirma(c.recursos.virotes === 1, `a medio segundo, un virote (${c.recursos.virotes})`);
+  p.paso([MED, 0]); esperar(p, 3);
+  afirma(c.golpe === "esp_k_disparo", "disparar corta la recarga");
+  esperar(p, 30);
+  afirma(c.recursos.virotes === 0, "y dispara el que había metido");
+}
+// 21. El coraje: la ballesta lo gasta, recibir golpes también, y solo se recupera con una decisión u oportunidad
+{
+  const { p, c } = partida(180, 490);
+  const c0 = c.recursos.coraje;
+  esperar(p, 60);
+  afirma(c.recursos.coraje === c0, "lleno y enfundado no cambia");
+  enPostura(p, c);
+  afirma(c.recursos.coraje < c0 - 40, `desenfundar y estar en la postura lo gastan (${c.recursos.coraje})`);
+  const antes = c.recursos.coraje;
+  meter(p, c, [MED], 30);
+  afirma(c.recursos.coraje <= antes - 70, `cada disparo gasta 70 o más (${antes} → ${c.recursos.coraje})`);
+  // descansar enfundado lejos del rival lo recupera, pero no si le acaban de pegar
+  const z = partida(180, 490);
+  z.c.recursos.coraje = 400; z.c.recursos.calma = z.p.tick + 120;
+  esperar(z.p, 60);
+  afirma(z.c.recursos.coraje === 400, "si le acaban de pegar, no se recompone");
+  esperar(z.p, 90);
+  afirma(z.c.recursos.coraje > 400, "pasado el susto y lejos del rival, se recompone");
+  const q = partida(300, 340);
+  q.c.recursos.coraje = 400;
+  esperar(q.p, 60);
+  afirma(q.c.recursos.coraje === 400, "con el rival encima no se recompone");
+}
+// 22. Con poco coraje la carga no pasa del nivel 1 (le tiembla el pulso)
+{
+  const { p, c } = partida(180, 490);
+  enPostura(p, c);
+  c.recursos.coraje = 280;
+  esperar(p, 80, MED); p.paso([0, 0]); p.paso([0, 0]);
+  afirma(virotes(p)[0]?.dano === 9, `con poco coraje el disparo se queda en el nivel 1 (${virotes(p)[0]?.dano})`);
 }
 
 console.log(`${ok} bien, ${fallos} mal`);

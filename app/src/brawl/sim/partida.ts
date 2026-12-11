@@ -1373,6 +1373,9 @@ export class Partida {
       for (const im of suyos) if (im.p && im.p.efecto === "marcar") {
         this.ponerMarca(d, "cazado", im.p.origen, 300);
         this.evento("marcado", d.x, d.y - (this.pj(d).h >> 1), im.p.origen, 0, d.idx);
+        // marcar a la presa le da coraje a quien la marca (Cassius: sim/kits.ts, CORAJE.marca)
+        const cazador = this.luchadores[im.p.origen];
+        if (cazador.recursos.coraje !== undefined) cazador.recursos.coraje = Math.min(1000, cazador.recursos.coraje + 80);
       }
       for (const im of suyos) if (im.p && im.p.efecto === "enganchar") {
         this.ponerMarca(d, "enganchado", im.p.origen, 240);

@@ -142,13 +142,14 @@ Tras el primer PDF, el usuario pidió una corrección de dirección artística (
   - Cambia el peso de pierna, da una calada y suelta el humo, tira la ceniza y se toca el ala.
   - El poncho se mece.
 - **Miedo:** se encoge con las rodillas juntas y tira del ala del sombrero hacia abajo con las dos manos, temblando.
-- **Valor.** Con el medidor camino de «Sin Perdón» y el coraje entero deja de comportarse como un cobarde, de forma progresiva:
-  - el reposo se planta firme, con la mano en la empuñadura;
-  - en la postura, apunta con las dos manos y las piernas abiertas;
-  - el rival encima ya no le encoge.
+- **Niveles de coraje** (sustituyen al antiguo «valor», que se quitó el 11-dic-2026: Cassius nunca se vuelve un héroe). El cuerpo dice cuánto coraje le queda (`nivelMiedo` en `cassius-repertorio.ts`, calculado en `arte/indice.ts`):
+  - **alto:** el reposo normal, chulo, con el cigarro;
+  - **medio:** «Guardia nerviosa», que mira atrás de reojo y suda;
+  - **bajo:** «Guardia encogida», con las rodillas juntas, y en la postura «Postura con poco coraje», echado atrás y temblando;
+  - **agotado:** «Guardia con miedo», agarrado al ala con las dos manos.
   
-  Interpretación: el valor no es la barra de coraje sola, que empieza llena, sino el coraje unido al medidor. Así crece peleando y culmina en «Sin Perdón».
-- **Carrera por necesidad:** muy inclinado, apretando el sombrero, y el otro brazo agitándose para no caerse.
+  Con el rival a menos de 50 px se le ve un nivel peor.
+- **Carrera** (rehecha el 11-dic-2026; la intención viene de la de Doorman en Deadlock, descrita por el usuario, sin ver la animación). Volcado hacia delante unos 34°, con la cabeza por delante de los pies. Una mano aplasta el sombrero contra la cabeza; el otro brazo, casi recto, va y viene en diagonal. Zancadas largas y asimétricas: una pierna sube más que la otra. El poncho flamea atrás. Se lee como una huida desesperada y sin dignidad, no como la andadura acelerada. «Arranca» tiene el impulso más volcado todavía; el derrape y el pivote no cambian.
 - **Bofetada en cinco tiempos:**
   1. prepara, con la palma abierta bien atrás;
   2. impulso, con el peso de más;
@@ -166,3 +167,21 @@ Tras el primer PDF, el usuario pidió una corrección de dirección artística (
   - patadita echándose atrás con los brazos como aspas;
   - pisotón de niño en un charco;
   - el agarre estirándose sin querer acercarse.
+
+## 6. Revisión integral (11-dic-2026)
+
+- **Aéreos rehechos.** Los 15 tienen ahora cinco tiempos (anticipación, ejecución, contacto, seguimiento y recuperación) y una silueta propia. El contacto lleva un trazo (rayas o arco) en la dirección del golpe. Los tiempos de las claves están en los datos sin el ritmo lento; el dibujo los estira solo en los ligeros y medios.
+
+| Dirección | Ligero | Medio | Fuerte |
+|---|---|---|---|
+| neutro | patadita: rodilla y puntapié estirándose de más | pataleo de bicicleta: se hace una bola y patalea con los ojos apretados | molinete: una vuelta entera de ballesta (atrás, arriba, delante, abajo) |
+| adelante | puntapié a la cintura | doble patada de columpio, echado atrás | culatazo a dos manos en diagonal hacia abajo, y se pasa de largo |
+| atrás | talonazo sin mirar | coz de mula, después de mirar atrás con miedo | se cruza la ballesta y la lanza atrás sin mirar |
+| arriba | manotazo de avispa | sombrerazo con la cabeza descubierta | culata hacia arriba, como quien levanta una tapa |
+| abajo | pisotón con una bota | dos botas tiesas, agarrado al sombrero | picado con la culata por delante |
+
+- **Caída rápida.** Tieso como un lápiz, con las piernas juntas abajo y las dos manos apretando el sombrero.
+- **Recarga virote a virote.** Baja la ballesta, tensa y mete un virote cada 30 fotogramas, y repite.
+- **Cabeza cuando el sombrero sale despedido.** Antes, en las reacciones, el sombrero se separaba y dejaba la sombra de los ojos flotando. Ahora se dibuja la cabeza entera con el flequillo sobre los ojos.
+- **Boca abierta.** Ahora es ancha y baja, con una sola fila de dientes, y el cigarro cuelga del labio. La de antes, alta y con mucho blanco, se leía como un ojo con la cabeza inclinada.
+

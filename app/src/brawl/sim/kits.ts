@@ -122,10 +122,29 @@ export const KITS: Record<string, Kit> = { torvrena: TORVRENA };
 
 /* ---------- Cassius: la ballesta, la postura de tiro, el coraje y la marca ----------
    docs/juego-de-pelea.md, «Cassius Coldgrave». Recursos: virotes (cargador de 5), coraje (0-1000), postura (1: ballesta
-   fuera), mira (0-40: asentada a 40), panico (1: sin coraje, no puede desenfundar hasta recuperar un tercio), cefiro (1:
-   el siguiente virote pega más), nivel (carga del último disparo), sinVirote (el agarre especial hizo clic). */
+   fuera), mira (0-120: asentada a 120), panico (1: sin coraje, no puede desenfundar hasta recuperar un tercio), cefiro (1:
+   el siguiente virote pega más), nivel (carga del último disparo), sinVirote (el agarre especial hizo clic), calma
+   (tick de la partida desde el que puede recuperar coraje descansando).
+
+   EL CORAJE (rediseño del 11-dic-2026). Es una reserva, no una transformación: empieza lleno y la ballesta lo gasta.
+   Recuperarlo exige una decisión o una oportunidad, como el Focus de Happy Chaos, pero con su sentido: reunir valor.
+   - Gasta: estar en la postura (1/tick; 3/tick con el rival encima), cargar (+2/tick), cada disparo (70), desenfundar
+     (40) y cada golpe que recibe (100: el miedo).
+   - Recupera: presumir (la burla, +300, un segundo quieto y vulnerable), acertar un virote (+50), marcar a un rival (+80)
+     y descansar con la ballesta enfundada (+2/tick, solo si no le han pegado en 2 s y el rival está a más de 150 px).
+   - Estados: alto (600 o más) normal; medio (300-599) la mira se asienta más despacio; bajo (1-299) se asienta muy
+     despacio y no puede cargar más allá del nivel 1 (le tiembla el pulso); agotado (0) se le cae la ballesta y no puede
+     desenfundar hasta recuperar un tercio. */
 const POSTURA_GOLPES = new Set<IdGolpe>(["esp_lado", "esp_k_disparo", "esp_k_alto", "esp_k_recarga", "esp_abajo", "burla"]);
-const CORAJE_MAX = 1000, CORAJE_PANICO = 333;
+const CORAJE_MAX = 1000, CORAJE_PANICO = 333, CORAJE_ALTO = 600, CORAJE_BAJO = 300;
+export const CORAJE = {
+  postura: 1, pegado: 2, cargar: 2, disparo: 70, desenfundar: 40, golpe: 100,
+  presumir: 300, acierto: 50, marca: 80, descanso: 2, calma: 120, lejos: 150,
+} as const;
+export const MIRA_MAX = 120;
+/* la mira se asienta según el coraje: alto +3, medio +2, bajo +1 por tick */
+const pasoMira = (c: number) => (c >= CORAJE_ALTO ? 3 : c >= CORAJE_BAJO ? 2 : 1);
+export const RECARGA_INI = 8, RECARGA_CADA = 30;   // un virote cada medio segundo, tras echar mano al carcaj
 export const NIVELES_CARGA = [30, 70];            // ticks de carga para el nivel 1 y el 2
 const DANO_VIROTE = [6, 9, 14], VEL_VIROTE = [9, 11, 13], RETRO_VIROTE: [number, number][] = [[3.5, 0.25], [5, 0.45], [7.5, 0.8]];
 const BOCA_BALLESTA: [number, number] = [30, -48];   // la punta del virote en la postura (píxeles desde los pies)
@@ -148,12 +167,12 @@ function disparar(p: Partida, l: Luchador, nivel: number, desde: [number, number
     // sin ángulo dado, apunta al rival (hasta 35°); con ángulo y ayuda, solo corrige un poco hacia él
     ang = o.ang === undefined ? Math.max(-35, Math.min(35, hacia)) : o.ang + Math.max(-o.ayuda!, Math.min(o.ayuda!, hacia - o.ang));
   }
-  if (!o.exacto) ang += Math.round((1 - (R.mira ?? 0) / 40) * 10 * (siguienteAzar(p.azar) * 2 - 1));
+  if (!o.exacto) ang += Math.round((1 - (R.mira ?? 0) / MIRA_MAX) * 10 * (siguienteAzar(p.azar) * 2 - 1));
   let dano = DANO_VIROTE[nivel];
   if (R.cefiro) { dano += 3; R.cefiro = 0; }
   const [base, escala] = RETRO_VIROTE[nivel];
   p.dispararVirote(l, { x: desde[0], y: desde[1], ang, vel: VEL_VIROTE[nivel], dano, base, escala, angulo: 30, perfora: nivel === 2, vida: o.vida });
-  R.coraje = Math.max(0, (R.coraje ?? 0) - 60);
+  if (!o.exacto) R.coraje = Math.max(0, (R.coraje ?? 0) - CORAJE.disparo);   // la definitiva no gasta coraje
 }
 
 const CASSIUS: Kit = {
@@ -172,6 +191,7 @@ const CASSIUS: Kit = {
     if (id === "esp_lado") {
       if (R.postura) return "esp_k_enfundar";
       if (R.panico) { p.emitirEvento("panico", l.x, l.y - 60 * U, l.idx); return null; }
+      R.coraje = Math.max(0, (R.coraje ?? 0) - CORAJE.desenfundar);
       return id;
     }
     if (id === "esp_abajo") {
@@ -192,9 +212,11 @@ const CASSIUS: Kit = {
     const rival = p.rivalMasCercano(l);
     const pegado = !!rival && cerca(l, rival, 70);
     if (R.postura) {
-      R.mira = rival && p.marca(rival, "cazado", l.idx) ? 40 : Math.min(40, (R.mira ?? 0) + 1);
+      R.mira = rival && p.marca(rival, "cazado", l.idx) ? MIRA_MAX : Math.min(MIRA_MAX, (R.mira ?? 0) + pasoMira(R.coraje ?? 0));
       const cargando = l.estado === "ataque" && (l.golpe === "esp_k_disparo" || l.golpe === "esp_k_alto") && l.golpeT === 2;
-      R.coraje = (R.coraje ?? 0) - (2 + (pegado ? 3 : 0) + (cargando ? 2 : 0));
+      R.coraje = (R.coraje ?? 0) - (CORAJE.postura + (pegado ? CORAJE.pegado : 0) + (cargando ? CORAJE.cargar : 0));
+      // con poco coraje no aguanta la carga llena: le tiembla el pulso y se queda en el nivel 1
+      if (cargando && (R.coraje ?? 0) < CORAJE_BAJO && l.carga > NIVELES_CARGA[1] - 1) l.carga = NIVELES_CARGA[1] - 1;
       if (R.coraje <= 0) {
         R.coraje = 0; R.postura = 0; R.panico = 1;
         p.emitirEvento("panico", l.x, l.y - 60 * U, l.idx);
@@ -202,7 +224,9 @@ const CASSIUS: Kit = {
       }
     } else {
       R.mira = 0;
-      R.coraje = Math.min(CORAJE_MAX, (R.coraje ?? 0) + (pegado ? 1 : 4));
+      // descansar con la ballesta enfundada, lejos del rival y sin que le peguen: se recompone poco a poco
+      const lejos = !rival || Math.abs(rival.x - l.x) > CORAJE.lejos * U || Math.abs(rival.y - l.y) > 90 * U;
+      if (lejos && p.tick >= (R.calma ?? 0) && l.estado !== "aturdido") R.coraje = Math.min(CORAJE_MAX, (R.coraje ?? 0) + CORAJE.descanso);
     }
     if (R.panico && R.coraje >= CORAJE_PANICO) R.panico = 0;
   },
@@ -222,13 +246,18 @@ const CASSIUS: Kit = {
         R.nivel = nivelDe(l.carga); R.clic = (R.virotes ?? 0) <= 0 ? 1 : 0;
         // de frente o en diagonal hacia arriba: el virote sale hacia donde apunta la ballesta (la mira lo desvía si no
         // está asentada)
-        if (id === "esp_k_disparo") disparar(p, l, R.nivel, BOCA_BALLESTA, { ang: 0, ayuda: 12 });
+        if (id === "esp_k_disparo") disparar(p, l, R.nivel, BOCA_BALLESTA, { ang: 0, ayuda: R.sinAyuda ? 0 : 12 });   // sinAyuda: solo el diagnóstico (tests/diag-ayuda-cassius.ts)
         else disparar(p, l, R.nivel, BOCA_ALTA, { ang: ANG_ALTO });
       }
       // solo el disparo cargado del todo termina presumiendo (recuperación larga); el resto vuelve a la postura
       if (t === 14 && (R.nivel ?? 0) < 2) p.acabarGolpe(l);
     }
-    if (id === "esp_k_recarga" && t === 34) R.virotes = 5;
+    // recarga virote a virote: uno cada medio segundo; cualquier acción la corta y se queda con los que ya metió
+    if (id === "esp_k_recarga") {
+      if (t > RECARGA_INI && (t - RECARGA_INI) % RECARGA_CADA === 0 && (R.virotes ?? 0) < 5) { R.virotes++; p.emitirEvento("recoger", l.x + l.dir * 10 * U, l.y - 40 * U, l.idx); }
+      const otra = (l.ent & ~l.prev) & (B.MED | B.FUE | B.BLO | B.SAL | B.AGA | B.BUR);
+      if (((R.virotes ?? 0) >= 5 && t > RECARGA_INI) || (otra && t > 4)) p.acabarGolpe(l);
+    }
     if (id === "esp_abajo" && t === 2) p.ponerMarca(l, "cubierto", l.idx, 40);
     if (id === "esp_k_tropezon" && t === 6) {
       const v = l.botonEspecial === B.MED ? 5.6 : l.botonEspecial === B.LIG ? 3.4 : 4.5;
@@ -242,7 +271,7 @@ const CASSIUS: Kit = {
       if ((R.virotes ?? 0) > 0) { R.virotes--; R.sinVirote = 0; p.emitirEvento("virote", l.x + l.dir * 14 * U, l.y - 40 * U, l.idx, 11); }
       else { R.sinVirote = 1; p.emitirEvento("clic", l.x + l.dir * 14 * U, l.y - 40 * U, l.idx); }
     }
-    if (id === "burla" && t === 58) R.coraje = Math.min(CORAJE_MAX, (R.coraje ?? 0) + 350);
+    if (id === "burla" && t === 58) R.coraje = Math.min(CORAJE_MAX, (R.coraje ?? 0) + CORAJE.presumir);
     if (id === "medio_abajo" && t === 10) {
       // patada de tierra: ciega un momento al que tiene delante
       const presa = p.rivalDelante(l, 40 * U);
@@ -253,6 +282,8 @@ const CASSIUS: Kit = {
   modDano(p, a, d, dano, pr) {
     if (a.golpe === "agarre_especial" && !pr && a.recursos.sinVirote) return 2;
     if (!pr?.virote) return dano;
+    // acertar le da coraje (una oportunidad, no un regalo)
+    a.recursos.coraje = Math.min(CORAJE_MAX, (a.recursos.coraje ?? 0) + CORAJE.acierto);
     let x = dano;
     if (p.marca(d, "cazado", a.idx)) x *= 1.3;            // Marca del cazador
     if (d.porcentaje >= 50) x += 1;                         // Asesino de colosos
@@ -268,6 +299,9 @@ const CASSIUS: Kit = {
 
   alRecibir(p, d) {
     d.recursos.postura = 0;
+    // el miedo: cada golpe le quita coraje, y durante 2 s no se puede recomponer descansando
+    d.recursos.coraje = Math.max(0, (d.recursos.coraje ?? 0) - CORAJE.golpe);
+    d.recursos.calma = p.tick + CORAJE.calma;
     // le pegan: se le va la concentración y la marca que tenía puesta se pierde
     for (const o of p.luchadores) o.marcas = o.marcas.filter((m) => !(m.tipo === "cazado" && m.de === d.idx));
   },

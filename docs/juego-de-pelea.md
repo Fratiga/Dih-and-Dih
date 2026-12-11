@@ -298,7 +298,7 @@ De Mega Man viene el **disparo cargado**: mantener el botón carga el virote y s
 
 **La ballesta: postura, munición y coraje** (su mecánica propia)
 - **Desenfundar** (↓↙← + golpe: la mano baja y va atrás, a la funda de la cadera). Saca la ballesta de mano y apunta. Aparece una **mira** sobre el rival más cercano, que tarda en asentarse (unos 40 ticks). Mientras no está asentada, los virotes se desvían un poco; asentada, van rectos a donde está.
-  - **Dentro de la postura** puede andar (despacio), pero **no puede cubrirse**. Ligero recarga, Medio dispara de frente (mantenido, carga), Fuerte dispara en diagonal hacia arriba (también se carga) y Bloqueo enfunda. *Botones cambiados por el usuario el 10-dic-2026; antes Ligero disparaba, Medio recargaba y Fuerte apuntaba con calma.* (unos 8 ticks, y entonces ya se cubre). Saltar o recibir un golpe le hace perder la postura.
+  - **Dentro de la postura** puede andar (despacio), pero **no puede cubrirse**. Ligero recarga, Medio dispara de frente (mantenido, carga), Fuerte dispara en diagonal hacia arriba (también se carga) y Bloqueo enfunda (unos 8 ticks, y entonces ya se cubre). *Botones cambiados por el usuario el 10-dic-2026; antes Ligero disparaba, Medio recargaba y Fuerte apuntaba con calma.* Saltar o recibir un golpe le hace perder la postura.
   - *Fuente: la ballesta de su ficha y tu dibujo (la sostiene con el brazo estirado, como una pistola). La forma, de At the Ready de Happy Chaos.*
 - **Disparar** (Medio en postura): un virote rápido de frente (con una pequeña ayuda de puntería, ±12°), 6 %. Gasta un virote y algo de coraje. *Fuente: ataque de ballesta, 1d10+1d8.*
 - **Disparo cargado** (Medio o Fuerte mantenidos en postura): como el cañón de Mega Man. Mientras mantiene el botón, tensa la cuerda y la punta del virote se ilumina más y más. Al soltar, dispara. Puede andar despacio mientras carga.
@@ -307,12 +307,37 @@ De Mega Man viene el **disparo cargado**: mantener el botón carga el virote y s
   - *Fuente: lo que pidió el jugador de Cassius.*
 - **Disparo alto** (Fuerte en postura): el virote sale en diagonal hacia arriba (40°), contra los que saltan o están en una plataforma. Se carga igual. Sustituye a «apuntar con calma» (cambio del usuario, 10-dic-2026). La mira se sigue asentando sola en la postura y al instante contra el marcado.
 - **Cargador de 5 virotes.** No se recarga solo. Con el cargador vacío, la ballesta hace clic.
-- **Recargar** (Ligero en postura, o ↓·↓ + golpe fuera de ella): rellena el cargador entero en unos 40 ticks. Durante la recarga recibe más retroceso (es un contragolpe), así que recargar delante del rival se castiga. *Fuente: los 25 virotes de su ficha (cinco cargadores). La forma, del Reload de Happy Chaos.*
-- **Coraje:**
-  - **Se gasta:** con la ballesta fuera, con cada disparo y, sobre todo, cuando hay un rival cerca. Pegado a él, se le va el doble de deprisa.
-  - **Se recupera:** solo, con la ballesta enfundada y lejos de los rivales.
-  - **Si se le acaba:** le tiembla el pulso, se le escurre la ballesta y la recoge torpemente (unos 40 ticks vulnerables). No puede volver a desenfundar hasta recuperar un tercio.
-  - *Fuente: lo que me dijiste, «confiado, pero en secreto un cobarde». El nombre lo elegiste tú. La forma, de la barra de concentración de Happy Chaos.*
+- **Recargar** (Ligero en postura, o ↓·↓ + golpe fuera de ella): un virote cada medio segundo hasta llenar el cargador, o hasta que haga otra cosa (ver «Recarga» más abajo). Durante la recarga recibe más retroceso (es un contragolpe), así que recargar delante del rival se castiga. *Fuente: los 25 virotes de su ficha (cinco cargadores). La forma, del Reload de Happy Chaos.*
+- **Coraje** (rediseñado el 11-dic-2026). Es una reserva de valor, no concentración ni una transformación: Cassius sigue siendo un cobarde. Empieza lleno (1000) y la ballesta lo gasta. Recuperarlo exige una decisión o una oportunidad. La estructura viene de la concentración de Happy Chaos: se gasta usando el arma y se recarga con una acción arriesgada. Cifras en `sim/kits.ts` (`CORAJE`).
+  - **Lo gasta:**
+    - estar en la postura, 1 por fotograma, que sube a 3 con el rival a menos de 70 px;
+    - cargar, 2 más por fotograma;
+    - cada disparo, 70;
+    - desenfundar, 40;
+    - cada golpe que recibe, 100 (el miedo).
+    
+    Un disparo cargado del todo sale por unos 210 más la postura. La definitiva no gasta coraje.
+  - **Lo recupera:**
+    - **presumir** (la burla): +300, a cambio de un segundo quieto y vulnerable;
+    - **acertar un virote**: +50;
+    - **marcar a un rival**: +80;
+    - **descansar con la ballesta enfundada**: +2 por fotograma, solo si no le han pegado en los últimos 2 s y el rival está a más de 150 px. Retirarse a recomponerse es una decisión, y la presión del rival se la impide.
+  - **Cuatro estados**, que se ven en el cuerpo y en el color de la barra (amarillo, naranja, rojo y gris):
+    - **alto (600 o más):** chulo, se planta y apunta firme;
+    - **medio (300-599):** nervioso. La mira se asienta más despacio (+2 por fotograma en lugar de +3) y le tiembla el pulso. En reposo mira atrás de reojo y suda;
+    - **bajo (1-299):** encogido y temblando. La mira tarda mucho (+1) y no puede pasar del nivel 1 de carga: le tiembla demasiado el pulso. En la postura se echa atrás;
+    - **agotado (0):** se le escurre la ballesta y no puede desenfundar hasta recuperar un tercio (333). Se agarra el sombrero y tiembla.
+    
+    Con el rival a menos de 50 px se le ve un nivel peor.
+  - **Las decisiones del ciclo:**
+    - **Disparar o no.** Cada disparo y cada fotograma apuntando cuestan, y cargar del todo cuesta mucho más.
+    - **Recargar.** Vuelve a dejarlo quieto y vulnerable.
+    - **Cuándo enfundar para recomponerse,** si el rival le deja.
+    - **Cuándo arriesgarse a presumir.**
+    
+    Sin gestionarlo, a los 15-20 segundos de presión se queda sin coraje. Si dispara bien (acierta y marca), se sostiene.
+  - *Fuente: lo que me dijiste, «confiado, pero en secreto un cobarde». El nombre lo elegiste tú, y el diseño, el 11-dic-2026.*
+- **Recarga** (11-dic-2026): un virote cada medio segundo (30 fotogramas, el primero a los 38), no el cargador entero de golpe. Cualquier acción la corta (disparar, enfundar, saltar, agarrar, presumir) y se queda con los que ya metió. Mientras recarga sigue en la postura, gastando coraje, y recibe más retroceso (×1,3). La decisión es cuántos virotes meter antes de volver a disparar.
 
 **Especiales** (cada uno con su movimiento: ver «Movimientos por personaje» abajo)
 - **Tropezón** (↓↘→ + golpe, abajo y al lado): echa a correr hacia el rival, se le engancha la bota y cae de bruces encima de él, con todo el cuerpo. Es lo más fuerte que hace sin la ballesta (8 %, y lo tumba), porque no es un golpe: es todo Cassius cayéndole encima.
@@ -544,6 +569,64 @@ El usuario vio que los ligeros y los medios iban demasiado rápido para leerse, 
 - **Cassius, 11-dic-2026:** al usuario le seguían pareciendo rápidas sus piernas.
   - Anda a 1,4 px por fotograma en lugar de 1,9: más zancada ya no le cabía.
   - Al correr da zancadas más largas, con más tiempo en el aire (unos 26 fotogramas por ciclo frente a 18), sin cambiar su velocidad de carrera.
+
+### Auditoría de la ayuda de puntería del disparo de frente (11-dic-2026)
+
+El disparo de frente lleva una ayuda vertical de ±12°: corrige el ángulo hacia el rival hasta 12° (`sim/kits.ts`). Diagnóstico con `node tests/diag-ayuda-cassius.ts` (y `--sin-ayuda`), con la mira asentada y el maniquí ligero a varias distancias y alturas.
+
+| Rival | Distancia 60 px | 120 px | 200 px | 300 px |
+|---|---|---|---|---|
+| agachado | falla / falla | **acierta** / falla | **acierta** / falla | **acierta** / falla |
+| de pie | acierta / acierta | acierta / acierta | acierta / acierta | acierta / acierta |
+| en el aire a 20 px | acierta / acierta | acierta / acierta | acierta / acierta | acierta / acierta |
+| a 40 px | acierta / acierta | acierta / acierta | acierta / acierta | acierta / acierta |
+| a 60 px | falla / falla | **acierta** / falla | **acierta** / falla | **acierta** / falla |
+| a 90 px | falla / falla | falla / falla | falla / falla | **acierta** / falla |
+
+(Con ayuda / sin ayuda.)
+
+**Conclusión: tal como está, a media y larga distancia es autoapuntado.**
+- Como es un ángulo, a 300 px corrige unos 60 px de altura: acierta a quien está en el aire a 90 px (un salto entero).
+- Acierta a quien se agacha, que sin ayuda pasa por debajo del virote. Agacharse debería ser una forma legítima de esquivarlo.
+
+**Recomendación (no aplicada):** cambiar el ángulo por una corrección de altura fija, de unos 8 px como mucho, sea cual sea la distancia. Así resuelve lo que se quería, que no pase por encima de un rival bajo de pie, sin seguir a quien salta ni a quien se agacha. La alternativa es quitarla del todo. Según lo que muestran las pruebas, el maniquí de pie y en el aire hasta 40 px recibe el virote igual sin ayuda.
+
+### Ritmo lento de ligeros y medios: cómo se aplicó y qué cambia (11-dic-2026)
+
+**Cómo se aplica.** `datos/ritmo.ts`, `conRitmo`, multiplica ×1,35 todos los tiempos del golpe y redondea:
+- el total;
+- el principio y el final de cada caja;
+- los impulsos;
+- las ventanas de cancelación;
+- el tick del proyectil y el del lanzamiento.
+
+**Qué no toca:**
+- el daño, el retroceso y las medidas de las cajas;
+- la espera al aterrizar a medias (`aterrizaje`);
+- la recuperación extra al fallar (+5);
+- los fuertes y los especiales.
+
+**Golpes afectados:** ligero, medio y sus variantes hacia abajo y hacia arriba; los aéreos de Medio y de Ligero.
+
+Ficha completa con `node tests/diag-ritmo.ts` (arranque = primer fotograma activo):
+
+| Golpe | Torvrena arranque | Torvrena total | Cassius arranque | Cassius total |
+|---|---|---|---|---|
+| ligero | 4 → 5 | 15 → 20 | 6 → 8 | 17 → 23 |
+| medio | 7 → 9 | 24 → 32 | 8 → 11 | 24 → 32 |
+| ligero abajo | 4 → 5 | 13 → 18 | 5 → 7 | 16 → 22 |
+| medio abajo | 7 → 9 | 22 → 30 | 9 → 12 | 28 → 38 |
+| aéreo neutro (Medio) | 6 → 8 | 28 → 38 | 6 → 8 | 28 → 38 |
+| aéreo abajo (Medio) | 10 → 14 | 34 → 46 | 10 → 14 | 32 → 43 |
+| aéreos de Ligero | 3-5 → 4-7 | 20-24 → 27-32 | 4-5 → 5-7 | 20-22 → 27-30 |
+
+**Consecuencias:**
+- **Castigos.** La recuperación tras lo activo crece entre 3 y 7 fotogramas: los ligeros y medios fallados se castigan más fácil. Los maniquíes no se ralentizaron, así que un Ligero suyo (arranca a los 3) gana con más margen a los de Torvrena y Cassius.
+- **Relación con los fuertes.** Los fuertes no cambian: el Medio de Torvrena (32) queda más cerca de su Fuerte (44), y la diferencia de riesgo entre los dos se reduce.
+- **Cadenas.** Las ventanas de cancelación se escalan igual, así que las cadenas siguen encajando: las pruebas de cancelaciones pasan sin cambios. En fotogramas absolutos, enlazar es algo más lento.
+- **Aéreos, el problema real.** Un salto corto dura en el aire unos 25 fotogramas. Antes los aéreos de Ligero (20-24) cabían enteros en un salto corto; ahora (27-32) no, y casi siempre aterrizan a medias y sufren la espera de aterrizaje. Los de Medio (35-46) ya no caben ni en un salto normal bajo.
+
+**Recomendación (no aplicada):** dejar los aéreos con un factor menor, por ejemplo ×1,15, o sin ralentizar, y mantener ×1,35 solo en los de suelo, que es donde el usuario veía que no se leían. Es una decisión de jugabilidad.
 
 ### Referencias de aspecto
 

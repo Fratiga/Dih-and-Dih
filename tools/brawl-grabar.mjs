@@ -259,7 +259,25 @@ const mov = (nombre, dirs, esperar, antes = "") => dirs.map((d, i) => paso(i ? "
 for (const id of ["suelo", "aire", "aereos", "reacciones", "desplazamiento", "momentos"]) {
   GUIONES[`cassius-${id}`] = { ...GUIONES[id], luchadores: [3, 1] };
 }
-GUIONES["cassius-reposo"] = { luchadores: [3, 1], fuentes: ["maniqui", "maniqui"], pasos: [paso("reposo", 0, 1, 440, COLOCAR(250, 480)), paso("reposo con miedo", 0, 1, 90, COLOCAR(250, 290))] };
+GUIONES["cassius-reposo"] = { luchadores: [3, 1], fuentes: ["maniqui", "maniqui"], pasos: [
+  paso("reposo", 0, 1, 440, COLOCAR(250, 480)),
+  // los niveles de coraje (sim/kits.ts): medio, bajo y agotado; y con el rival encima
+  paso("coraje medio", 0, 1, 160, COLOCAR(250, 480) + "e.p.luchadores[0].recursos.coraje = 450;"),
+  paso("coraje bajo", 0, 1, 90, COLOCAR(250, 480) + "e.p.luchadores[0].recursos.coraje = 150;"),
+  paso("coraje agotado", 0, 1, 90, COLOCAR(250, 480) + "e.p.luchadores[0].recursos.coraje = 10; e.p.luchadores[0].recursos.panico = 1;"),
+  paso("rival encima", 0, 1, 90, COLOCAR(250, 290)),
+  paso("postura con coraje bajo", 0, 1, 60, COLOCAR(200, 420) + POSTURA + "e.p.luchadores[0].recursos.coraje = 200;"),
+] };
+// la caída rápida y los aéreos conectando (con el maniquí delante, detrás, encima y debajo)
+GUIONES["cassius-aereos-contacto"] = {
+  luchadores: [3, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    paso("caída rápida", B.SAL, 14, 12, COLOCAR(250, 480)), paso("", B.ABA, 30, 30),
+    ...[["neutro", 0, 288], ["adelante", B.DER, 292], ["atrás", B.IZQ, 222], ["arriba", B.ARR, 262], ["abajo", B.ABA, 266]].flatMap(([d, bt, xr]) =>
+      [["ligero", B.LIG], ["medio", B.MED], ["fuerte", B.FUE]].map(([f, bf]) =>
+        paso(`aire ${d} ${f} conecta`, bt | bf, 1, 60, COLOCAR(250, xr) + "{ const l = e.p.luchadores[0]; l.y = 205 * 100; l.vy = -500; l.suelo = -1; l.estado = 'aire'; l.t = 20; }" + (d === "arriba" ? "{ const r = e.p.luchadores[1]; r.y = 150 * 100; r.suelo = -1; r.estado = 'aire'; r.vy = -400; }" : "")))),
+  ],
+};
 GUIONES["cassius-golpes"] = {
   luchadores: [3, 1], fuentes: ["maniqui", "maniqui"],
   pasos: [

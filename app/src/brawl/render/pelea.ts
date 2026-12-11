@@ -666,7 +666,8 @@ export class EscenaPelea extends Phaser.Scene {
         for (let k = 0; k < 5; k++) { const hay = k < l.recursos.virotes; m.fillStyle(hay ? 0xc9a46a : 0x3a3644, 1).fillRect(rx, 25, 1, 7); m.fillStyle(hay ? 0xd8dde4 : 0x3a3644, 1).fillRect(rx, 25, 1, 2); rx += 3; }
         const cor = Math.max(0, Math.min(1, (l.recursos.coraje ?? 0) / 1000));
         m.fillStyle(0x2a2733, 1).fillRect(90, 34, 50, 2);
-        m.fillStyle(l.recursos.panico ? 0x6a6575 : cor < 0.33 ? 0xff6a4a : 0xf4b834, 1).fillRect(90, 34, Math.round(50 * cor), 2);
+        // amarillo con mucho coraje, naranja a medias, rojo con poco y gris en pánico (sim/kits.ts, el coraje)
+        m.fillStyle(l.recursos.panico ? 0x6a6575 : cor < 0.3 ? 0xff5a4a : cor < 0.6 ? 0xff9a4a : 0xf4c434, 1).fillRect(90, 34, Math.round(50 * cor), 2);
       }
       const ret = this.retratos[i], arteR = ARTE[l.pj];
       if (ret && arteR) {

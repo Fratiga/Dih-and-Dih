@@ -14,7 +14,8 @@ const arpon = (vy = 0, vx = 8): DefProyectil => ({
   efecto: "enganchar", recogible: true,
 });
 
-export const TORVRENA: DefPersonaje = conRitmo({
+/* sin el ritmo lento de los ligeros y medios (datos/ritmo.ts): para comparar tiempos */
+export const TORVRENA_BASE: DefPersonaje = {
   id: "torvrena", nombre: "Torvrena",
   ancho: 26, alto: 62, mRetroceso: 0.9,
   caminar: 1.7, correr: 3.6, accSuelo: 0.4, friccion: 0.5,
@@ -89,4 +90,5 @@ export const TORVRENA: DefPersonaje = conRitmo({
       cajas: [c(-10, -64, 70, 64, 46, 50, 18, 40, 10, 1.1, 1, 6)],
     },
   },
-});
+};
+export const TORVRENA: DefPersonaje = conRitmo(TORVRENA_BASE);

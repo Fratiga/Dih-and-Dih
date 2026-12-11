@@ -70,9 +70,11 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
     poligono(g, [P(1, 2.3), P(4.8, 2), P(4.8, 4.2), P(1.8, 4.2)], CAS.dientes);
     linea(g, ...P(1.4, 3.2), ...P(4.8, 3.1), boca === "dientes" ? CAS.sombra : CAS.dientesS, 1);
   } else if (boca === "abierta") {
-    // boca abierta del susto: hueco oscuro con la fila de dientes de arriba
-    poligono(g, [P(1, 2), P(5.2, 1.6), P(5, 5.4), P(2, 5.4)], CAS.sombra);
-    poligono(g, [P(1.4, 2.2), P(5, 1.9), P(5, 3), P(1.6, 3.2)], CAS.dientes);
+    // boca abierta del susto: un hueco ancho y bajo, más ancho que alto, con solo una fila fina de dientes arriba y el
+    // labio de abajo marcado. Antes era alto y con mucho blanco, y con la cabeza inclinada se leía como un ojo
+    poligono(g, [P(0.4, 2.4), P(5.6, 2), P(5.4, 5), P(3.4, 5.8), P(1, 5.2)], CAS.sombra);
+    linea(g, ...P(1, 2.6), ...P(5.2, 2.3), CAS.dientes, 1);
+    linea(g, ...P(1.2, 5.6), ...P(4.8, 5.4), CAS.pielS, 1);
   } else if (boca === "mueca") {
     // mueca: los dientes apretados en una boca torcida hacia abajo y una arruga de esfuerzo en la mejilla
     poligono(g, [P(0.5, 2.6), P(5, 1.8), P(5.2, 4), P(1, 4.6)], CAS.sombra);
@@ -91,15 +93,18 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
   // cigarro desde la comisura (con la boca abierta o soplando, cuelga de la otra)
   let puntaCig: V = P(8, 3);
   if (!Number.isNaN(cara.cigarro ?? 0)) {
-    const a = inc + ((cara.cigarro ?? 12) * Math.PI) / 180, dc: V = [Math.cos(a), Math.sin(a)];
-    const c0 = boca === "sopla" || boca === "abierta" ? P(1.5, 4.6) : P(4.6, 3.6);
+    // con la boca abierta se le queda pegado al labio de abajo y cuelga, sin cruzar el hueco de la boca
+    const a = inc + ((boca === "abierta" ? 75 : cara.cigarro ?? 12) * Math.PI) / 180, dc: V = [Math.cos(a), Math.sin(a)];
+    const c0 = boca === "abierta" ? P(1.6, 6) : boca === "sopla" ? P(1.5, 4.6) : P(4.6, 3.6);
     puntaCig = sum(c0, por(dc, 4));
     linea(g, ...c0, ...puntaCig, CAS.cigarro, 1);
     rect(g, Math.round(puntaCig[0]), Math.round(puntaCig[1]), 1, 1, cara.brasa ? "#ffd27a" : CAS.brasa);
   }
   // la mirada siempre en sombra: el ala tapa los ojos de la sien a la nariz, en una sola mancha (sin sombrero, el
   // flequillo). Solo en «Sin Perdón» asoma un ojo (cara.ojo)
-  if (!cara.sinSombrero) poligono(g, [P(-2.4, -4.6), P(5.6, -4.6), P(6.2, -0.2), P(4.2, 0.4), P(1, 0), P(-2.4, 0)], CAS.sombra);
+  // el sombrero separado de la cabeza (le sale despedido, el retroceso): la cabeza tiene que verse entera igual
+  const destapada = !!cara.sinSombrero || alza >= 1;
+  if (!destapada) poligono(g, [P(-2.4, -4.6), P(5.6, -4.6), P(6.2, -0.2), P(4.2, 0.4), P(1, 0), P(-2.4, 0)], CAS.sombra);
   if (cara.ojo) {
     const o = P(3, -2.4);
     rect(g, Math.round(o[0]) - 1, Math.round(o[1]), 3, 1, CAS.ojo);
@@ -110,7 +115,7 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
     const s = P(-2 + i * 1.2, 2.5 + i * 2);
     rect(g, Math.round(s[0]), Math.round(s[1]), 1, 2, CAS.sudor);
   }
-  if (cara.sinSombrero) {
+  if (destapada) {
     // sin sombrero, la cabeza entera: el cráneo redondo con la melena aplastada por el sombrero y el flequillo largo
     // cayendo sobre los ojos (la mirada sigue sin verse)
     poligono(g, [P(-5, -2), P(-5.5, -5.5), P(-3.5, -8.5), P(0, -9.5), P(3.5, -8.5), P(5.2, -6), P(5.4, -3)], CAS.pelo);
@@ -118,7 +123,8 @@ export function cabezaCassius(g: CanvasRenderingContext2D, piv: V, inc: number, 
     // flequillo: mechones que bajan hasta la nariz tapando los ojos
     poligono(g, [P(-1, -6), P(5.6, -6), P(6, -1), P(4.6, -2.2), P(3.4, -0.4), P(2.2, -2), P(0.8, -0.6), P(-0.4, -2.6)], CAS.pelo);
     linea(g, ...P(2.2, -5.5), ...P(2.2, -2), CAS.peloS, 1); linea(g, ...P(4.4, -5.5), ...P(4.6, -2.2), CAS.peloS, 1);
-  } else sombreroCassius(g, sum(sum(piv, por(d, 0.6)), por(n, -4.4 - alza)), inc + ala);
+  }
+  if (!cara.sinSombrero) sombreroCassius(g, sum(sum(piv, por(d, 0.6)), por(n, -4.4 - alza * (alza >= 1 ? 1.6 : 1))), inc + ala);
   return puntaCig;
 }
 

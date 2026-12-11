@@ -29,7 +29,9 @@ SECCIONES = [
     ("cassius-reposo", "Reposo (chulo y con miedo)"), ("cassius-desplazamiento", "Desplazamiento"),
     ("cassius-kit", "La ballesta (la animación de referencia), especiales, agarres y Sin Perdón"),
     ("cassius-suelo", "Golpes de suelo"), ("cassius-golpes", "Golpes de suelo: fuerte, hacia arriba y burla"),
-    ("cassius-aire", "Salto y aire"), ("cassius-aereos", "Ataques aéreos"), ("cassius-reacciones", "Reacciones y estados"),
+    ("cassius-aire", "Salto y aire"), ("cassius-aereos", "Ataques aéreos"),
+    ("cassius-aereos-contacto", "Caída rápida y ataques aéreos conectando (rival delante, detrás, encima y debajo)"),
+    ("cassius-reacciones", "Reacciones y estados"),
     ("cassius-momentos", "Entrada, victoria y derrota"),
 ]
 NOMBRE_ESTADO = {

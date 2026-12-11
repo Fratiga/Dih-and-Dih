@@ -11,7 +11,8 @@ import type { CajaGolpe, DefPersonaje } from "../../sim/tipos.ts";
 const c = (x: number, y: number, w: number, h: number, ini: number, fin: number, dano: number, angulo: number, base: number, escala: number, grupo = 1, pausaExtra = 0): CajaGolpe =>
   ({ x, y, w, h, ini, fin, dano, angulo, base, escala, grupo, pausaExtra });
 
-export const CASSIUS: DefPersonaje = conRitmo({
+/* sin el ritmo lento de los ligeros y medios (datos/ritmo.ts): para comparar tiempos */
+export const CASSIUS_BASE: DefPersonaje = {
   id: "cassius", nombre: "Cassius",
   ancho: 20, alto: 64, mRetroceso: 1.15,
   caminar: 1.4, correr: 4.0, accSuelo: 0.45, friccion: 0.5,   // andar: 1,9 → 1,4 el 11-dic-2026 (el usuario veía las piernas demasiado rápidas; más zancada ya no cabe)
@@ -23,7 +24,7 @@ export const CASSIUS: DefPersonaje = conRitmo({
   disjunto: 4,          // la culata de la ballesta, en los golpes con ella
   kit: "cassius",
   // virotes en el cargador, coraje (0-1000), postura de tiro, mira asentada (0-40), pánico, céfiro cargado, último nivel de carga
-  recursos: { virotes: 5, coraje: 1000, postura: 0, mira: 0, panico: 0, cefiro: 0, nivel: 0, clic: 0, sinVirote: 0 },
+  recursos: { virotes: 5, coraje: 1000, postura: 0, mira: 0, panico: 0, cefiro: 0, nivel: 0, clic: 0, sinVirote: 0, calma: 0 },
   movimientos: [
     { pasos: "4,1,2,3,6", golpe: "esp_k_cefiro" },                 // media luna hacia delante: cruzar al rival
     { pasos: "2,1,4,7", golpe: "esp_arriba" },                     // ↓↙←↖: Zancada, huir hacia atrás y arriba
@@ -68,7 +69,7 @@ export const CASSIUS: DefPersonaje = conRitmo({
     esp_neutral_aire: { total: 30, aereo: true, aterrizaje: 8, cajas: [], proyectil: { t: 12, def: { w: 8, h: 8, vx: 6, vy: 0, gravedad: 0.25, vida: 70, x: 16, y: -42, dano: 2, angulo: 40, base: 2, escala: 0.05, fuerza: 1, efecto: "marcar" } } },
     esp_arriba: { total: 28, indefenso: true, impulsos: [{ t: 4, vx: -3.6, vy: -9.4 }], cajas: [] },  // Zancada: hacia atrás y arriba
     esp_abajo: { total: 30, impulsos: [{ t: 3, vx: -3 }], cajas: [] },                               // «¡Cúbreme!» (en la postura)
-    esp_k_recarga: { total: 40, cajas: [] },                                                         // recargar (t 34: cargador lleno)
+    esp_k_recarga: { total: 162, cajas: [] },                                                        // recargar: un virote cada 30 ticks desde el 8; termina con el cargador lleno o al pulsar otra cosa
     esp_k_tropezon: { total: 54, sinFriccion: true, impulsos: [{ t: 20, vx: 0 }], cajas: [c(0, -30, 30, 28, 12, 17, 8, 30, 6.5, 0.5)] },
     esp_k_cefiro: { total: 30, sinFriccion: true, invulnerable: [3, 13], impulsos: [{ t: 3, vx: 9 }, { t: 13, vx: 0.5 }], cajas: [] },
     // la postura de tiro
@@ -91,4 +92,5 @@ export const CASSIUS: DefPersonaje = conRitmo({
     // «Sin Perdón»: vacía el cargador sobre el rival marcado (o el más cercano), esté donde esté
     definitiva: { total: 80, invulnerable: [1, 22], cajas: [] },
   },
-});
+};
+export const CASSIUS: DefPersonaje = conRitmo(CASSIUS_BASE);

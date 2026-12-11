@@ -14,7 +14,7 @@ import {
 } from "./torvrena-repertorio.ts";
 import type { Dibujo } from "./torvrena-repertorio.ts";
 import { arteDeEsqueleto } from "./esqueleto.ts";
-import { anotarEstadoC, dibujoAtrapadoC, dibujoCassius, dibujoDerrotaC, dibujoEntradaC, dibujoVictoriaC, usarMiedo, usarValor } from "./cassius-repertorio.ts";
+import { anotarEstadoC, dibujoAtrapadoC, dibujoCassius, dibujoDerrotaC, dibujoEntradaC, dibujoVictoriaC, usarMiedo } from "./cassius-repertorio.ts";
 import type { DibujoC } from "./cassius-repertorio.ts";
 import { conceptoDeFotograma } from "./cassius-disparo.ts";
 import { cabezaCassius, ponchoCassius, secuaz, usarPaletaC, usarTiempoC, usarVientoC } from "./cassius-piezas.ts";
@@ -236,11 +236,14 @@ function dibujoDeCassius(l: Luchador, golpe: Golpe | null, tick: number): { c: C
 }
 /* ¿Tiene miedo? Con el rival encima o con poco coraje se le nota (el reposo de dos caras) */
 const rivales: { lista: Luchador[] } = { lista: [] };
-/* El valor (0 a 1): con el medidor camino de «Sin Perdón» y el coraje entero deja de ser un cobarde. Empieza a notarse a
-   medio medidor y es pleno con los tres segmentos. Con valor, el rival encima ya no le encoge */
-const valorC = (l: Luchador) => Math.max(0, Math.min(1, (Math.min((l.recursos.coraje ?? 0) / 1000, l.medidor / 300) - 0.5) / 0.5));
-usarValor(valorC);
-usarMiedo((l) => (l.recursos.coraje ?? 1000) < 300 || (valorC(l) < 0.5 && rivales.lista.some((o) => o !== l && o.estado !== "ko" && o.estado !== "fuera" && Math.abs(o.x - l.x) < 50 * U && Math.abs(o.y - l.y) < 40 * U)));
+/* El nivel de coraje que se le ve: 0 alto (600 o más), 1 medio, 2 bajo (menos de 300), 3 agotado (pánico). Con el rival
+   encima, uno peor (sim/kits.ts, el coraje) */
+usarMiedo((l) => {
+  const c = l.recursos.coraje ?? 1000;
+  let n = l.recursos.panico ? 3 : c < 300 ? 2 : c < 600 ? 1 : 0;
+  if (n < 3 && rivales.lista.some((o) => o !== l && o.estado !== "ko" && o.estado !== "fuera" && Math.abs(o.x - l.x) < 50 * U && Math.abs(o.y - l.y) < 40 * U)) n++;
+  return n;
+});
 export function usarRivales(ls: Luchador[]): void { rivales.lista = ls; }
 const SECUACES: Secuaz[] = ["billy", "voss", "victor"];
 let lienzoSecuaz: ReturnType<typeof crearLienzos> | null = null;
