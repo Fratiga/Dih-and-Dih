@@ -768,3 +768,11 @@ body.tb.tb-oscuro .tb-grieta-nivel button { background: #2a2c31; color: #dedede;
 body.tb.tb-oscuro .tb-aviso-valores { background: #3a3220; border-color: #8a7330; color: #f0dca0; }
 .tb-apariencias-subir { display: flex; align-items: center; gap: calc(8px * var(--tb-k)); margin-bottom: calc(10px * var(--tb-k)); }
 .tb-modal-cuerpo .soltando { outline: calc(2px * var(--tb-k)) dashed var(--tb-acento); outline-offset: calc(4px * var(--tb-k)); }
+
+/* Dos mesas: un marcalibros por side, con su letra; el B va a la derecha del A */
+.tb-pag-marca.lado-A, .tb-pag-marca.lado-B, .tb-paginas-miembros .marca.lado-A, .tb-paginas-miembros .marca.lado-B { display: grid; justify-items: center; padding-top: calc(4px * var(--tb-k)); box-sizing: border-box; font-weight: 700; font-size: calc(13px * var(--tb-k)); color: #fff; }
+.tb-pag-marca.lado-B, .tb-paginas-miembros .marca.lado-B { background: #3f7fd0; }
+.tb-pag-marca.lado-B { left: calc(36px * var(--tb-k)); }
+.tb-barra-mesa { position: relative; }
+.tb-barra-mesa b { font-size: calc(17px * var(--tb-k)); }
+.tb-barra-mesa .punto { position: absolute; right: calc(4px * var(--tb-k)); top: calc(4px * var(--tb-k)); width: calc(8px * var(--tb-k)); height: calc(8px * var(--tb-k)); border-radius: 50%; background: #d23b3b; }

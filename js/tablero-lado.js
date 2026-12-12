@@ -244,7 +244,9 @@
       o.connect(g).connect(ctxPitido.destination); o.start(); o.stop(ctxPitido.currentTime + 0.2);
     } catch (e) { /* sin audio */ }
   }
+  // El DJ lee el chat de la mesa que dirige; lo de la otra mesa le deja un aviso en su botón
   function agregarMensaje(m, animado) {
+    if (TB.esGM() && TB.conMesas() && m.side && m.side !== TB.lado()) { if (animado) { TB.sinLeer = TB.sinLeer || {}; TB.sinLeer[m.side] = true; TB.lanzar("mesa"); } return; }
     const lista = cuerpos.chat.querySelector(".tb-chat-lista");
     const abajo = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 60;
     const t = m.texto || "";
@@ -859,7 +861,9 @@
     if (!e) return;
     const jugadores = TB.jugadores.map(j => ({ id: j.uid, nombre: j.nombre }));
     const avatar = campoImagen(e.imagen, f => TB.red.subirImagen(f), { texto: "Suelta aquí una imagen, o haz clic para subirla" });
-    const ver = chips(jugadores, (e.ver_todos ? ["*"] : []).concat(e.ver || []), { todos: "Todos los jugadores" });
+    // Con dos mesas, «todos» puede ser solo un side
+    const deSide = TB.conMesas() ? [{ id: "*A", nombre: "Todo el side A" }, { id: "*B", nombre: "Todo el side B" }] : [];
+    const ver = chips(deSide.concat(jugadores), (e.ver_todos ? [e.lado && TB.conMesas() ? "*" + e.lado : "*"] : []).concat(e.ver || []), { todos: TB.conMesas() ? "Los dos sides" : "Todos los jugadores" });
     const control = chips(jugadores, e.controladores || []);
     const bio = editorRico(e.texto);
     let gmTexto = "";
@@ -980,10 +984,11 @@
         const vv = ver.valor();
         const cambios = {
           nombre: q("[data-nombre]").value.trim().slice(0, 80) || "Sin nombre", imagen: avatar.valor(),
-          ver_todos: vv.includes("*"), ver: vv.filter(x => x !== "*"),
+          ver_todos: vv.some(x => x[0] === "*"), ver: vv.filter(x => x[0] !== "*"),
           etiquetas: q("[data-etiquetas]").value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 20),
           carpeta: q("[data-carpeta]").value.trim().slice(0, 60), texto: bio.valor()
         };
+        if (TB.conMesas()) cambios.lado = vv.includes("*") || (vv.includes("*A") && vv.includes("*B")) ? null : vv.includes("*A") ? "A" : vv.includes("*B") ? "B" : null;
         if (esPj) {
           cambios.controladores = control.valor();
           cambios.ficha = q("[data-ficha]").value || null;
@@ -2014,7 +2019,7 @@
     const A = Object.assign({ ver: true, tam: 56, nombres: true }, TB.prefs.avatares);
     b.hidden = !A.ver;
     if (!A.ver) return;
-    const lista = (TB.presencia || []).slice().sort((x, y) => (y.gm ? 1 : 0) - (x.gm ? 1 : 0) || String(x.nombre).localeCompare(String(y.nombre)));
+    const lista = (TB.presencia || []).filter(p => !TB.esGM() || !TB.conMesas() || p.gm || !p.side || p.side === TB.lado()).sort((x, y) => (y.gm ? 1 : 0) - (x.gm ? 1 : 0) || String(x.nombre).localeCompare(String(y.nombre)));
     b.style.setProperty("--tb-av", `calc(${A.tam}px * var(--tb-k))`);
     b.innerHTML = lista.map(p => {
       const nombre = (p.apodo ? p.apodo + " · " : "") + (p.personaje ? `${p.personaje} (${p.nombre})` : p.nombre || "?");

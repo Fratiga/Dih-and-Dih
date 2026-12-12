@@ -18,37 +18,64 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "x" + Date.now().toString(36) + Math.random().toString(36).slice(2));
   const ahora = () => new Date().toISOString();
   const ESTADO_VACIO = () => ({ id: 1, escena_jugadores: null, iniciativa: { lista: [], turno: 0, ronda: 1, visible: false }, musica: {}, gramola: {} });
+  // Dos mesas (tablero_mesas): cada side tiene su página, su orden de turno, su música y su pausa
+  const MESA_VACIA = () => ({ escena: null, iniciativa: { lista: [], turno: 0, ronda: 1, visible: false }, musica: {}, pausa: false });
+  const DE_MESA = { escena_jugadores: "escena", iniciativa: "iniciativa", musica: "musica", pausa: "pausa" };
+  const unirMesa = (comun, mesa) => { const m = Object.assign(MESA_VACIA(), mesa || {}); return Object.assign({}, comun, { escena_jugadores: m.escena || null, iniciativa: m.iniciativa, musica: m.musica || {}, pausa: !!m.pausa }); };
   const BROADCAST = ["mov", "quitar", "ping", "regla", "fx", "fxFin", "fxMov", "camara", "cursor", "sonido", "explorado", "ficha", "grieta"];
 
   /* ============================================================ Supabase */
   function redSupabase() {
     const ev = emisor();
-    let sb = null, canal = null, yo = null;
+    let sb = null, canales = [], yo = null, mesas = null, comun = {};
+    const miLado = () => (yo.esGM ? comun.lado_dj || "B" : yo.side);
+    const vista = () => (mesas ? unirMesa(comun, mesas[miLado()]) : comun);
+    const miPresencia = () => Object.assign({ uid: yo.uid, nombre: yo.nombre, gm: yo.esGM, side: yo.esGM ? "" : yo.side }, extraPresencia);
+    function avisarPresencia() {
+      const vistos = new Map();
+      canales.forEach(c => { const st = c.presenceState(); Object.keys(st).forEach(k => { const p = st[k][0]; if (p && !vistos.has(p.uid || k)) vistos.set(p.uid || k, p); }); });
+      ev.lanzar("presencia", [...vistos.values()]);
+    }
     let conectado = false, intentos = 0, temporizador = null, huboCaida = false, extraPresencia = {};
 
     /* Un solo canal con los cambios de las tablas, el broadcast y quién está conectado. Si se cae (pestaña dormida,
        red, servidor), se vuelve a abrir solo con esperas crecientes y, al volver, la app recarga lo que se perdió. */
+    /* Con dos mesas cada side tiene su canal (sus pings, efectos, cursores y presencia no llegan al otro); el DJ
+       está en los dos. Los cambios de las tablas van por el primero: el servidor ya filtra lo que ve cada uno. */
     function conectar() {
       const uid = yo.uid;
-      canal = sb.channel("tablero", { config: { broadcast: { self: false }, presence: { key: uid } } })
-        .on("postgres_changes", { event: "*", schema: "public", table: "tablero_objetos" }, fila("objeto", "objetoBorrado"))
-        .on("postgres_changes", { event: "*", schema: "public", table: "tablero_escenas" }, fila("escena", "escenaBorrada"))
-        .on("postgres_changes", { event: "*", schema: "public", table: "tablero_diario" }, fila("diario", "diarioBorrado"))
-        .on("postgres_changes", { event: "*", schema: "public", table: "tablero_estado" }, p => { if (p.new && p.new.id) ev.lanzar("estado", p.new); })
-        .on("postgres_changes", { event: "*", schema: "public", table: "tablero_mensajes" }, fila("mensaje", "mensajeBorrado"))
-        .on("presence", { event: "sync" }, () => {
-          const st = canal.presenceState();
-          ev.lanzar("presencia", Object.keys(st).map(k => st[k][0]).filter(Boolean));
-        });
-      BROADCAST.forEach(nombre => canal.on("broadcast", { event: nombre }, m => ev.lanzar(nombre, m.payload)));
-      const este = canal;
-      canal.subscribe((estado, err) => {
-        if (este !== canal) return;
+      const lados = !mesas ? [""] : yo.esGM ? ["A", "B"] : [yo.side];
+      const grupo = lados.map((lado, i) => {
+        const c = sb.channel(lado ? "tablero-" + lado : "tablero", { config: { broadcast: { self: false }, presence: { key: uid } } });
+        c.lado = lado;
+        if (i === 0) {
+          c.on("postgres_changes", { event: "*", schema: "public", table: "tablero_objetos" }, fila("objeto", "objetoBorrado"))
+            .on("postgres_changes", { event: "*", schema: "public", table: "tablero_escenas" }, fila("escena", "escenaBorrada"))
+            .on("postgres_changes", { event: "*", schema: "public", table: "tablero_diario" }, fila("diario", "diarioBorrado"))
+            .on("postgres_changes", { event: "*", schema: "public", table: "tablero_estado" }, p => { if (p.new && p.new.id) { comun = Object.assign({}, comun, p.new); ev.lanzar("estado", vista()); } })
+            .on("postgres_changes", { event: "*", schema: "public", table: "tablero_mensajes" }, fila("mensaje", "mensajeBorrado"));
+          if (mesas) c.on("postgres_changes", { event: "*", schema: "public", table: "tablero_mesas" }, p => {
+            if (!p.new || !p.new.side) return;
+            mesas[p.new.side] = Object.assign({}, mesas[p.new.side], p.new);
+            ev.lanzar("mesas", mesas);
+            if (p.new.side === miLado()) ev.lanzar("estado", vista());
+          });
+        }
+        c.on("presence", { event: "sync" }, avisarPresencia);
+        BROADCAST.forEach(nombre => c.on("broadcast", { event: nombre }, m => ev.lanzar(nombre, m.payload)));
+        return c;
+      });
+      canales = grupo;
+      grupo.forEach(c => c.subscribe((estado, err) => {
+        if (canales !== grupo) return;
         if (estado === "SUBSCRIBED") {
-          conectado = true; intentos = 0;
-          canal.track(Object.assign({ uid, nombre: yo.nombre, gm: yo.esGM }, extraPresencia)).catch(() => {});
-          ev.lanzar("conexion", { estado: "conectado", recuperado: huboCaida });
-          huboCaida = false;
+          c.track(miPresencia()).catch(() => {});
+          c.listo = true;
+          if (!conectado && grupo.every(x => x.listo)) {
+            conectado = true; intentos = 0;
+            ev.lanzar("conexion", { estado: "conectado", recuperado: huboCaida });
+            huboCaida = false;
+          }
         } else if (estado === "CHANNEL_ERROR" || estado === "TIMED_OUT" || estado === "CLOSED") {
           if (estado === "CLOSED" && !conectado) return;
           conectado = false; huboCaida = true;
@@ -56,14 +83,14 @@
           ev.lanzar("conexion", { estado: "reconectando", intentos });
           reconectar(Math.min(30000, 1500 * Math.pow(2, intentos++)));
         }
-      });
+      }));
     }
     function reconectar(espera) {
       clearTimeout(temporizador);
       temporizador = setTimeout(() => {
-        const viejo = canal;
-        canal = null;
-        if (viejo) sb.removeChannel(viejo).catch(() => {});
+        const viejos = canales;
+        canales = [];
+        viejos.forEach(c => sb.removeChannel(c).catch(() => {}));
         conectar();
       }, espera);
     }
@@ -92,7 +119,14 @@
         const side = String((perfil.data && perfil.data.side) || "").trim();
         // Solo juegan quienes tienen un side (el servidor también lo comprueba)
         if (!esGM && !side) throw Object.assign(new Error("Sin side"), { codigo: "sin-side" });
-        yo = { uid, esGM: !!esGM, side, nombre: (perfil.data && perfil.data.username) || "Jugador" };
+        yo = { uid, esGM: !!esGM, side: side.toUpperCase(), nombre: (perfil.data && perfil.data.username) || "Jugador" };
+        // Dos mesas si tablero.sql ya las tiene; si no, una sola como antes
+        const m = await sb.from("tablero_mesas").select("*");
+        if (m.error) {
+          if (!/tablero_mesas|does not exist|schema cache|PGRST205/i.test(String(m.error.message) + (m.error.code || ""))) throw m.error;
+          mesas = null;
+        } else { mesas = {}; (m.data || []).forEach(r => { mesas[r.side] = r; }); }
+        comun = ok(await sb.from("tablero_estado").select("*").eq("id", 1).maybeSingle()) || ESTADO_VACIO();
 
         conectar();
         // Al volver a la pestaña o recuperar la red, se comprueba el canal
@@ -101,14 +135,39 @@
         return yo;
       },
       async escenas() { return ok(await sb.from("tablero_escenas").select("*").order("orden").order("creada")); },
-      async estado() { return ok(await sb.from("tablero_estado").select("*").eq("id", 1).maybeSingle()) || ESTADO_VACIO(); },
+      async estado() {
+        comun = ok(await sb.from("tablero_estado").select("*").eq("id", 1).maybeSingle()) || ESTADO_VACIO();
+        if (mesas) { mesas = {}; (ok(await sb.from("tablero_mesas").select("*")) || []).forEach(r => { mesas[r.side] = r; }); }
+        return vista();
+      },
+      conMesas() { return !!mesas; },
+      mesas() { return mesas ? Object.assign({}, mesas) : null; },
+      lado() { return mesas ? miLado() : ""; },
+      async actualizarMesa(side, c) {
+        ok(await sb.from("tablero_mesas").update(Object.assign({ actualizado: ahora() }, c)).eq("side", side));
+        mesas[side] = Object.assign({}, mesas[side], c);
+        ev.lanzar("mesas", mesas);
+      },
+      // El DJ cambia la mesa que dirige: sus turnos, su música, su pausa y el chat al que escribe
+      async dirigir(side) {
+        if (!mesas || !yo.esGM || side === miLado()) return;
+        ok(await sb.from("tablero_estado").update({ lado_dj: side, actualizado: ahora() }).eq("id", 1));
+        comun = Object.assign({}, comun, { lado_dj: side });
+        ev.lanzar("estado", vista());
+      },
       async objetos(escena) { return escena ? ok(await sb.from("tablero_objetos").select("*").eq("escena", escena).order("z")) : []; },
       async mensajes() { return (ok(await sb.from("tablero_mensajes").select("*").order("id", { ascending: false }).limit(150)) || []).reverse(); },
       async diario() { return ok(await sb.from("tablero_diario").select("*").order("orden").order("nombre")); },
       async crearEscena(f) { return ok(await sb.from("tablero_escenas").insert(f).select().single()); },
       async actualizarEscena(id, c) { ok(await sb.from("tablero_escenas").update(Object.assign({ actualizada: ahora() }, c)).eq("id", id)); },
       async borrarEscena(id) { ok(await sb.from("tablero_escenas").delete().eq("id", id)); },
-      async actualizarEstado(c) { ok(await sb.from("tablero_estado").update(Object.assign({ actualizado: ahora() }, c)).eq("id", 1)); },
+      async actualizarEstado(c) {
+        if (!mesas) { ok(await sb.from("tablero_estado").update(Object.assign({ actualizado: ahora() }, c)).eq("id", 1)); return; }
+        const propio = {}, deMesa = {};
+        Object.keys(c).forEach(k => { if (DE_MESA[k]) deMesa[DE_MESA[k]] = c[k]; else propio[k] = c[k]; });
+        if (Object.keys(deMesa).length) await this.actualizarMesa(miLado(), deMesa);
+        if (Object.keys(propio).length) { ok(await sb.from("tablero_estado").update(Object.assign({ actualizado: ahora() }, propio)).eq("id", 1)); comun = Object.assign({}, comun, propio); }
+      },
       async crearObjetos(filas) { return filas.length ? ok(await sb.from("tablero_objetos").insert(filas).select()) : []; },
       async actualizarObjeto(id, c) { ok(await sb.from("tablero_objetos").update(Object.assign({ actualizado: ahora() }, c)).eq("id", id)); },
       // Muchos a la vez (filas completas): la Grieta gira, voltea o escala toda la página de una vez
@@ -216,8 +275,17 @@
           atributos: (f.data && f.data.atributos) || {}, ajustesAtributos: (f.data && f.data.ajustesAtributos) || {},
           retrato: id.retrato || "", raza: id.raza || "", clase: id.clase || "", nivel: id.nivelTotal || null }; });
       },
-      emitir(evento, datos) { if (canal && conectado) canal.send({ type: "broadcast", event: evento, payload: datos }).catch(() => {}); },
-      presencia(extra) { extraPresencia = Object.assign({}, extraPresencia, extra); if (canal && conectado) canal.track(Object.assign({ uid: yo.uid, nombre: yo.nombre, gm: yo.esGM }, extraPresencia)).catch(() => {}); },
+      emitir(evento, datos) {
+        if (!conectado) return;
+        let a = canales;
+        // El DJ avisa solo a las mesas que están en la página del aviso; el sonido, a la que dirige
+        if (mesas && yo.esGM) {
+          const lados = datos && datos.escena ? ["A", "B"].filter(s => mesas[s] && mesas[s].escena === datos.escena) : evento === "sonido" ? [miLado()] : ["A", "B"];
+          a = canales.filter(c => lados.includes(c.lado));
+        }
+        a.forEach(c => c.send({ type: "broadcast", event: evento, payload: datos }).catch(() => {}));
+      },
+      presencia(extra) { extraPresencia = Object.assign({}, extraPresencia, extra); if (conectado) canales.forEach(c => c.track(miPresencia()).catch(() => {})); },
       async fichaCompleta(id) { const d = ok(await sb.from("fichas_personajes").select("id, owner_id, data, roll20").eq("id", id).maybeSingle()); return d; },
       // El DJ reescribe las estadísticas de una ficha y sus tiradas (la Grieta de Dexter)
       async guardarFichaGrieta(id, data, roll20) { ok(await sb.from("fichas_personajes").update({ data, roll20, updated_at: ahora() }).eq("id", id)); },
@@ -283,6 +351,7 @@
 
     return {
       modo: "local",
+      conMesas() { return false; }, mesas() { return null; }, lado() { return ""; }, async dirigir() {}, async actualizarMesa() {},
       on: ev.on,
       async iniciar() {
         setTimeout(() => { ev.lanzar("conexion", "SUBSCRIBED"); ev.lanzar("presencia", [{ uid: yo.uid, nombre: yo.nombre, gm: yo.esGM }]); }, 0);

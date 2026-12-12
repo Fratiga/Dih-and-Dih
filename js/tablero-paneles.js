@@ -25,6 +25,7 @@
     const btn = (id, icono, titulo, extra = "") => `<button type="button" class="tb-barra-btn ${extra}" data-b="${id}" title="${esc(titulo)}">${I[icono]}</button>`;
     b.innerHTML = [
       gm ? btn("paginas", "menu", "Páginas") : "",
+      gm && TB.conMesas() ? `<button type="button" class="tb-barra-btn tb-barra-mesa" data-b="mesa"></button>` : "",
       btn("seleccionar", "seleccionar", "Seleccionar y mover"),
       btn("mano", "mano", "Mover la vista (también espacio o botón central)"),
       `<span class="tb-barra-etq">HERRAMIENTAS</span>`,
@@ -59,7 +60,9 @@
       else if (id === "fx") { setHerramienta("fx"); abrirFlotante("fx", x); }
       else if (id === "capas") abrirFlotante("capas", x);
       else if (id === "paginas") alternarPaginas();
+      else if (id === "mesa") { const otro = TB.lado() === "A" ? "B" : "A"; if (TB.sinLeer) TB.sinLeer[otro] = false; TB.dirigir(otro); }
     });
+    pintarMesa();
     pintarCapa();
     marcarBarra();
   }
@@ -69,6 +72,15 @@
       b.classList.toggle("activo", id === TB.herr);
       b.classList.toggle("abierto", id === flotanteAbierto || (id === "turno" && ventanas.has("turno")) || (id === "paginas" && !document.getElementById("tbPaginas").hidden));
     });
+  }
+  // La mesa que dirige el DJ (A o B); un punto si en la otra hay chat sin leer
+  function pintarMesa() {
+    const b = document.querySelector('#tbBarra [data-b="mesa"]');
+    if (!b) return;
+    const l = TB.lado(), otro = l === "A" ? "B" : "A", ms = TB.red.mesas() || {};
+    const pag = s => { const e = TB.escenas.get((ms[s] || {}).escena); return e ? e.nombre : "ninguna página"; };
+    b.innerHTML = `<b>${l}</b>${TB.sinLeer && TB.sinLeer[otro] ? `<i class="punto"></i>` : ""}`;
+    b.title = `Diriges la mesa del side ${l} (${pag(l)}): sus turnos, su música, su pausa y su chat. Clic para pasar al side ${otro} (${pag(otro)}).`;
   }
   function pintarCapa() {
     const b = document.querySelector('[data-b="capas"]');
@@ -1406,21 +1418,25 @@
     if (p.hidden) return;
     const actual = TB.escena() || {};
     const deJug = TB.escenas.get(TB.estado.escena_jugadores);
-    const conectados = TB.presencia.filter(x => !x.gm);
+    const conectados = TB.presencia.filter(x => !x.gm && (!TB.conMesas() || !x.side || x.side === TB.lado()));
+    // Con dos mesas cada side tiene su marcalibros (con su letra)
+    const ms = TB.conMesas() ? TB.red.mesas() : null;
+    const marcas = id => ms ? ["A", "B"].filter(s => ms[s] && ms[s].escena === id).map(s => `<span class="tb-pag-marca lado-${s}" draggable="true" data-lado="${s}" title="Aquí juega el side ${s}: arrástralo a otra página">${s}</span>`).join("")
+      : (id === TB.estado.escena_jugadores ? `<span class="tb-pag-marca" draggable="true" title="Aquí están los jugadores: arrástralo a otra página"></span>` : "");
     p.innerHTML = "";
     const mini = miniaturaDe(actual);
     const cab = el(`<div class="tb-paginas-cab">
       <div class="actual">${mini ? `<img src="${esc(mini)}" alt="">` : `<span class="mini"></span>`}<span>${esc(actual.nombre || "")}</span></div>
       <button type="button" class="tb-enlace" data-config style="font-size:calc(17px * var(--tb-k));font-weight:600">⚙ Configuración de página</button>
       <div class="tb-paginas-miembros" title="Arrastra el marcalibros a otra página para llevar allí a los jugadores">
-        <span class="marca" draggable="true" data-marca></span>
+        <span class="marca${ms ? " lado-" + TB.lado() : ""}" draggable="true" data-marca>${ms ? TB.lado() : ""}</span>
         <span class="avs">${conectados.slice(0, 4).map(c => c.avatar ? `<span style="background-image:url('${esc(c.avatar)}')"></span>` : `<span style="background-color:${TB.colorJugador(c.uid)}">${esc((c.nombre || "?")[0].toUpperCase())}</span>`).join("")}${conectados.length > 4 ? `<span>+${conectados.length - 4}</span>` : ""}</span>
-        <span><b>${esc(deJug ? deJug.nombre : "Ninguna")}</b><small>${conectados.length} ${conectados.length === 1 ? "miembro" : "miembros"}</small></span>
+        <span><b>${ms ? "Side " + TB.lado() + ": " : ""}${esc(deJug ? deJug.nombre : "Ninguna")}</b><small>${conectados.length} ${conectados.length === 1 ? "miembro" : "miembros"}</small></span>
       </div>
       <button type="button" class="tb-flot-cerrar" data-cerrar style="font-size:calc(26px * var(--tb-k))">✕</button></div>`);
     cab.querySelector("[data-cerrar]").addEventListener("click", alternarPaginas);
     cab.querySelector("[data-config]").addEventListener("click", () => configPagina(TB.escenaId));
-    cab.querySelector("[data-marca]").addEventListener("dragstart", ev => { ev.dataTransfer.setData("text/tablero-marca", "1"); ev.dataTransfer.effectAllowed = "move"; });
+    cab.querySelector("[data-marca]").addEventListener("dragstart", ev => { ev.dataTransfer.setData("text/tablero-marca", ms ? TB.lado() : "1"); ev.dataTransfer.effectAllowed = "move"; });
     const barra = el(`<div class="tb-paginas-barra">
       <button type="button" class="tb-btn tb-btn-borde" data-carpeta title="Nueva carpeta" style="width:calc(46px * var(--tb-k));height:calc(42px * var(--tb-k));padding:0">${I.carpeta}</button>
       <input type="search" placeholder="Buscar…" data-buscar style="min-height:calc(42px * var(--tb-k))">
@@ -1454,18 +1470,18 @@
         lista.filter(e => (e.carpeta || "") === c).forEach(e => {
           const m = miniaturaDe(e);
           const t = el(`<div class="tb-pag${e.id === TB.escenaId ? " viendo" : ""}" title="Ver esta página (tú). Arrastra el marcalibros aquí para llevar a los jugadores.">
-            ${e.id === TB.estado.escena_jugadores ? `<span class="tb-pag-marca" draggable="true" title="Aquí están los jugadores: arrástralo a otra página"></span>` : ""}
+            ${marcas(e.id)}
             <div class="tb-pag-mini" style="${m ? `background-image:url('${esc(m)}')` : ""}">${m ? "" : "Sin miniatura"}</div>
             <div class="tb-pag-nombre">${esc(e.nombre)}</div>
             <div class="tb-pag-acciones"><button type="button" data-a="cfg" title="Configuración">⚙</button><button type="button" data-a="dup" title="Duplicar">⧉</button><button type="button" data-a="borrar" title="Borrar">🗑</button></div></div>`);
-          const marca = t.querySelector(".tb-pag-marca");
-          if (marca) marca.addEventListener("dragstart", ev => { ev.stopPropagation(); ev.dataTransfer.setData("text/tablero-marca", "1"); ev.dataTransfer.effectAllowed = "move"; });
+          t.querySelectorAll(".tb-pag-marca").forEach(marca => marca.addEventListener("dragstart", ev => { ev.stopPropagation(); ev.dataTransfer.setData("text/tablero-marca", marca.dataset.lado || "1"); ev.dataTransfer.effectAllowed = "move"; }));
           t.addEventListener("dragover", ev => { if ([...ev.dataTransfer.types].includes("text/tablero-marca")) { ev.preventDefault(); t.classList.add("soltando"); } });
           t.addEventListener("dragleave", () => t.classList.remove("soltando"));
           t.addEventListener("drop", async ev => {
-            if (!ev.dataTransfer.getData("text/tablero-marca")) return;
+            const lado = ev.dataTransfer.getData("text/tablero-marca");
+            if (!lado) return;
             ev.preventDefault(); t.classList.remove("soltando");
-            await TB.llevarJugadores(e.id);
+            await TB.llevarJugadores(e.id, lado === "A" || lado === "B" ? lado : undefined);
             pintarPaginas();
           });
           t.addEventListener("click", async ev => {
@@ -1723,6 +1739,8 @@
     TB.on("antesDeEscena", fotografiarPagina);
     TB.on("escena", () => { pintarPaginas(); if (flotanteAbierto === "niebla") { flotanteAbierto = null; abrirFlotante("niebla", document.querySelector('[data-b="niebla"]')); } });
     TB.on("presencia", pintarPaginas);
+    TB.on("mesa", () => { pintarMesa(); pintarPaginas(); });
+    TB.on("escenas", pintarMesa);
     setHerramienta("seleccionar");
     setCapa("fichas");
   }

@@ -315,6 +315,7 @@
       if (TB.mensajes.length > 400) TB.mensajes.shift();
       TB.lanzar("mensaje", m);
     });
+    r.on("mesas", () => { TB.lanzar("escenas"); TB.lanzar("mesa"); });
     r.on("mensajeBorrado", id => { TB.mensajes = TB.mensajes.filter(m => m.id !== id); TB.lanzar("mensajes"); });
     r.on("diario", e => { TB.diario.set(e.id, mezclar(TB.diario.get(e.id), e)); TB.lanzar("diario"); });
     r.on("diarioBorrado", id => { TB.diario.delete(id); TB.lanzar("diario"); });
@@ -553,9 +554,29 @@
   TB.deshacer = deshacer;
 
   /* ------------------------------------------------------------ escenas (GM) */
-  TB.verEscena = async id => { TB.lanzar("antesDeEscena"); guardarCamara(); await cargarEscena(id); };
-  TB.llevarJugadores = async id => {
+  TB.verEscena = async id => {
+    TB.lanzar("antesDeEscena"); guardarCamara(); await cargarEscena(id);
+    // Al ir a la página donde juega un solo side, el DJ pasa a dirigir esa mesa
+    const ms = TB.red.mesas && TB.red.mesas();
+    if (ms && TB.yo.esGM) { const l = ["A", "B"].filter(s => ms[s] && ms[s].escena === id); if (l.length === 1 && l[0] !== TB.red.lado()) await TB.dirigir(l[0]); }
+  };
+  TB.conMesas = () => !!(TB.red && TB.red.conMesas && TB.red.conMesas());
+  TB.lado = () => (TB.conMesas() ? TB.red.lado() : "");
+  TB.dirigir = async side => {
+    try { await TB.red.dirigir(side); aviso("Diriges la mesa del side " + side + ": sus turnos, su música, su pausa y su chat."); TB.lanzar("mesa"); TB.lanzar("mensajes"); TB.lanzar("presencia"); }
+    catch (e) { aviso(mensajeError(e), true); }
+  };
+  TB.llevarJugadores = async (id, side) => {
     try {
+      if (side && TB.conMesas() && side !== TB.lado()) {
+        const e = TB.escenas.get(id), au = e && e.opciones && e.opciones.audio, ms = TB.red.mesas(), c = { escena: id };
+        const mus = (ms[side] || {}).musica || {};
+        if (au && au.src && mus.src !== au.src) c.musica = Object.assign({}, mus, { src: au.src, nombre: au.nombre || "", tipo: au.tipo || "archivo", inicio: Date.now(), pausado: false, pos: 0 });
+        await TB.red.actualizarMesa(side, c);
+        TB.lanzar("escenas");
+        aviso("El side " + side + " ve ahora esta página.");
+        return;
+      }
       const cambios = { escena_jugadores: id };
       // «Reproducir en carga»: la pista de la página empieza cuando el marcalibros llega a ella
       const e = TB.escenas.get(id), au = e && e.opciones && e.opciones.audio;
@@ -563,7 +584,7 @@
       await TB.red.actualizarEstado(cambios);
       Object.assign(TB.estado, cambios); TB.lanzar("estado", TB.estado);
       if (cambios.musica) TB.lanzar("musica", TB.estado.musica);
-      aviso("Los jugadores ven ahora esta página.");
+      aviso(TB.conMesas() ? "El side " + TB.lado() + " ve ahora esta página." : "Los jugadores ven ahora esta página.");
     }
     catch (e) { aviso(mensajeError(e), true); }
   };
@@ -590,6 +611,8 @@
     if (!(await confirmar("Borrar página", `¿Borrar «${e.nombre}» con todo lo que tiene? No se puede deshacer.`, "Borrar"))) return;
     try {
       if (TB.estado.escena_jugadores === id) await TB.llevarJugadores([...TB.escenas.keys()].find(x => x !== id));
+      const ms = TB.red.mesas && TB.red.mesas();
+      if (ms) for (const s of ["A", "B"]) if (ms[s] && ms[s].escena === id && s !== TB.lado()) await TB.llevarJugadores([...TB.escenas.keys()].find(x => x !== id), s);
       await TB.red.borrarEscena(id);
       TB.escenas.delete(id);
       if (TB.escenaId === id) await cargarEscena(TB.estado.escena_jugadores);

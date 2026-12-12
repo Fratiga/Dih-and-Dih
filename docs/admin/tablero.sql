@@ -51,6 +51,34 @@ alter table tablero_estado add column if not exists carpetas_arte jsonb not null
 
 insert into tablero_estado (id) values (1) on conflict (id) do nothing;
 
+-- Cada side juega en su mesa: su página, su orden de turno, su música y su pausa. Los dos pueden jugar a la vez,
+-- cada uno en su página, y ninguno lee la mesa del otro. El DJ dirige una cada vez (lado_dj): sus turnos, su música,
+-- su pausa y el chat al que escribe son los de esa mesa.
+create table if not exists tablero_mesas (
+  side text primary key check (side in ('A', 'B')),
+  escena uuid references tablero_escenas(id) on delete set null,
+  iniciativa jsonb not null default '{"lista": [], "turno": 0, "ronda": 1, "visible": false}'::jsonb,
+  musica jsonb not null default '{}'::jsonb,
+  pausa boolean not null default false,
+  actualizado timestamptz not null default now()
+);
+alter table tablero_estado add column if not exists lado_dj text not null default 'B';
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'tablero_estado_lado_dj_check') then
+    alter table tablero_estado add constraint tablero_estado_lado_dj_check check (lado_dj in ('A', 'B'));
+  end if;
+end;
+$$;
+insert into tablero_mesas (side) values ('A'), ('B') on conflict (side) do nothing;
+-- Hasta ahora había una sola mesa y la usaba el side B: su página, sus turnos, su música y su pausa pasan a la
+-- mesa B. Lo viejo se vacía para que el side A no lo lea.
+update tablero_mesas m set escena = e.escena_jugadores, iniciativa = e.iniciativa, musica = e.musica, pausa = e.pausa, actualizado = now()
+from tablero_estado e where e.id = 1 and m.side = 'B' and e.escena_jugadores is not null;
+update tablero_estado set escena_jugadores = null, iniciativa = '{"lista": [], "turno": 0, "ronda": 1, "visible": false}'::jsonb,
+  musica = '{}'::jsonb, pausa = false
+where id = 1 and (escena_jugadores is not null or musica <> '{}'::jsonb or jsonb_array_length(coalesce(iniciativa -> 'lista', '[]'::jsonb)) > 0 or pausa);
+
 create table if not exists tablero_objetos (
   id uuid primary key default gen_random_uuid(),
   escena uuid not null references tablero_escenas(id) on delete cascade,
@@ -129,6 +157,15 @@ alter table tablero_mensajes add column if not exists avatar text not null defau
 alter table tablero_mensajes add column if not exists modo text not null default 'todos';
 alter table tablero_mensajes add column if not exists para uuid[];
 create index if not exists tablero_mensajes_creado on tablero_mensajes (creado desc);
+-- La mesa en la que se dijo (A o B): cada side lee solo su chat. Los susurros llegan siempre a quien van.
+alter table tablero_mensajes add column if not exists side text check (side in ('A', 'B'));
+-- Lo anterior a las dos mesas: el de cada jugador va a su side; el del DJ y el resto, a la mesa B (la única que jugaba)
+update tablero_mensajes m set side = coalesce(
+    (select upper(btrim(p.side)) from perfiles p where p.user_id = m.autor and upper(btrim(p.side)) in ('A', 'B')
+       and not exists (select 1 from fichas_admins a where a.user_id = m.autor)), 'B')
+where m.side is null;
+-- Las entradas del diario que «ven todos» pueden ser solo de un side (vacío: de los dos)
+alter table tablero_diario add column if not exists lado text check (lado in ('A', 'B'));
 
 -- Arte subido por el GM (la biblioteca de la pestaña Arte)
 create table if not exists tablero_arte (
@@ -162,6 +199,7 @@ alter table tablero_diario_gm enable row level security;
 alter table tablero_mensajes enable row level security;
 alter table tablero_macros enable row level security;
 alter table tablero_arte enable row level security;
+alter table tablero_mesas enable row level security;
 
 -- ============================================================ políticas
 -- Solo juegan en el tablero quienes tienen un side (A o B) en su perfil, además del DJ
@@ -178,7 +216,20 @@ $$;
 -- También anon: las políticas la llaman y para quien no inició sesión siempre da falso
 grant execute on function tablero_i_jugador() to anon, authenticated;
 
--- La escena que ven los jugadores (sin pasar por RLS, para usarla dentro de las políticas)
+-- La mesa de quien llama: la de su side (A o B); la del DJ, la que está dirigiendo
+create or replace function tablero_mi_side()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select case when fichas_es_admin() then (select lado_dj from tablero_estado where id = 1)
+    else (select upper(btrim(p.side)) from perfiles p where p.user_id = auth.uid()) end
+$$;
+grant execute on function tablero_mi_side() to anon, authenticated;
+
+-- La escena que ven los jugadores de esa mesa (sin pasar por RLS, para usarla dentro de las políticas)
 create or replace function tablero_escena_jugadores()
 returns uuid
 language sql
@@ -186,10 +237,10 @@ stable
 security definer
 set search_path = public
 as $$
-  select escena_jugadores from tablero_estado where id = 1
+  select escena from tablero_mesas where side = tablero_mi_side()
 $$;
 
--- La escena que pueden ver los jugadores: la página donde el GM los puso a todos (solo el GM navega entre páginas)
+-- La escena que puede ver un jugador: la página donde el DJ puso a su side (solo el DJ navega entre páginas)
 create or replace function tablero_escena_visible(p_escena uuid)
 returns boolean
 language sql
@@ -197,7 +248,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select p_escena is not null and p_escena = (select escena_jugadores from tablero_estado where id = 1)
+  select p_escena is not null and exists (select 1 from tablero_mesas m where m.side = tablero_mi_side() and m.escena = p_escena)
 $$;
 
 drop policy if exists "tablero_escenas_ver" on tablero_escenas;
@@ -214,6 +265,14 @@ drop policy if exists "tablero_estado_gm" on tablero_estado;
 create policy "tablero_estado_gm" on tablero_estado
   for update using (fichas_es_admin()) with check (fichas_es_admin());
 
+-- Cada jugador lee solo la mesa de su side; el DJ, las dos
+drop policy if exists "tablero_mesas_ver" on tablero_mesas;
+create policy "tablero_mesas_ver" on tablero_mesas
+  for select using (fichas_es_admin() or (tablero_i_jugador() and side = tablero_mi_side()));
+drop policy if exists "tablero_mesas_gm" on tablero_mesas;
+create policy "tablero_mesas_gm" on tablero_mesas
+  for update using (fichas_es_admin()) with check (fichas_es_admin());
+
 drop policy if exists "tablero_objetos_ver" on tablero_objetos;
 create policy "tablero_objetos_ver" on tablero_objetos
   for select using (fichas_es_admin() or (tablero_i_jugador() and capa <> 'gm' and tablero_escena_visible(escena)));
@@ -227,7 +286,8 @@ create policy "tablero_notas_gm_gm" on tablero_notas_gm
 
 drop policy if exists "tablero_diario_ver" on tablero_diario;
 create policy "tablero_diario_ver" on tablero_diario
-  for select using (fichas_es_admin() or (tablero_i_jugador() and (ver_todos or auth.uid() = any(ver) or auth.uid() = any(controladores))));
+  for select using (fichas_es_admin() or (tablero_i_jugador() and (
+    (ver_todos and (lado is null or lado = tablero_mi_side())) or auth.uid() = any(ver) or auth.uid() = any(controladores))));
 drop policy if exists "tablero_diario_gm" on tablero_diario;
 create policy "tablero_diario_gm" on tablero_diario
   for all using (fichas_es_admin()) with check (fichas_es_admin());
@@ -238,12 +298,28 @@ create policy "tablero_diario_gm_gm" on tablero_diario_gm
 drop policy if exists "tablero_mensajes_ver" on tablero_mensajes;
 create policy "tablero_mensajes_ver" on tablero_mensajes
   for select using (fichas_es_admin() or (tablero_i_jugador() and (
-    modo = 'todos'
+    (modo = 'todos' and (side is null or side = tablero_mi_side()))
     or (modo in ('dj', 'susurro') and autor = auth.uid())
     or (modo = 'susurro' and auth.uid() = any(para)))));
 drop policy if exists "tablero_mensajes_gm_borrar" on tablero_mensajes;
 create policy "tablero_mensajes_gm_borrar" on tablero_mensajes
   for delete using (fichas_es_admin());
+
+-- Cada mensaje queda en la mesa de quien lo escribe (el DJ, en la que dirige). Lo pone el servidor, no el cliente.
+create or replace function tablero_i_mensaje_side()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  new.side := tablero_mi_side();
+  if new.side is not null and new.side not in ('A', 'B') then new.side := null; end if;
+  return new;
+end;
+$$;
+drop trigger if exists tablero_mensajes_side on tablero_mensajes;
+create trigger tablero_mensajes_side before insert on tablero_mensajes for each row execute function tablero_i_mensaje_side();
 
 drop policy if exists "tablero_arte_gm" on tablero_arte;
 create policy "tablero_arte_gm" on tablero_arte
@@ -301,7 +377,7 @@ as $$
 begin
   if auth.uid() is null then raise exception 'Inicia sesión para mover fichas.'; end if;
   if p_x is null or p_y is null or abs(p_x) > 1000000 or abs(p_y) > 1000000 then raise exception 'Posición no válida.'; end if;
-  if not fichas_es_admin() and coalesce((select pausa from tablero_estado where id = 1), false) then
+  if not fichas_es_admin() and coalesce((select pausa from tablero_mesas where side = tablero_mi_side()), false) then
     raise exception 'El DJ ha pausado el movimiento.';
   end if;
   update tablero_objetos o set x = p_x, y = p_y, actualizado = now()
@@ -615,7 +691,7 @@ begin
   t := t || jsonb_build_object('etiqueta', 'Iniciativa de ' || left(v_nombre, 40));
   insert into tablero_mensajes (autor, nombre, texto, tirada, modo)
   values (auth.uid(), tablero_i_nombre(), '', t, case when o.capa = 'gm' then 'secreta' else 'todos' end);
-  update tablero_estado set
+  update tablero_mesas set
     iniciativa = jsonb_set(coalesce(iniciativa, '{}'::jsonb), '{lista}', (
       select coalesce(jsonb_agg(q.e order by (q.e ->> 'valor')::numeric desc), '[]'::jsonb) from (
         select e from jsonb_array_elements(coalesce(iniciativa -> 'lista', '[]'::jsonb)) e where e ->> 'id' is distinct from p_objeto::text
@@ -623,7 +699,7 @@ begin
         select jsonb_build_object('id', p_objeto, 'nombre', v_nombre, 'valor', v_total, 'oculto', o.capa = 'gm', 'src', coalesce(o.datos ->> 'src', ''))
       ) q(e))),
     actualizado = now()
-  where id = 1;
+  where side = tablero_mi_side();
   return t;
 end;
 $$;
@@ -644,15 +720,15 @@ begin
           and (o.controlan_todos or auth.uid() = any(o.controladores)) and tablero_escena_visible(o.escena))) then
     raise exception 'Esa ficha no es tuya.';
   end if;
-  select iniciativa into ini from tablero_estado where id = 1 for update;
+  select iniciativa into ini from tablero_mesas where side = tablero_mi_side() for update;
   if not exists (select 1 from jsonb_array_elements(coalesce(ini -> 'lista', '[]'::jsonb)) e where e ->> 'id' = p_objeto::text) then
     raise exception 'Esa ficha no está en el orden de turno.';
   end if;
-  update tablero_estado set iniciativa = jsonb_set(ini, '{lista}', (
+  update tablero_mesas set iniciativa = jsonb_set(ini, '{lista}', (
       select jsonb_agg(case when e ->> 'id' = p_objeto::text then e || jsonb_build_object('valor', p_valor) else e end order by o)
       from jsonb_array_elements(ini -> 'lista') with ordinality x(e, o))),
     actualizado = now()
-  where id = 1;
+  where side = tablero_mi_side();
 end;
 $$;
 
@@ -894,7 +970,8 @@ declare
   actual text;
 begin
   if auth.uid() is null then raise exception 'Inicia sesión.'; end if;
-  select iniciativa into ini from tablero_estado where id = 1 for update;
+  select iniciativa into ini from tablero_mesas where side = tablero_mi_side() for update;
+  if not found then return; end if;
   n := jsonb_array_length(coalesce(ini -> 'lista', '[]'::jsonb));
   if n = 0 then return; end if;
   t := least(greatest(coalesce((ini ->> 'turno')::int, 0), 0), n - 1);
@@ -913,7 +990,7 @@ begin
     t := t - 1;
     if t < 0 then t := n - 1; r := greatest(r - 1, 1); end if;
   end if;
-  update tablero_estado set iniciativa = ini || jsonb_build_object('turno', t, 'ronda', r), actualizado = now() where id = 1;
+  update tablero_mesas set iniciativa = ini || jsonb_build_object('turno', t, 'ronda', r), actualizado = now() where side = tablero_mi_side();
 end;
 $$;
 
@@ -955,7 +1032,7 @@ grant execute on function tablero_apariencia(uuid, jsonb) to authenticated;
 do $$
 declare t text;
 begin
-  foreach t in array array['tablero_escenas', 'tablero_estado', 'tablero_objetos', 'tablero_mensajes', 'tablero_diario'] loop
+  foreach t in array array['tablero_escenas', 'tablero_estado', 'tablero_objetos', 'tablero_mensajes', 'tablero_diario', 'tablero_mesas'] loop
     begin
       execute format('alter publication supabase_realtime add table %I', t);
     exception when duplicate_object or undefined_object then null;
@@ -977,6 +1054,7 @@ alter table tablero_estado replica identity full;
 alter table tablero_objetos replica identity full;
 alter table tablero_escenas replica identity full;
 alter table tablero_diario replica identity full;
+alter table tablero_mesas replica identity full;
 
 -- El color con el que se ve a cada uno (pings, reglas, cursor, avatar sin imagen). Vacío: uno sacado de su id.
 alter table tablero_perfil add column if not exists color text not null default '' check (color = '' or color ~ '^#[0-9a-fA-F]{6}$');

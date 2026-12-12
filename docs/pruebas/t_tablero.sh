@@ -14,11 +14,11 @@ uno() { como "$1" "$2" | tail -1; }
 echo "== Instalación"
 cargar admin/tablero.sql
 cargar admin/tablero.sql          # se puede repetir sin romper nada
-comprobar "las trece tablas existen" "13" "$(sql "select count(*) from pg_tables where tablename like 'tablero\_%'")"
+comprobar "las catorce tablas existen" "14" "$(sql "select count(*) from pg_tables where tablename like 'tablero\_%'")"
 comprobar "hay una sola fila de estado" "1" "$(sql "select count(*) from tablero_estado")"
 comprobar "el estado guarda el orden de las carpetas del diario y del arte" "[]|[]" "$(sql "select carpetas::text || '|' || carpetas_arte::text from tablero_estado")"
 
-sql "delete from tablero_escenas; delete from tablero_diario; delete from tablero_macros; delete from tablero_arte; truncate tablero_mensajes; insert into tablero_estado (id) values (1) on conflict (id) do nothing; update tablero_estado set escena_jugadores = null, iniciativa = '{\"lista\": [], \"turno\": 0, \"ronda\": 1, \"visible\": false}'" >/dev/null
+sql "delete from tablero_escenas; delete from tablero_diario; delete from tablero_macros; delete from tablero_arte; truncate tablero_mensajes; insert into tablero_estado (id) values (1) on conflict (id) do nothing; update tablero_estado set escena_jugadores = null, lado_dj = 'A', iniciativa = '{\"lista\": [], \"turno\": 0, \"ronda\": 1, \"visible\": false}'; update tablero_mesas set escena = null, pausa = false, musica = '{}', iniciativa = '{\"lista\": [], \"turno\": 0, \"ronda\": 1, \"visible\": false}'" >/dev/null
 S1=$(como "$ADMIN" "insert into tablero_escenas (nombre) values ('Cripta') returning id;" | head -1)
 S2=$(como "$ADMIN" "insert into tablero_escenas (nombre) values ('Ciudad') returning id;" | head -1)
 # obj escena capa controladores nombre [bloqueado] [datos extra]
@@ -35,7 +35,7 @@ comprobar "el GM crea escenas y objetos" "2|7" "$(sql "select count(*) from tabl
 
 echo "== Quién ve qué"
 comprobar "sin escena mostrada, un jugador no ve nada" "0|0" "$(uno "$U1" "select count(*) from tablero_escenas;")|$(uno "$U1" "select count(*) from tablero_objetos;")"
-como "$ADMIN" "update tablero_estado set escena_jugadores = '$S1' where id = 1;" >/dev/null
+como "$ADMIN" "update tablero_mesas set escena = '$S1';" >/dev/null
 comprobar "el jugador ve solo la escena mostrada" "1|Cripta" "$(uno "$U1" "select count(*) from tablero_escenas;")|$(uno "$U1" "select nombre from tablero_escenas;")"
 comprobar "ve mapa, fichas y capa delantera, nada de la capa del DJ ni de otra escena" "5|0|0" "$(uno "$U1" "select count(*) from tablero_objetos;")|$(uno "$U1" "select count(*) from tablero_objetos where capa = 'gm';")|$(uno "$U1" "select count(*) from tablero_objetos where escena = '$S2';")"
 comprobar "el GM lo ve todo" "7|2" "$(uno "$ADMIN" "select count(*) from tablero_objetos;")|$(uno "$ADMIN" "select count(*) from tablero_escenas;")"
@@ -89,8 +89,8 @@ comprobar "una ficha que controlan todos la mueve cualquiera" "77" "$(sql "selec
 como "$ADMIN" "update tablero_objetos set controlan_todos = false where id = '$F2';" >/dev/null
 como "$ADMIN" "select tablero_mover('$GM', 35, 35);" >/dev/null
 comprobar "el GM mueve cualquier cosa" "35" "$(sql "select x from tablero_objetos where id = '$GM'")"
-como "$U1" "update tablero_estado set escena_jugadores = '$S2' where id = 1;" >/dev/null
-comprobar "el jugador no cambia la escena de los jugadores" "$S1" "$(sql "select escena_jugadores from tablero_estado")"
+como "$U1" "update tablero_mesas set escena = '$S2';" >/dev/null
+comprobar "el jugador no cambia la escena de su mesa" "$S1" "$(sql "select escena from tablero_mesas where side = 'A'")"
 como "$U1" "update tablero_escenas set nombre = 'Hackeada' where id = '$S1';" >/dev/null
 comprobar "el jugador no renombra la escena" "Cripta" "$(sql "select nombre from tablero_escenas where id = '$S1'")"
 
@@ -177,37 +177,37 @@ comprobar "el jugador no edita el diario" "Mapa del laboratorio" "$(sql "select 
 
 echo "== Orden de turno"
 como "$U1" "select tablero_tirar_iniciativa('$F1', 3);" >/dev/null
-comprobar "la tirada de iniciativa entra en la lista" "1|Laia" "$(sql "select jsonb_array_length(iniciativa->'lista') || '|' || (iniciativa->'lista'->0->>'nombre') from tablero_estado")"
-V=$(sql "select (iniciativa->'lista'->0->>'valor')::int from tablero_estado")
+comprobar "la tirada de iniciativa entra en la lista" "1|Laia" "$(sql "select jsonb_array_length(iniciativa->'lista') || '|' || (iniciativa->'lista'->0->>'nombre') from tablero_mesas where side = 'A'")"
+V=$(sql "select (iniciativa->'lista'->0->>'valor')::int from tablero_mesas where side = 'A'")
 if [ "$V" -ge 4 ] && [ "$V" -le 23 ]; then ok "1d20+3 entre 4 y 23 ($V)"; else mal "iniciativa fuera de rango ($V)"; fi
 como "$U1" "select tablero_tirar_iniciativa('$F1', 3);" >/dev/null
-comprobar "volver a tirar no la duplica" "1" "$(sql "select jsonb_array_length(iniciativa->'lista') from tablero_estado")"
+comprobar "volver a tirar no la duplica" "1" "$(sql "select jsonb_array_length(iniciativa->'lista') from tablero_mesas where side = 'A'")"
 contiene "no tira por la ficha de otro" "$(como "$U1" "select tablero_tirar_iniciativa('$F2', 0);")" "no es tuya"
 contiene "modificador absurdo" "$(como "$U1" "select tablero_tirar_iniciativa('$F1', 99);")" "Modificador no válido"
 como "$ADMIN" "select tablero_tirar_iniciativa('$GM', 2); select tablero_tirar_iniciativa('$F2', 1);" >/dev/null
-comprobar "el GM tira por cualquiera y la de la capa del DJ es secreta y va marcada oculta" "3|secreta|true" "$(sql "select jsonb_array_length(iniciativa->'lista') from tablero_estado")|$(sql "select modo from tablero_mensajes where tirada->>'etiqueta' = 'Iniciativa de Emboscada'")|$(sql "select e->>'oculto' from tablero_estado, jsonb_array_elements(iniciativa->'lista') e where e->>'nombre' = 'Emboscada'")"
-comprobar "la lista queda ordenada de mayor a menor" "t" "$(sql "select bool_and(a >= b) from (select (e->>'valor')::int a, lead((e->>'valor')::int) over (order by o) b from jsonb_array_elements((select iniciativa->'lista' from tablero_estado)) with ordinality x(e, o)) q where b is not null")"
-sql "update tablero_estado set iniciativa = jsonb_build_object('lista', jsonb_build_array(jsonb_build_object('id', '$F1', 'valor', 20), jsonb_build_object('id', '$F2', 'valor', 10), jsonb_build_object('id', '$GM', 'valor', 5)), 'turno', 0, 'ronda', 1)" >/dev/null
+comprobar "el GM tira por cualquiera y la de la capa del DJ es secreta y va marcada oculta" "3|secreta|true" "$(sql "select jsonb_array_length(iniciativa->'lista') from tablero_mesas where side = 'A'")|$(sql "select modo from tablero_mensajes where tirada->>'etiqueta' = 'Iniciativa de Emboscada'")|$(sql "select e->>'oculto' from tablero_mesas, jsonb_array_elements(iniciativa->'lista') e where side = 'A' and e->>'nombre' = 'Emboscada'")"
+comprobar "la lista queda ordenada de mayor a menor" "t" "$(sql "select bool_and(a >= b) from (select (e->>'valor')::int a, lead((e->>'valor')::int) over (order by o) b from jsonb_array_elements((select iniciativa->'lista' from tablero_mesas where side = 'A')) with ordinality x(e, o)) q where b is not null")"
+sql "update tablero_mesas set iniciativa = jsonb_build_object('lista', jsonb_build_array(jsonb_build_object('id', '$F1', 'valor', 20), jsonb_build_object('id', '$F2', 'valor', 10), jsonb_build_object('id', '$GM', 'valor', 5)), 'turno', 0, 'ronda', 1) where side = 'A'" >/dev/null
 contiene "un jugador no pasa el turno de otro" "$(como "$U2" "select tablero_turno(1);")" "No es tu turno"
 como "$U1" "select tablero_turno(1);" >/dev/null
-comprobar "el jugador termina su turno" "1" "$(sql "select iniciativa->>'turno' from tablero_estado")"
+comprobar "el jugador termina su turno" "1" "$(sql "select iniciativa->>'turno' from tablero_mesas where side = 'A'")"
 contiene "un jugador no retrocede el turno" "$(como "$U2" "select tablero_turno(-1);")" "No es tu turno"
 como "$ADMIN" "select tablero_turno(1); select tablero_turno(1);" >/dev/null
-comprobar "al dar la vuelta sube la ronda" "0|2" "$(sql "select (iniciativa->>'turno') || '|' || (iniciativa->>'ronda') from tablero_estado")"
+comprobar "al dar la vuelta sube la ronda" "0|2" "$(sql "select (iniciativa->>'turno') || '|' || (iniciativa->>'ronda') from tablero_mesas where side = 'A'")"
 como "$ADMIN" "select tablero_turno(-1);" >/dev/null
-comprobar "el GM retrocede y la ronda vuelve" "2|1" "$(sql "select (iniciativa->>'turno') || '|' || (iniciativa->>'ronda') from tablero_estado")"
+comprobar "el GM retrocede y la ronda vuelve" "2|1" "$(sql "select (iniciativa->>'turno') || '|' || (iniciativa->>'ronda') from tablero_mesas where side = 'A'")"
 
 como "$U1" "select tablero_iniciativa_valor('$F1', 17);" >/dev/null
-comprobar "el jugador cambia el número de iniciativa de su ficha" "17" "$(sql "select e->>'valor' from tablero_estado, jsonb_array_elements(iniciativa->'lista') e where e->>'id' = '$F1'")"
+comprobar "el jugador cambia el número de iniciativa de su ficha" "17" "$(sql "select e->>'valor' from tablero_mesas, jsonb_array_elements(iniciativa->'lista') e where side = 'A' and e->>'id' = '$F1'")"
 contiene "no cambia el de una ficha ajena" "$(como "$U1" "select tablero_iniciativa_valor('$F2', 30);")" "no es tuya"
 contiene "ni el de una ficha que no está en el orden" "$(como "$U1" "select tablero_iniciativa_valor('$FB', 3);")" "no está en el orden"
 
 echo "== Pausar el movimiento"
-como "$ADMIN" "update tablero_estado set pausa = true where id = 1;" >/dev/null
+como "$ADMIN" "update tablero_mesas set pausa = true where side = 'A';" >/dev/null
 contiene "con el movimiento pausado el jugador no mueve" "$(como "$U1" "select tablero_mover('$F1', 210, 210);")" "pausado el movimiento"
 como "$ADMIN" "select tablero_mover('$F1', 210, 210);" >/dev/null
 comprobar "el GM sí mueve con la pausa puesta" "210" "$(sql "select x from tablero_objetos where id = '$F1'")"
-como "$ADMIN" "update tablero_estado set pausa = false where id = 1;" >/dev/null
+como "$ADMIN" "update tablero_mesas set pausa = false where side = 'A';" >/dev/null
 como "$U1" "select tablero_mover('$F1', 280, 280);" >/dev/null
 comprobar "al quitar la pausa vuelve a mover" "280" "$(sql "select x from tablero_objetos where id = '$F1'")"
 como "$ADMIN" "insert into tablero_objetos (escena, capa, tipo, datos) values ('$S1', 'fichas', 'pin', '{\"titulo\": \"Puerta\"}');" >/dev/null
@@ -335,14 +335,55 @@ como "$U1" "select tablero_ficha_muerte('$FS', 0, 1);" >/dev/null
 comprobar "una hoja sin combate lo crea" '1|Sin combate' "$(sql "select (data->'combate'->'salvMuerte'->>'fallos') || '|' || (data->'identidad'->>'nombre') from fichas_personajes where id = '$FS'")"
 sql "delete from fichas_personajes where id in ('$FP', '$FS')" >/dev/null
 
+echo "== Dos mesas: el side A y el side B no se ven"
+S3=$(como "$ADMIN" "insert into tablero_escenas (nombre) values ('Bosque') returning id;" | head -1)
+FB3=$(obj "$S3" fichas "array['$U3']::uuid[]" Hooey)
+como "$ADMIN" "update tablero_mesas set escena = '$S1', pausa = false where side = 'A'; update tablero_mesas set escena = '$S3', pausa = false, iniciativa = '{\"lista\": [], \"turno\": 0, \"ronda\": 1, \"visible\": false}' where side = 'B'; update tablero_estado set lado_dj = 'A' where id = 1;" >/dev/null
+comprobar "cada side ve solo la página de su mesa" "Cripta|Bosque" "$(uno "$U1" "select string_agg(nombre, ',') from tablero_escenas;")|$(uno "$U3" "select string_agg(nombre, ',') from tablero_escenas;")"
+comprobar "y ninguna ficha de la página del otro" "0|0" "$(uno "$U1" "select count(*) from tablero_objetos where escena = '$S3';")|$(uno "$U3" "select count(*) from tablero_objetos where escena = '$S1';")"
+comprobar "cada jugador lee solo su mesa; el DJ, las dos" "A|B|2" "$(uno "$U1" "select string_agg(side, ',') from tablero_mesas;")|$(uno "$U3" "select string_agg(side, ',') from tablero_mesas;")|$(uno "$ADMIN" "select count(*) from tablero_mesas;")"
+como "$U3" "update tablero_mesas set escena = '$S1' where side = 'B';" >/dev/null
+como "$U3" "update tablero_estado set lado_dj = 'B' where id = 1;" >/dev/null
+comprobar "un jugador no mueve su mesa ni cambia la que dirige el DJ" "$S3|A" "$(sql "select escena from tablero_mesas where side = 'B'")|$(sql "select lado_dj from tablero_estado")"
+como "$U3" "select tablero_mover('$FB3', 42, 42);" >/dev/null
+comprobar "el side B mueve su ficha en su página" "42" "$(sql "select x from tablero_objetos where id = '$FB3'")"
+como "$ADMIN" "update tablero_mesas set pausa = true where side = 'B';" >/dev/null
+contiene "la pausa de la mesa B para al side B" "$(como "$U3" "select tablero_mover('$FB3', 43, 43);")" "pausado el movimiento"
+como "$U1" "select tablero_mover('$F1', 300, 300);" >/dev/null
+comprobar "y no al side A" "300" "$(sql "select x from tablero_objetos where id = '$F1'")"
+como "$ADMIN" "update tablero_mesas set pausa = false where side = 'B';" >/dev/null
+
+sql "truncate tablero_mensajes" >/dev/null
+como "$U1" "select tablero_decir('Hola desde A');" >/dev/null
+como "$U3" "select tablero_decir('Hola desde B');" >/dev/null
+como "$ADMIN" "select tablero_decir('El DJ habla a la mesa A');" >/dev/null
+como "$U1" "select tablero_decir('Psst', 'susurro', 'Tres');" >/dev/null
+comprobar "cada mensaje queda en la mesa de quien escribe (el DJ, en la que dirige)" "A,B,A,A" "$(sql "select string_agg(side, ',' order by id) from tablero_mensajes")"
+comprobar "el side A no lee el chat del B, ni el B el del A" "Hola desde A,El DJ habla a la mesa A,Psst|Hola desde B,Psst" "$(uno "$U1" "select string_agg(texto, ',' order by id) from tablero_mensajes;")|$(uno "$U3" "select string_agg(texto, ',' order by id) from tablero_mensajes;")"
+comprobar "el DJ lee los dos" "4" "$(uno "$ADMIN" "select count(*) from tablero_mensajes;")"
+
+como "$U3" "select tablero_tirar_iniciativa('$FB3', 2);" >/dev/null
+comprobar "la iniciativa del side B entra en la mesa B, no en la A" "1|0" "$(sql "select jsonb_array_length(iniciativa->'lista') from tablero_mesas where side = 'B'")|$(sql "select count(*) from tablero_mesas, jsonb_array_elements(iniciativa->'lista') e where side = 'A' and e->>'nombre' = 'Hooey'")"
+comprobar "el side A no ve el orden de turno del B" "0" "$(uno "$U1" "select count(*) from tablero_mesas where side = 'B';")"
+TA=$(sql "select iniciativa::text from tablero_mesas where side = 'A'")
+como "$ADMIN" "update tablero_estado set lado_dj = 'B' where id = 1; select tablero_turno(1);" >/dev/null
+comprobar "el DJ pasa el turno de la mesa que dirige y la otra no cambia" "2|$TA" "$(sql "select iniciativa->>'ronda' from tablero_mesas where side = 'B'")|$(sql "select iniciativa::text from tablero_mesas where side = 'A'")"
+como "$ADMIN" "select tablero_decir('Ahora a la B');" >/dev/null
+comprobar "y su chat va a esa mesa" "B|0" "$(sql "select side from tablero_mensajes order by id desc limit 1")|$(uno "$U1" "select count(*) from tablero_mensajes where texto = 'Ahora a la B';")"
+
+DA=$(uno "$ADMIN" "insert into tablero_diario (tipo, nombre, ver_todos, lado) values ('nota', 'Carta para A', true, 'A') returning id;")
+DT=$(uno "$ADMIN" "insert into tablero_diario (tipo, nombre, ver_todos) values ('nota', 'Para los dos', true) returning id;")
+comprobar "una entrada del diario para el side A no la ve el B; una para todos, los dos" "1|0|1|1" "$(uno "$U1" "select count(*) from tablero_diario where id = '$DA';")|$(uno "$U3" "select count(*) from tablero_diario where id = '$DA';")|$(uno "$U1" "select count(*) from tablero_diario where id = '$DT';")|$(uno "$U3" "select count(*) from tablero_diario where id = '$DT';")"
+como "$ADMIN" "delete from tablero_diario where id in ('$DA', '$DT'); delete from tablero_escenas where id = '$S3'; update tablero_estado set lado_dj = 'A' where id = 1; update tablero_mesas set escena = '$S1' where side = 'B';" >/dev/null
+
 echo "== Cambiar la escena de los jugadores"
-como "$ADMIN" "update tablero_estado set escena_jugadores = '$S2' where id = 1;" >/dev/null
+como "$ADMIN" "update tablero_mesas set escena = '$S2' where side = 'A';" >/dev/null
 comprobar "al cambiar de escena el jugador ve solo la nueva" "1|Laia2" "$(uno "$U1" "select count(*) from tablero_objetos;")|$(uno "$U1" "select datos->>'nombre' from tablero_objetos;")"
 contiene "y ya no mueve fichas de la escena anterior" "$(como "$U1" "select tablero_mover('$F1', 1, 1);")" "No puedes mover esa ficha"
 como "$U1" "select tablero_mover('$OTRA', 70, 70);" >/dev/null
 comprobar "sí mueve la suya de la escena nueva" "70" "$(sql "select x from tablero_objetos where id = '$OTRA'")"
 como "$ADMIN" "delete from tablero_escenas where id = '$S2';" >/dev/null
-comprobar "borrar la escena borra sus objetos y deja el estado sin escena" "0|" "$(sql "select count(*) from tablero_objetos where escena = '$S2'")|$(sql "select coalesce(escena_jugadores::text, '') from tablero_estado")"
+comprobar "borrar la escena borra sus objetos y deja la mesa sin escena" "0|" "$(sql "select count(*) from tablero_objetos where escena = '$S2'")|$(sql "select coalesce(escena::text, '') from tablero_mesas where side = 'A'")"
 
 echo
 if [ "$FALLOS" -eq 0 ]; then echo "Todo bien."; else echo "$FALLOS fallo(s)."; exit 1; fi
