@@ -118,7 +118,7 @@
   }
 
   function mejorAccionDeAtaque(est, u, azar, nivel) {
-    if (u.atacado || CLASES[u.clase].sanador) return null;
+    if ((u.atacado && !u.sedGolpe) || CLASES[u.clase].sanador) return null;
     const e = FM.ef(est, u);
     const info = FM.alcanzables(est, u);
     const posiciones = [{ x: u.x, y: u.y, recorrido: u.recorrido, c: 0 }];
@@ -141,6 +141,11 @@
         const ev = evaluarAtaque(est, u, p, t);
         if (!ev) return;
         let puntos = ev.puntos - p.c * 0.15;
+        // El daño en área alcanza también a los propios: no lanzarlo sobre un enemigo pegado a tropas suyas
+        if (u.clase === "arcanista" || u.clase === "archimago" || u.clase === "eco" || CLASES[u.clase].area) {
+          const propios = Object.values(est.unidades).filter(w => w !== u && w !== t && w.dueno === u.dueno && FM.dist(w, t) <= 1 && !(w.x === p.x && w.y === p.y)).length;
+          puntos -= propios * 2;
+        }
         // Preferir quedarse en buen terreno
         puntos += TERRENOS[est.casillas[p.y][p.x].t].def * 0.4;
         if (nivel === "dificil" && t.hp < FM.ef(est, t).hpMax) puntos += 0.8;
@@ -151,6 +156,20 @@
     if (!mejor || mejor.puntos < 0.5) return null;
     if (azar() < DIFICULTADES[nivel].erra) return null;
     return mejor;
+  }
+
+  /* Sed de sangre (Okran): mientras la tropa siga matando, busca el mejor golpe desde donde está o a un paso, y lo da.
+     No se arriesga a morir por un golpe que no mata. */
+  function seguirSed(est, u, aplicar, azar, nivel) {
+    const az = azar || (() => 1), nv = nivel || "normal";
+    for (let i = 0; i < 12 && est.unidades[u.uid] && u.sedGolpe; i++) {
+      const a = mejorAccionDeAtaque(est, u, az, nv);
+      if (!a) return;
+      if (u.hp <= FM.ef(est, u).hpMax * 0.4 && !a.ev.mata && a.ev.ret >= u.hp) return;
+      if (a.p.x !== u.x || a.p.y !== u.y) { if (!aplicar({ t: "mover", uid: u.uid, x: a.p.x, y: a.p.y }).ok) return; }
+      if (!est.unidades[u.uid] || !u.sedGolpe) return;
+      if (!aplicar({ t: "atacar", uid: u.uid, x: a.t.x, y: a.t.y }).ok) return;
+    }
   }
 
   function escogerEdificio(est, j, ciudad) {
@@ -200,9 +219,26 @@
     return mejor ? mejor.cl : null;
   }
 
+  /* Salir de la deuda: pagar en especie si ya llegaron los recaudadores, vender en el mercado y, si el oro sigue
+     cayendo cada turno, abandonar la ciudad menos valiosa antes de que la embarguen */
+  function salirDeDeuda(est, j) {
+    const jug = est.jugadores[j];
+    if (!((jug.recursos.oro || 0) < 0)) return;
+    if (!FM.razonPagarEspecie(est, j)) { FM.aplicar(est, { t: "pagarEspecie" }); return; }
+    for (let i = 0; i < 3 && (jug.recursos.oro || 0) < 0; i++) {
+      const de = FM.MERCADO.de.slice().sort((a, b) => (jug.recursos[b] || 0) - (jug.recursos[a] || 0))[0];
+      if (!FM.aplicar(est, { t: "mercado", de, n: 1 }).ok) break;
+    }
+    if ((jug.recursos.oro || 0) < 0 && (jug.deuda || 0) >= 2 && (FM.ingresoDe(est, j).oro || 0) < 0) {
+      const c = FM.ciudadesDe(est, j).filter(ci => !ci.capital).sort((a, b) => a.nivel - b.nivel || a.edificios.length - b.edificios.length)[0];
+      if (c) FM.aplicar(est, { t: "abandonar", ciudad: c.id });
+    }
+  }
+
   function economia(est, j, azar, nivel) {
     const jug = est.jugadores[j];
     const cfg = DIFICULTADES[nivel];
+    salirDeDeuda(est, j);
     // Investigación
     if (cfg.investiga) {
       // Primero los cruces que ya puede aprender, luego la rama menos avanzada (la primera de su ejército pesa más)
@@ -380,6 +416,7 @@
       if (ataque && !(herido && !ataque.ev.mata && ataque.ev.ret >= u.hp)) {
         if (ataque.p.x !== u.x || ataque.p.y !== u.y) aplicar({ t: "mover", uid: u.uid, x: ataque.p.x, y: ataque.p.y });
         if (est.unidades[u.uid] && !u.atacado) aplicar({ t: "atacar", uid: u.uid, x: ataque.t.x, y: ataque.t.y });
+        seguirSed(est, u, aplicar, azar, nivel);
         return;
       }
       if (est.unidades[u.uid] && FM.esBarco(u)) {
@@ -602,7 +639,7 @@
         aplicar({ t: "mover", uid: u.uid, x: mejor.n.x, y: mejor.n.y });
         if (est.unidades[u.uid] && !u.atacado) {
           const a2 = mejorAccionDeAtaque(est, u, azar, nivel);
-          if (a2 && a2.p.x === u.x && a2.p.y === u.y) aplicar({ t: "atacar", uid: u.uid, x: a2.t.x, y: a2.t.y });
+          if (a2 && a2.p.x === u.x && a2.p.y === u.y) { aplicar({ t: "atacar", uid: u.uid, x: a2.t.x, y: a2.t.y }); seguirSed(est, u, aplicar, azar, nivel); }
         }
       }
     }
@@ -661,13 +698,16 @@
   function golpear(est, u, aplicar, a) {
     if (!a) return false;
     if (a.p.x !== u.x || a.p.y !== u.y) { if (!aplicar({ t: "mover", uid: u.uid, x: a.p.x, y: a.p.y }).ok) return false; }
-    if (est.unidades[u.uid] && !u.atacado) return aplicar({ t: "atacar", uid: u.uid, x: a.t.x, y: a.t.y }).ok;
+    if (est.unidades[u.uid] && !u.atacado) { const ok = aplicar({ t: "atacar", uid: u.uid, x: a.t.x, y: a.t.y }).ok; seguirSed(est, u, aplicar); return ok; }
     return true;
   }
   function golpearAqui(est, u, aplicar) {
     if (!est.unidades[u.uid] || u.atacado) return false;
     const t = ataqueAqui(est, u);
-    return t ? aplicar({ t: "atacar", uid: u.uid, x: t.x, y: t.y }).ok : false;
+    if (!t) return false;
+    const ok = aplicar({ t: "atacar", uid: u.uid, x: t.x, y: t.y }).ok;
+    seguirSed(est, u, aplicar);
+    return ok;
   }
 
   function cumplirOrdenes(est, j, aplicar) {

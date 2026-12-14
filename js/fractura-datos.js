@@ -560,8 +560,8 @@
       diplomacia: { pacta: 0.4, traiciona: 0.4 },
       nombre: "Clanes de Okran", corto: "Okran", color: "#b8672e", bandera: "#33200f", cultura: "okran", origen: "Okran", curva: "Early game",
       resumen: "Clanes bárbaros y hombres bestia de las Tierras Altas. Solo respetan la fuerza.",
-      ventaja: "Furia: +1 de ataque por cada cuarto de vida perdido, hasta +3. Botín: cada enemigo que cae da comida y oro, y al tomar una ciudad se lleva parte de lo que guarda ese bando. Viejas deudas: +1 de ataque contra los ejércitos que odia. Marcha de la horda: +1 de movimiento a quien empieza el turno junto a otra tropa suya. En su saber aprenden a levantar campamentos y a cobrarse trofeos de caza. Sus tropas no necesitan edificios para lo básico.",
-      mods: { furia: 3, monstruoClases: ["paladin", "picaro"], botin: true, deudas: 1, horda: true, campamento: "chaman" },
+      ventaja: "Furia: +1 de ataque por cada cuarto de vida perdido, hasta +3. Botín: cada enemigo que cae da comida y oro, y al tomar una ciudad se lleva parte de lo que guarda ese bando. Viejas deudas: +1 de ataque contra los ejércitos que odia. Marcha de la horda: +1 de movimiento a quien empieza el turno junto a otra tropa suya. Sed de sangre: si el Berserker, el Guerrero de clan o el Jefe matan a un enemigo de un golpe, pueden dar un paso y volver a atacar, y así mientras sigan matando. En su saber aprenden a levantar campamentos y a cobrarse trofeos de caza. Sus tropas no necesitan edificios para lo básico.",
+      mods: { furia: 3, monstruoClases: ["paladin", "picaro"], botin: true, deudas: 1, horda: true, campamento: "chaman", sedSangre: ["berserker", "guerrero", "lider"] },
       lider: { titulo: "Jefe de Vornhaal", aura: { auraAtq: 1 }, estado: { nombre: "Sangre por el jefe", texto: "Sin su jefe, todas las unidades ganan +1 de ataque.", atq: 1 } },
       origenes: ["habitante", "criatura"], clasesExtra: ["berserker", "jinete", "aguila", "chaman"], heroe: ["ebonrabia"],
       tropas: {
@@ -1029,7 +1029,7 @@
 
   raiz.FRACTURA_DATOS = {
     RECURSOS, RECURSO_NOMBRE, TERRENOS, ESTRUCTURAS, CLASES, CLASES_BASE, ESPECIALIZACIONES, RANGOS, EDIFICIOS, ESCUELAS, RELIQUIAS, SLOTS, OBRAS, FACCIONES,
-    TIPOS_FRACTURA, FRAGMENTOS, SUCESOS, DIFICULTADES, NOMBRES, ORIGENES, APODOS, HEROES, RENOMBRE_HEROE, TURNO_HEROE, ALIAS_FACCION, faccionReal, tropa, textoEdificio, nombreEdificio, nivelCiudad, BARCOS_BASE, NOMBRES_BARCO, FORMAS_MAPA, REGLAS: 5, MOTOR: 20271155
+    TIPOS_FRACTURA, FRAGMENTOS, SUCESOS, DIFICULTADES, NOMBRES, ORIGENES, APODOS, HEROES, RENOMBRE_HEROE, TURNO_HEROE, ALIAS_FACCION, faccionReal, tropa, textoEdificio, nombreEdificio, nivelCiudad, BARCOS_BASE, NOMBRES_BARCO, FORMAS_MAPA, REGLAS: 5, MOTOR: 20271214
   };
   if (typeof module !== "undefined" && module.exports) module.exports = raiz.FRACTURA_DATOS;
 })(typeof window !== "undefined" ? window : globalThis);

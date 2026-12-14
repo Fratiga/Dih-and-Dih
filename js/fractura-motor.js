@@ -197,6 +197,7 @@
     const H = heroeDe(u);
     let hpMax = cl.hp, atq = cl.atq, def = cl.def, mov = cl.mov, alc = cl.alc, vision = 2 + (cl.vision || 0), cura = 0;
     if (H) { hpMax = H.hp; atq = H.atq; def = H.def; mov = H.mov; alc = H.alc; vision = 3; }
+    if (u.bestia && BESTIAS[u.bestia]) { const b = BESTIAS[u.bestia]; hpMax += b.hp || 0; atq += b.atq || 0; def += b.def || 0; mov += b.mov || 0; alc += b.alc || 0; }
     hpMax += Math.min(5, u.trofeos || 0);   // trofeos de caza (Okran)
     (u.rasgos || []).forEach(k => { if (k === "hp") hpMax += 2; else if (k === "alc") alc += 1; else if (k === "atq") atq += 1; else if (k === "def") def += 1; else if (k === "mov") mov += 1; });
     if (s) {
@@ -447,6 +448,39 @@
     return null;
   }
   /* Transmutación: 3 por 2 (Dolbred, 1 por 1) */
+  /* Salidas de la deuda. El mercado no necesita edificio pero cambia muy mal (4 por 1, solo a oro, hasta 3 de oro por turno):
+     sale mucho más caro que la Transmutación. Abandonar una ciudad devuelve la mitad de lo que costaron sus edificios. A los
+     recaudadores se les puede pagar en especie el doble de lo que se debe. */
+  const MERCADO = { tasa: 4, tope: 3, de: ["comida", "materiales", "mineral"] };
+  function razonMercado(est, j, de, n) {
+    const jug = est.jugadores[j];
+    if (!MERCADO.de.includes(de)) return "En el mercado solo se vende comida, materiales o mineral.";
+    const usado = jug.mercadoT === est.turno ? jug.mercadoN || 0 : 0;
+    if (!(n >= 1) || usado + n > MERCADO.tope) return `Este turno el mercado solo te da ${MERCADO.tope - usado} de oro más.`;
+    if ((jug.recursos[de] || 0) < n * MERCADO.tasa) return `Hacen falta ${n * MERCADO.tasa} de ${D.RECURSO_NOMBRE[de].toLowerCase()}.`;
+    return null;
+  }
+  function devolucionAbandono(est, c) {
+    const out = {};
+    c.edificios.forEach(id => { const co = (EDIFICIOS[id] && EDIFICIOS[id].coste) || {}; Object.keys(co).forEach(k => { out[k] = (out[k] || 0) + co[k]; }); });
+    Object.keys(out).forEach(k => { out[k] = Math.floor(out[k] / 2); if (!out[k]) delete out[k]; });
+    return out;
+  }
+  function razonAbandonar(est, j, c) {
+    if (!c || c.dueno !== j) return "Esa ciudad no es tuya.";
+    if (c.capital) return "La capital no se abandona.";
+    return null;
+  }
+  function deudaEnEspecie(est, j) { return Math.max(0, -(est.jugadores[j].recursos.oro || 0)) * 2; }
+  function razonPagarEspecie(est, j) {
+    const jug = est.jugadores[j];
+    if (!((jug.recursos.oro || 0) < 0)) return "No debes nada.";
+    if (!Object.values(est.unidades).some(w => w.recaudador === j)) return "Solo se paga en especie a los recaudadores, cuando llegan.";
+    const tiene = ["comida", "materiales", "mineral", "mana"].reduce((s, k) => s + Math.max(0, jug.recursos[k] || 0), 0);
+    if (tiene < deudaEnEspecie(est, j)) return `Hacen falta ${deudaEnEspecie(est, j)} entre comida, materiales, mineral y maná.`;
+    return null;
+  }
+
   const transmutado = (est, j, n) => (FACCIONES[est.jugadores[j].faccion].mods.transmutaBien ? n : Math.floor((n * 2) / 3));
 
   /* Lo que cura un sanador a una tropa (cada ejército tiene el suyo) */
@@ -482,6 +516,33 @@
     for (let k = -m; k <= largo - 1 - m; k++) out.push({ x: x + px * k, y: y + py * k });
     return out;
   }
+
+  /* Cómo reacciona cada ejército cuando su propio bando ataca a uno de los suyos (p: probabilidad de que deserte cada testigo
+     a 3 casillas o menos) y qué parte de la tropa se niega a una traición. */
+  const REACCION = {
+    "caballeros-del-reino": { p: 0.35, traicion: 0.35, texto: "El honor del Reino no perdona algo así." },
+    "academia-arcana-de-dolbred": { p: 0.15, traicion: 0.2, texto: "En la Academia se apunta todo, y esto también." },
+    "trono-de-ceniza": { p: 0, traicion: 0, texto: "A los muertos les da igual quién los rompa." },
+    "compania-dorada": { p: 0.4, traicion: 0.1, texto: "Nadie firma un contrato para morir a manos de quien paga." },
+    "hijos-del-acero": { p: 0.25, traicion: 0.25, texto: "Los cazadores no apuntan a los suyos." },
+    "santos-de-asmodeo": { p: 0.3, traicion: 0.3, texto: "Sangre de hermanos: los fieles lo llaman sacrilegio." },
+    nikaalia: { p: 0.1, traicion: 0.1, texto: "Un asunto de familia. Nadie pregunta." },
+    seosan: { p: 0.2, traicion: 0.3, texto: "Un golpe sin duelo ni aviso deshonra a la escuela." },
+    okran: { p: 0.2, pMata: 0, traicion: 0.15, texto: "En los clanes manda quien puede." },
+    pelgiria: { p: 0.25, traicion: 0.2, texto: "Huele a motín." },
+    mravec: { p: 0, traicion: 0, texto: "La colmena no siente la pérdida." },
+    nernib: { p: 0.1, traicion: 0.2, texto: "Los forjados no protestan; los gnomos, sí." },
+    balutia: { p: 0.05, traicion: 0.25, texto: "La legión conoce el castigo de sus propios mandos." }
+  };
+  const reaccionDe = (est, j) => REACCION[est.jugadores[j].faccion] || { p: 0.2, traicion: 0.25, texto: "" };
+  /* Bestias que aparecen durante la guerra: la misma criatura de la Fractura con otro cuerpo */
+  const BESTIAS = {
+    errante: { nombre: "Criatura errante" },
+    lobo: { nombre: "Lobo de las grietas", hp: -4, atq: -1, mov: 2 },
+    oso: { nombre: "Oso de ceniza", hp: 6, atq: 1, mov: -1 },
+    arana: { nombre: "Araña de cristal", hp: -2, def: 2 },
+    sierpe: { nombre: "Sierpe de raíces", hp: -2, atq: -1, alc: 1 }
+  };
 
   function casillaLibreCerca(est, ciudad, j) {
     const cand = [{ x: ciudad.x, y: ciudad.y }];
@@ -750,7 +811,13 @@
     const jug = est.jugadores[j];
     if (!primero) {
       const ing = ingresoDe(est, j);
-      Object.keys(ing).forEach(k => { sumar(jug, k, ing[k]); if (jug.recursos[k] < 0) jug.recursos[k] = 0; });
+      // El oro puede quedar en negativo (deuda); el resto de recursos no baja de 0
+      Object.keys(ing).forEach(k => { sumar(jug, k, ing[k]); if (jug.recursos[k] < 0 && k !== "oro") jug.recursos[k] = 0; });
+      if ((jug.recursos.oro || 0) < 0) {
+        jug.deuda = (jug.deuda || 0) + 1;
+        reg(est, jug.deuda >= 3 ? `${jug.nombre} lleva ${jug.deuda} turnos en deuda: llegan los recaudadores.` : `${jug.nombre} está en deuda (${jug.deuda} de 3 turnos antes de que lleguen los recaudadores).`, "suceso");
+        if (jug.deuda >= 3) llamarRecaudadores(est, j);
+      } else if (jug.deuda) { jug.deuda = 0; despedirRecaudadores(est, j); }
       const gasto = mantenimiento(est, j);
       jug.recursos.comida -= gasto;
       if (jug.recursos.comida < 0) {
@@ -818,6 +885,7 @@
     unidadesDe(est, j).forEach(u => {
       const e = ef(est, u);
       u.pm = e.mov; u.atacado = false; u.recorrido = 0; u.quieto = true; u.accion = false;
+      u.sedPaso = false; u.sedGolpe = false; u.sedMuertes = null;
       if (u.descubierta) delete u.descubierta;
       if (u.enfriar > 0) u.enfriar -= 1;
       if (u.cd > 0) u.cd -= 1;
@@ -954,6 +1022,30 @@
         }
       }
     });
+    // Bestias: en cualquier provincia que no sea por completo de un solo bando puede aparecer una, en cualquier sitio
+    // de ella. Hay un tope para que no se llene el mapa.
+    const bestiasVivas = Object.values(est.unidades).filter(w => w.dueno === -1 && w.errante && !w.renegado).length;
+    const tope = 2 + 2 * est.jugadores.filter(o => !o.eliminado).length;
+    let nuevas = 0;
+    est.regiones.forEach(rg => {
+      if (bestiasVivas + nuevas >= tope || rn(est) > 0.12) return;
+      const cius = Object.values(est.ciudades).filter(c => { const r0 = regionDeCasilla(est, c.x, c.y); return r0 && r0.id === rg.id; });
+      const deUno = cius.length > 0 && cius.every(c => c.dueno !== null && c.dueno === cius[0].dueno);
+      if (deUno) return;
+      const lib = [];
+      for (let y = 0; y < est.alto; y++) for (let x = 0; x < est.ancho; x++) {
+        const c = est.casillas[y][x];
+        if (c.region !== rg.id || c.est || c.t === "agua" || TERRENOS[c.t].mov === 0) continue;
+        if (Object.values(est.unidades).some(w => dist(w, { x, y }) <= 1)) continue;
+        lib.push({ x, y });
+      }
+      if (!lib.length) return;
+      const p = elegirDe(est, lib), tipoB = elegirDe(est, Object.keys(BESTIAS));
+      const w = nuevaUnidad(est, -1, "salvaje", p.x, p.y, null, { nombre: BESTIAS[tipoB].nombre, bestia: tipoB, fuerza: Math.floor(est.turno / 15), errante: true });
+      est.ev.push({ k: "nuevo", uid: w.uid, x: w.x, y: w.y });
+      nuevas++;
+      reg(est, `En ${rg.nombre} aparece una bestia: ${BESTIAS[tipoB].nombre.toLowerCase()}.`, "suceso");
+    });
     est.muros = (est.muros || []).filter(m => m.hasta >= est.turno);
     if (tipo.crece && rn(est) < 0.5) {
       const cand = [];
@@ -982,8 +1074,79 @@
     actualizarRegiones(est);
   }
 
+  /* --- Deuda: los recaudadores ---
+     Tras 3 turnos con el oro en negativo llegan dos recaudadores a una ciudad del deudor (nunca la capital) y la embargan:
+     queda sin dueño. Siguen con la siguiente mientras dure la deuda y se van cuando se salda. No atacan a nadie salvo a
+     quien los ataque, y la IA de los demás bandos los deja en paz. */
+  function objetivoRecaudador(est, j) {
+    return ciudadesDe(est, j).filter(c => !c.capital).sort((a, b) => a.nivel - b.nivel || a.edificios.length - b.edificios.length || (a.id < b.id ? -1 : 1))[0] || null;
+  }
+  function llamarRecaudadores(est, j) {
+    if (Object.values(est.unidades).some(w => w.recaudador === j)) return;
+    const c = objetivoRecaudador(est, j);
+    if (!c) return;
+    const cand = [];
+    for (let r = 2; r <= 4 && cand.length < 2; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || cand.length >= 2) continue;
+      const x = c.x + dx, y = c.y + dy;
+      if (!dentro(est, x, y)) continue;
+      const cs = est.casillas[y][x];
+      if (cs.est || cs.t === "agua" || TERRENOS[cs.t].mov === 0 || unidadEn(est, x, y)) continue;
+      cand.push({ x, y });
+    }
+    cand.forEach(p => {
+      const w = nuevaUnidad(est, -1, "salvaje", p.x, p.y, null, { nombre: "Recaudador", fuerza: 1 + Math.floor(est.turno / 12), recaudador: j, objetivo: c.id, provocado: [] });
+      est.ev.push({ k: "nuevo", uid: w.uid, x: w.x, y: w.y });
+    });
+    if (cand.length) reg(est, `Los recaudadores van a embargar ${c.nombre} por las deudas de ${est.jugadores[j].nombre}.`, "suceso");
+  }
+  function despedirRecaudadores(est, j) {
+    const suyos = Object.values(est.unidades).filter(w => w.recaudador === j);
+    suyos.forEach(w => { delete est.unidades[w.uid]; est.ev.push({ k: "deserta", uid: w.uid, x: w.x, y: w.y }); });
+    if (suyos.length) reg(est, `${est.jugadores[j].nombre} salda su deuda y los recaudadores se marchan.`, "suceso");
+  }
+  function turnoRecaudador(est, u) {
+    const j = u.recaudador, deudor = est.jugadores[j];
+    if (!deudor || deudor.eliminado || !(deudor.deuda > 0)) { delete est.unidades[u.uid]; est.ev.push({ k: "deserta", uid: u.uid, x: u.x, y: u.y }); return; }
+    const e = ef(est, u);
+    // solo devuelven el golpe a quien los atacó
+    const prov = Object.values(est.unidades).filter(w => w.dueno >= 0 && (u.provocado || []).includes(w.dueno) && dist(u, w) <= e.alc && !razonAgua(est, u, w));
+    if (prov.length) { prov.sort((a, b) => a.hp - b.hp); atacarUnidad(est, u, prov[0], true); return; }
+    let c = est.ciudades[u.objetivo];
+    if (!c || c.dueno !== j) { c = objetivoRecaudador(est, j); if (!c) { delete est.unidades[u.uid]; est.ev.push({ k: "deserta", uid: u.uid, x: u.x, y: u.y }); return; } u.objetivo = c.id; }
+    if (dist(u, c) <= 1) {
+      c.dueno = null; delete c.asedio;
+      Object.keys(c.desh).forEach(k => delete c.desh[k]);
+      est.ev.push({ k: "captura", x: c.x, y: c.y, dueno: -1 });
+      reg(est, `Los recaudadores embargan ${c.nombre}: ${deudor.nombre} la pierde por sus deudas.`, "conquista");
+      crono(est, "suceso", { region: (regionDeCasilla(est, c.x, c.y) || { nombre: c.nombre }).nombre, que: "embargo" });
+      actualizarRegiones(est);
+      actualizarVision(est, j);
+      return;
+    }
+    // andan hacia la ciudad, sin pisar otras ciudades ni casillas ocupadas
+    for (let paso = 0; paso < e.mov; paso++) {
+      let mejor = null;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = u.x + dx, y = u.y + dy;
+        if ((!dx && !dy) || !dentro(est, x, y)) continue;
+        const cs = est.casillas[y][x];
+        if (TERRENOS[cs.t].mov === 0 || cs.t === "agua" || unidadEn(est, x, y) || cs.est === "ciudad") continue;
+        const d = dist({ x, y }, c);
+        if (!mejor || d < mejor.d) mejor = { x, y, d };
+      }
+      if (!mejor || mejor.d >= dist(u, c)) break;
+      const de = { x: u.x, y: u.y };
+      u.x = mejor.x; u.y = mejor.y;
+      est.ev.push({ k: "mov", uid: u.uid, de, a: { x: u.x, y: u.y }, ruta: [de, { x: u.x, y: u.y }] });
+      if (dist(u, c) <= 1) break;
+    }
+  }
+
   function turnoSalvajes(est) {
     Object.values(est.unidades).filter(u => u.dueno === -1 && !u.sinBandera).forEach(u => {
+      if (!est.unidades[u.uid]) return;
+      if (u.recaudador !== undefined) { turnoRecaudador(est, u); return; }
       const e = ef(est, u);
       const objetivos = Object.values(est.unidades).filter(w => w.dueno >= 0 && dist(u, w) <= e.alc && !razonAgua(est, u, w));
       if (objetivos.length) {
@@ -1002,6 +1165,17 @@
             if (!mejor || d < mejor.d) mejor = { x, y, d };
           }
           if (mejor && mejor.d < dist(u, cerca)) { u.x = mejor.x; u.y = mejor.y; }
+        } else if (rn(est) < 0.6) {
+          // sin presa a la vista, la bestia vaga: un paso al azar, sin entrar en ciudades
+          const op = [];
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const x = u.x + dx, y = u.y + dy;
+            if ((!dx && !dy) || !dentro(est, x, y)) continue;
+            const cs = est.casillas[y][x];
+            if (TERRENOS[cs.t].mov === 0 || cs.t === "agua" || unidadEn(est, x, y) || cs.est) continue;
+            op.push({ x, y });
+          }
+          if (op.length) { const p = elegirDe(est, op), de = { x: u.x, y: u.y }; u.x = p.x; u.y = p.y; est.ev.push({ k: "mov", uid: u.uid, de, a: { x: u.x, y: u.y }, ruta: [de, { x: u.x, y: u.y }] }); }
         }
       }
     });
@@ -1154,7 +1328,7 @@
     }
     if (a.clase === "arcanista" || a.clase === "archimago" || a.clase === "eco" || CLASES[a.clase].area) {
       const frac = (jug && (jug.sabEf || VACIO).area) || 0.5;
-      const vec = Object.values(est.unidades).filter(w => w !== d && hostil(est, w.dueno, a.dueno) && dist(w, d) <= 1);
+      const vec = Object.values(est.unidades).filter(w => w !== d && w !== a && dist(w, d) <= 1);   // el área no distingue bandos
       vec.forEach(w => { const sp = Math.max(1, Math.floor(dmg * frac)); if (est.unidades[w.uid]) { est.ev.push({ k: "golpe", de: a.uid, a: w.uid, x: w.x, y: w.y, dmg: sp, dist: 0, arma: "salpica" }); aplicarDano(est, w, sp, a); } });
       if (jug && (jug.sabEf || VACIO).frena && est.unidades[d.uid]) d.efectos.frenado = est.turno + 1;
     }
@@ -1191,12 +1365,47 @@
     u.s.equipo = {};
   }
 
+  /* Sed de sangre (Okran): si el golpe mató, la tropa puede dar un paso de una casilla y volver a atacar. Solo lo renueva
+     una baja nueva (cada muerte cuenta una vez) y no devuelve acciones, habilidades ni recursos: las recompensas por la baja
+     ya las dio matar(), una sola vez. Si el golpe no mata, la cadena se acaba (atacarUnidad ya la cerró). */
+  function sedDeSangre(est, u, t, enCadena) {
+    if (!est.unidades[u.uid] || est.unidades[t.uid] || u.dueno < 0) return;
+    if (t.dueno === u.dueno && !enCadena) return;   // a un compañero solo se le mata para seguir una cadena ya empezada
+    const fac = FACCIONES[est.jugadores[u.dueno].faccion];
+    if (!fac || !(fac.mods.sedSangre || []).includes(u.clase) || u.heroe || u.reanimado || u.alzado) return;
+    u.sedMuertes = u.sedMuertes || [];
+    if (u.sedMuertes.includes(t.uid)) return;
+    u.sedMuertes.push(t.uid);
+    u.sedGolpe = true; u.sedPaso = true; u.pm = 0;
+    reg(est, `${nombreUnidad(u)} tiene sed de sangre: un paso y otro golpe.`, "combate");
+    est.ev.push({ k: "mejora", uid: u.uid, x: u.x, y: u.y, texto: u.sedMuertes.length > 1 ? `Sed de sangre ×${u.sedMuertes.length}` : "Sed de sangre" });
+  }
+
+  /* La tropa ve cómo su propio bando ataca a uno de los suyos: cada testigo a 3 casillas o menos puede desertar, según
+     el ejército (REACCION). Los héroes, los líderes y los no muertos alzados no se van. */
+  function reaccionPropia(est, j, por, lugar, mato) {
+    const r = reaccionDe(est, j);
+    const p = mato && r.pMata !== undefined ? r.pMata : r.p;
+    reg(est, `${est.jugadores[j].nombre} ataca a ${lugar.nombre}, de su propio bando${mato ? ", y lo mata" : ""}. ${r.texto}`.trim(), "suceso");
+    if (!(p > 0)) return;
+    const testigos = unidadesDe(est, j).filter(w => w !== por && w.s && !w.heroe && !w.lider && !w.reanimado && !w.alzado && dist(w, lugar) <= 3);
+    const seVan = testigos.filter(() => rn(est) < p);
+    seVan.forEach(w => {
+      soltarReliquia(est, w);
+      delete est.unidades[w.uid];
+      est.ev.push({ k: "deserta", uid: w.uid, x: w.x, y: w.y });
+      est.desertores.push({ clase: w.clase, s: JSON.parse(JSON.stringify(w.s)), de: j });
+      est.desertaron.push({ id: w.s.id, de: j, nombre: nombreUnidad(w) });
+    });
+    if (seVan.length) reg(est, seVan.length === 1 ? `${nombreUnidad(seVan[0])} lo ha visto y deserta.` : `${seVan.length} soldados lo han visto y desertan.`, "suceso");
+  }
+
   function matar(est, u, por) {
     if (!est.unidades[u.uid]) return;
     const dueno = u.dueno;
     const reg0 = regionDeCasilla(est, u.x, u.y) || { nombre: "la Fractura" };
     const estabaSolo = vecinosAliados(est, u).length === 0;
-    if (por && por.dueno >= 0) {
+    if (por && por.dueno >= 0 && por.dueno !== dueno) {
       const jp = est.jugadores[por.dueno];
       const oficial = u.lider || u.heroe || (u.s && (u.s.capitan || S.rangoIndice(u.s.victorias + (u.vicG || 0)) >= 2));
       jp.renombre = (jp.renombre || 0) + 1 + (oficial ? 3 : 0) + (u.heroe ? 5 : 0) + (estabaSolo ? 1 : 0);
@@ -1495,6 +1704,8 @@
     const libreAgua = !!(nv.marinos || nv.fondo);   // entrar o salir del agua no les corta el paso
     const muros = est.muros || [];
     const tun = u.dueno >= 0 && !barco && !vuela ? (est.tuneles || []).filter(t => t.dueno === u.dueno) : [];
+    // Sed de sangre: tras una baja, un paso de exactamente una casilla (no se suma a lo que quede de movimiento)
+    const paso1 = !!u.sedPaso;
     const pos = new Map();
     for (const uid in est.unidades) { const w = est.unidades[uid]; celdasDe(w).forEach(q => pos.set(q.y * 64 + q.x, w)); }
     while (abiertos.length) {
@@ -1503,11 +1714,11 @@
       const nodo = mapa.get(k);
       if (nodo.hecho) continue;
       nodo.hecho = true;
-      if ((pegado || nodo.fin) && k !== inicio) continue;
+      if ((pegado || nodo.fin || paso1) && k !== inicio) continue;
       const vecinos = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) vecinos.push({ x: nodo.x + dx, y: nodo.y + dy, tipo: "paso" });
       const cs = casilla(est, nodo.x, nodo.y);
-      if (cs && cs.est === "costura" && cs.costura !== undefined) {
+      if (!paso1 && cs && cs.est === "costura" && cs.costura !== undefined) {
         const par = est.costuras[cs.costura];
         const otro = par.a.x === nodo.x && par.a.y === nodo.y ? par.b : par.a;
         // Un portal con una tropa enemiga en cualquiera de sus dos extremos no se puede usar
@@ -1515,7 +1726,7 @@
         if (!guarda) vecinos.push({ x: otro.x, y: otro.y, tipo: "costura" });
       }
       // Túneles propios (Mravec): de una boca a la otra por 1 de movimiento
-      tun.forEach(t => { if (t.a.x === nodo.x && t.a.y === nodo.y) vecinos.push({ x: t.b.x, y: t.b.y, tipo: "tunel" }); else if (t.b.x === nodo.x && t.b.y === nodo.y) vecinos.push({ x: t.a.x, y: t.a.y, tipo: "tunel" }); });
+      if (!paso1) tun.forEach(t => { if (t.a.x === nodo.x && t.a.y === nodo.y) vecinos.push({ x: t.b.x, y: t.b.y, tipo: "tunel" }); else if (t.b.x === nodo.x && t.b.y === nodo.y) vecinos.push({ x: t.a.x, y: t.a.y, tipo: "tunel" }); });
       vecinos.forEach(v => {
         if (!dentro(est, v.x, v.y)) return;
         const ct = casilla(est, v.x, v.y);
@@ -1537,7 +1748,7 @@
         const ocupante = pos.get(v.y * 64 + v.x);
         if (ocupante && !mismoEquipo(est, ocupante.dueno, u.dueno)) return;
         const nc = nodo.c + costo;
-        if (nc > u.pm) return;
+        if (!paso1 && nc > u.pm) return;
         const kv = clave(v.x, v.y);
         const previo = mapa.get(kv);
         if (!previo || nc < previo.c) { mapa.set(kv, { c: nc, p: k, x: v.x, y: v.y, hecho: false, fin }); abiertos.push(kv); }
@@ -1889,7 +2100,8 @@
     for (const uid in est.unidades) { const w = est.unidades[uid]; if (aliados.includes(w.dueno)) suyas.push(w); }
     Object.values(est.ciudades).forEach(c => { if (aliados.includes(c.dueno)) suyas.push(c); });
     const tropa = unidadesDe(est, j).filter(u => u.s && !u.lider && !u.heroe);
-    const n = tropa.length ? Math.max(1, Math.ceil(tropa.length * 0.25)) : 0;
+    const fr = reaccionDe(est, j).traicion;
+    const n = tropa.length && fr > 0 ? Math.max(1, Math.ceil(tropa.length * fr)) : 0;
     const cerca = u => suyas.reduce((m, w) => Math.min(m, dist(u, w)), 99);
     return tropa.map(u => ({ u, d: cerca(u) })).sort((a, b) => a.d - b.d || (a.u.uid < b.u.uid ? -1 : 1)).slice(0, n).map(o => o.u);
   }
@@ -1961,7 +2173,7 @@
         const de = { x: u.x, y: u.y };
         const antesAgua = enAgua(est, u);
         Object.values(est.ciudades).forEach(c => { if (c.asedio && c.asedio.uid === u.uid) delete c.asedio; });
-        u.pm -= destinoReal.c;
+        if (u.sedPaso) { u.sedPaso = false; u.pm = 0; } else u.pm -= destinoReal.c;
         u.recorrido = (u.recorrido || 0) + ruta.length - 1;
         // Pasar por la boca de un túnel enemigo lo hunde
         if ((est.tuneles || []).length) ruta.slice(1, -1).forEach(p => celdasDe({ x: p.x, y: p.y, tam: u.tam || 1 }).forEach(q => derrumbarTuneles(est, u, q.x, q.y)));
@@ -1985,17 +2197,21 @@
       case "atacar": {
         const u = est.unidades[acc.uid];
         if (!u || u.dueno !== j) return error("Esa unidad no es tuya.");
-        if (u.atacado) return error("Ya atacó este turno.");
+        if (u.atacado && !u.sedGolpe) return error("Ya atacó este turno.");
         if (CLASES[u.clase].sanador) return error("Los sanadores no atacan.");
         const t = unidadEn(est, acc.x, acc.y);
         if (!t || !hostil(est, t.dueno, j)) return error("No hay un enemigo ahí.");
         const razonA = razonNoAtacar(est, u, t);
         if (razonA) return error(razonA);
-        const pmAntes = u.pm;
+        if (t.recaudador !== undefined) Object.values(est.unidades).forEach(w => { if (w.recaudador === t.recaudador) { w.provocado = w.provocado || []; if (!w.provocado.includes(j)) w.provocado.push(j); } });
+        const pmAntes = u.pm, enCadena = !!u.sedGolpe;
+        // cada golpe gasta lo que quedaba de la cadena: el paso no usado se pierde y no se acumula
+        u.sedGolpe = false; u.sedPaso = false;
         u.atacado = true; u.quieto = false; u.descanso = false;
         atacarUnidad(est, u, t, false);
         if (est.unidades[u.uid]) {
-          u.pm = CLASES[u.clase].golpeaYSigue ? pmAntes : u.clase === "cazador" && !usaPolvora(est, u) ? Math.min(pmAntes, 2) : 0;
+          u.pm = enCadena ? 0 : CLASES[u.clase].golpeaYSigue ? pmAntes : u.clase === "cazador" && !usaPolvora(est, u) ? Math.min(pmAntes, 2) : 0;
+          sedDeSangre(est, u, t);
           actualizarVision(est, j);
         }
         comprobarVictoria(est);
@@ -2078,6 +2294,44 @@
         est.ev.push({ k: "nuevo", uid: u.uid, x: u.x, y: u.y });
         reg(est, `${nombreUnidad(u)} cruza el portal de ${de.nombre} a ${a.nombre}.`, "magia");
         actualizarVision(est, j);
+        return { ok: true, ev: est.ev };
+      }
+      case "mercado": {
+        const n = Math.floor(acc.n || 0), r = razonMercado(est, j, acc.de, n);
+        if (r) return error(r);
+        jug.recursos[acc.de] -= n * MERCADO.tasa; sumar(jug, "oro", n);
+        jug.mercadoN = (jug.mercadoT === est.turno ? jug.mercadoN || 0 : 0) + n; jug.mercadoT = est.turno;
+        reg(est, `${jug.nombre} vende ${n * MERCADO.tasa} de ${D.RECURSO_NOMBRE[acc.de].toLowerCase()} en el mercado por ${n} de oro.`, "obra");
+        return { ok: true, ev: est.ev };
+      }
+      case "abandonar": {
+        const c = est.ciudades[acc.ciudad], r = razonAbandonar(est, j, c);
+        if (r) return error(r);
+        const dev = devolucionAbandono(est, c);
+        Object.keys(dev).forEach(k => sumar(jug, k, dev[k]));
+        c.dueno = null; delete c.asedio;
+        Object.keys(c.desh).forEach(k => delete c.desh[k]);
+        est.ev.push({ k: "captura", x: c.x, y: c.y, dueno: -1 });
+        const txt = Object.keys(dev).map(k => `${dev[k]} de ${D.RECURSO_NOMBRE[k].toLowerCase()}`).join(", ");
+        reg(est, `${jug.nombre} abandona ${c.nombre}${txt ? ` y se lleva ${txt}` : ""}.`, "conquista");
+        // si ya no queda ninguna ciudad que embargar, los recaudadores no tienen a qué ir
+        actualizarRegiones(est); actualizarVision(est, j);
+        comprobarVictoria(est);
+        return { ok: true, ev: est.ev };
+      }
+      case "pagarEspecie": {
+        const r = razonPagarEspecie(est, j);
+        if (r) return error(r);
+        let falta = deudaEnEspecie(est, j);
+        const dado = [];
+        // se paga primero con lo que más sobra
+        ["comida", "materiales", "mineral", "mana"].sort((a, b) => (jug.recursos[b] || 0) - (jug.recursos[a] || 0)).forEach(k => {
+          const q = Math.min(falta, Math.max(0, jug.recursos[k] || 0));
+          if (q > 0) { jug.recursos[k] -= q; falta -= q; dado.push(`${q} de ${D.RECURSO_NOMBRE[k].toLowerCase()}`); }
+        });
+        jug.recursos.oro = 0; jug.deuda = 0;
+        reg(est, `${jug.nombre} paga a los recaudadores en especie (${dado.join(", ")}).`, "suceso");
+        despedirRecaudadores(est, j);
         return { ok: true, ev: est.ev };
       }
       case "transmutar": {
@@ -2361,6 +2615,23 @@
       if (r) return error(r);
       return { ok: true, ev: est.ev };
     }
+    if (acc.id === "golpearPropio") {
+      const t = unidadEn(est, acc.x, acc.y);
+      if (u.atacado && !u.sedGolpe) return error("Ya atacó este turno.");
+      if (CLASES[u.clase].sanador) return error("Los sanadores no atacan.");
+      if (!t || t.dueno !== j || t === u) return error("Ahí no hay una tropa tuya.");
+      if (t.heroe || t.lider) return error("A tu héroe o a tu líder no.");
+      if (dist(u, t) > ef(est, u).alc || dist(u, t) < 1) return error("Está fuera de alcance.");
+      const enCadena = !!u.sedGolpe;
+      u.sedGolpe = false; u.sedPaso = false;
+      u.atacado = true; u.quieto = false; u.pm = 0;
+      const nombreT = nombreUnidad(t), xt = t.x, yt = t.y;
+      atacarUnidad(est, u, t, true);
+      if (est.unidades[u.uid]) sedDeSangre(est, u, t, enCadena);
+      reaccionPropia(est, j, u, { x: xt, y: yt, nombre: nombreT }, !est.unidades[t.uid]);
+      comprobarVictoria(est);
+      return { ok: true, ev: est.ev };
+    }
     if (acc.id === "acoger") {
       // Tropas que se quedaron sin bandera cuando cayó su ejército: se las puede acoger pagando
       const t = unidadEn(est, acc.x, acc.y);
@@ -2384,7 +2655,7 @@
       if (!ab) return error("No tiene esa habilidad.");
       const campo = acc.n === 2 ? "cd2" : "cd";
       if (u[campo] > 0) return error(`Le faltan ${u[campo]} turnos para repetirla.`);
-      if (u.atacado) return error("Ya actuó este turno.");
+      // las habilidades de héroe no gastan su ataque: la recarga es lo que las limita
       if (ab.coste && !puedePagar(jug, ab.coste)) return error("No te alcanzan los recursos.");
       const lejos = ab.alc && dist(u, acc) > ab.alc;
       const enemigoEn = (x, y) => { const w = unidadEn(est, x, y); return w && hostil(est, w.dueno, j) ? w : null; };
@@ -2443,8 +2714,8 @@
         if (!dentro(est, acc.x, acc.y) || lejos) return error("Está fuera de alcance.");
         if (enTregua(est)) return error(`Hay tregua hasta el turno ${est.tregua}.`);
         const dianas = [];
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const w = enemigoEn(acc.x + dx, acc.y + dy); if (w && !dianas.includes(w)) dianas.push(w); }
-        if (!dianas.length) return error("No hay enemigos ahí.");
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const w = unidadEn(est, acc.x + dx, acc.y + dy); if (w && w !== u && !dianas.includes(w)) dianas.push(w); }
+        if (!dianas.some(w => hostil(est, w.dueno, j))) return error("No hay enemigos ahí.");   // el área también alcanza a los tuyos
         est.ev.push({ k: "explosion", x: acc.x, y: acc.y, de: u.uid });
         dianas.forEach(w => { if (!est.unidades[w.uid]) return; est.ev.push({ k: "golpe", de: u.uid, a: w.uid, x: w.x, y: w.y, dmg: ab.dano, dist: 0, arma: "salpica" }); w.descanso = false; aplicarDano(est, w, ab.dano, u); });
         if (ab.fuego) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) prenderFuego(est, acc.x + dx, acc.y + dy, ab.fuego, j);
@@ -2543,7 +2814,7 @@
         dianas.forEach(w => golpeDirecto(w, ab.dano));
       } else return error("Habilidad desconocida.");
       if (ab.coste) pagar(jug, ab.coste);
-      u[campo] = ab.cd; u.atacado = true; u.pm = 0;
+      u[campo] = ab.cd;
       reg(est, `${nombreUnidad(u)} usa ${ab.nombre}.`, "magia");
       comprobarVictoria(est);
       actualizarVision(est, j);
@@ -2576,7 +2847,7 @@
   function razonNoAtacar(est, u, t) {
     if (u.tam === 2 && HEROES[u.heroe].modoAgua === "fondo" && celdasDe(u).some(q => est.casillas[q.y][q.x].t === "agua")) return "Bajo el agua no puede atacar.";
     if (t.tam === 2 && HEROES[t.heroe].modoAgua === "fondo" && celdasDe(t).some(q => est.casillas[q.y][q.x].t === "agua")) return "Está bajo el agua: no se le alcanza.";
-    if (u.atacado) return "Ya atacó este turno.";
+    if (u.atacado && !u.sedGolpe) return "Ya atacó este turno.";
     if (CLASES[u.clase].sanador) return "Los sanadores no atacan.";
     if (enTregua(est) && t.dueno >= 0 && u.dueno >= 0) return `Hay tregua hasta el turno ${est.tregua}.`;
     const d = dist(u, t);
@@ -2757,7 +3028,7 @@
     veCasilla, actualizarVision, reliquiaNueva, nuevaUnidad, casillaLibreCerca, terminarTurno, bonoReliquias, generarContingenteIA, terminarGuerra, matar, terrenoCerca,
     mismoEquipo, hostil, vivos, rivalesDe, equipoDe, heroeDe, heroeVivo, usaPolvora, enTregua, ganoJugador, requisitosHeroe, razonNoAtacar, consagradaPara, consagradasDe, comeUnidad, eliminar, RASGO_NOMBRE,
     equipoFijo, hayPacto, pactoDe, razonNoPacto, razonNoTraicion, desertoresDe, navalDe, esBarco, enAgua, embarcada, puedeEmbarcar, oculta, veUnidad, razonAgua, esDuelo,
-    costeEdificio, aguaCerca, aguaLibreCerca, polvoraFac, firma, rendir,
+    costeEdificio, MERCADO, razonMercado, devolucionAbandono, razonAbandonar, deudaEnEspecie, razonPagarEspecie, aguaCerca, aguaLibreCerca, polvoraFac, firma, rendir,
     ocupa, celdasDe, huecoGrande, heroeCerca, desafioDe, turnoHeroe, lineaCruzada, razonNoPortal, costePortal, ciudadPortalDe, transmutado, aguasLibres, limiteTropas, cuentaTropas, hayHueco, sab, tiposDe, quienDesbloquea, costeAcoger, odiaA, capturarCiudad, rehacerSaber, sellarPacto
   };
   if (typeof module !== "undefined" && module.exports) module.exports = raiz.FracturaMotor;

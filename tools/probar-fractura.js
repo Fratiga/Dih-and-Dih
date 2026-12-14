@@ -32,7 +32,7 @@ function invariantes(est, ctx) {
     ok(u.hp > 0 && u.hp <= FM.ef(est, u).hpMax + 2, `${ctx}: vida rara ${u.hp}/${FM.ef(est, u).hpMax} (${u.clase})`);
     ok(est.ganador !== null || u.dueno === -1 || !est.jugadores[u.dueno].eliminado, `${ctx}: unidad de un bando eliminado`);
   });
-  est.jugadores.forEach(j => Object.keys(j.recursos).forEach(k => ok(j.recursos[k] >= 0 && Number.isFinite(j.recursos[k]), `${ctx}: recurso ${k} = ${j.recursos[k]}`)));
+  est.jugadores.forEach(j => Object.keys(j.recursos).forEach(k => ok((k === "oro" || j.recursos[k] >= 0) && Number.isFinite(j.recursos[k]), `${ctx}: recurso ${k} = ${j.recursos[k]}`)   /* el oro puede quedar en deuda */));
   Object.values(est.ciudades).forEach(c => ok(est.ganador !== null || c.dueno === null || !est.jugadores[c.dueno].eliminado, `${ctx}: ciudad de un bando eliminado`));
 }
 

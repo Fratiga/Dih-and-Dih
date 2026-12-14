@@ -166,6 +166,8 @@ body.fr-en-portada .fr-contenido { padding: 0; max-width: none; margin: 0; }
 .fr-stat-estado { font-size: .72rem !important; letter-spacing: .06em; text-transform: uppercase; }
 .fr-stat-estado.listo { color: var(--fr-ok); border-color: rgba(127, 207, 138, .4) !important; }
 .fr-stat-estado.gastado { color: #8f8498; }
+.fr-deuda { margin: 0 0 .4rem; color: #e0705e; font-size: .85rem; }
+.fr-stat-estado.sed { color: #e0705e; border-color: rgba(224, 112, 94, .5) !important; }
 .fr-estados { display: flex; flex-wrap: wrap; gap: 4px; }
 .fr-estados i { font-style: normal; padding: 1px 7px; font-size: .72rem; border: 1px solid var(--fr-filete); color: #d8ccb8; }
 .fr-estados i.baja { border-color: var(--fr-mal); color: #f0a79c; } .fr-estados i.oro { border-color: var(--accent-soft); color: var(--accent); } .fr-estados i.cian { border-color: #5fb8bc; color: #9fe3e6; }

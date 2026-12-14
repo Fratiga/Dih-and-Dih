@@ -698,7 +698,7 @@
     const sinComida = FACCIONES[jug.faccion].mods.sinComida;
     $("frRecursos").innerHTML = RECURSOS.filter(k => !(k === "comida" && sinComida)).map(k => {
       const neto = (ing[k] || 0) - (k === "comida" ? gasto : 0);
-      const apuro = k === "comida" && jug.recursos[k] + neto < 0;
+      const apuro = (k === "comida" && jug.recursos[k] + neto < 0) || (k === "oro" && (jug.recursos.oro < 0 || jug.recursos.oro + neto < 0));
       return `<button type="button" class="fr-rec${apuro ? " fr-rec-apuro" : ""}" data-rec="${k}" title="${RECURSO_NOMBRE[k]}: toca para ver de dónde sale">${ico(k)}<b>${jug.recursos[k]}</b><small class="${neto < 0 ? "fr-neg" : ""}">${neto >= 0 ? "+" : ""}${neto}</small></button>`;
     }).join("") + (() => {
       // Tropas: cuántas hay y cuántas caben
@@ -789,7 +789,7 @@
     const u = sel.uid && est.unidades[sel.uid];
     if (u && u.dueno === H && soyYo()) {
       if (!modo) {
-        if (u.pm > 0) FM.alcanzables(est, u).destinos.forEach((n, k) => { if (u.tam === 2) FM.celdasDe({ x: n.x, y: n.y, tam: 2 }).forEach(q => { const kq = `${q.x},${q.y}`; if (!e.mover.has(kq) && !FM.ocupa(u, q.x, q.y)) e.mover.set(kq, n); }); else e.mover.set(k, n); });
+        if (u.pm > 0 || u.sedPaso) FM.alcanzables(est, u).destinos.forEach((n, k) => { if (u.tam === 2) FM.celdasDe({ x: n.x, y: n.y, tam: 2 }).forEach(q => { const kq = `${q.x},${q.y}`; if (!e.mover.has(kq) && !FM.ocupa(u, q.x, q.y)) e.mover.set(kq, n); }); else e.mover.set(k, n); });
         Object.values(est.unidades).forEach(w => { if (FM.hostil(est, w.dueno, H) && FM.veUnidad(est, H, w) && !FM.razonNoAtacar(est, u, w)) FM.celdasDe(w).forEach(q => e.atacar.add(`${q.x},${q.y}`)); });
         const o = u.orden;
         if (o && o.uid && est.unidades[o.uid]) FM.celdasDe(est.unidades[o.uid]).forEach(q => e.objetivosHab.add(`${q.x},${q.y}`));
@@ -879,7 +879,7 @@
     const H = humano();
     const t = FM.unidadEn(est, x, y);
     if (t && FM.hostil(est, t.dueno, H) && FM.veUnidad(est, H, t)) {
-      if (u.atacado) { mostrarPrevia(x, y, `<b style="color:${colorDe(t.dueno)}">${esc(FM.nombreUnidad(t))}</b><span>Esta tropa ya atacó este turno</span>`); return; }
+      if (u.atacado && !u.sedGolpe) { mostrarPrevia(x, y, `<b style="color:${colorDe(t.dueno)}">${esc(FM.nombreUnidad(t))}</b><span>Esta tropa ya atacó este turno</span>`); return; }
       const p = previaAtaque(u, t);
       // el motivo real por el que no se puede (tregua, noche, pólvora, alcance)
       const sx = u.x, sy = u.y, q = u.quieto;
@@ -892,7 +892,7 @@
       mostrarPrevia(x, y, `<b style="color:${colorDe(t.dueno)}">${esc(FM.nombreUnidad(t))}</b>
         <span class="fr-previa-barra"><i style="width:${(queda / FM.ef(est, t).hpMax) * 100}%"></i><i class="pierde" style="width:${(Math.min(p.dmg, p.hpT) / FM.ef(est, t).hpMax) * 100}%"></i></span>
         <span>${p.mata ? "<strong>Lo derribas</strong>" : `Le quitas <strong>${p.dmg}</strong> de ${p.hpT}`}${p.ret ? ` · te responde <strong class="fr-neg">${p.ret}</strong>` : " · sin respuesta"}${p.mueve ? " · avanzas primero" : ""}</span>`);
-    } else if (!t && u.pm > 0) {
+    } else if (!t && (u.pm > 0 || u.sedPaso)) {
       const info = FM.alcanzables(est, u);
       const n = destinoTocado(u, info, x, y);
       if (n) {
@@ -972,6 +972,11 @@
         return despuesDeAccion();
       }
       if (modo.casillas.has(`${x},${y}`)) {
+        if (modo.acc && modo.acc.id === "golpearPropio") {
+          const vic = FM.unidadEn(est, x, y);
+          const si = await dialogo.confirmar(`¿Atacar a ${vic ? FM.nombreUnidad(vic) : "esa tropa"}, de tu propio bando? Los que estén cerca lo verán y pueden desertar.`, { aceptar: "Atacar" });
+          if (!si) { modo = null; refrescar(); return; }
+        }
         const r = aplicarYo(Object.assign({ t: "habilidad", uid: u.uid, x, y }, modo.acc));
         modo = null;
         if (!r.ok) { aviso(r.error, true); son("error"); }
@@ -1000,7 +1005,7 @@
     if (u && u.dueno === H && enCasilla && FM.hostil(est, enCasilla.dueno, H) && visible) {
       // Atacar: si no llega desde donde está, se acerca primero
       const p = previaAtaque(u, enCasilla);
-      if (u.atacado) { aviso("Esa tropa ya atacó este turno.", true); son("error"); return; }
+      if (u.atacado && !u.sedGolpe) { aviso("Esa tropa ya atacó este turno.", true); son("error"); return; }
       if (!p) { aviso(FM.razonAgua(est, u, enCasilla) || (FM.polvoraFac(est, u) || CLASES[u.clase].pesado ? "No puede moverse y disparar en el mismo turno." : "No llega hasta ahí este turno."), true); son("error"); return; }
       if (tactil && !(previaFija && previaFija.x === x && previaFija.y === y)) { previaFija = { x, y }; limpiarPreviaVisual(); calcularPrevia(u, x, y); pintarResaltes(); return; }
       limpiarPrevia();
@@ -1015,7 +1020,7 @@
     }
     if (u && u.dueno === H && !enCasilla) {
       const info = FM.alcanzables(est, u);
-      const dn = u.pm > 0 ? destinoTocado(u, info, x, y) : null;
+      const dn = u.pm > 0 || u.sedPaso ? destinoTocado(u, info, x, y) : null;
       if (dn) {
         if (tactil && !(previaFija && previaFija.x === x && previaFija.y === y)) { previaFija = { x, y }; limpiarPreviaVisual(); calcularPrevia(u, x, y); pintarResaltes(); return; }
         limpiarPrevia();
@@ -1128,6 +1133,7 @@
     let t = "";
     if (ocupadoIA || est.activo !== H) t = `Juega ${est.jugadores[est.activo].nombre}. Toca el mapa para saltar la animación.`;
     else if (modo) t = "Toca una casilla marcada en violeta, o cualquier otra para cancelar.";
+    else if (u && u.dueno === H && u.sedGolpe) t = "Sed de sangre: puede dar un paso de una casilla (azul) y volver a atacar (espadas). Si no mata, se acaba.";
     else if (u && u.dueno === H) t = u.pm > 0 || !u.atacado ? "Azul: adonde puede ir. Espadas: a quién puede atacar. Toca otra tropa para cambiar." : "Esta tropa ya ha hecho todo lo que podía este turno.";
     else if (sel.ciudad && est.ciudades[sel.ciudad] && est.ciudades[sel.ciudad].dueno === H) t = "En tus ciudades entrenas tropas, levantas edificios e invocas a tu héroe.";
     else { const n = pendientes().length; t = n ? `Tienes ${n} tropa${n === 1 ? "" : "s"} sin órdenes. Tócalas, o pulsa Siguiente.` : "No queda nada por mover. Mira tus ciudades o termina el turno."; }
@@ -1252,7 +1258,8 @@
       [[h.ef.activa, 1, u.cd], [h.ef.activa2, 2, u.cd2]].forEach(([ab, n, cd]) => {
         if (!ab) return;
         const falta = cd > 50 ? "Solo se puede usar una vez por guerra." : cd > 0 ? `Le faltan ${cd} ${cd === 1 ? "turno" : "turnos"}.` : null;
-        let razon = ya ? (falta ? `${ya} ${falta}` : ya) : falta || (ab.coste && !FM.puedePagar(jh, ab.coste) ? "No te alcanzan los recursos." : null);
+        // las habilidades de héroe no gastan el ataque: solo las limita su recarga
+        let razon = falta || (ab.coste && !FM.puedePagar(jh, ab.coste) ? "No te alcanzan los recursos." : null);
         // La espera siempre a la vista: cuánto le falta, o cada cuánto se puede usar si ya está lista
         const espera = cd > 50 ? { t: "una vez", lista: false, titulo: "Ya la usó: solo se puede una vez por guerra." }
           : cd > 0 ? { t: `⟳ faltan ${cd}`, lista: false, titulo: `Se recarga: le faltan ${cd} ${cd === 1 ? "turno" : "turnos"}.` }
@@ -1293,6 +1300,13 @@
       out.push(ordenBtn("matanza", libre("Toca en el mapa adónde ir: atacará todo lo que encuentre por el camino. Si tocas la propia tropa, busca enemigos por su cuenta.")));
       out.push(ordenBtn("curarse", { razon: FM.ciudadesDe(est, H).length ? null : "No tienes ciudades." }));
       if (u.orden) out.push({ ic: "○", nombre: "Quitar la orden", texto: "La tropa vuelve a esperar tus órdenes.", orden: null, ordenBtn: true });
+    }
+    // Golpear a una tropa propia (pide confirmación al elegirla): el resto de la tropa reacciona según el ejército
+    if (!CLASES[u.clase].sanador) {
+      const alcP = FM.ef(est, u).alc, propias = new Set();
+      FM.unidadesDe(est, H).forEach(w => { if (w !== u && !w.heroe && !w.lider && FM.dist(u, w) >= 1 && FM.dist(u, w) <= alcP) FM.celdasDe(w).forEach(q => propias.add(`${q.x},${q.y}`)); });
+      out.push({ ic: "⚠", nombre: "Golpear a un compañero", texto: "Ataca a una tropa de tu propio bando. Los que lo vean pueden desertar, según tu ejército.",
+        razon: u.atacado && !u.sedGolpe ? "Ya atacó este turno." : propias.size ? null : "No hay ninguna tropa tuya a su alcance.", casillas: propias, acc: { id: "golpearPropio" } });
     }
     return out;
   }
@@ -1356,7 +1370,7 @@
           <div class="fr-stats">
             <span title="Ataque">${ico("ataque")}<b>${e.atq}</b></span><span title="Defensa (más la del terreno: +${FM.defensaDelTerreno(est, u)})">${ico("defensa")}<b>${e.def}</b><small>+${FM.defensaDelTerreno(est, u)}</small></span>
             <span title="Movimiento que le queda este turno">${ico("mov")}<b>${mia ? `${u.pm}/${e.mov}` : e.mov}</b></span><span title="Alcance">${ico("alcance")}<b>${e.alc}</b></span>
-            ${mia ? `<span class="fr-stat-estado ${u.atacado ? "gastado" : "listo"}">${u.atacado ? "Ya actuó" : "Puede atacar"}</span>` : ""}
+            ${mia ? (u.sedGolpe ? `<span class="fr-stat-estado sed" title="Mató de un golpe: puede dar un paso y volver a atacar">Sed de sangre</span>` : `<span class="fr-stat-estado ${u.atacado ? "gastado" : "listo"}">${u.atacado ? "Ya actuó" : "Puede atacar"}</span>`) : ""}
           </div>
           ${estados.length ? `<div class="fr-estados">${estados.map(s => `<i class="${s[1]}">${esc(s[0])}</i>`).join("")}</div>` : ""}
           <p class="fr-sel-texto">${esc(tr.texto)}</p>
@@ -1377,7 +1391,7 @@
     // Nada elegido: tus tropas, de un vistazo
     const mias = FM.unidadesDe(est, H);
     c.innerHTML = `<div class="fr-sel fr-sel-lista"><div class="fr-tropas">${mias.map(u => {
-      const e = FM.ef(est, u), hecho = !(u.pm > 0 || !u.atacado) || est.activo !== H;
+      const e = FM.ef(est, u), hecho = !(u.pm > 0 || !u.atacado || u.sedGolpe) || est.activo !== H;
       return `<button type="button" class="fr-tropa${hecho ? " hecha" : ""}" data-uid="${u.uid}" title="${esc(FM.nombreUnidad(u))} · ${esc(tropaDe(u).nombre)} · ${u.hp}/${e.hpMax}">${figHtml({ faccion: est.jugadores[H].faccion, clase: u.clase, heroe: u.heroe || null, dueno: H, sinAro: true }, 40, 48)}<i class="fr-tropa-vida"><b style="width:${(u.hp / e.hpMax) * 100}%" class="${u.hp <= e.hpMax * 0.25 ? "roja" : u.hp <= e.hpMax * 0.5 ? "ambar" : ""}"></b></i></button>`;
     }).join("")}</div></div>`;
     pintarFiguras(c);
@@ -1523,7 +1537,20 @@
     const q = ci.reunion;
     const reu = `<div class="fr-reunion"><b>Punto de reunión</b> <small>${q ? "Lo que entrene aquí irá solo a la casilla marcada." : "Sin marcar: lo que entrene se queda en la ciudad."}</small>
       <div class="fr-fila"><button type="button" class="fr-btn fr-btn-chico" data-reunion>${q ? "Cambiarlo" : "Marcarlo en el mapa"}</button>${q ? `<button type="button" class="fr-btn fr-btn-chico" data-reunion-quitar>Quitarlo</button>` : ""}</div></div>`;
-    return `<div class="fr-obras">${ob}</div>${tr}${reu}`;
+    // Mercado (sin edificio, cambia muy mal), pagar a los recaudadores y abandonar la ciudad
+    const mUsado = jug.mercadoT === est.turno ? jug.mercadoN || 0 : 0, mQueda = FM.MERCADO.tope - mUsado;
+    const opM = FM.MERCADO.de.map(k => `<option value="${k}">${esc(D.RECURSO_NOMBRE[k])}</option>`).join("");
+    const merc = `<div class="fr-transmuta fr-mercado"><b>Mercado</b> <small>${FM.MERCADO.tasa} por 1, solo a oro · ${mQueda} de oro más este turno</small>
+      <div class="fr-fila"><select data-mc-de aria-label="Lo que vendes">${opM}</select><select data-mc-n aria-label="Oro que quieres">${[1, 2, 3].filter(n => n <= mQueda).map(n => `<option value="${n}">${n * FM.MERCADO.tasa} → ${n} de oro</option>`).join("") || `<option value="0">nada</option>`}</select>
+      <button type="button" class="fr-btn fr-btn-chico" data-mercado${mQueda < 1 ? " disabled" : ""}>Vender</button></div></div>`;
+    const recaud = Object.values(est.unidades).some(w => w.recaudador === jug.id);
+    const especie = recaud ? `<div class="fr-transmuta"><b>Recaudadores</b> <small>Se van si les pagas ${FM.deudaEnEspecie(est, jug.id)} en comida, materiales, mineral o maná.</small>
+      <div class="fr-fila"><button type="button" class="fr-btn fr-btn-chico" data-especie${FM.razonPagarEspecie(est, jug.id) ? " disabled" : ""} title="${esc(FM.razonPagarEspecie(est, jug.id) || "")}">Pagar en especie</button></div></div>` : "";
+    const dev = FM.devolucionAbandono(est, ci), devT = Object.keys(dev).map(k => `${dev[k]} ${D.RECURSO_NOMBRE[k].toLowerCase()}`).join(", ");
+    const aband = ci.capital ? "" : `<div class="fr-transmuta"><b>Abandonar ${esc(ci.nombre)}</b> <small>Queda sin dueño y dejas de pagar su cuota.${devT ? ` Te llevas ${esc(devT)}.` : ""}</small>
+      <div class="fr-fila"><button type="button" class="fr-btn fr-btn-chico" data-abandonar>Abandonar</button></div></div>`;
+    const deuda = jug.recursos.oro < 0 ? `<p class="fr-deuda">Estás en deuda: ${jug.recursos.oro} de oro${jug.deuda ? ` · ${jug.deuda >= 3 ? "los recaudadores ya han llegado" : `${3 - jug.deuda} ${3 - jug.deuda === 1 ? "turno" : "turnos"} para que lleguen los recaudadores`}` : ""}.</p>` : "";
+    return `${deuda}<div class="fr-obras">${ob}</div>${tr}${merc}${especie}${reu}${aband}`;
   }
   /* Por qué hay edificios tachados en una ciudad y hasta cuándo */
   function notaDesh(ci) {
@@ -1617,6 +1644,18 @@
       const caja = t.closest(".fr-transmuta");
       r = aplicarYo({ t: "transmutar", ciudad: sel.ciudad, de: caja.querySelector("[data-tr-de]").value, a: caja.querySelector("[data-tr-a]").value, n: +caja.querySelector("[data-tr-n]").value });
       if (r.ok) son("obra");
+    }
+    else if (t.closest("[data-mercado]")) {
+      const caja = t.closest(".fr-mercado");
+      r = aplicarYo({ t: "mercado", de: caja.querySelector("[data-mc-de]").value, n: +caja.querySelector("[data-mc-n]").value });
+      if (r.ok) son("obra");
+    }
+    else if (t.closest("[data-especie]")) { r = aplicarYo({ t: "pagarEspecie" }); if (r.ok) son("obra"); }
+    else if (t.closest("[data-abandonar]") && sel.ciudad) {
+      const ci = est.ciudades[sel.ciudad];
+      if (!(await dialogo.confirmar(`¿Abandonar ${ci.nombre}? Queda sin dueño y cualquiera podrá tomarla.`, { aceptar: "Abandonar" }))) return;
+      r = aplicarYo({ t: "abandonar", ciudad: sel.ciudad });
+      if (r.ok) { son("obra"); sel = { uid: null, ciudad: null }; }
     }
     else if (t.closest("[data-reunion]") && sel.ciudad) { marcarReunion = sel.ciudad; aviso("Toca en el mapa la casilla adonde irá lo que entrene esta ciudad."); son("clic"); return; }
     else if (t.closest("[data-reunion-quitar]") && sel.ciudad) { delete est.ciudades[sel.ciudad].reunion; son("clic"); refrescar(); return; }

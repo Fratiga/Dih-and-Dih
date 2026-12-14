@@ -627,8 +627,8 @@ export class EscenaGuerra extends Phaser.Scene {
     g.lineStyle(Math.max(3, T * 0.07), 0x060408, 0.85); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.strokePath();
     g.lineStyle(Math.max(2.4, T * 0.05), f > 0.5 ? 0x74c75e : f > 0.25 ? 0xe6bd4a : 0xdc5a4c, 1); g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); g.strokePath();
     const est = this.est, H = this.humano(), logica = est.unidades[d.uid];
-    if (!this.anim && logica && d.dueno === H && est.activo === H && est.ganador === null && (logica.pm > 0 || !logica.atacado)) {
-      g.fillStyle(0xfff0a0, 0.6 + 0.4 * Math.sin(t / 300 + d.x)).fillCircle(cx + r * 0.72, cy - r * 0.72, T * 0.07);
+    if (!this.anim && logica && d.dueno === H && est.activo === H && est.ganador === null && (logica.pm > 0 || !logica.atacado || logica.sedGolpe)) {
+      g.fillStyle(logica.sedGolpe ? 0xe0503c : 0xfff0a0, 0.6 + 0.4 * Math.sin(t / 300 + d.x)).fillCircle(cx + r * 0.72, cy - r * 0.72, T * 0.07);
     }
   }
 
@@ -704,7 +704,7 @@ export class EscenaGuerra extends Phaser.Scene {
       const dir = a.dir || (d.x + 0.5 < est.ancho / 2 ? 1 : -1);
       o.spr.setPosition(cxp, cyp).setScale((T / FIG) * esc / RT).setFlipX(dir < 0).setDepth(gt === 2 ? 28.5 + (Y + gt) / 1000 : 10 + (Y + gt - 0.14) / 100);   // los gigantes, por encima de los rótulos de las ciudades
       o.spr.setRotation(a.rot ? a.rot : mece).setAlpha(a.alfa !== undefined ? a.alfa : 1);
-      const gastada = !this.anim && logica && d.dueno === est.activo && d.dueno === H && logica.pm <= 0 && logica.atacado;
+      const gastada = !this.anim && logica && d.dueno === est.activo && d.dueno === H && logica.pm <= 0 && logica.atacado && !logica.sedGolpe;
       if (a.flash > 0.15) o.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       else if (gastada) o.spr.setTint(0x8a8794).setTintMode(Phaser.TintModes.MULTIPLY);
       else o.spr.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
@@ -731,9 +731,14 @@ export class EscenaGuerra extends Phaser.Scene {
         // la orden que cumple sola (solo en las tropas propias)
         if (logica && logica.orden && d.dueno === H) this.iconoOrden(g, logica.orden.tipo, bx - T * 0.02, by - T * 0.13);
         // puede actuar todavía: un punto encendido junto a la barra
-        if (!this.anim && logica && d.dueno === H && est.activo === H && est.ganador === null && (logica.pm > 0 || !logica.atacado)) {
+        if (!this.anim && logica && d.dueno === H && est.activo === H && est.ganador === null && (logica.pm > 0 || !logica.atacado || logica.sedGolpe)) {
           const lat = 0.6 + 0.4 * Math.sin(t / 300 + d.x);
-          g.fillStyle(0xfff0a0, lat).fillCircle(bx + bw + T * 0.06, by - T * 0.06, T * 0.03);
+          g.fillStyle(logica.sedGolpe ? 0xe0503c : 0xfff0a0, lat).fillCircle(bx + bw + T * 0.06, by - T * 0.06, T * 0.03);
+        }
+        // Sed de sangre: mató de un golpe y puede dar un paso y volver a atacar. Un aro rojo que late a sus pies
+        if (!this.anim && logica && logica.sedGolpe && est.activo === logica.dueno) {
+          const lat = 0.55 + 0.45 * Math.sin(t / 160);
+          g.lineStyle(Math.max(2, T * 0.035), 0xe0503c, lat).strokeEllipse(cxp, cyp + T * 0.34, T * 0.78, T * 0.26);
         }
       }
     });
