@@ -364,6 +364,7 @@ body.fr-pantalla-completa:not(.fr-en-guerra):not(.fr-en-portada) .fr-contenido {
 .fr-marca-dipl { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
 .fr-marca-dipl .fr-btn.no { opacity: .55; }
 .fr-pacto-si { font-style: normal; font-size: .76rem; color: #9fe3e6; border: 1px solid #5fb8bc; padding: 2px 7px; }
+.fr-pacto-oferta { font-style: normal; font-size: .76rem; color: #f0d278; border: 1px solid #b89a4a; padding: 2px 7px; margin-right: 4px; }
 .fr-traidor { font-style: normal; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: #f0a79c; border: 1px solid #7a2a24; padding: 1px 6px; }
 .fr-diplomacia { margin-top: 12px; padding-top: 10px; border-top: 1px solid #3a2f25; }
 .fr-diplomacia .fr-btn.no { opacity: .55; }
@@ -734,3 +735,64 @@ body.fr-en-cuartel #frPestanas button.activa i { color: var(--accent); }
 .fr-cd.lista { border-color: var(--fr-filete); color: #9a8f86; }
 /* Con el panel de la derecha abierto (Saber, Ciudades...), la selección va en el hueco entre el minimapa y el panel */
 .fr-hud:has(.fr-panel:not(.hidden)) .fr-seleccion { left: calc(300px + (100% - 664px) / 2); width: min(820px, calc(100% - 680px)); }
+
+/* --- Panel de la tropa (panel de mando): quién es, cómo está, lo que hace ahora y sus órdenes --- */
+.fr-sel.fr-sel-unidad { flex-direction: column; flex-wrap: nowrap; gap: 8px; padding: 0; overflow: hidden; }
+.fr-u-tipo[title] { cursor: help; }
+.fr-u-cab { display: grid; grid-template-columns: 76px 1fr auto; gap: 10px; padding: 10px 10px 0; }
+.fr-u-ret .fr-sel-ret, .fr-u-ret .fr-sel-fig { width: 76px; display: block; }
+.fr-u-quien { min-width: 0; }
+.fr-u-quien h3 { margin: 0; font-family: 'Cinzel', serif; font-size: 1.02rem; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-u-tipo { margin: 3px 0 0; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: #b8a99c; }
+.fr-u-tipo b { font-weight: normal; }
+.fr-u-vic { margin: 4px 0 0; font-size: .78rem; color: #b8a99c; }
+.fr-u-ventana { display: flex; flex-direction: column; gap: 4px; }
+.fr-u-ventana button { width: 24px; height: 22px; padding: 0; font: inherit; line-height: 1; color: #b8a99c; background: none; border: 1px solid var(--fr-filete); cursor: pointer; }
+.fr-u-ventana button:hover { color: var(--fr-marfil); border-color: var(--accent); }
+.fr-sel-unidad > .fr-vida { margin: 0 10px; }
+.fr-u-resto { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+.fr-sel-unidad.min .fr-u-resto { display: none; }
+.fr-sel-unidad.min { padding-bottom: 10px; }
+.fr-u-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 0 10px; }
+.fr-u-stats span { display: flex; flex-direction: column; align-items: center; padding: 4px 0 3px; border: 1px solid var(--fr-filete); background: var(--fr-tinta); }
+.fr-u-stats b { font-size: 1.15rem; font-weight: normal; color: var(--fr-marfil); font-variant-numeric: tabular-nums; }
+.fr-u-stats b em { font-style: normal; font-size: .72rem; color: var(--fr-ok); margin-left: 2px; }
+.fr-u-stats small { font-size: .64rem; letter-spacing: .06em; text-transform: uppercase; color: #a89c8c; }
+.fr-sel-unidad .fr-estados { padding: 0 10px; }
+.fr-estados i.sed { border-color: #8a3c34; color: #f0a090; }
+.fr-sel-unidad > .fr-u-resto > .fr-sel-texto { padding: 0 10px; }
+.fr-u-sec { border-top: 1px solid var(--fr-filete); padding: 8px 10px 0; }
+.fr-u-sec h4 { margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .68rem; font-weight: normal; letter-spacing: .14em; text-transform: uppercase; color: #a89c8c; }
+.fr-u-sec h4 em { font-style: normal; letter-spacing: 0; text-transform: none; font-size: .72rem; }
+.fr-u-ahora p { margin: 0 0 4px; font-size: .84rem; line-height: 1.35; color: #d8ccb8; }
+.fr-u-punto { margin-right: 6px; color: #7fd3d6; }
+.fr-u-punto.rojo { color: #d0574a; }
+.fr-u-acciones { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.fr-u-ordenes { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.fr-orden { font: inherit; display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 0 6px; padding: 6px 8px; text-align: left; color: var(--fr-marfil); background: var(--fr-hierro-2); border: 1px solid var(--fr-filete); cursor: pointer; font-size: .84rem; }
+.fr-orden i { font-style: normal; color: #cfe6f0; text-align: center; }
+.fr-orden kbd { font-family: inherit; font-size: .66rem; color: #a89c8c; border: 1px solid var(--fr-filete); padding: 0 4px; }
+.fr-orden small { grid-column: 1 / -1; margin-top: 2px; font-size: .7rem; line-height: 1.25; color: #a89c8c; }
+.fr-orden:hover { border-color: var(--accent); }
+.fr-orden.sugerida { border-color: var(--accent); }
+.fr-orden.sugerida i { color: var(--accent); }
+.fr-orden.sugerida small { color: #d9c690; }
+.fr-orden.activa { border-color: #b98cff; background: #2c2440; }
+.fr-orden.no { color: #7d7487; cursor: not-allowed; }
+.fr-orden.no i { color: #7d7487; }
+.fr-orden.quitar { grid-column: 1 / -1; }
+.fr-u-pasiva summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; font-size: .86rem; color: var(--fr-marfil); padding-bottom: 8px; }
+.fr-u-pasiva summary::before { content: "▸"; margin-right: 6px; color: #a89c8c; }
+.fr-u-pasiva[open] summary::before { content: "▾"; }
+.fr-u-pasiva summary small { margin-left: auto; font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: #a89c8c; }
+.fr-u-pasiva p { padding-bottom: 8px; }
+.fr-u-pie { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--fr-filete); }
+.fr-u-pie button { font: inherit; padding: 7px 10px; font-size: .8rem; color: #b8a99c; background: none; border: 0; cursor: pointer; text-align: left; }
+.fr-u-pie button + button { border-left: 1px solid var(--fr-filete); text-align: right; }
+.fr-u-pie button:hover { color: var(--fr-marfil); }
+.fr-u-pie kbd { font-family: inherit; font-size: .66rem; border: 1px solid var(--fr-filete); padding: 0 4px; margin-left: 4px; }
+/* En pantallas anchas, el panel de la tropa va a la derecha, sobre el mando: el mapa del centro queda libre */
+@media (min-width: 1101px) {
+  .fr-seleccion:has(.fr-sel-unidad), .fr-hud:has(.fr-panel:not(.hidden)) .fr-seleccion:has(.fr-sel-unidad) { left: auto; right: 8px; top: 56px; bottom: auto; transform: none; width: 360px; max-height: calc(100% - 56px - 270px); }
+  .fr-seleccion:has(.fr-sel-unidad) .fr-sel-unidad { max-height: 100%; }
+}

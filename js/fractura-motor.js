@@ -1991,6 +1991,9 @@
     });
     ciudadesDe(est, j).forEach(c => { c.dueno = null; c.capital = false; });
     est.fortalezasDueno.forEach((d, i) => { if (d === j) est.fortalezasDueno[i] = null; });
+    // Lo que el bando caído imponía a los demás (la noche de Nikaalia, la vista compartida de un pacto) se acaba ya:
+    // la vista de todos se recalcula en este momento, no al empezar el siguiente turno
+    est.jugadores.forEach((o, k) => { if (!o.eliminado) actualizarVision(est, k); });
     Object.keys(est.consagradas).forEach(k => { if (est.consagradas[k] === j) delete est.consagradas[k]; });
     reg(est, disuelve ? `Sin su capital, el ejército de ${jug.nombre} se deshace.` : `Las tropas de ${jug.nombre} quedan sin bandera.`, "suceso");
     actualizarRegiones(est);

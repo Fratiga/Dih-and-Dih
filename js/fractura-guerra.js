@@ -417,7 +417,8 @@
       ["ordenes", "Órdenes", `<p>Una tropa con orden actúa sola al terminar tu turno. Así no tienes que mover tus tropas una a una.</p>
         <ul>${Object.keys(ORD).map(k => `<li><strong>${esc(ORD[k].nombre)}.</strong> ${esc(ORD[k].texto)}</li>`).join("")}</ul>
         <ul><li>Explorar, Defender, Conquistar y Matanza piden un objetivo: después de pulsar la orden, toca en el mapa el punto, la ciudad o la tropa propia que quieres. Si tocas la propia tropa, la orden se cumple sin objetivo. Con el objetivo marcado, al elegir la tropa se ve en el mapa.</li>
-        <li>Las órdenes se dan desde la tarjeta de la tropa. En el mapa, un iconito junto a su barra de vida dice qué orden cumple.</li>
+        <li>Las órdenes se dan desde el panel de la tropa, o con las teclas <kbd>1</kbd> a <kbd>5</kbd>. La que conviene ahora va marcada, con el motivo. En el mapa, un iconito junto a su barra de vida dice qué orden cumple.</li>
+        <li>Tus propias tropas al alcance de la elegida también se marcan como objetivo. Al tocarlas se pregunta si atacarlas o elegirlas.</li>
         <li>Si mueves o atacas con ella a mano, la orden se quita.</li>
         <li><strong>Grupos.</strong> Mantén <kbd>Mayús</kbd> y arrastra sobre el mapa para elegir varias tropas a la vez. Les puedes dar la misma orden a todas.</li>
         <li>Una tropa con poca vida deja lo que estaba haciendo y se va a curar. Cuando se recupera, vuelve a su orden.</li>
@@ -477,7 +478,7 @@
         <li><strong>Ejércitos que se odian.</strong> Cada ejército odia a otros por su historia (Osses odia a todos los vivos). Si pactas con uno de ellos, algunos de tus soldados se niegan y se vuelven contra todos.</li>
         <li><strong>Némesis.</strong> Si un enemigo mata a uno de tus veteranos y sobrevive a la guerra, se convierte en tu némesis. Vuelve en otra guerra como capitán enemigo, con su nombre, su apodo y sus victorias. Si lo matas, desaparece para siempre y queda en la crónica.</li>
         <li><strong>Desertores.</strong> Quien traiciona un pacto pierde soldados. Esos desertores pueden aparecer después en las filas de otro ejército cuando entrena la misma tropa.</li></ul>`],
-      ["teclas", "Teclas", `<p><kbd>N</kbd> siguiente tropa · <kbd>E</kbd> terminar turno · <kbd>C</kbd> ir a tus tropas · <kbd>A</kbd> alcance de los enemigos · <kbd>I</kbd> saber · <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>Esc</kbd> soltar o abrir el menú. Arrastra el mapa para moverlo.</p>`]
+      ["teclas", "Teclas", `<p><kbd>N</kbd> o <kbd>Tab</kbd> siguiente tropa · <kbd>1</kbd> a <kbd>5</kbd> órdenes de la tropa elegida (explorar, defender, conquistar, matanza, curarse) y <kbd>0</kbd> quitarla · <kbd>E</kbd> terminar turno · <kbd>C</kbd> ir a tus tropas · <kbd>A</kbd> alcance de los enemigos · <kbd>I</kbd> saber · <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>Esc</kbd> soltar o abrir el menú. Arrastra el mapa para moverlo.</p>`]
     ];
   }
   function pintarAyuda() {
@@ -791,6 +792,7 @@
       if (!modo) {
         if (u.pm > 0 || u.sedPaso) FM.alcanzables(est, u).destinos.forEach((n, k) => { if (u.tam === 2) FM.celdasDe({ x: n.x, y: n.y, tam: 2 }).forEach(q => { const kq = `${q.x},${q.y}`; if (!e.mover.has(kq) && !FM.ocupa(u, q.x, q.y)) e.mover.set(kq, n); }); else e.mover.set(k, n); });
         Object.values(est.unidades).forEach(w => { if (FM.hostil(est, w.dueno, H) && FM.veUnidad(est, H, w) && !FM.razonNoAtacar(est, u, w)) FM.celdasDe(w).forEach(q => e.atacar.add(`${q.x},${q.y}`)); });
+        golpeablesPropias(u).forEach(uid => FM.celdasDe(est.unidades[uid]).forEach(q => e.atacar.add(`${q.x},${q.y}`)));
         const o = u.orden;
         if (o && o.uid && est.unidades[o.uid]) FM.celdasDe(est.unidades[o.uid]).forEach(q => e.objetivosHab.add(`${q.x},${q.y}`));
         else if (o && o.x !== undefined && o.tipo !== "defender") e.objetivosHab.add(`${o.x},${o.y}`);
@@ -800,6 +802,12 @@
     if (grupo) grupo.forEach(uid => { const w = est.unidades[uid]; if (w) FM.celdasDe(w).forEach(q => e.objetivosHab.add(`${q.x},${q.y}`)); });
     if (sel.ciudad && est.ciudades[sel.ciudad] && est.ciudades[sel.ciudad].reunion) { const q = est.ciudades[sel.ciudad].reunion; e.objetivosHab.add(`${q.x},${q.y}`); }
     if (verAmenaza) e.amenaza = zonaAmenaza();
+    if (previaOrd && previaOrd.uid !== (u && u.uid)) previaOrd = null;
+    if (previaOrd && u && u.dueno === H) {
+      if (previaOrd.ruta) e.ruta = previaOrd.ruta;
+      if (previaOrd.meta) e.marca = previaOrd.meta;
+      if (previaOrd.zona) previaOrd.zona.forEach(k => e.objetivosHab.add(k));
+    }
     tablero.estado(e);
   }
   /* Casillas a las que llega el golpe de algún enemigo a la vista (lo que anda más su alcance) */
@@ -987,6 +995,16 @@
     // Tocar el mapa sin nada pendiente suelta el grupo elegido con Mayús + arrastrar
     if (grupo) { grupo = null; grupoPendiente = null; }
     if (alternarEnCasilla(x, y, enCasilla, visible)) return;
+    // Una tropa tuya al alcance de la elegida es un objetivo más: se pregunta si atacarla o elegirla (el foco va a «Elegirla»,
+    // para que una tecla a destiempo nunca ataque)
+    if (u && u.dueno === H && enCasilla && enCasilla.dueno === H && enCasilla !== u && golpeablesPropias(u).has(enCasilla.uid)) {
+      const si = await dialogo.confirmar(`${FM.nombreUnidad(enCasilla)} es de tu bando. Quien lo vea puede desertar.`, { titulo: "¿Atacar a un compañero?", aceptar: "Atacarla", cancelar: "Elegirla", peligro: true });
+      if (si) {
+        const r = aplicarYo({ t: "habilidad", uid: u.uid, x, y, id: "golpearPropio" });
+        if (!r.ok) { aviso(r.error, true); son("error"); }
+        return despuesDeAccion();
+      }
+    }
     if (enCasilla && enCasilla.dueno === H) { limpiarPrevia(); sel = { uid: enCasilla.uid, ciudad: null }; modo = null; son("elegir"); refrescar(); return; }
     // Tocar a un aliado (de pacto o de equipo) con una tropa elegida: se pregunta si se quiere traicionar
     if (u && u.dueno === H && enCasilla && enCasilla.dueno >= 0 && enCasilla.dueno !== H && !FM.hostil(est, enCasilla.dueno, H) && visible && !u.atacado) {
@@ -1132,6 +1150,7 @@
     const H = humano(), u = sel.uid && est.unidades[sel.uid];
     let t = "";
     if (ocupadoIA || est.activo !== H) t = `Juega ${est.jugadores[est.activo].nombre}. Toca el mapa para saltar la animación.`;
+    else if (previaOrd && u && previaOrd.uid === u.uid) t = previaOrd.texto;
     else if (modo) t = "Toca una casilla marcada en violeta, o cualquier otra para cancelar.";
     else if (u && u.dueno === H && u.sedGolpe) t = "Sed de sangre: puede dar un paso de una casilla (azul) y volver a atacar (espadas). Si no mata, se acaba.";
     else if (u && u.dueno === H) t = u.pm > 0 || !u.atacado ? "Azul: adonde puede ir. Espadas: a quién puede atacar. Toca otra tropa para cambiar." : "Esta tropa ya ha hecho todo lo que podía este turno.";
@@ -1157,6 +1176,8 @@
     const puedeCiudad = mio && FM.ciudadesDe(est, H).some(c => !c.reclutado && FM.clasesDisponibles(est, H).some(cl => !FM.razonNoReclutar(est, H, c.id, cl)));
     document.querySelector('.fr-mando [data-panel="saber"]').classList.toggle("aviso", puedeSaber);
     document.querySelector('.fr-mando [data-panel="ciudades"]').classList.toggle("aviso", puedeCiudad);
+    const bb = document.querySelector('.fr-mando [data-panel="bandos"]');
+    if (bb) bb.classList.toggle("aviso", est.ganador === null && est.ofertas.some(o => o.a === H));
     $("frAmenaza").classList.toggle("activa", verAmenaza);
   }
   function siguienteTropa() {
@@ -1288,26 +1309,20 @@
         out.push(Object.assign(base, { razon, casillas: cas, acc: { id: "heroe", n } }));
       });
     }
-    // Órdenes que la tropa cumple sola cada turno
-    if (!u.lider) {
+    // Órdenes que la tropa cumple sola cada turno (también el líder)
+    {
       const ordenBtn = (tipo, extra) => Object.assign({ ic: ORD[tipo].ic, nombre: ORD[tipo].nombre, texto: ORD[tipo].texto, orden: { tipo }, ordenBtn: true, activa: u.orden && u.orden.tipo === tipo }, extra || {});
       const libre = (pista) => ({ casillas: new Set(), libre: true, pista });
-      out.push(ordenBtn("explorar", libre("Toca en el mapa adónde ir a explorar. Si tocas la propia tropa, explora por su cuenta.")));
-      out.push(ordenBtn("defender", libre("Toca una tropa tuya para escoltarla o una casilla para guardarla. Si tocas la propia tropa, defiende donde está.")));
+      out.push(ordenBtn("explorar", libre("Toca el destino, o la tropa para que explore sola.")));
+      out.push(ordenBtn("defender", libre("Toca qué guardar o a quién escoltar.")));
       const metas = new Set();
       Object.values(est.ciudades).forEach(c => { if (c.dueno !== H && (c.dueno === null || FM.hostil(est, c.dueno, H)) && est.vision[H][c.y * est.ancho + c.x] > 0) metas.add(`${c.x},${c.y}`); });
-      out.push(ordenBtn("conquistar", { casillas: metas, razon: metas.size ? null : "No conoces ninguna ciudad que tomar." }));
-      out.push(ordenBtn("matanza", libre("Toca en el mapa adónde ir: atacará todo lo que encuentre por el camino. Si tocas la propia tropa, busca enemigos por su cuenta.")));
-      out.push(ordenBtn("curarse", { razon: FM.ciudadesDe(est, H).length ? null : "No tienes ciudades." }));
+      out.push(ordenBtn("conquistar", { casillas: metas, razon: metas.size ? null : "Ninguna ciudad a la vista" }));
+      out.push(ordenBtn("matanza", libre("Toca el destino, o la tropa para que cace sola.")));
+      out.push(ordenBtn("curarse", { razon: !FM.ciudadesDe(est, H).length ? "Sin ciudades" : u.hp >= FM.ef(est, u).hpMax && !(u.orden && u.orden.tipo === "curarse") ? "Vida llena" : null }));
       if (u.orden) out.push({ ic: "○", nombre: "Quitar la orden", texto: "La tropa vuelve a esperar tus órdenes.", orden: null, ordenBtn: true });
     }
-    // Golpear a una tropa propia (pide confirmación al elegirla): el resto de la tropa reacciona según el ejército
-    if (!CLASES[u.clase].sanador) {
-      const alcP = FM.ef(est, u).alc, propias = new Set();
-      FM.unidadesDe(est, H).forEach(w => { if (w !== u && !w.heroe && !w.lider && FM.dist(u, w) >= 1 && FM.dist(u, w) <= alcP) FM.celdasDe(w).forEach(q => propias.add(`${q.x},${q.y}`)); });
-      out.push({ ic: "⚠", nombre: "Golpear a un compañero", texto: "Ataca a una tropa de tu propio bando. Los que lo vean pueden desertar, según tu ejército.",
-        razon: u.atacado && !u.sedGolpe ? "Ya atacó este turno." : propias.size ? null : "No hay ninguna tropa tuya a su alcance.", casillas: propias, acc: { id: "golpearPropio" } });
-    }
+    // Golpear a una tropa propia ya no es un botón: tus tropas a su alcance son un objetivo más en el mapa (ver golpeablesPropias)
     return out;
   }
 
@@ -1319,34 +1334,115 @@
     if (u.efectos && u.efectos.formado >= est.turno) out.push(["En formación", "oro"]);
     if (u.efectos && u.efectos.sinMando >= est.turno) out.push(["Sin capitán", "baja"]);
     if (u.desatado > 0) out.push([`Desatado ${u.desatado}`, "baja"]);
-    if (u.sobornada !== undefined) out.push([`A sueldo hasta el turno ${u.sobornada}`, "oro"]);
-    if (FM.polvoraFac(est, u) || CLASES[u.clase].pesado) out.push([u.quieto ? (CLASES[u.clase].pesado ? "Bombardas listas" : "Pólvora lista") : "Se movió: no dispara", u.quieto ? "oro" : ""]);
+    if (u.sobornada !== undefined) out.push(["A sueldo", "oro", `Hasta el turno ${u.sobornada}.`]);
+    if (FM.polvoraFac(est, u) || CLASES[u.clase].pesado) out.push([u.quieto ? (CLASES[u.clase].pesado ? "Bombardas listas" : "Pólvora lista") : "Sin disparo", u.quieto ? "oro" : "", u.quieto ? "No se ha movido: puede disparar." : "Se movió este turno: no puede disparar."]);
     if (FM.embarcada(est, u)) { const nv = FM.navalDe(est, u.dueno); out.push([nv.fondo ? "Por el fondo" : "Embarcada", nv.marinos ? "cian" : "baja"]); }
-    if (est.hayNoche && u.dueno >= 0 && FACCIONES[est.jugadores[u.dueno].faccion].mods.noche && u.dueno === humano()) { const rivs = FM.rivalesDe(est, u.dueno); out.push(rivs.length && rivs.every(q => FM.oculta(est, u, q)) ? ["Oculta en la noche", "cian"] : ["A la vista", ""]); }
+    if (est.hayNoche && u.dueno >= 0 && FACCIONES[est.jugadores[u.dueno].faccion].mods.noche && u.dueno === humano()) { const rivs = FM.rivalesDe(est, u.dueno); out.push(rivs.length && rivs.every(q => FM.oculta(est, u, q)) ? ["Oculta", "cian", "La noche la oculta: no se la ve hasta tener a alguien al lado."] : ["A la vista", ""]); }
     (u.rasgos || []).forEach(k => out.push([NOMBRE_RASGO[k], "cian"]));
-    if (u.dueno >= 0 && FM.consagradaPara(est, u.dueno, u.x, u.y)) out.push(["En suelo consagrado", "oro"]);
-    if (u.trofeos) out.push([`Trofeos de caza: +${Math.min(5, u.trofeos)} de vida`, "oro"]);
-    if (u.efectos && u.efectos.marca && u.efectos.marca.hasta >= est.turno) out.push([FM.marcadaPara(est, humano(), u) ? "Presa marcada: +1 de ataque contra ella" : "La han marcado como presa", "rojo"]);
-    if (u.efectos && u.efectos.postura) out.push(["En guardia: +2 defensa, golpea primero", "oro"]);
-    if (u.dueno >= 0 && FACCIONES[est.jugadores[u.dueno].faccion].mods.enjambre && FM.vecinosAliados(est, u).length >= 2) out.push(["Enjambre: +1 defensa", "oro"]);
-    if (u.dueno >= 0 && FACCIONES[est.jugadores[u.dueno].faccion].mods.testudo && FACCIONES[est.jugadores[u.dueno].faccion].mods.testudo.clase === u.clase) { const n = Math.min(2, FM.vecinosAliados(est, u).filter(w => w.clase === u.clase).length); if (n) out.push([`Testudo: +${n} defensa contra disparos`, "oro"]); }
-    if (u.clase === "berserker") { const m = FM.minoriaBerserker(est, u); if (m) out.push([`En minoría: +${m} ataque, +${m} defensa`, "rojo"]); }
+    if (u.dueno >= 0 && FM.consagradaPara(est, u.dueno, u.x, u.y)) out.push(["Consagrado", "oro", "Suelo consagrado: +1 de defensa y se cura."]);
+    if (u.trofeos) out.push([`Trofeos +${Math.min(5, u.trofeos)}`, "oro", "+1 de vida por trofeo de caza, hasta +5."]);
+    if (u.efectos && u.efectos.marca && u.efectos.marca.hasta >= est.turno) out.push(FM.marcadaPara(est, humano(), u) ? ["Presa", "rojo", "Marcada: tus tropas le pegan 1 más."] : ["Marcada", "rojo", "La han marcado como presa: le pegan 1 más."]);
+    if (u.efectos && u.efectos.postura) out.push(["En guardia", "oro", "+2 de defensa y golpea primero."]);
+    if (u.dueno >= 0 && FACCIONES[est.jugadores[u.dueno].faccion].mods.enjambre && FM.vecinosAliados(est, u).length >= 2) out.push(["Enjambre", "oro", "+1 de defensa con 2 aliados o más al lado."]);
+    if (u.dueno >= 0 && FACCIONES[est.jugadores[u.dueno].faccion].mods.testudo && FACCIONES[est.jugadores[u.dueno].faccion].mods.testudo.clase === u.clase) { const n = Math.min(2, FM.vecinosAliados(est, u).filter(w => w.clase === u.clase).length); if (n) out.push([`Testudo +${n}`, "oro", `+${n} de defensa contra disparos.`]); }
+    if (u.clase === "berserker") { const m = FM.minoriaBerserker(est, u); if (m) out.push([`En minoría +${m}`, "rojo", "+1 de ataque y +1 de defensa por cada enemigo a su lado de más que aliados, hasta +3."]); }
+    // Furia (Okran): ataque por la vida perdida
+    if (u.dueno >= 0) {
+      const jf = est.jugadores[u.dueno], ff = FACCIONES[jf.faccion].mods.furia;
+      if (ff && u.hp < e.hpMax) { const tope = ff + ((jf.sabEf && jf.sabEf.furia) || 0), n = Math.min(tope, Math.floor((1 - u.hp / e.hpMax) * Math.max(4, tope + 1))); if (n) out.push([`Furia +${n}`, "rojo", `+1 de ataque por cada cuarto de vida perdido, hasta +${tope}.`]); }
+    }
     if (u.orden && ORD[u.orden.tipo]) {
       const o = u.orden, w = o.uid && est.unidades[o.uid], ci = o.ciudad && est.ciudades[o.ciudad];
-      const destino = w ? ` · escolta a ${FM.nombreUnidad(w)}` : ci ? ` · ${ci.nombre}` : o.x !== undefined && o.tipo !== "defender" && o.tipo !== "reforzar" ? " · hacia el punto marcado" : "";
-      out.push([`Orden: ${ORD[o.tipo].nombre}${destino}`, "oro"]);
+      const destino = w ? `Escolta a ${FM.nombreUnidad(w)}.` : ci ? `Hacia ${ci.nombre}.` : o.x !== undefined && o.tipo !== "defender" && o.tipo !== "reforzar" ? "Hacia el punto marcado." : "";
+      out.push([`Orden: ${ORD[o.tipo].nombre}`, "oro", destino]);
     }
     if (u.efectos && u.efectos.oculto >= est.turno) out.push(["Oculta", ""]);
     if (u.efectos && u.efectos.miasma && u.efectos.miasma.hasta >= est.turno) out.push([`−${u.efectos.miasma.n} de ataque`, "rojo"]);
     if (u.efectos && u.efectos.traba >= est.turno) out.push(["Trabada", "rojo"]);
     if (FM.desafioDe(est, u)) out.push(["En un desafío", "oro"]);
     if (u.reanimado || u.invocado) out.push(["No ocupa límite", ""]);
-    if (u.s && u.s.luto) out.push([`De luto por ${u.s.luto.nombre}`, ""]);
+    if (u.s && u.s.luto) out.push(["De luto", "", `Llora a ${u.s.luto.nombre}.`]);
     return out;
   }
 
   let accionesActuales = [];
   let marcaHover = null;   // casilla que se resalta al pasar el ratón por una acción (por ejemplo, dónde saldrá un reanimado)
+  /* Las tropas propias que la tropa elegida puede golpear ahora: son un objetivo más en el mapa (piden confirmación) */
+  function golpeablesPropias(u) {
+    const H = humano(), out = new Set();
+    if (!u || u.dueno !== H || !soyYo() || CLASES[u.clase].sanador || (u.atacado && !u.sedGolpe) || FM.embarcada(est, u)) return out;
+    const alc = FM.ef(est, u).alc;
+    FM.unidadesDe(est, H).forEach(w => { if (w !== u && !w.heroe && !w.lider && FM.dist(u, w) >= 1 && FM.dist(u, w) <= alc) out.add(w.uid); });
+    return out;
+  }
+  /* La orden que conviene ahora, con el motivo: se marca en el panel, sin cambiar el sitio de los botones */
+  function sugerirOrden(u) {
+    const H = humano(), e = FM.ef(est, u);
+    if (u.hp <= e.hpMax * 0.5 && FM.ciudadesDe(est, H).length) return { tipo: "curarse", motivo: `Vida ${u.hp}/${e.hpMax}` };
+    if (u.lider) return { tipo: "defender", motivo: "Proteger al líder" };
+    let mejor = null;
+    Object.values(est.ciudades).forEach(c => {
+      if (c.dueno === H || (c.dueno !== null && !FM.hostil(est, c.dueno, H)) || !(est.vision[H][c.y * est.ancho + c.x] > 0)) return;
+      const d = FM.dist(u, c); if (!mejor || d < mejor.d) mejor = { c, d };
+    });
+    if (mejor && mejor.d <= 8) return { tipo: "conquistar", motivo: `${mejor.c.nombre}, a ${mejor.d}` };
+    const n = Object.values(est.unidades).filter(w => w.dueno >= 0 && FM.hostil(est, w.dueno, H) && FM.veUnidad(est, H, w) && FM.dist(u, w) <= 6).length;
+    if (n) return { tipo: "matanza", motivo: `${n} enemigo${n === 1 ? "" : "s"} cerca` };
+    return { tipo: "explorar", motivo: "Nada a la vista" };
+  }
+  const TECLA_ORDEN = { explorar: "1", defender: "2", conquistar: "3", matanza: "4", curarse: "5" };
+
+  /* Vista previa de una orden al pasar el ratón por su botón: el camino hasta lo que buscaría la tropa (lo mismo que hace
+     la IA cuando la orden no tiene destino) y cuántos turnos tardaría. Defender marca lo que guardaría. No ejecuta nada. */
+  let previaOrd = null;   // { tipo, ruta, meta, zona, texto }
+  function calcularPreviaOrden(u, tipo) {
+    const H = humano(), e = FM.ef(est, u), W = est.ancho, barco = FM.esBarco(u);
+    const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    const pisable = (x, y) => { const c = FM.casilla(est, x, y); return c && (barco ? c.t === "agua" : D.TERRENOS[c.t].mov > 0); };
+    const o = u.orden && u.orden.tipo === tipo ? u.orden : null;
+    if (tipo === "defender") {
+      const centro = o && o.x !== undefined ? { x: o.x, y: o.y } : { x: u.x, y: u.y }, zona = new Set();
+      for (let y = centro.y - 2; y <= centro.y + 2; y++) for (let x = centro.x - 2; x <= centro.x + 2; x++) if (pisable(x, y)) zona.add(`${x},${y}`);
+      return { tipo, uid: u.uid, zona, meta: centro, texto: "Defender: guarda 2 casillas alrededor" };
+    }
+    let metas = [], nombre = "";
+    if (o && o.x !== undefined) { metas = [{ x: o.x, y: o.y }]; const ci = o.ciudad && est.ciudades[o.ciudad]; nombre = ci ? ci.nombre : "el punto marcado"; }
+    else if (tipo === "conquistar" || tipo === "curarse") {
+      const cs = Object.values(est.ciudades).filter(c => tipo === "curarse" ? c.dueno === H : c.dueno !== H && (c.dueno === null || FM.hostil(est, c.dueno, H)) && est.vision[H][c.y * W + c.x] > 0);
+      const libres = tipo === "curarse" ? cs.filter(c => !FM.unidadEn(est, c.x, c.y) || (c.x === u.x && c.y === u.y)) : cs;
+      const c = (libres.length ? libres : cs).sort((p, q) => cheb(u, p) - cheb(u, q))[0];
+      if (c) { metas = [{ x: c.x, y: c.y }]; nombre = c.nombre; }
+    } else if (tipo === "matanza") {
+      const w = Object.values(est.unidades).filter(w => FM.hostil(est, w.dueno, H) && FM.veUnidad(est, H, w) && (w.dueno >= 0 || w.errante || w.guardia)).sort((p, q) => cheb(u, p) - cheb(u, q))[0];
+      if (w) { metas = [{ x: w.x, y: w.y }]; nombre = FM.nombreUnidad(w); }
+    } else if (tipo === "explorar") {
+      const vis = est.vision[H], ns = [];
+      for (let y = 0; y < est.alto; y++) for (let x = 0; x < W; x++) if (!(vis[y * W + x] > 0) && pisable(x, y)) ns.push({ x, y, d: cheb(u, { x, y }) });
+      metas = ns.sort((a, b) => a.d - b.d).slice(0, 24); nombre = "lo inexplorado";
+    }
+    if (!metas.length) return null;
+    const d = window.FracturaIA.campo(est, metas, barco ? "mar" : undefined);
+    const coste = d[u.y * W + u.x];
+    if (!(coste < 1e9)) return null;
+    // el camino: de casilla en casilla hacia la de menor distancia, hasta llegar
+    const ruta = [{ x: u.x, y: u.y }];
+    let p = { x: u.x, y: u.y };
+    for (let k = 0; k < 120 && d[p.y * W + p.x] > 0; k++) {
+      let mejor = null;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = p.x + dx, ny = p.y + dy;
+        if ((!dx && !dy) || !FM.dentro(est, nx, ny)) continue;
+        const v = d[ny * W + nx];
+        if (v < (mejor ? mejor.v : d[p.y * W + p.x])) mejor = { x: nx, y: ny, v };
+      }
+      if (!mejor) break;
+      p = { x: mejor.x, y: mejor.y }; ruta.push(p);
+    }
+    const turnos = Math.max(1, Math.ceil(coste / Math.max(1, e.mov)));
+    return { tipo, uid: u.uid, ruta: ruta.length > 1 ? ruta : null, meta: ruta[ruta.length - 1], texto: `${ORD[tipo].nombre}: ${nombre} · ${coste ? `${turnos} turno${turnos === 1 ? "" : "s"}` : "aquí"}` };
+  }
+  let panelMin = false;   // el panel de la tropa, plegado a la cabecera
+
   function pintarSeleccion() {
     const c = $("frSeleccion"), H = humano();
     const u = sel.uid && est.unidades[sel.uid];
@@ -1362,22 +1458,39 @@
       const estados = estadosDeUnidad(u);
       if (mia && soyYo()) accionesActuales = accionesDeUnidad(u);
       const verFicha = u.s && ej && ej.soldados[u.s.id] ? `<button type="button" class="fr-enlace" data-ver-ficha="${u.s.id}">Ver su ficha</button>` : "";
-      c.innerHTML = `<div class="fr-sel fr-sel-unidad" style="--c:${b.col}">
-        <div class="fr-sel-lado">${retrato}<span class="fr-sel-bando"><i>${b.forma || ""}</i>${jug ? esc(FACCIONES[jug.faccion].corto) : "Sin dueño"}</span></div>
-        <div class="fr-sel-cuerpo">
-          <div class="fr-sel-cab"><h3 style="color:${colorDe(u.dueno)}">${esc(FM.nombreUnidad(u))}</h3><p>${esc(tr.nombre)}${rangoTxt ? ` · ${esc(rangoTxt)}` : ""}${u.s ? ` · ${u.s.victorias + (u.vicG || 0)} victorias` : ""} ${verFicha}</p></div>
-          <div class="fr-vida"><i style="width:${Math.max(0, Math.min(100, (u.hp / e.hpMax) * 100))}%" class="${u.hp <= e.hpMax * 0.25 ? "roja" : u.hp <= e.hpMax * 0.5 ? "ambar" : ""}"></i><b>${u.hp} / ${e.hpMax}</b></div>
-          <div class="fr-stats">
-            <span title="Ataque">${ico("ataque")}<b>${e.atq}</b></span><span title="Defensa (más la del terreno: +${FM.defensaDelTerreno(est, u)})">${ico("defensa")}<b>${e.def}</b><small>+${FM.defensaDelTerreno(est, u)}</small></span>
-            <span title="Movimiento que le queda este turno">${ico("mov")}<b>${mia ? `${u.pm}/${e.mov}` : e.mov}</b></span><span title="Alcance">${ico("alcance")}<b>${e.alc}</b></span>
-            ${mia ? (u.sedGolpe ? `<span class="fr-stat-estado sed" title="Mató de un golpe: puede dar un paso y volver a atacar">Sed de sangre</span>` : `<span class="fr-stat-estado ${u.atacado ? "gastado" : "listo"}">${u.atacado ? "Ya actuó" : "Puede atacar"}</span>`) : ""}
-          </div>
-          ${estados.length ? `<div class="fr-estados">${estados.map(s => `<i class="${s[1]}">${esc(s[0])}</i>`).join("")}</div>` : ""}
-          <p class="fr-sel-texto">${esc(tr.texto)}</p>
-          ${FM.embarcada(est, u) ? `<p class="fr-sel-texto fr-sel-nota">${esc((() => { const nv = FM.navalDe(est, u.dueno); return nv.marinos ? "Va embarcada. Los suyos pelean igual sobre el agua." : nv.fondo ? "Cruza andando por el fondo. No puede atacar hasta salir del agua, pero conserva su defensa." : "Va embarcada: no puede atacar y no tiene defensa. Al desembarcar gasta el movimiento que le quede."; })())}</p>` : ""}
+      // Lo que se hace ahora (habilidades) y las órdenes (se cumplen solas al terminar el turno), por separado
+      const lista = accionesActuales.map((a, i) => ({ a, i }));
+      const ahora = lista.filter(o => !o.a.ordenBtn), ordenes = lista.filter(o => o.a.ordenBtn);
+      const sug = mia && soyYo() ? sugerirOrden(u) : null;
+      const btnAhora = ({ a, i }) => `<button type="button" class="fr-accion${a.razon ? " no" : ""}${(modo && modo.i === i) || a.activa ? " activa" : ""}" data-accion="${i}" title="${esc(a.texto)}${a.razon ? ` — ${esc(a.razon)}` : ""}"><i>${a.ic}</i><span>${esc(a.nombre)}${a.espera ? ` <em class="fr-cd${a.espera.lista ? " lista" : ""}" title="${esc(a.espera.titulo)}">${esc(a.espera.t)}</em>` : ""}</span>${a.coste ? costeHtml(a.coste, est.jugadores[H]) : ""}${a.razon ? `<small>${esc(a.razon)}</small>` : ""}</button>${a.caido ? `<button type="button" class="fr-enlace fr-ver-caido" data-ver-caido="${i}">Ver a ${esc(a.caido.s.nombre)}</button>` : ""}`;
+      const btnOrden = ({ a, i }) => {
+        const tipo = a.orden ? a.orden.tipo : null, activa = (modo && modo.i === i) || a.activa, sugerida = sug && tipo === sug.tipo && !a.razon && !activa;
+        const nota = a.razon ? a.razon : sugerida ? sug.motivo : activa && tipo ? "Activa" : "";
+        return `<button type="button" class="fr-orden${a.razon ? " no" : ""}${activa ? " activa" : ""}${sugerida ? " sugerida" : ""}${tipo ? "" : " quitar"}" data-accion="${i}" data-orden="${tipo || "quitar"}" title="${esc(a.texto)}"><i>${a.ic}</i><span>${esc(a.nombre)}</span><kbd>${tipo ? TECLA_ORDEN[tipo] || "" : "0"}</kbd>${nota ? `<small>${esc(nota)}</small>` : ""}</button>`;
+      };
+      const estadoTxt = mia ? (u.sedGolpe ? `<i class="sed" title="Mató de un golpe: puede dar un paso y volver a atacar.">Sed de sangre</i>` : `<i class="${u.atacado ? "" : "cian"}">${u.atacado ? "Ya actuó" : "Puede atacar"}</i>`) : "";
+      c.innerHTML = `<div class="fr-sel fr-sel-unidad${panelMin ? " min" : ""}" style="--c:${b.col}">
+        <div class="fr-u-cab">
+          <div class="fr-u-ret">${retrato}</div>
+          <div class="fr-u-quien"><h3 style="color:${colorDe(u.dueno)}">${esc(FM.nombreUnidad(u))}</h3>
+            <p class="fr-u-tipo" title="${esc(tr.texto)}">${esc(tr.nombre)}${rangoTxt ? ` · ${esc(rangoTxt)}` : ""} · <b style="color:${b.col}">${jug ? esc(FACCIONES[jug.faccion].corto) : "Sin dueño"}</b></p>
+            <p class="fr-u-vic">${u.s ? `${u.s.victorias + (u.vicG || 0)} victorias` : ""} ${verFicha}</p></div>
+          <div class="fr-u-ventana"><button type="button" data-plegar title="${panelMin ? "Desplegar" : "Plegar"}" aria-label="${panelMin ? "Desplegar el panel" : "Plegar el panel"}">${panelMin ? "+" : "–"}</button><button type="button" data-soltar title="Soltar la selección" aria-label="Soltar la selección">×</button></div>
         </div>
-        ${accionesActuales.length ? `<div class="fr-sel-acciones">${accionesActuales.map((a, i) => `<button type="button" class="fr-accion${a.razon ? " no" : ""}${(modo && modo.i === i) || a.activa ? " activa" : ""}${a.ordenBtn ? " fr-accion-orden" : ""}" data-accion="${i}" title="${esc(a.texto)}${a.razon ? ` — ${esc(a.razon)}` : ""}"><i>${a.ic}</i><span>${esc(a.nombre)}${a.espera ? ` <em class="fr-cd${a.espera.lista ? " lista" : ""}" title="${esc(a.espera.titulo)}">${esc(a.espera.t)}</em>` : ""}</span>${a.coste ? costeHtml(a.coste, est.jugadores[H]) : ""}${a.razon ? `<small>${esc(a.razon)}</small>` : ""}</button>${a.caido ? `<button type="button" class="fr-enlace fr-ver-caido" data-ver-caido="${i}">Ver a ${esc(a.caido.s.nombre)}</button>` : ""}`).join("")}</div>` : ""}
-        <button type="button" class="fr-sel-x" data-soltar aria-label="Soltar la selección">×</button>
+        <div class="fr-vida"><i style="width:${Math.max(0, Math.min(100, (u.hp / e.hpMax) * 100))}%" class="${u.hp <= e.hpMax * 0.25 ? "roja" : u.hp <= e.hpMax * 0.5 ? "ambar" : ""}"></i><b>${u.hp} / ${e.hpMax}</b></div>
+        <div class="fr-u-resto">
+          <div class="fr-u-stats">
+            <span title="Ataque"><b>${e.atq}</b><small>Ataque</small></span>
+            <span title="Defensa (más la del terreno: +${FM.defensaDelTerreno(est, u)})"><b>${e.def}<em>+${FM.defensaDelTerreno(est, u)}</em></b><small>Defensa</small></span>
+            <span title="Movimiento que le queda este turno"><b>${mia ? `${u.pm}/${e.mov}` : e.mov}</b><small>Movim.</small></span>
+            <span title="Alcance"><b>${e.alc}</b><small>Alcance</small></span>
+          </div>
+          ${estadoTxt || estados.length ? `<div class="fr-estados">${estadoTxt}${estados.map(s => `<i class="${s[1]}"${s[2] ? ` title="${esc(s[2])}"` : ""}>${esc(s[0])}</i>`).join("")}</div>` : ""}
+          ${FM.embarcada(est, u) ? `<p class="fr-sel-texto fr-sel-nota">${esc((() => { const nv = FM.navalDe(est, u.dueno); return nv.marinos ? "Va embarcada. Los suyos pelean igual sobre el agua." : nv.fondo ? "Cruza andando por el fondo. No puede atacar hasta salir del agua, pero conserva su defensa." : "Va embarcada: no puede atacar y no tiene defensa. Al desembarcar gasta el movimiento que le quede."; })())}</p>` : ""}
+          ${mia && soyYo() && ahora.length ? `<section class="fr-u-sec fr-u-ahora"><h4>Ahora</h4><div class="fr-u-acciones">${ahora.map(btnAhora).join("")}</div></section>` : ""}
+          ${ordenes.length ? `<section class="fr-u-sec"><h4 title="Se cumplen solas al terminar el turno.">Órdenes</h4><div class="fr-u-ordenes">${ordenes.map(btnOrden).join("")}</div></section>` : ""}
+          ${mia && soyYo() ? `<div class="fr-u-pie"><button type="button" data-siguiente>Siguiente tropa <kbd>Tab</kbd></button><button type="button" data-centrar>Centrar <kbd>C</kbd></button></div>` : ""}
+        </div>
       </div>`;
       const ret = c.querySelector("[data-ret]");
       if (ret && u.s) FR.animar(ret, u.s, { faccion: jug ? jug.faccion : ej.faccion, anio: ej ? ej.anio : 1, herido: u.hp <= e.hpMax * 0.45, w: 84 });
@@ -1510,13 +1623,23 @@
   });
   // Pasar el ratón por una acción con casilla (reanimar) la marca en el mapa
   $("frSeleccion").addEventListener("mouseover", ev => {
+    const ob = ev.target.closest("[data-orden]"), tipoO = ob && ob.dataset.orden !== "quitar" && !ob.classList.contains("no") ? ob.dataset.orden : null;
+    const uo = sel.uid && est && est.unidades[sel.uid];
+    if ((tipoO || null) !== (previaOrd ? previaOrd.tipo : null)) {
+      previaOrd = tipoO && uo && uo.dueno === humano() ? calcularPreviaOrden(uo, tipoO) : null;
+      if (est) { pintarResaltes(); pintarPista(); }
+    }
     const b = ev.target.closest("[data-accion]"), a = b ? accionesActuales[+b.dataset.accion] : null;
     const m = a && a.marca ? a.marca : null;
     if ((m && marcaHover && m.x === marcaHover.x && m.y === marcaHover.y) || (!m && !marcaHover)) return;
     marcaHover = m;
     if (est) pintarResaltes();
   });
-  $("frSeleccion").addEventListener("mouseleave", () => { if (marcaHover) { marcaHover = null; if (est) pintarResaltes(); } });
+  $("frSeleccion").addEventListener("mouseleave", () => {
+    const habia = !!marcaHover || !!previaOrd;
+    marcaHover = null; previaOrd = null;
+    if (habia && est) { pintarResaltes(); pintarPista(); }
+  });
 
   /* Ficha de un caído que no es de tu ejército (o que ya no está en él): retrato, rango y características */
   /* Obras de ciudad, Transmutación y punto de reunión */
@@ -1600,6 +1723,9 @@
     if (vc) { const a = accionesActuales[+vc.dataset.verCaido]; if (a && a.caido) abrirFichaCaido(a.caido); return; }
     const un = t.closest("[data-uid]");
     if (un) { const u = est.unidades[un.dataset.uid]; if (u) { sel = { uid: u.uid, ciudad: null }; modo = null; tablero.irA(u.x, u.y); son("elegir"); refrescar(); } return; }
+    if (t.closest("[data-plegar]")) { panelMin = !panelMin; son("clic"); pintarSeleccion(); return; }
+    if (t.closest("[data-siguiente]")) { siguienteTropa(); return; }
+    if (t.closest("[data-centrar]")) { const u = sel.uid && est.unidades[sel.uid]; if (u) tablero.irA(u.x, u.y); return; }
     const vf = t.closest("[data-ver-ficha]");
     if (vf) { abrirFicha(vf.dataset.verFicha, true); return; }
     const ac = t.closest("[data-accion]");
@@ -1736,6 +1862,7 @@
       let dipl = "";
       if (varios && i !== H && !j.eliminado && !yoFuera && est.ganador === null) {
         if (FM.hayPacto(est, i, H)) dipl = `<span class="fr-marca-dipl"><em class="fr-pacto-si">⚭ Pacto en vigor</em></span>`;
+        else if (est.ofertas.some(o => o.de === i && o.a === H)) dipl = `<span class="fr-marca-dipl"><em class="fr-pacto-oferta">Te propone un pacto</em><button type="button" class="fr-btn fr-btn-chico" data-responde="${i}" data-si="1">Aceptar</button><button type="button" class="fr-btn fr-btn-chico" data-responde="${i}" data-si="0">Rechazar</button></span>`;
         else if (!FM.equipoFijo(est, i, H)) {
           const rp = FM.razonNoPacto(est, H, i), pend = est.ofertas.some(o => o.de === H && o.a === i);
           dipl = `<span class="fr-marca-dipl"><button type="button" class="fr-btn fr-btn-chico${rp ? " no" : ""}" data-pacto="${i}" data-razon="${esc(pend ? "Tu propuesta sigue sobre la mesa." : rp || "")}">${pend ? "Propuesta enviada" : "Proponer pacto"}</button>${j.traidor ? `<em class="fr-traidor">traidor</em>` : ""}</span>`;
@@ -1774,6 +1901,15 @@
     if (ciu) { const ci = est.ciudades[ciu.dataset.ciu]; sel = { uid: null, ciudad: ci.id }; tablero.irA(ci.x, ci.y); son("clic"); refrescar(); return; }
     const rg = t.closest("[data-region]");
     if (rg) { const r = est.regiones[+rg.dataset.region]; if (r && r.sitio) tablero.irA(r.sitio.x, r.sitio.y); return; }
+    const res = t.closest("[data-responde]");
+    if (res) {
+      const de = +res.dataset.responde, si = res.dataset.si === "1";
+      const r = aplicarYo({ t: "responder", de, si });
+      if (!r.ok) { aviso(r.error, true); son("error"); }
+      else aviso(si ? `Pacto sellado con ${est.jugadores[de].nombre}.` : `Rechazas el pacto de ${est.jugadores[de].nombre}.`);
+      despuesDeAccion();
+      return;
+    }
     const pac = t.closest("[data-pacto]");
     if (pac) {
       if (pac.dataset.razon) { aviso(pac.dataset.razon, true); son("error"); return; }
@@ -1870,6 +2006,11 @@
     if (document.querySelector("dialog[open]")) return;
     const k = ev.key.toLowerCase();
     if (k === "n" || k === "tab") { ev.preventDefault(); siguienteTropa(); }
+    else if (/^[0-5]$/.test(k) && sel.uid && soyYo()) {
+      const tipo = k === "0" ? "quitar" : Object.keys(TECLA_ORDEN).find(t => TECLA_ORDEN[t] === k);
+      const b = document.querySelector(`#frSeleccion [data-orden="${tipo}"]`);
+      if (b) { ev.preventDefault(); b.click(); }
+    }
     else if (k === "e") $("frTerminar").click();
     else if (k === "c") tablero.centrar();
     else if (k === "a") { verAmenaza = !verAmenaza; refrescar(); }
@@ -2010,18 +2151,14 @@
     atenderOfertas();
   }
 
-  /* Propuestas de pacto que otros bandos le han hecho al jugador: se contestan al empezar su turno */
-  async function atenderOfertas() {
+  /* Propuestas de pacto que otros bandos le han hecho al jugador. No se abre ninguna ventana (un Espacio o un Intro
+     a destiempo la aceptaba sin querer): llega un aviso, el botón de Bandos se marca y se contesta allí, a mano. Si
+     nadie contesta, la propuesta caduca a los dos turnos. */
+  function atenderOfertas() {
     const H = humano();
     if (!est || est.ganador !== null || !soyYo()) return;
-    for (const o of est.ofertas.filter(q => q.a === H)) {
-      const quien = est.jugadores[o.de];
-      const si = await dialogo.confirmar(`${quien.nombre} (${FACCIONES[quien.faccion].corto}) te propone un pacto. No os atacaréis y veréis lo que ve el otro. Solo puedes tener un pacto, y no comparte la victoria.`, { titulo: "Propuesta de pacto", aceptar: "Aceptar", cancelar: "Rechazar" });
-      if (!est || est.ganador !== null) return;
-      const r = aplicarYo({ t: "responder", de: o.de, si: !!si });
-      if (!r.ok && si) aviso(r.error, true);
-      despuesDeAccion();
-    }
+    const nuevas = est.ofertas.filter(q => q.a === H && q.turno >= est.turno - 1);
+    if (nuevas.length) aviso(`${nuevas.map(o => est.jugadores[o.de].nombre).join(" y ")} te ${nuevas.length === 1 ? "propone" : "proponen"} un pacto. Contéstalo en Bandos.`);
   }
 
   async function rendirse() {
