@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<script src="../../../js/fractura-datos.js"></script>
+<script src="../../../js/fractura-retratos.js"></script>
+<script>
+Object.defineProperty(window, "devicePixelRatio", { value: 1, configurable: true });
+const FR = window.FracturaRetratos, f = "caballeros-del-reino", cv = document.createElement("canvas");
+FR.dibujar(cv, FR.generico("heroe", f + ":adam", "m"), { faccion: f, heroe: "adam", w: 300, sinMano: true, soloFigura: true });
+window.__datos = JSON.stringify({ adam: { png: cv.toDataURL("image/png"), ojos: cv.__ojos } }); window.__listo = true;
+</script></body></html>

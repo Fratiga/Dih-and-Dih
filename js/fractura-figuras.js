@@ -823,7 +823,7 @@ window.FracturaFiguras = (function () {
     adam: R("placas", "cerrado", "alabarda", { c: { ancho: 15, metal: "#cdd4da" }, k: { metal: "#dbe1e6", ojo: "#14161a" }, a: { curva: true }, capaCol: "#14503a", capa: 0, tam: 1.24, penacho: "#1f9a66", acebo: "#1f9a66", hombreras: "#1f7a52", faldon: "#14503a" }),
     mano_de_oro: R("placas", "parche", "espadon", { c: { ancho: 14, metal: "#2a2a30", banda: true }, capaCol: "#e0b23a", capa: 0, tam: 1.2, manoOro: true }),
     engranaje: E("engranaje", { tam: 1.3 }),
-    ottavio: R("abrigo", "fedora", "estoque", { c: { tela: "#e9e4da" }, k: { tela: "#15141a", ojo: "#ffd27a" }, capaCol: "#15141a", capa: 0, tam: 1.18, melena: "#2a1e1a" }),
+    ottavio: R("abrigo", "fedora", "estoque", { c: { tela: "#e9e4da" }, k: { tela: "#15141a", ojo: "#ff7ad9" }, capaCol: "#15141a", capa: 0, tam: 1.18, melena: "#2a1e1a" }),
     genichiro: R("placas", "cocodrilo", "sable", { c: { ancho: 14, metal: "#6a1e18" }, k: { piel: "#a8322a", barba: "#2a2420" }, a: { largo: 16 }, capaCol: "#2a1a14", capa: 0, tam: 1.22, cola: "#a8322a" }),
     reinhardt: R("placas", "general", "alabarda", { c: { ancho: 15, metal: "#26262c", banda: true }, k: { pelo: "#a8401e" }, capaCol: "#3a0e0e", capa: 0, tam: 1.22 }),
     brasa: R("tunica", "capuchaPunta", "baston", { c: { tela: "#8a2a1a" }, k: { tela: "#b0401a", ojo: "#ffd27a" }, a: { orbe: "#ff8a3a", tipo: "rombo" }, tam: 1.2, llamas: true }),

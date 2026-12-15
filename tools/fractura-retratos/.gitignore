@@ -1,0 +1,3 @@
+# hojas de repaso que se regeneran al ejecutar los generadores
+hojas/
+__pycache__/

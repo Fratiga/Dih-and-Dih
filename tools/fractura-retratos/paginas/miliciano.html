@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Miliciano</title>
+<style>body{background:#15121a;color:#e9e2cf;font:14px Georgia;margin:16px;display:flex;gap:18px;flex-wrap:wrap}figure{margin:0;text-align:center}canvas{display:block;width:240px;margin-bottom:6px}</style></head><body>
+<figure><canvas id="a" data-w="240"></canvas>Ahora (por código)</figure>
+<figure><canvas id="b" data-w="240"></canvas>Tu dibujo, plano</figure>
+<figure><canvas id="c" data-w="240"></canvas>Con luz</figure>
+<figure><canvas id="d" data-w="240"></canvas>Con luz y respirando</figure>
+<figure><canvas id="e" data-w="84"></canvas>Tamaño del panel</figure>
+<script src="../../../js/fractura-datos.js"></script>
+<script src="../../../js/fractura-retratos.js"></script>
+<script>
+const FR = window.FracturaRetratos, f = "caballeros-del-reino";
+const s = FR.generico("guerrero", "miliciano-prueba", "m");
+FR.dibujar(document.getElementById("a"), s, { faccion: f, w: 240 });
+const img = new Image();
+img.onload = () => {
+  const opc = { ojos: [[267, 314], [323, 314]], hombros: 510 };
+  const plano = FR.prepararSprite(img, Object.assign({ sinLuz: true }, opc)), luz = FR.prepararSprite(img, opc);
+  FR.dibujar(document.getElementById("b"), s, { faccion: f, w: 240, sprite: plano });
+  FR.dibujar(document.getElementById("c"), s, { faccion: f, w: 240, sprite: luz });
+  FR.animar(document.getElementById("d"), s, { faccion: f, w: 240, sprite: luz });
+  FR.animar(document.getElementById("e"), s, { faccion: f, w: 84, sprite: luz });
+  window.__listo = true;
+};
+img.src = "../../../assets/fractura/retratos/caballeros-del-reino-guerrero.png";
+</script></body></html>

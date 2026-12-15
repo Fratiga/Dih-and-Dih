@@ -1494,7 +1494,11 @@
       </div>`;
       const ret = c.querySelector("[data-ret]");
       if (ret && u.s) FR.animar(ret, u.s, { faccion: jug ? jug.faccion : ej.faccion, anio: ej ? ej.anio : 1, herido: u.hp <= e.hpMax * 0.45, w: 84 });
-      else if (ret) FR.retrato(ret, { faccion: jug ? jug.faccion : ej.faccion, heroe: u.heroe || null }, { anim: true, w: 84, herido: u.hp <= e.hpMax * 0.45 });
+      else if (ret) {
+        // las criaturas sin bando con retrato propio: el recaudador y las bestias (la criatura errante de siempre sigue igual)
+        const criatura = u.dueno === -1 ? (u.recaudador !== undefined ? "recaudador" : u.bestia && u.bestia !== "errante" ? u.bestia : null) : null;
+        FR.retrato(ret, { faccion: jug ? jug.faccion : ej.faccion, heroe: u.heroe || null, criatura }, { anim: true, w: 84, herido: u.hp <= e.hpMax * 0.45 });
+      }
       pintarFiguras(c);
       return;
     }

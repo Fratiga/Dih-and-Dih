@@ -1068,7 +1068,7 @@ const HEROE_VIS = {
   adam: T("adam", "adam", { acero: "#cdd4da", verde: "#1f9a66", ojo: "#dff6ea" }),
   mano_de_oro: T("capacete", "placas", { acero: "#2a2a30", pesado: true, ojo: "#ffd24a" }),
   engranaje: T("mecha", "mecha", { ojo: "#ffd27a", ancho: 1, cuerpoAncho: 1 }),
-  ottavio: T("fedora", "abrigo", { tela: "#e9e4da", abrigo: "#15141a", ojo: "#ffd27a", melena: "#2a1e1a" }),
+  ottavio: T("fedora", "abrigo", { tela: "#e9e4da", abrigo: "#15141a", ojo: "#ff7ad9", melena: "#2a1e1a" }),
   genichiro: T("cocodrilo", "placas", { piel: "#a8322a", barba: "#2a2420", acero: "#6a1e18", pesado: true, ojo: "#ffcf3a" }),
   reinhardt: T("general", "placas", { pelo: "#a8401e", acero: "#26262c", pesado: true, tras: "alabarda" }),
   brasa: T("elfo", "tunica", { tela: "#8a2a1a", ojo: "#ffd27a", grupo: "arcano", tras: "chispas" }),
@@ -1234,7 +1234,7 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
     if (cl === "esqueleto" && !vis) S.ban = "#4a3a30";
     // Retrato dibujado a mano: el que se pasa (o.sprite) o el del registro de su ejército (assets/fractura/retratos).
     // Sus ojos son los píxeles del color de ojos de esa tropa.
-    const sprite = o.sprite || (!o.heroe && !o.sinMano ? spriteMano(facId, s.clase, o.alListo, S.ojoCol) : null);
+    const sprite = o.sprite || (o.sinMano ? null : o.criatura ? spriteMano("criaturas", o.criatura, o.alListo, OJO_CRIATURA[o.criatura] || S.ojoCol) : o.heroe ? spriteMano("heroes", o.heroe, o.alListo, OJO_PNG["heroes/" + o.heroe] || S.ojoCol) : (k => spriteMano(facId, k, o.alListo, OJO_PNG[facId + "/" + k] || S.ojoCol))(claveMano(facId, s)));
     if (vis && vis.acero) S.acero = vis.acero;
     escena(cb, S);
     // Un retrato dibujado a mano sustituye a la figura pintada por código
@@ -1368,8 +1368,8 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
   function generico(clase, id, sexo) { return { id: String(id), clase, sexo: sexo || "m", origen: "voluntario", nacimiento: -22, victorias: 0, cicatrices: 0, estado: "activo" }; }
 
   /* Retrato de un líder o de un héroe sin tener su ficha de soldado. q: { faccion, heroe } (sin héroe, el líder). */
-  function soldadoDe(q) { return generico(q.heroe ? "heroe" : "lider", `${q.faccion}:${q.heroe || "lider"}`, "m"); }
-  function retrato(canvas, q, o) { const op = Object.assign({ faccion: q.faccion, heroe: q.heroe || null }, o || {}); if (op.anim) animar(canvas, soldadoDe(q), op); else dibujar(canvas, soldadoDe(q), op); }
+  function soldadoDe(q) { return q.criatura ? generico("salvaje", `criatura:${q.criatura}`, "m") : generico(q.heroe ? "heroe" : "lider", `${q.faccion}:${q.heroe || "lider"}`, "m"); }   // las criaturas, sin marco de líder
+  function retrato(canvas, q, o) { const op = Object.assign({ faccion: q.faccion, heroe: q.heroe || null, criatura: q.criatura || null }, o || {}); if (op.anim) animar(canvas, soldadoDe(q), op); else dibujar(canvas, soldadoDe(q), op); }
   /* La misma imagen como dirección de datos, guardada: sirve para pintarla muchas veces sin redibujar (barras, listas) */
   const urls = new Map();
   function retratoURL(q, w) {
@@ -1384,7 +1384,7 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
 
   /* =========================================================================
      RETRATOS DIBUJADOS A MANO. Un PNG con fondo transparente y proporción 15:19 (60 × 76 en pixel art, o más
-     grande). Van en assets/fractura/retratos/<ejército>/<tropa>.png y se apuntan en MANO.
+     grande). Van en assets/fractura/retratos/<ejército>/<tropa>.png (los héroes, en heroes/<id>.png) y se apuntan en MANO.
      - Los ojos son los píxeles del color de ojos de esa tropa (el de su retrato por código): el juego los hace brillar.
      - Los hombros se buscan solos: la primera fila, de la mitad hacia abajo, en la que la silueta ocupa el 70 % del ancho.
      prepararSprite le pone luz (cálida arriba a la izquierda, sombra fría abajo a la derecha, sombra bajo la cabeza,
@@ -1393,9 +1393,41 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
      opc (todo opcional): { ojos: [[x, y]], hombros: y (en píxeles del dibujo), sinLuz, pixel }
   ========================================================================= */
   const MANO = {
-    "caballeros-del-reino": ["guerrero", "cazador", "arcanista", "paladin", "picaro", "caballero", "heraldo", "capellan", "lider", "piquero", "jinete", "jinete_alado", "eco"]
+    "caballeros-del-reino": ["guerrero", "cazador", "arcanista", "paladin", "picaro", "caballero", "heraldo", "capellan", "lider", "piquero", "jinete", "jinete_alado", "eco"],
+    "trono-de-ceniza": ["guerrero", "cazador", "arcanista", "paladin", "picaro", "esqueleto", "coloso", "embalsamador", "lider", "piquero", "jinete", "volador", "jinete_alado", "eco"],
+    mravec: ["guerrero", "cazador", "arcanista", "paladin", "picaro", "quimera", "zapadora", "nodriza", "lider", "piquero", "volador", "jinete_alado", "catafracto"],
+    "santos-de-asmodeo": ["guerrero", "cazador", "arcanista", "paladin", "picaro", "sanador", "inquisidor", "lider", "piquero", "catafracto", "jinete_alado", "eco"],
+    "hijos-del-acero": ["guerrero", "cazador", "arcanista", "paladin", "picaro", "ballestero", "halconero", "curandero", "lider", "piquero", "jinete", "hostigador"],
+    "compania-dorada": ["guerrero", "cazador", "arcanista", "paladin", "picaro", "mercenario", "cobrador", "barbero", "lider", "piquero", "jinete", "hostigador", "catafracto", "eco"],
+    "academia-arcana-de-dolbred": ["guerrero", "cazador", "arcanista", "paladin", "picaro", "archimago", "golem", "alquimista", "lider", "piquero", "volador", "jinete_alado", "eco"],
+    nikaalia: ["guerrero", "cazador", "arcanista", "paladin", "picaro", "capo", "sicario", "matasanos", "lider", "piquero", "jinete", "volador"],
+    okran: ["guerrero", "guerrero_f", "guerrero_goliath", "cazador", "cazador_f", "arcanista", "chaman", "chaman_f", "paladin", "paladin_goliath", "picaro", "berserker", "berserker_f", "piquero", "jinete", "hostigador", "aguila", "eco", "lider"],
+    seosan: ["guerrero", "cazador", "arcanista", "paladin", "picaro", "maestro", "monje", "lider", "piquero", "hostigador", "kirin"],
+    pelgiria: ["guerrero", "cazador", "arcanista", "paladin", "picaro", "barrilero", "tortuga", "cirujano", "lider", "piquero"],
+    nernib: ["guerrero", "cazador", "arcanista", "paladin", "picaro", "automata", "carro", "mecanico", "lider", "piquero", "jinete", "volador", "eco"],
+    balutia: ["guerrero", "cazador", "arcanista", "paladin", "picaro", "condenado", "escorpion", "medicus", "lider", "piquero", "jinete", "catafracto", "eco"],
+    heroes: ["adam", "ceniciento", "zaphar", "ottavio", "ebonrabia"],       // los héroes, por su id: assets/fractura/retratos/heroes/<id>.png
+    criaturas: ["recaudador", "lobo", "oso", "arana", "sierpe"]   // las criaturas sin bando: assets/fractura/retratos/criaturas/<id>.png
   };
-  const VER_MANO = "20271204";
+  /* Variantes del retrato a mano según el soldado: f = la versión de mujer (si el soldado es mujer); alt = variantes
+     cosméticas que se reparten por soldado (siempre la misma para el mismo soldado) */
+  const VARIANTES = {
+    okran: { guerrero: { f: "guerrero_f", alt: ["guerrero_goliath"] }, cazador: { f: "cazador_f" }, chaman: { f: "chaman_f" }, berserker: { f: "berserker_f" }, paladin: { alt: ["paladin_goliath"] } }
+  };
+  function claveMano(fac, s) {
+    const v = (VARIANTES[fac] || {})[s.clase];
+    if (!v) return s.clase;
+    if (s.sexo === "f" && v.f) return v.f;
+    if (!v.alt) return s.clase;
+    let h = 0; for (const ch of String(s.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const ops = [s.clase].concat(v.alt);
+    return ops[h % ops.length];
+  }
+  // el color exacto de los ojos en cada dibujo a mano generado (con él se encuentran para hacerlos brillar)
+  const OJO_PNG = {"trono-de-ceniza/guerrero": "#9af27a", "trono-de-ceniza/cazador": "#b6f26a", "trono-de-ceniza/picaro": "#ff8a5a", "trono-de-ceniza/piquero": "#9af27a", "trono-de-ceniza/jinete": "#ff5a3a", "trono-de-ceniza/paladin": "#ff5a3a", "trono-de-ceniza/embalsamador": "#9af27a", "trono-de-ceniza/arcanista": "#b6f26a", "trono-de-ceniza/jinete_alado": "#ff5a3a", "trono-de-ceniza/lider": "#ff5a3a", "trono-de-ceniza/coloso": "#9af27a", "trono-de-ceniza/volador": "#9af27a", "santos-de-asmodeo/guerrero": "#fff0b0", "santos-de-asmodeo/cazador": "#fff0b0", "santos-de-asmodeo/arcanista": "#fff0b0", "santos-de-asmodeo/paladin": "#fff0b0", "santos-de-asmodeo/picaro": "#fff0b0", "santos-de-asmodeo/sanador": "#fff0b0", "santos-de-asmodeo/inquisidor": "#fff0b0", "santos-de-asmodeo/lider": "#fff0b0", "santos-de-asmodeo/piquero": "#fff0b0", "santos-de-asmodeo/catafracto": "#fff0b0", "santos-de-asmodeo/jinete_alado": "#fff0b0", "santos-de-asmodeo/eco": "#fff0b0", "hijos-del-acero/guerrero": "#ffd27a", "hijos-del-acero/cazador": "#ffd27a", "hijos-del-acero/arcanista": "#9af27a", "hijos-del-acero/paladin": "#ffd27a", "hijos-del-acero/picaro": "#ffd27a", "hijos-del-acero/ballestero": "#ffd27a", "hijos-del-acero/halconero": "#ffd27a", "hijos-del-acero/curandero": "#ffd27a", "hijos-del-acero/lider": "#ffd27a", "hijos-del-acero/piquero": "#ffd27a", "hijos-del-acero/jinete": "#ffd27a", "hijos-del-acero/hostigador": "#ffd27a", "compania-dorada/guerrero": "#ffcf6a", "compania-dorada/cazador": "#ffcf6a", "compania-dorada/arcanista": "#ffe08a", "compania-dorada/paladin": "#ffcf6a", "compania-dorada/picaro": "#ffcf6a", "compania-dorada/mercenario": "#ffcf6a", "compania-dorada/cobrador": "#ffcf6a", "compania-dorada/barbero": "#ffcf6a", "compania-dorada/lider": "#ffcf6a", "compania-dorada/piquero": "#ffcf6a", "compania-dorada/jinete": "#ffcf6a", "compania-dorada/hostigador": "#ffcf6a", "compania-dorada/catafracto": "#ffcf6a", "compania-dorada/eco": "#fff0c0", "academia-arcana-de-dolbred/guerrero": "#b98cff", "academia-arcana-de-dolbred/cazador": "#b98cff", "academia-arcana-de-dolbred/arcanista": "#b98cff", "academia-arcana-de-dolbred/piquero": "#b98cff", "academia-arcana-de-dolbred/picaro": "#b98cff", "academia-arcana-de-dolbred/lider": "#b98cff", "academia-arcana-de-dolbred/archimago": "#b98cff", "academia-arcana-de-dolbred/paladin": "#b98cff", "academia-arcana-de-dolbred/golem": "#b98cff", "academia-arcana-de-dolbred/alquimista": "#b8f08a", "academia-arcana-de-dolbred/volador": "#8fe8ff", "academia-arcana-de-dolbred/jinete_alado": "#b98cff", "academia-arcana-de-dolbred/eco": "#e2d6ff", "mravec/guerrero": "#ffb03a", "mravec/cazador": "#b6f23a", "mravec/arcanista": "#e8ff7a", "mravec/paladin": "#ff8a3a", "mravec/picaro": "#ffb03a", "mravec/quimera": "#ff5a3a", "mravec/zapadora": "#ffb03a", "mravec/nodriza": "#3a2a10", "mravec/lider": "#fff0a0", "mravec/piquero": "#ffb03a", "mravec/volador": "#1c1a16", "mravec/jinete_alado": "#ff8a3a", "mravec/catafracto": "#ff8a3a", "heroes/zaphar": "#fff0a0", "nikaalia/guerrero": "#ff9a5a", "nikaalia/cazador": "#ff9a5a", "nikaalia/arcanista": "#c08aff", "nikaalia/paladin": "#ff9a5a", "nikaalia/picaro": "#ff9a5a", "nikaalia/capo": "#ffd27a", "nikaalia/sicario": "#ffd27a", "nikaalia/matasanos": "#9be8ff", "nikaalia/lider": "#ffd27a", "nikaalia/piquero": "#ff9a5a", "nikaalia/jinete": "#ff9a5a", "nikaalia/volador": "#ff4a4a", "heroes/ottavio": "#ff7ad9", "okran/guerrero": "#ffd24a", "okran/guerrero_f": "#ffd24a", "okran/guerrero_goliath": "#ffd24a", "okran/cazador": "#ffd24a", "okran/cazador_f": "#ffd24a", "okran/arcanista": "#9af27a", "okran/chaman": "#9af27a", "okran/chaman_f": "#9af27a", "okran/paladin": "#ffb03a", "okran/paladin_goliath": "#ffb03a", "okran/picaro": "#ffd24a", "okran/berserker": "#ff5a3a", "okran/berserker_f": "#ff5a3a", "okran/piquero": "#ffd24a", "okran/jinete": "#ffd24a", "okran/hostigador": "#ffd24a", "okran/aguila": "#ffd27a", "okran/eco": "#e9fbff", "okran/lider": "#ffd24a", "heroes/ebonrabia": "#ff3a2a", "seosan/guerrero": "#a8f0c8", "seosan/cazador": "#a8f0c8", "seosan/arcanista": "#a8f0c8", "seosan/paladin": "#ff8a5a", "seosan/picaro": "#a8f0c8", "seosan/maestro": "#a8f0c8", "seosan/monje": "#a8f0c8", "seosan/lider": "#ffd36a", "seosan/piquero": "#a8f0c8", "seosan/hostigador": "#a8f0c8", "seosan/kirin": "#f0f0a0", "pelgiria/guerrero": "#8ff4ea", "pelgiria/cazador": "#8ff4ea", "pelgiria/arcanista": "#8ff4ea", "pelgiria/paladin": "#8ff4ea", "pelgiria/picaro": "#8ff4ea", "pelgiria/barrilero": "#ffb060", "pelgiria/tortuga": "#f0e080", "pelgiria/cirujano": "#8ff4ea", "pelgiria/lider": "#8ff4ea", "pelgiria/piquero": "#8ff4ea", "nernib/guerrero": "#9fe2ff", "nernib/cazador": "#9fe2ff", "nernib/arcanista": "#9fe2ff", "nernib/paladin": "#9fe2ff", "nernib/picaro": "#9fe2ff", "nernib/automata": "#ffd27a", "nernib/carro": "#ffb060", "nernib/mecanico": "#9fe2ff", "nernib/lider": "#9fe2ff", "nernib/piquero": "#9fe2ff", "nernib/jinete": "#9fe2ff", "nernib/volador": "#9fe2ff", "nernib/eco": "#9fe2ff", "balutia/guerrero": "#ffd08a", "balutia/cazador": "#ffd08a", "balutia/arcanista": "#ffb060", "balutia/paladin": "#ffd08a", "balutia/picaro": "#ffd08a", "balutia/condenado": "#ffd08a", "balutia/escorpion": "#ffd08a", "balutia/medicus": "#ffd08a", "balutia/lider": "#ffd08a", "balutia/piquero": "#ffd08a", "balutia/jinete": "#ffd08a", "balutia/catafracto": "#ffd08a", "balutia/eco": "#fff0c0"};
+  // el color de los ojos de cada criatura (con él se encuentran en el dibujo para hacerlos brillar)
+  const OJO_CRIATURA = { recaudador: "#d8b070", lobo: "#e8d27a", oso: "#c98a4a", arana: "#b8e0d0", sierpe: "#d8e070" };
+  const VER_MANO = "20271301";
   // La carpeta se busca desde este archivo (js/), así sirve igual desde cualquier página
   const BASE_MANO = document.currentScript && document.currentScript.src ? new URL("../assets/fractura/retratos/", document.currentScript.src).href : "assets/fractura/retratos/";
   const manoCache = new Map();
@@ -1438,7 +1470,7 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       pts.forEach(q => { const g = grupos.find(gr => gr.some(r => Math.abs(r[0] - q[0]) <= 2 * u + 1 && Math.abs(r[1] - q[1]) <= 2 * u + 1)); if (g) g.push(q); else grupos.push([q]); });
       ojos = grupos.map(g => [g.reduce((a, q) => a + q[0], 0) / g.length, g.reduce((a, q) => a + q[1], 0) / g.length]);
       // Solo cuentan los que están a la altura de la cara (cerca de los más altos): un adorno del mismo color más abajo no brilla
-      if (ojos.length) { const alto = Math.min(...ojos.map(o => o[1])); ojos = ojos.filter(o => o[1] <= alto + LH * 0.1); }
+      if (ojos.length) { const alto = Math.min(...ojos.map(o => o[1])); ojos = ojos.filter(o => o[1] <= alto + LH * 0.13); }
     }
     let hom = opc.hombros !== undefined ? opc.hombros * esc : null;
     if (hom === null) {

@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<script src="../../../js/fractura-datos.js"></script>
+<script src="../../../js/fractura-retratos.js"></script>
+<script>
+// ?f=<facción>&solo=heroes : figura sola (sin fondo ni marco) de cada tropa y de sus héroes, dibujada por código
+Object.defineProperty(window, "devicePixelRatio", { value: 1, configurable: true });
+const q = new URLSearchParams(location.search), f = q.get("f"), solo = q.get("solo");
+const FR = window.FracturaRetratos, F = FRACTURA_DATOS.FACCIONES[f], out = {};
+const saca = (k, s, o) => { const cv = document.createElement("canvas"); FR.dibujar(cv, s, Object.assign({ faccion: f, w: 300, sinMano: true, soloFigura: true }, o)); out[k] = { png: cv.toDataURL("image/png"), ojos: cv.__ojos }; };
+if (solo !== "heroes") Object.keys(F.tropas).forEach(cl => saca(cl, cl === "lider" ? FR.generico("lider", `${f}:lider`, "m") : FR.generico(cl, `${f}:${cl}`, "m"), {}));
+(F.heroe || []).forEach(h => saca(`heroe:${h}`, FR.generico("heroe", `${f}:${h}`, "m"), { heroe: h }));
+window.__datos = JSON.stringify(out); window.__listo = true;
+</script></body></html>

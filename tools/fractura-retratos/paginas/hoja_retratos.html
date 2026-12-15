@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Hoja de retratos</title>
+<style>body{background:#15121a;margin:0}</style></head><body>
+<script src="../../../js/fractura-datos.js"></script>
+<script src="../../../js/fractura-retratos.js"></script>
+<script>
+Object.defineProperty(window, "devicePixelRatio", { value: 1, configurable: true });
+const D = window.FRACTURA_DATOS, FR = window.FracturaRetratos;
+function hoja(W, etiquetas) {
+  const H = Math.round(W * 380 / 300), fs = Object.keys(D.FACCIONES);
+  const N = Math.max(...fs.map(f => Object.keys(D.FACCIONES[f].tropas).length));
+  const pie = etiquetas ? 34 : 0, cab = etiquetas ? 30 : 0, sep = etiquetas ? 8 : 0;
+  const out = document.createElement("canvas");
+  out.width = W * N + sep * (N + 1); out.height = fs.length * (cab + H + pie + sep) + sep;
+  const g = out.getContext("2d"); g.fillStyle = "#15121a"; g.fillRect(0, 0, out.width, out.height);
+  fs.forEach((f, fi) => {
+    const F = D.FACCIONES[f], y0 = sep + fi * (cab + H + pie + sep);
+    if (etiquetas) { g.fillStyle = "#e0b24c"; g.font = "bold 18px Georgia"; g.fillText(F.nombre || F.corto, sep, y0 + 21); }
+    Object.keys(F.tropas).forEach((cl, i) => {
+      const cv = document.createElement("canvas"), x = sep + i * (W + sep);
+      try { const s = FR.generico(cl, f + ":" + cl, "m"); FR.dibujar(cv, s, { faccion: f, w: W }); g.drawImage(cv, x, y0 + cab, W, H); }
+      catch (e) { g.fillStyle = "#400"; g.fillRect(x, y0 + cab, W, H); }
+      if (etiquetas) {
+        g.fillStyle = "#e9e2cf"; g.font = "13px system-ui"; g.fillText(F.tropas[cl][0].slice(0, 24), x + 2, y0 + cab + H + 15);
+        g.fillStyle = "#8f8498"; g.font = "11px monospace"; g.fillText(`${f}-${cl}`.slice(0, 26), x + 2, y0 + cab + H + 29);
+      }
+    });
+  });
+  return out;
+}
+window.__grande = hoja(150, true).toDataURL("image/png");
+window.__chica = hoja(60, false).toDataURL("image/png");
+window.__listo = true;
+</script></body></html>
