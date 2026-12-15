@@ -1459,25 +1459,76 @@
     });
     const rejilla = el(`<div class="tb-paginas-rejilla"></div>`);
     p.append(cab, barra, rejilla);
+    /* Arrastrar una página la cambia de sitio (y de carpeta, si se suelta en otra). Se guarda el orden de todas. */
+    const PAG = "text/tablero-pagina";
+    const esPagina = ev => [...ev.dataTransfer.types].includes(PAG);
+    async function moverPagina(id, carpeta, antesDe) {
+      const ordenadas = [...TB.escenas.values()].filter(x => !x.archivada && x.id !== id).sort((a, b) => (a.orden || 0) - (b.orden || 0) || String(a.creada).localeCompare(String(b.creada)));
+      const movida = TB.escenas.get(id);
+      if (!movida) return;
+      let i = antesDe ? ordenadas.findIndex(x => x.id === antesDe) : -1;
+      if (i < 0) { const ult = ordenadas.map(x => (x.carpeta || "") === carpeta).lastIndexOf(true); i = ult < 0 ? ordenadas.length : ult + 1; }
+      ordenadas.splice(i, 0, Object.assign({}, movida, { carpeta }));
+      const cambios = [];
+      ordenadas.forEach((x, n) => {
+        const c = {};
+        if ((x.orden || 0) !== n) c.orden = n;
+        if (x.id === id && (movida.carpeta || "") !== carpeta) c.carpeta = carpeta;
+        if (Object.keys(c).length) { TB.escenas.set(x.id, Object.assign({}, TB.escenas.get(x.id), c)); cambios.push([x.id, c]); }
+      });
+      pintarRejilla();
+      try { await Promise.all(cambios.map(([x, c]) => TB.red.actualizarEscena(x, c))); }
+      catch (err) { aviso(mensajeError(err), true); }
+      TB.lanzar("escenas");
+    }
     function pintarRejilla() {
       rejilla.innerHTML = "";
       const f = filtroPaginas.trim().toLowerCase();
       const lista = [...TB.escenas.values()].filter(e => !e.archivada && (!f || e.nombre.toLowerCase().includes(f))).sort((a, b) => (a.orden || 0) - (b.orden || 0) || String(a.creada).localeCompare(String(b.creada)));
       const carpetas = [...new Set(lista.map(e => e.carpeta || ""))].sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)));
       carpetas.forEach(c => {
-        rejilla.appendChild(el(`<div class="tb-paginas-carpeta">${c ? "📁 " + esc(c) : "Todas las páginas"}</div>`));
+        const titulo = el(`<div class="tb-paginas-carpeta">${c ? "📁 " + esc(c) : "Todas las páginas"}</div>`);
+        rejilla.appendChild(titulo);
         const tarjetas = el(`<div class="tb-paginas-tarjetas"></div>`);
+        // Soltar en el título o en el hueco de una carpeta la deja al final de esa carpeta
+        [titulo, tarjetas].forEach(z => {
+          z.addEventListener("dragover", ev => { if (esPagina(ev) && (z === titulo || ev.target === tarjetas)) { ev.preventDefault(); z.classList.add("soltando-pag"); } });
+          z.addEventListener("dragleave", () => z.classList.remove("soltando-pag"));
+          z.addEventListener("drop", ev => {
+            z.classList.remove("soltando-pag");
+            const id = ev.dataTransfer.getData(PAG);
+            if (!id || (z !== titulo && ev.target !== tarjetas)) return;
+            ev.preventDefault(); moverPagina(id, c, null);
+          });
+        });
         lista.filter(e => (e.carpeta || "") === c).forEach(e => {
           const m = miniaturaDe(e);
-          const t = el(`<div class="tb-pag${e.id === TB.escenaId ? " viendo" : ""}" title="Ver esta página (tú). Arrastra el marcalibros aquí para llevar a los jugadores.">
+          const t = el(`<div class="tb-pag${e.id === TB.escenaId ? " viendo" : ""}" draggable="true" title="Ver esta página (tú). Arrástrala para cambiarla de sitio o de carpeta. Arrastra el marcalibros aquí para llevar a los jugadores.">
             ${marcas(e.id)}
             <div class="tb-pag-mini" style="${m ? `background-image:url('${esc(m)}')` : ""}">${m ? "" : "Sin miniatura"}</div>
             <div class="tb-pag-nombre">${esc(e.nombre)}</div>
             <div class="tb-pag-acciones"><button type="button" data-a="cfg" title="Configuración">⚙</button><button type="button" data-a="dup" title="Duplicar">⧉</button><button type="button" data-a="borrar" title="Borrar">🗑</button></div></div>`);
           t.querySelectorAll(".tb-pag-marca").forEach(marca => marca.addEventListener("dragstart", ev => { ev.stopPropagation(); ev.dataTransfer.setData("text/tablero-marca", marca.dataset.lado || "1"); ev.dataTransfer.effectAllowed = "move"; }));
-          t.addEventListener("dragover", ev => { if ([...ev.dataTransfer.types].includes("text/tablero-marca")) { ev.preventDefault(); t.classList.add("soltando"); } });
-          t.addEventListener("dragleave", () => t.classList.remove("soltando"));
+          t.addEventListener("dragstart", ev => { ev.dataTransfer.setData(PAG, e.id); ev.dataTransfer.effectAllowed = "move"; t.classList.add("arrastrada"); });
+          t.addEventListener("dragend", () => t.classList.remove("arrastrada"));
+          const mitad = ev => { const r = t.getBoundingClientRect(); return ev.clientX < r.left + r.width / 2 ? "antes" : "despues"; };
+          t.addEventListener("dragover", ev => {
+            if (esPagina(ev)) { ev.preventDefault(); const l = mitad(ev); t.classList.toggle("pag-antes", l === "antes"); t.classList.toggle("pag-despues", l === "despues"); return; }
+            if ([...ev.dataTransfer.types].includes("text/tablero-marca")) { ev.preventDefault(); t.classList.add("soltando"); }
+          });
+          t.addEventListener("dragleave", () => t.classList.remove("soltando", "pag-antes", "pag-despues"));
           t.addEventListener("drop", async ev => {
+            const idPag = ev.dataTransfer.getData(PAG);
+            if (idPag) {
+              ev.preventDefault(); ev.stopPropagation();
+              const l = mitad(ev);
+              t.classList.remove("pag-antes", "pag-despues");
+              if (idPag === e.id) return;
+              const hermanas = lista.filter(x => (x.carpeta || "") === c && x.id !== idPag);
+              const k = hermanas.findIndex(x => x.id === e.id);
+              await moverPagina(idPag, c, l === "antes" ? e.id : (hermanas[k + 1] || {}).id || null);
+              return;
+            }
             const lado = ev.dataTransfer.getData("text/tablero-marca");
             if (!lado) return;
             ev.preventDefault(); t.classList.remove("soltando");

@@ -776,3 +776,9 @@ body.tb.tb-oscuro .tb-aviso-valores { background: #3a3220; border-color: #8a7330
 .tb-barra-mesa { position: relative; }
 .tb-barra-mesa b { font-size: calc(17px * var(--tb-k)); }
 .tb-barra-mesa .punto { position: absolute; right: calc(4px * var(--tb-k)); top: calc(4px * var(--tb-k)); width: calc(8px * var(--tb-k)); height: calc(8px * var(--tb-k)); border-radius: 50%; background: #d23b3b; }
+
+/* Arrastrar páginas: una raya marca dónde caerá */
+.tb-pag.arrastrada { opacity: .4; }
+.tb-pag.pag-antes { box-shadow: calc(-4px * var(--tb-k)) 0 0 var(--tb-acento, #c2185b); }
+.tb-pag.pag-despues { box-shadow: calc(4px * var(--tb-k)) 0 0 var(--tb-acento, #c2185b); }
+.tb-paginas-carpeta.soltando-pag, .tb-paginas-tarjetas.soltando-pag { outline: calc(2px * var(--tb-k)) dashed var(--tb-acento, #c2185b); outline-offset: calc(2px * var(--tb-k)); }
