@@ -1,6 +1,7 @@
 window.STATS = [
   {
     id: "rook",
+    imagen: "assets/enemigos/rook.png",
     personajeId: "rook",
     nombre: "Rook",
     rol: "Asesino / Ejecutor",
@@ -27,6 +28,7 @@ window.STATS = [
   },
   {
     id: "bull",
+    imagen: "assets/enemigos/bull.png",
     personajeId: "bull",
     nombre: "Bull",
     rol: "Tanque / Control",
@@ -48,6 +50,7 @@ window.STATS = [
   },
   {
     id: "garra",
+    imagen: "assets/enemigos/garra.png",
     personajeId: "garra",
     nombre: "Garra",
     rol: "Controlador / Cazador",
@@ -68,6 +71,7 @@ window.STATS = [
   },
   {
     id: "baraja",
+    imagen: "assets/enemigos/baraja.png",
     personajeId: "baraja",
     nombre: "Baraja",
     rol: "Control / Apoyo",
@@ -298,6 +302,7 @@ window.STATS = [
   },
   {
     id: "guillotina",
+    imagen: "assets/enemigos/guillotina.png",
     nombre: "Guillotina",
     rol: "Superdepredador",
     tipo: "Bestia",
@@ -1573,5 +1578,717 @@ window.STATS = [
       { nombre: "Gravedad (Fase 3, acción legendaria, cuesta 3)", descripcion: "Todas las criaturas a 60 pies o menos son empujadas 20 pies en la dirección que elija. Una salvación de Fuerza CD 19 las deja en su sitio, con ventaja si están sujetas a algo." }
     ],
     estrategia: "En la fase 1 tantea al grupo. Reparte los golpes, usa Sombras contra los que van juntos y Paso para no quedar rodeado. Guarda Aislar para cuando el grupo se cure entre sí. En la fase 2 rompe las formaciones con Intercambio, Empuje y Grieta, y usa Cambio contra quien depende de una sola característica. En la fase 3 lo usa todo. Lanza Eclipse cuando tenga a tres o más a 60 pies. No remata a un caído si hay otro objetivo en pie, salvo para alimentar Hambre. Va primero a por quien intenta activar un ancla. Con los cinco protagonistas de nivel 6 más Dexter, Darian, Gruvok y Torvrena empieza con estos PV. Si el grupo es menor, quítale 50 PV por cada miembro que falte."
+  },
+  {
+    id: "lito",
+    imagen: "assets/enemigos/lito.png",
+    nombre: "Lito",
+    rol: "Capataz · Líder",
+    tipo: "Humanoide",
+    raza: "Hombre bestia (loro)",
+    nivel: 4,
+    pv: 70,
+    ca: 15,
+    velocidad: "30 pies, vuelo corto 20 pies",
+    stats: { fue: 20, des: 14, con: 14, int: 12, sab: 12, car: 14 },
+    habilidades: [
+      { nombre: "Machete (Acción)", descripcion: "+7 al impacto, alcance 5 pies. Daño: 2d6+5 cortante." },
+      { nombre: "Orden (Acción adicional)", descripcion: "Un aliado a 30 pies hace un ataque como reacción." },
+      { nombre: "Eco (Reacción)", descripcion: "Repite una frase suya o ajena. Quien la oye tiene ventaja en Engaño contra quien la dijo hasta el final de su siguiente turno." },
+      { nombre: "Cobrar (Pasiva)", descripcion: "Cuando baja de la mitad de sus PV ofrece dinero al grupo para que paren. Si aceptan, deja de combatir." },
+      { nombre: "Vuelo corto (Pasiva)", descripcion: "Puede volar 20 pies por turno, pero no puede subir más de 10 pies del suelo." }
+    ],
+    estrategia: "Da órdenes y deja pelear a los demás. Capataz del Puesto desde que Hargo se negó a seguir. Le vendió a Verdam el nombre de Ulf y lo cuenta a cambio de algo. Repite las órdenes dos veces y casi nunca grita."
+  },
+  {
+    id: "fenn",
+    imagen: "assets/enemigos/fenn.png",
+    nombre: "Fenn",
+    rol: "Contable · Controlador",
+    tipo: "Humanoide",
+    raza: "Elfo",
+    nivel: 3,
+    pv: 36,
+    ca: 13,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 14, con: 12, int: 16, sab: 12, car: 12 },
+    notas: [
+      "Elfo con prótesis de metal en la nariz y un cigarro siempre encendido."
+    ],
+    habilidades: [
+      { nombre: "Daga (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 1d4+3 perforante." },
+      { nombre: "Frasco (Acción)", descripcion: "Arroja Nigredo a un punto a 30 pies, radio 5 pies. Salvación de Destreza CD 13: 2d6 necrótico, la mitad si la supera. Las criaturas que fallan no recuperan PV hasta el inicio de su siguiente turno." },
+      { nombre: "Humo (Acción adicional)", descripcion: "Crea ocultamiento ligero en 10 pies de radio hasta el inicio de su siguiente turno." },
+      { nombre: "Cuentas (Pasiva)", descripcion: "Su libreta anota cada entrega de la Cofradía. Una va al norte, para unos científicos que pagan sin preguntar (guiño al Instituto Vesalio). Otra va al Géiser: una pequeña con cuernos, pagada por adelantado." }
+    ],
+    estrategia: "Prefiere huir con la libreta antes que pelear. Lanza el Frasco a quien intenta curar y usa el Humo para retirarse."
+  },
+  {
+    id: "pico",
+    imagen: "assets/enemigos/pico.png",
+    nombre: "Pico",
+    rol: "Armero · Vendedor",
+    tipo: "Humanoide",
+    raza: "Goblin",
+    nivel: 2,
+    pv: 30,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 8, des: 16, con: 12, int: 12, sab: 10, car: 14 },
+    habilidades: [
+      { nombre: "Pistola (Acción)", descripcion: "+5 al impacto, alcance 30 pies. Daño: 1d10+2 perforante. Un solo disparo por combate; recargar cuesta una acción." },
+      { nombre: "Trato (Pasiva)", descripcion: "Si lo atrapan, ofrece información o un arma a cambio de salir libre." },
+      { nombre: "Escurridizo (Acción adicional)", descripcion: "Se Esconde o se Retira." }
+    ],
+    estrategia: "Vende armas a todos y no toma partido. Le vendió a Verdam flechas de punta ancha, trampas de acero y cuerda de arco nueve días antes del ataque a Brurland. Si lo dejan vivo, reaparece con un contrato."
+  },
+  {
+    id: "rusk",
+    imagen: "assets/enemigos/rusk.png",
+    nombre: "Rusk",
+    rol: "Pistolero · Francotirador",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 4,
+    pv: 42,
+    ca: 14,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 16, con: 12, int: 10, sab: 12, car: 10 },
+    habilidades: [
+      { nombre: "Disparo (Acción)", descripcion: "+6 al impacto, alcance 60 pies. Daño: 2d8+3 perforante." },
+      { nombre: "Punto (Acción adicional)", descripcion: "Apunta. Su siguiente ataque tiene ventaja." },
+      { nombre: "Rápido (Pasiva)", descripcion: "Ventaja en las tiradas de iniciativa." },
+      { nombre: "Desenfundar (Reacción)", descripcion: "Cuando una criatura entra en un radio de 30 pies, dispara contra ella." }
+    ],
+    estrategia: "Se coloca lejos y dispara al que parece más débil. Apunta antes de cada tiro importante."
+  },
+  {
+    id: "pell",
+    imagen: "assets/enemigos/pell.png",
+    nombre: "Pell",
+    rol: "Defensor",
+    tipo: "Humanoide",
+    raza: "Gnomo",
+    nivel: 3,
+    pv: 33,
+    ca: 17,
+    velocidad: "25 pies",
+    stats: { fue: 12, des: 12, con: 14, int: 10, sab: 12, car: 10 },
+    habilidades: [
+      { nombre: "Puñal (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 1d6+3 perforante." },
+      { nombre: "Escudo (Reacción)", descripcion: "Concede +2 a la CA a él y a un aliado adyacente contra un ataque." },
+      { nombre: "Terco (Pasiva)", descripcion: "No puede ser empujado ni derribado." }
+    ],
+    estrategia: "Se pone delante de quien manda y no se mueve. Si Lito cae, se rinde."
+  },
+  {
+    id: "marga",
+    imagen: "assets/enemigos/marga.png",
+    nombre: "Marga",
+    rol: "Carcelera · Control",
+    tipo: "Humanoide",
+    raza: "Hombre bestia (cerdo)",
+    nivel: 4,
+    pv: 48,
+    ca: 13,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 10, con: 14, int: 8, sab: 10, car: 10 },
+    habilidades: [
+      { nombre: "Cadena (Acción)", descripcion: "+5 al impacto, alcance 10 pies. Daño: 1d8+3 contundente. El objetivo queda Agarrado (escapa con una prueba de Fuerza o Acrobacias CD 13)." },
+      { nombre: "Llaves (Pasiva)", descripcion: "Abre todas las celdas y jaulas del Puesto." },
+      { nombre: "Silbato (Acción adicional)", descripcion: "Llegan 1d4 guardias del Puesto dos turnos después." }
+    ],
+    estrategia: "Agarra al más ágil y silba cuando se complica la pelea."
+  },
+  {
+    id: "tano",
+    imagen: "assets/enemigos/tano.png",
+    nombre: "Tano",
+    rol: "Músculo · Tanque",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 4,
+    pv: 45,
+    ca: 12,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 10, con: 16, int: 8, sab: 10, car: 8 },
+    habilidades: [
+      { nombre: "Puño (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 1d10+3 contundente." },
+      { nombre: "Empujón (Acción)", descripcion: "El golpe empuja al objetivo 10 pies si este falla una salvación de Fuerza CD 13." },
+      { nombre: "Callado (Pasiva)", descripcion: "Es inmune a Asustado y a las pruebas de Intimidación." },
+      { nombre: "Pose (Reacción)", descripcion: "Tiene resistencia al primer daño que recibe cada ronda." }
+    ],
+    estrategia: "No habla. Aguanta en la puerta y empuja a quien intenta pasar."
+  },
+  {
+    id: "migas",
+    imagen: "assets/enemigos/migas.png",
+    nombre: "Migas",
+    rol: "Rastreador",
+    tipo: "Bestia",
+    raza: "Perro",
+    nivel: 1,
+    pv: 11,
+    ca: 12,
+    velocidad: "40 pies",
+    stats: { fue: 8, des: 14, con: 12, int: 3, sab: 12, car: 6 },
+    habilidades: [
+      { nombre: "Mordida (Acción)", descripcion: "+4 al impacto, alcance 5 pies. Daño: 1d6+1 perforante." },
+      { nombre: "Olfato (Pasiva)", descripcion: "Detecta Nigredo y felinos a 60 pies." },
+      { nombre: "Ladrido (Acción adicional)", descripcion: "Avisa a todo el Puesto." }
+    ],
+    estrategia: "Ladra primero y muerde después. Sigue a quien huele a gato."
+  },
+  {
+    id: "orla",
+    imagen: "assets/enemigos/orla.png",
+    nombre: "Orla",
+    rol: "Arquera · Rastreadora",
+    tipo: "Humanoide",
+    raza: "Humana",
+    nivel: 4,
+    pv: 40,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 18, con: 12, int: 10, sab: 14, car: 10 },
+    habilidades: [
+      { nombre: "Flecha (Acción)", descripcion: "+6 al impacto, alcance 80/320 pies. Daño: 1d8+4 perforante." },
+      { nombre: "Rastro (Pasiva)", descripcion: "Ventaja en las pruebas para seguir huellas." },
+      { nombre: "Retirada (Acción adicional)", descripcion: "Se desengancha sin provocar ataques de oportunidad." },
+      { nombre: "Oído (Pasiva)", descripcion: "No se la puede sorprender." }
+    ],
+    estrategia: "Contratada por la Cofradía. Perdió a Verdam hace dos días y puede vender lo que sabe. Si ve que Verdam caza al culto y no a ellos, puede cambiar de bando."
+  },
+  {
+    id: "hargo",
+    imagen: "assets/enemigos/hargo.png",
+    nombre: "Hargo",
+    rol: "Bruto · Líder",
+    tipo: "Humanoide",
+    raza: "Orco",
+    nivel: 4,
+    pv: 78,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 20, des: 12, con: 18, int: 10, sab: 10, car: 12 },
+    equipo: ["Armadura de pecho (la guarda Fenn)"],
+    habilidades: [
+      { nombre: "Hacha (Acción)", descripcion: "+7 al impacto, alcance 5 pies. Daño: 2d8+5 cortante." },
+      { nombre: "Orden (Acción adicional)", descripcion: "Un aliado a 30 pies hace un ataque como reacción." },
+      { nombre: "Aguante (Pasiva)", descripcion: "Una vez por combate, al caer a 0 PV queda con 1 PV." },
+      { nombre: "Deuda (Pasiva)", descripcion: "Mientras proteja a quien lo liberó, tiene ventaja en las salvaciones contra miedo." }
+    ],
+    estrategia: "Aliado de primera línea. Estaba preso por negarse a cargar gente para la Cofradía. Fenn guarda su armadura de pecho: con ella tiene CA 16."
+  },
+  {
+    id: "ilda",
+    imagen: "assets/enemigos/ilda.png",
+    nombre: "Ilda",
+    rol: "Arquera · Aliada",
+    tipo: "Humanoide",
+    raza: "Elfa",
+    nivel: 4,
+    pv: 52,
+    ca: 14,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 18, con: 14, int: 12, sab: 14, car: 10 },
+    habilidades: [
+      { nombre: "Arco (Acción)", descripcion: "+6 al impacto, alcance 80/320 pies. Daño: 1d8+4 perforante." },
+      { nombre: "Brasa (Pasiva)", descripcion: "Una vez por turno, una flecha que impacta inflige 1d6 de daño de fuego adicional." },
+      { nombre: "Cicatriz (Pasiva)", descripcion: "Tiene resistencia al daño de fuego." },
+      { nombre: "Rastro (Pasiva)", descripcion: "Ventaja en las pruebas para seguir huellas de humanoides." },
+      { nombre: "Rencor (Pasiva)", descripcion: "Con Verdam a la vista, tiene ventaja en su primer ataque." }
+    ],
+    estrategia: "Estuvo en la aldea de Hornet la noche en que la quemaron. Vio a Verdam prender fuego a las casas y cree que fue él quien mató a todos. No sabe de qué murieron. Quiere matarlo y le pide a Hornet que no lo deje con vida."
+  },
+  {
+    id: "nisa",
+    imagen: "assets/enemigos/nisa.png",
+    nombre: "Nisa",
+    rol: "Guía · Aliada",
+    tipo: "Humanoide",
+    raza: "Goblin",
+    nivel: 1,
+    pv: 14,
+    ca: 13,
+    velocidad: "30 pies",
+    stats: { fue: 8, des: 14, con: 10, int: 10, sab: 12, car: 10 },
+    habilidades: [
+      { nombre: "Cuchillo (Acción)", descripcion: "+4 al impacto, alcance 5 pies. Daño: 1d4+2 cortante." },
+      { nombre: "Ruta (Pasiva)", descripcion: "Conoce el camino al Campamento y al Géiser. El grupo no se pierde en la niebla mientras la sigue." },
+      { nombre: "Escurridizo (Acción adicional)", descripcion: "Se esconde." },
+      { nombre: "Chispa (Acción, 1/día)", descripcion: "+4 al impacto, alcance 30 pies. Daño: 1d8 necrótico. Aprendió algo de lo que vio." }
+    ],
+    estrategia: "Presa joven que pide ayuda a gritos en las celdas. No pelea si puede evitarlo."
+  },
+  {
+    id: "mina",
+    imagen: "assets/enemigos/mina.png",
+    nombre: "Mina",
+    rol: "Niña misteriosa",
+    tipo: "Humanoide",
+    raza: "Misterio",
+    nivel: 1,
+    pv: 22,
+    ca: 12,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 12, con: 12, int: 8, sab: 10, car: 10 },
+    notas: [
+      "Niña de cuernos de carnero, ojos amarillos rasgados y pezuñas. Lleva un bozal de alambre porque muerde y bala."
+    ],
+    habilidades: [
+      { nombre: "Cabezazo (Acción)", descripcion: "+4 al impacto, alcance 5 pies. Daño: 1d6+2 contundente. Si el objetivo es Mediano o menor, cae Derribado." },
+      { nombre: "Mordisco (Acción)", descripcion: "+4 al impacto, alcance 5 pies. Daño: 1d6+2 perforante. No puede usarlo con el bozal puesto." },
+      { nombre: "Bozal (Pasiva)", descripcion: "Un aliado adyacente se lo quita con una acción." },
+      { nombre: "Llamada (Pasiva)", descripcion: "Cerca del Géiser sus cuernos brillan y el culto la siente a una milla." },
+      { nombre: "Cariño (Pasiva)", descripcion: "Tiene ventaja en las salvaciones mientras está adyacente a Mattei." }
+    ],
+    estrategia: "No habla. Se pega a Mattei. Es el vaso de Orrum, pero no se sabe de dónde viene ni qué es. La Cofradía la compró como animal raro. No lo expliques en esta ruta."
+  },
+  {
+    id: "osito",
+    imagen: "assets/enemigos/osito.png",
+    nombre: "Osito",
+    rol: "Bruto · Contrabando",
+    tipo: "Monstruosidad",
+    raza: "Oso hueco",
+    nivel: 4,
+    pv: 60,
+    ca: 14,
+    velocidad: "30 pies",
+    stats: { fue: 18, des: 10, con: 16, int: 3, sab: 10, car: 6 },
+    habilidades: [
+      { nombre: "Garra (Acción)", descripcion: "+6 al impacto, alcance 5 pies. Daño: 2d6+4 cortante." },
+      { nombre: "Abrazo (Acción adicional)", descripcion: "Si impactó con Garra, el objetivo queda Agarrado y recibe 2d8 de daño contundente al inicio de cada uno de sus turnos mientras siga Agarrado." },
+      { nombre: "Rugido (Acción, Recarga 5-6)", descripcion: "Las criaturas a 15 pies hacen una salvación de Sabiduría CD 13 o quedan Asustadas hasta el final de su siguiente turno." },
+      { nombre: "Hueco (Pasiva)", descripcion: "Al morir derrama Nigredo en un radio de 10 pies. Las criaturas ahí reciben 1d6 de daño necrótico." }
+    ],
+    estrategia: "Mercancía enjaulada. Si abren la jaula, ataca a quien tenga más cerca."
+  },
+  {
+    id: "sonrisa",
+    imagen: "assets/enemigos/sonrisa.png",
+    nombre: "Sonrisa",
+    rol: "Contrabando",
+    tipo: "Monstruosidad",
+    raza: "Anfibio",
+    nivel: 2,
+    pv: 22,
+    ca: 12,
+    velocidad: "30 pies, nadar 30 pies",
+    stats: { fue: 12, des: 14, con: 12, int: 4, sab: 10, car: 8 },
+    habilidades: [
+      { nombre: "Mordida (Acción)", descripcion: "+4 al impacto, alcance 5 pies. Daño: 1d6+2 perforante." },
+      { nombre: "Risa (Acción, Recarga 5-6)", descripcion: "Una criatura a 30 pies hace una salvación de Sabiduría CD 12 o queda Incapacitada hasta el final de su siguiente turno." },
+      { nombre: "Salto (Pasiva)", descripcion: "Salta 30 pies sin carrerilla." },
+      { nombre: "Viscoso (Pasiva)", descripcion: "Tiene ventaja contra ser Agarrado." }
+    ],
+    estrategia: "Mercancía enjaulada, anfibio de dientes humanos. Salta sobre quien tenga más cerca."
+  },
+  {
+    id: "bigotes",
+    imagen: "assets/enemigos/bigotes.png",
+    nombre: "Bigotes",
+    rol: "Cebo",
+    tipo: "Bestia",
+    raza: "Felino",
+    nivel: 0,
+    pv: 6,
+    ca: 13,
+    velocidad: "40 pies",
+    stats: { fue: 6, des: 16, con: 10, int: 3, sab: 12, car: 6 },
+    habilidades: [
+      { nombre: "Arañazo (Acción)", descripcion: "+4 al impacto, alcance 5 pies. Daño: 1d4+2 cortante." },
+      { nombre: "Cebo (Pasiva)", descripcion: "Guillotina lo huele a media milla." }
+    ],
+    estrategia: "Gato montés enjaulado en el Puesto. Es la razón de que Guillotina irrumpa en el claro."
+  },
+  {
+    id: "bartolo",
+    imagen: "assets/enemigos/bartolo.png",
+    nombre: "Bartolo",
+    rol: "Cocinero · Bruto",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 4,
+    pv: 62,
+    ca: 11,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 8, con: 16, int: 10, sab: 10, car: 12 },
+    habilidades: [
+      { nombre: "Cucharón (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 2d6+3 contundente." },
+      { nombre: "Anfitrión (Pasiva)", descripcion: "Tiene ventaja en las pruebas de Persuasión para que entren en su casa. Quien lo oye puede sospechar con una salvación de Sabiduría CD 12." },
+      { nombre: "Hambre (Acción adicional)", descripcion: "Si hay un cadáver reciente a 5 pies, se cura 2d6 PV." },
+      { nombre: "Menú (Pasiva)", descripcion: "Su despensa guarda los objetos de otros viajeros, entre ellos una flecha rota de Verdam." }
+    ],
+    estrategia: "Muy amable hasta que no lo es. El menú de la semana es el de la semana pasada."
+  },
+  {
+    id: "fermin",
+    imagen: "assets/enemigos/fermin.png",
+    nombre: "Fermín",
+    rol: "Hechicero de segunda",
+    tipo: "Humanoide",
+    raza: "Humano (cabeza de caballo cosida)",
+    nivel: 3,
+    pv: 34,
+    ca: 12,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 12, con: 12, int: 12, sab: 10, car: 14 },
+    habilidades: [
+      { nombre: "Botella (Acción)", descripcion: "+4 al impacto, alcance 5 pies. Daño: 1d6+2 contundente." },
+      { nombre: "Ebrio (Pasiva)", descripcion: "Tiene desventaja en las tiradas de ataque y ventaja en las salvaciones contra miedo." },
+      { nombre: "Aliento (Acción, 1/combate)", descripcion: "Cono de 15 pies. Salvación de Destreza CD 13: 2d6 de fuego, la mitad si la supera." },
+      { nombre: "Hipo (Reacción)", descripcion: "Cuando recibe daño, se teletransporta 10 pies en una dirección al azar." }
+    ],
+    estrategia: "Siempre con la botella. Ataca sin dirección y se teletransporta por accidente."
+  },
+  {
+    id: "nacho",
+    imagen: "assets/enemigos/nacho.png",
+    nombre: "Nacho",
+    rol: "Acechador",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 2,
+    pv: 18,
+    ca: 14,
+    velocidad: "30 pies",
+    stats: { fue: 8, des: 16, con: 10, int: 10, sab: 12, car: 8 },
+    habilidades: [
+      { nombre: "Cuchilla (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 1d4+3 cortante." },
+      { nombre: "Rendija (Pasiva)", descripcion: "Aparece desde una pared o el suelo. Si no lo vieron, su primer ataque tiene ventaja y los afectados están sorprendidos." },
+      { nombre: "Murmullo (Acción)", descripcion: "Narra en voz baja lo que hacen. Una criatura que lo oiga hace una salvación de Sabiduría CD 12 o tiene desventaja en las pruebas de Sigilo hasta el final de su siguiente turno." },
+      { nombre: "Escurridizo (Acción adicional)", descripcion: "Se esconde." }
+    ],
+    estrategia: "Vive en los huecos de la pared y se pasa el día mirando a quien se queda."
+  },
+  {
+    id: "garza",
+    imagen: "assets/enemigos/garza.png",
+    nombre: "Garza",
+    rol: "Médico · Tratos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 4,
+    pv: 44,
+    ca: 13,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 14, con: 12, int: 14, sab: 16, car: 12 },
+    habilidades: [
+      { nombre: "Pico (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 1d8+3 perforante." },
+      { nombre: "Receta (Acción, 1/día)", descripcion: "Toca a una criatura y le quita una enfermedad o una mutación leve de Nigredo. El máximo de PV del paciente baja 5 hasta un descanso largo." },
+      { nombre: "Humo (Acción, Recarga 5-6)", descripcion: "Cono de 15 pies. Salvación de Constitución CD 13 o las criaturas quedan Envenenadas hasta el final de su siguiente turno." },
+      { nombre: "Cuenta (Pasiva)", descripcion: "Anota a los que no pagaron. Si le pagan, cuenta por qué Verdam quema los cuerpos." }
+    ],
+    estrategia: "Médico con máscara de pájaro. Frena la plaga gris y los daños leves del Nigredo, pero cobra salud."
+  },
+  {
+    id: "hedda",
+    imagen: "assets/enemigos/hedda.png",
+    nombre: "Hedda",
+    rol: "Bruja oportunista",
+    tipo: "Humanoide",
+    raza: "Humana",
+    nivel: 5,
+    pv: 49,
+    ca: 13,
+    velocidad: "30 pies",
+    stats: { fue: 8, des: 12, con: 12, int: 14, sab: 14, car: 16 },
+    notas: [
+      "Pelo blanco, sombrero con ojos rojos y lengua dorada."
+    ],
+    habilidades: [
+      { nombre: "Daga (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 1d4+3 perforante." },
+      { nombre: "Maleficio (Acción)", descripcion: "Un objetivo a 30 pies hace una salvación de Sabiduría CD 14. Si falla, recibe 2d6 psíquico y queda Hechizado hasta el final de su siguiente turno. Si la supera, la mitad del daño y no queda Hechizado." },
+      { nombre: "Cuenta (Pasiva)", descripcion: "Lleva cuenta exacta de lo que cada uno debe." },
+      { nombre: "Ojos (Pasiva)", descripcion: "Ve invisibilidad y mentiras a 30 pies." },
+      { nombre: "Pacto (Acción, 1/día)", descripcion: "Ofrece a una criatura un favor de verdad a cambio de un precio que se paga más tarde." }
+    ],
+    estrategia: "Entró al culto por el poder y no por la fe. Sabe que Mina es el vaso y que Ulf se va a equivocar con Mattei, y no se lo dice a nadie. Vende al grupo el camino más corto. Si el ritual se tuerce, cambia de bando."
+  },
+  {
+    id: "dientes",
+    imagen: "assets/enemigos/dientes.png",
+    nombre: "Dientes",
+    rol: "Mordedor de claro",
+    tipo: "Monstruosidad",
+    raza: "Bestia nativa",
+    nivel: 4,
+    pv: 52,
+    ca: 13,
+    velocidad: "40 pies",
+    stats: { fue: 19, des: 12, con: 16, int: 3, sab: 12, car: 6 },
+    habilidades: [
+      { nombre: "Mordida (Acción)", descripcion: "+6 al impacto, alcance 5 pies. Daño: 2d8+4 perforante." },
+      { nombre: "Embestida (Pasiva)", descripcion: "Si se mueve al menos 20 pies en línea recta, su siguiente golpe inflige 2d8 de daño adicional y el objetivo hace una salvación de Fuerza CD 14 o cae Derribado." },
+      { nombre: "Furia (Pasiva)", descripcion: "Bajo la mitad de sus PV, ataca dos veces por acción de Atacar." },
+      { nombre: "Rastro (Pasiva)", descripcion: "Sigue la sangre a un cuarto de milla." }
+    ],
+    estrategia: "Carga contra el que sangra y no suelta."
+  },
+  {
+    id: "lengua",
+    imagen: "assets/enemigos/lengua.png",
+    nombre: "Lengua",
+    rol: "Acechador",
+    tipo: "Monstruosidad",
+    raza: "Pálido",
+    nivel: 3,
+    pv: 38,
+    ca: 14,
+    velocidad: "30 pies, trepar 30 pies",
+    stats: { fue: 14, des: 16, con: 14, int: 6, sab: 12, car: 8 },
+    habilidades: [
+      { nombre: "Lengua (Acción)", descripcion: "+6 al impacto, alcance 15 pies. Daño: 1d6+3 contundente. El objetivo queda Agarrado y es arrastrado 10 pies hacia ella." },
+      { nombre: "Trepar (Pasiva)", descripcion: "Su velocidad de trepar es igual a la de caminar." },
+      { nombre: "Eco (Acción)", descripcion: "Imita una voz que haya oído. Una criatura que la oiga hace una salvación de Sabiduría CD 13 o se acerca a la voz con su movimiento." }
+    ],
+    estrategia: "Imita a un compañero para separar al grupo y arrastra al que se acerca."
+  },
+  {
+    id: "bulto",
+    imagen: "assets/enemigos/bulto.png",
+    nombre: "Bulto",
+    rol: "Aberración lenta",
+    tipo: "Monstruosidad",
+    raza: "Cabeza de masa",
+    nivel: 4,
+    pv: 45,
+    ca: 11,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 8, con: 16, int: 3, sab: 8, car: 5 },
+    habilidades: [
+      { nombre: "Golpe (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 2d6+2 contundente." },
+      { nombre: "Tambaleo (Pasiva)", descripcion: "Si se ha movido en su turno, los ataques contra él tienen ventaja hasta su siguiente turno." },
+      { nombre: "Estallido (Pasiva)", descripcion: "Al morir revienta. Salvación de Constitución CD 13 en un radio de 10 pies: 2d6 necrótico, la mitad si la supera." },
+      { nombre: "Lento (Pasiva)", descripcion: "Siempre actúa último en la iniciativa." }
+    ],
+    estrategia: "Avanza sin sentido. Conviene matarlo desde lejos."
+  },
+  {
+    id: "lazaro",
+    imagen: "assets/enemigos/lazaro.png",
+    nombre: "Lázaro",
+    rol: "Testigo",
+    tipo: "No-muerto",
+    raza: "Humano",
+    nivel: 3,
+    pv: 40,
+    ca: 12,
+    velocidad: "30 pies",
+    stats: { fue: 14, des: 10, con: 16, int: 10, sab: 12, car: 8 },
+    habilidades: [
+      { nombre: "Puño (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 1d6+3 contundente." },
+      { nombre: "Testigo (Pasiva)", descripcion: "Cuenta lo de Verdam a quien lo trate con respeto. Verdam le disparó seis veces en el pecho y solo preguntó \"¿dónde se alimenta?\"." },
+      { nombre: "Persistir (Pasiva)", descripcion: "Una vez por combate, al caer a 0 PV queda con 1 PV." },
+      { nombre: "Resentido (Pasiva)", descripcion: "Es hostil hacia los cazadores de no-muertos y hacia quien se lo exige sin pedirlo bien." }
+    ],
+    estrategia: "Rubio, con abrigo y cigarro. Verdam lo dejó vivo para que avisara a los suyos. Puede aliarse contra Verdam o contra el culto."
+  },
+  {
+    id: "mirta",
+    imagen: "assets/enemigos/mirta.png",
+    nombre: "Mirta",
+    rol: "Acólita desquiciada",
+    tipo: "Humanoide",
+    raza: "Humana",
+    nivel: 4,
+    pv: 40,
+    ca: 12,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 14, con: 12, int: 8, sab: 12, car: 14 },
+    habilidades: [
+      { nombre: "Garras (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 1d6+3 cortante." },
+      { nombre: "Risa (Pasiva)", descripcion: "Aura de 10 pies. Las criaturas que empiezan su turno ahí hacen una salvación de Sabiduría CD 13 o tienen desventaja en las tiradas de ataque hasta el final de su turno." },
+      { nombre: "Chillido (Acción)", descripcion: "Radio de 10 pies. Salvación de Constitución CD 13: 2d6 de trueno y Sordo un turno; la mitad y sin Sordo si la supera." },
+      { nombre: "Hambre (Pasiva)", descripcion: "Si mata a una criatura, se cura 1d8 PV." }
+    ],
+    estrategia: "Hospitalaria hasta que se enoja. Dice que el Padre tiene hambre y que la pequeña con cuernos está por llegar."
+  },
+  {
+    id: "acolito",
+    imagen: "assets/enemigos/acolito.png",
+    nombre: "Acólito",
+    rol: "Culto",
+    tipo: "Humanoide",
+    raza: "Cultista",
+    nivel: 1,
+    pv: 18,
+    ca: 12,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 12, con: 12, int: 10, sab: 12, car: 10 },
+    habilidades: [
+      { nombre: "Puñal (Acción)", descripcion: "+4 al impacto, alcance 5 pies. Daño: 1d4+2 perforante." },
+      { nombre: "Cántico (Pasiva)", descripcion: "Si tres o más acólitos cantan a la vez, el ritual avanza una ronda." },
+      { nombre: "Fervor (Pasiva)", descripcion: "No huye ni se rinde." }
+    ],
+    estrategia: "Canta y se interpone. Mientras haya tres, el ritual no se detiene."
+  },
+  {
+    id: "ulf",
+    imagen: "assets/enemigos/ulf.png",
+    nombre: "Ulf",
+    rol: "Vidente · Líder del culto",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 5,
+    pv: 58,
+    ca: 12,
+    velocidad: "30 pies",
+    stats: { fue: 8, des: 10, con: 12, int: 12, sab: 16, car: 14 },
+    habilidades: [
+      { nombre: "Bastón (Acción)", descripcion: "+4 al impacto, alcance 5 pies. Daño: 1d6+2 contundente." },
+      { nombre: "Ojo (Pasiva)", descripcion: "Ve a través de la niebla y de la invisibilidad." },
+      { nombre: "Profecía (Reacción)", descripcion: "Impone desventaja o concede ventaja a un ataque a 30 pies." },
+      { nombre: "Visión (Acción, 1/combate)", descripcion: "Un objetivo a 30 pies hace una salvación de Sabiduría CD 14. Si falla, ve una escena de su pasado y pierde su siguiente turno." },
+      { nombre: "Cántico (Pasiva)", descripcion: "Dirige el ritual. Si muere antes de la quinta ronda, el ritual se detiene." }
+    ],
+    estrategia: "Vidente con un ojo enorme en la frente. Elige mal a la ofrenda: confunde a Mattei con la pequeña."
+  },
+  {
+    id: "jorund",
+    imagen: "assets/enemigos/jorund.png",
+    nombre: "Jorund",
+    rol: "Verdugo",
+    tipo: "Humanoide",
+    raza: "Troll",
+    nivel: 6,
+    pv: 90,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 20, des: 10, con: 18, int: 8, sab: 10, car: 10 },
+    habilidades: [
+      { nombre: "Garfio (Acción)", descripcion: "+7 al impacto, alcance 10 pies. Daño: 2d10+4 perforante. El objetivo queda Enganchado." },
+      { nombre: "Cadena (Acción adicional)", descripcion: "Arrastra 15 pies a una criatura Enganchada." },
+      { nombre: "Aguante (Pasiva)", descripcion: "Una vez por combate, al caer a 0 PV queda con 1 PV." }
+    ],
+    estrategia: "Engancha a uno y lo arrastra al círculo. Es quien agarra a Mattei por orden de Ulf."
+  },
+  {
+    id: "caminante",
+    imagen: "assets/enemigos/caminante.png",
+    nombre: "Caminante",
+    rol: "Guardián",
+    tipo: "Constructo",
+    raza: "Engranajes y hollín",
+    nivel: 6,
+    pv: 110,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 20, des: 8, con: 18, int: 3, sab: 10, car: 5 },
+    habilidades: [
+      { nombre: "Pisotón (Acción)", descripcion: "+7 al impacto, alcance 10 pies. Daño: 2d8+4 contundente." },
+      { nombre: "Marcha (Acción, Recarga 5-6)", descripcion: "Línea de 15 pies. Salvación de Destreza CD 14: 2d8 contundente, la mitad si la supera." },
+      { nombre: "Hollín (Acción adicional)", descripcion: "Nube de 15 pies de radio con visibilidad nula. Quien entra o empieza su turno ahí recibe 1d6 de daño necrótico." },
+      { nombre: "Núcleo (Pasiva)", descripcion: "Su espalda es un punto débil: tiene CA 12 desde detrás y los golpes críticos contra él infligen un dado adicional de daño." }
+    ],
+    estrategia: "Guardián del Eterno, al estilo de los caminantes de un patrón. Avanza en línea recta y pisotea."
+  },
+  {
+    id: "vigia",
+    imagen: "assets/enemigos/vigia.png",
+    nombre: "Vigía",
+    rol: "Centinela",
+    tipo: "Aberración",
+    raza: "Cuerpo de ojos",
+    nivel: 4,
+    pv: 48,
+    ca: 13,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 10, con: 14, int: 8, sab: 16, car: 6 },
+    habilidades: [
+      { nombre: "Rayo (Acción)", descripcion: "+6 al impacto, alcance 30 pies. Daño: 3d6 necrótico." },
+      { nombre: "Ojos (Pasiva)", descripcion: "No se la puede sorprender." },
+      { nombre: "Alarma (Acción adicional)", descripcion: "Llegan 1d4 acólitos dos turnos después." },
+      { nombre: "Mirada (Acción, 1/combate)", descripcion: "Una criatura a 30 pies hace una salvación de Sabiduría CD 13 o queda Asustada hasta el final de su siguiente turno." }
+    ],
+    estrategia: "Avisa antes de pelear. Dispara a distancia mientras llegan los demás."
+  },
+  {
+    id: "boca",
+    imagen: "assets/enemigos/boca.png",
+    nombre: "Boca",
+    rol: "Guardián hambriento",
+    tipo: "Aberración",
+    raza: "Encapuchada",
+    nivel: 4,
+    pv: 55,
+    ca: 12,
+    velocidad: "30 pies",
+    stats: { fue: 18, des: 10, con: 16, int: 6, sab: 12, car: 6 },
+    habilidades: [
+      { nombre: "Mordida (Acción)", descripcion: "+6 al impacto, alcance 5 pies. Daño: 2d8+4 perforante. Si el objetivo es Mediano o menor, queda Agarrado." },
+      { nombre: "Murmullo (Pasiva)", descripcion: "Aura de 10 pies. Las criaturas ahí tienen desventaja en las pruebas de Concentración." },
+      { nombre: "Tragar (Acción)", descripcion: "Traga a una criatura Agarrada por ella. La criatura queda Cegada y Restringida y recibe 2d6 de daño de ácido al inicio de cada uno de sus turnos." },
+      { nombre: "Hambre (Pasiva)", descripcion: "Se cura la mitad del daño que inflige con Mordida." }
+    ],
+    estrategia: "Agarra y traga al primero que se descuida."
+  },
+  {
+    id: "cresta",
+    imagen: "assets/enemigos/cresta.png",
+    nombre: "Cresta",
+    rol: "Depredador corrompido",
+    tipo: "Bestia",
+    raza: "Felino corrompido por Nigredo",
+    nivel: 5,
+    pv: 70,
+    ca: 15,
+    velocidad: "50 pies",
+    stats: { fue: 18, des: 18, con: 16, int: 4, sab: 14, car: 6 },
+    habilidades: [
+      { nombre: "Colmillos (Acción)", descripcion: "+7 al impacto, alcance 5 pies. Daño: 3d8+4 perforante. El objetivo sangra: recibe 1d6 por turno hasta que se cure." },
+      { nombre: "Niebla (Pasiva)", descripcion: "Tiene ventaja en las pruebas de Sigilo en niebla o penumbra." },
+      { nombre: "Erizar (Acción adicional)", descripcion: "Las criaturas a 10 pies hacen una salvación de Sabiduría CD 14 o quedan Asustadas hasta el final de su siguiente turno." }
+    ],
+    estrategia: "Acecha en la niebla. Guillotina viene por él y lo mata ante todos."
+  },
+  {
+    id: "aldo",
+    nombre: "Aldo",
+    rol: "Espectro lúcido",
+    tipo: "No-muerto",
+    raza: "Soldado de Brurland",
+    nivel: 2,
+    pv: 14,
+    ca: 15,
+    velocidad: "Vuelo 30 pies",
+    stats: { fue: 6, des: 14, con: 10, int: 10, sab: 12, car: 12 },
+    habilidades: [
+      { nombre: "Toque Espectral (Acción)", descripcion: "+5 al impacto, alcance 5 pies. Daño: 1d8 necrótico. Solo ataca si lo atacan." },
+      { nombre: "Atravesar (Pasiva)", descripcion: "Ignora el terreno difícil y puede atravesar criaturas." },
+      { nombre: "Lucidez (Pasiva)", descripcion: "Habla y razona. Es el único espectro que recuerda su nombre y a su capitán." },
+      { nombre: "Guía (Acción adicional)", descripcion: "Señala el rumbo hacia Ledros. El grupo tiene ventaja en el rastreo hacia él durante una hora." }
+    ],
+    estrategia: "\"Fuimos suyos. No nos suelta. Mátenlo y nos suelta.\" Pide que lo maten a él también. No explica qué es la armadura ni cómo llegó a serlo."
+  },
+  {
+    id: "orrum",
+    imagen: "assets/enemigos/orrum.png",
+    nombre: "Orrum",
+    rol: "Eterno · No se pelea",
+    tipo: "Aberración",
+    raza: "Cabra gigante antropomorfa",
+    nivel: 20,
+    stats: { fue: 30, des: 14, con: 30, int: 24, sab: 24, car: 22 },
+    notas: [
+      "Un Eterno. En vida fue un alquimista que hizo la Obra Mayor, trascendió y creó a los cambiantes. Fuerzas mayores destruyeron su cuerpo hacia la guerra de los demonios. Lo que queda busca un vaso.",
+      "No tiene PV efectivos: cualquier ataque lo atraviesa. Se retira solo después de la bendición.",
+      "Intenta forjar el rebis con Mina. Para sobreponerse a su cariño, hace pagar a Mattei lo que ella siente.",
+      "Frase al otorgar la marca: \"Y todo el mundo será tu enemigo, príncipe de los mil enemigos. Y cuando te atrapen, te matarán. Pero deben atraparte primero.\""
+    ],
+    habilidades: [
+      { nombre: "Empujón (Acción)", descripcion: "Aparta a todas las criaturas que lo ataquen a 40 pies y las derriba. No inflige daño." },
+      { nombre: "Aliento (Acción)", descripcion: "Cono de Nigredo de 30 pies. Quien no se aparta pierde su siguiente turno." },
+      { nombre: "Cuerno (Acción adicional)", descripcion: "Mueve a una criatura hasta 30 pies sin tirada." },
+      { nombre: "Peso (Pasiva)", descripcion: "Su presencia hace que la Marea del Géiser pulse una ronda más." },
+      { nombre: "Mil Enemigos (Maldición, Mattei)", descripcion: "Toda criatura indiferente hacia Mattei empieza hostil. Tiene desventaja en Persuasión con desconocidos. Los aliados del grupo no cambian." },
+      { nombre: "Atrapado (Maldición, Mattei)", descripcion: "Mientras esté Agarrado, Apresado, Paralizado o Incapacitado, todo ataque que lo golpee es crítico." },
+      { nombre: "Primero (Bendición, Mattei)", descripcion: "La primera vez por combate que una criatura intenta agarrarlo, apresarlo o dejarlo incapacitado, falla sin tirada." },
+      { nombre: "Fuga (Bendición, Mattei)", descripcion: "Su movimiento no provoca ataques de oportunidad. +10 pies de velocidad. Ventaja en las salvaciones de Destreza." },
+      { nombre: "Cebo (Bendición, Mattei)", descripcion: "Una vez por turno añade 1d6 de daño furtivo, sin necesitar ventaja ni aliado adyacente, contra una criatura que lo haya atacado o intentado agarrar desde su último turno." }
+    ],
+    estrategia: "No se pelea. Si lo atacan, usa Empujón y los ignora. Mira solo a Mattei y le pone la marca. Conserva algo de Mina y se detiene cuando lo ve."
   }
 ];
