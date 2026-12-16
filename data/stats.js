@@ -2290,5 +2290,43 @@ window.STATS = [
       { nombre: "Cebo (Bendición, Mattei)", descripcion: "Una vez por turno añade 1d6 de daño furtivo, sin necesitar ventaja ni aliado adyacente, contra una criatura que lo haya atacado o intentado agarrar desde su último turno." }
     ],
     estrategia: "No se pelea. Si lo atacan, usa Empujón y los ignora. Mira solo a Mattei y le pone la marca. Conserva algo de Mina y se detiene cuando lo ve."
+  },
+  {
+    id: "ledros",
+    personajeId: "ledros",
+    nombre: "Ledros",
+    rol: "Jefe · La Armadura Errante",
+    tipo: "No-muerto",
+    raza: "Armadura de almas",
+    nivel: 10,
+    pv: 520,
+    ca: 19,
+    velocidad: "40 pies",
+    stats: { fue: 24, des: 12, con: 22, int: 12, sab: 16, car: 18 },
+    notas: [
+      "Ficha para 5 jugadores de nivel 10. Con 4, quítale 100 PV. Con 6, súmale 100.",
+      "Salvaciones: Con +10, Sab +7. Competencia +4. Percepción pasiva 13.",
+      "Fases: la fase 1 va de 520 a 351 PV (Capitán), la fase 2 de 350 a 171 (Marea) y la fase 3 de 170 a 0 (Peso). Cambia de fase en cuanto cruza el umbral, aunque sea en mitad de un turno. Tiene tres acciones legendarias por ronda, que usa al final del turno de otra criatura.",
+      "Fase 1, Capitán. Pelea con el Mandoble y suelta almas. Habla sin sentido y casi nunca mira a quien ataca.",
+      "Fase 2, Marea. La coraza se agrieta. Gana la Marea de Almas y el Zarpazo de Almas, y suelta más almas por turno.",
+      "Fase 3, Peso. Se mueve 10 pies más rápido y su voz se aclara. Pide que lo terminen. Si lo matan, las almas se liberan.",
+      "Al llegar a 0 PV no muere de la forma habitual. La armadura se desploma y las almas atrapadas se sueltan en un resplandor. Es el objetivo del grupo: matarlo y liberar su alma.",
+      "Los espectros de la Espesura (Almas Errantes y Restos espectrales) vienen de él. Aldo es el único que habla."
+    ],
+    habilidades: [
+      { nombre: "Legión (Pasiva)", descripcion: "Su armadura es una masa de almas. Es inmune al daño necrótico y de veneno y a las condiciones Hechizado, Asustado, Agotamiento y Envenenado. Tiene resistencia al daño contundente, cortante y perforante de armas no mágicas. Es vulnerable al daño radiante." },
+      { nombre: "Música (Pasiva)", descripcion: "Una vez por ronda, una criatura a su vista que cante o toque música hace una prueba de Interpretación CD 16. Si la supera, Ledros hace una salvación de Sabiduría CD 17 o llora y pierde su acción adicional y su reacción hasta el inicio de su siguiente turno." },
+      { nombre: "Cuerpo prestado (Pasiva)", descripcion: "Al inicio de cada ronda, si hay barro, madera, piedra o raíces a 60 pies, un Alma Errante levanta unos Restos espectrales de ese material. Actúan en su iniciativa." },
+      { nombre: "Multiataque (Acción)", descripcion: "Hace tres ataques de Mandoble. Puede cambiar uno por Zarpazo de Almas (fase 2 y 3)." },
+      { nombre: "Mandoble (Acción)", descripcion: "+11 al impacto, alcance 10 pies, un objetivo. Daño: 2d12+7 cortante. Además inflige 1d8 de daño necrótico adicional." },
+      { nombre: "Zarpazo de Almas (Fase 2, Acción)", descripcion: "Un objetivo a 20 pies hace una salvación de Fuerza CD 17. Si falla, recibe 4d8 de daño necrótico y queda Agarrado por manos espectrales (escapa con una prueba de Fuerza o Acrobacias CD 17)." },
+      { nombre: "Marea de Almas (Fase 2, Acción, Recarga 5-6)", descripcion: "Todas las criaturas a 30 pies hacen una salvación de Sabiduría CD 17. Daño: 6d8 psíquico, la mitad si la superan. Las que fallan quedan Asustadas hasta el final de su siguiente turno." },
+      { nombre: "Liberar (Acción adicional)", descripcion: "Se desprenden 1d4 Almas Errantes (14 PV, CA 15) en espacios libres a 30 pies. En la fase 2 y 3, 1d4+1. No puede haber más de 8 en el campo a la vez." },
+      { nombre: "Orden de Capitán (Acción adicional)", descripcion: "Hasta dos espectros aliados a 60 pies hacen un ataque como reacción. Si son Restos, también se mueven hasta su velocidad." },
+      { nombre: "Parada de Capitán (Reacción)", descripcion: "Obtiene +4 a la CA contra un ataque cuerpo a cuerpo. Si el ataque falla, hace un Mandoble contra el atacante." },
+      { nombre: "Acciones legendarias (3 por ronda)", descripcion: "Paso (cuesta 1): se mueve hasta 30 pies sin provocar ataques de oportunidad. Alma (cuesta 1): un Alma Errante a 60 pies ataca con Toque Espectral. Llanto (cuesta 2): las criaturas a 20 pies hacen una salvación de Sabiduría CD 17 o pierden su reacción y tienen desventaja en su siguiente ataque." },
+      { nombre: "Descanso (Pasiva)", descripcion: "Al llegar a 0 PV, la armadura se desploma y las almas se sueltan en un resplandor. No vuelve a levantarse. Si alguna criatura le canta o le habla con respeto mientras cae, su voz se aclara por última vez." }
+    ],
+    estrategia: "No quiere pelear. Avanza hacia quien lo ve y las almas pelean por él. En la fase 1 usa el Mandoble contra quien tenga más cerca y suelta almas cada turno para rodear al grupo. En la fase 2 usa la Marea de Almas cuando haya tres o más a 30 pies y el Zarpazo contra quien intenta curar. En la fase 3 ya casi no se defiende y pide que lo terminen. Una canción lo detiene un momento: es lo que le costó al bardo que lo hizo llorar. Con 5 jugadores de nivel 10 empieza con estos PV. Si matarlo no es lo que buscas, el grupo puede dejarlo sin vida y que las almas se suelten solas."
   }
 ];
