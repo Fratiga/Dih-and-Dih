@@ -32,6 +32,7 @@
   // data/stats.js) o, si no tiene, las del compendio que se llamen como ella (sin el número de «Enumerar»)
   function estadisticasDe(o) {
     if (!o || o.tipo !== "imagen") return null;
+    if (o.capa && o.capa !== "fichas" && o.capa !== "gm") return null;
     const propias = o.datos && o.datos.estadisticas;
     if (propias && propias.stats) return Object.assign({ id: "obj:" + o.id, nombre: o.datos.nombre || "Sin nombre" }, propias);
     const n = norm(o.datos && o.datos.nombre);

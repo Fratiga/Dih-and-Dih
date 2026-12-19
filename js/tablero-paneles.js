@@ -1206,6 +1206,9 @@
     const datosCon = (q, extra) => ({ datos: Object.assign({}, q.datos, extra) });
     const algunoSinAjuste = todos.some(q => q.datos && q.datos.sinAjuste);
     const algunoSinMenu = todos.some(q => q.datos && q.datos.sinMenu);
+
+    // Turno, estados y ajustes de ficha solo para fichas (capa de fichas o del DJ), no para el mapa ni lo demás
+    const deFicha = o.capa === "fichas" || o.capa === "gm";
     const deLuz = o.capa === "luz" ? [
       o.tipo === "dibujo" ? { icono: "luz", texto: "Tipo de línea", sub: [["muro", "Muro (tapa la vista y el paso)"], ["puerta", "Puerta"], ["ventana", "Ventana (deja ver, no pasar)"]].map(([v, t]) => ({ texto: ((o.datos || {}).muro || "muro") === v ? "✓ " + t : t, accion: () => cambiarTodos(q => datosCon(q, { muro: v, trazo: TBLuz.COLOR_MURO[v] })) })) } : null,
       o.tipo === "dibujo" && (o.datos || {}).muro === "puerta" ? { icono: "candado", texto: (o.datos || {}).abierta ? "Cerrar la puerta" : "Abrir la puerta", accion: () => cambiarTodos(q => datosCon(q, { abierta: !(o.datos || {}).abierta })) } : null,
@@ -1224,15 +1227,15 @@
       { icono: "deshacer", texto: "Deshacer", apagado: !TB.puedeDeshacer(), accion: () => TB.deshacer() },
       { icono: "rehacer", texto: "Rehacer", apagado: !TB.puedeRehacer(), accion: () => TB.rehacer() },
       "-",
-      { icono: "turno", texto: "Añadir turno", accion: () => TB.anadirAlTurno(sel) },
-      ...(o.tipo === "imagen" ? [{ icono: "grupoDef", texto: "Estados", sub: itemsEstados(todos.filter(q => q.tipo === "imagen")) }] : []),
+      ...(deFicha ? [{ icono: "turno", texto: "Añadir turno", accion: () => TB.anadirAlTurno(sel) }] : []),
+      ...(o.tipo === "imagen" && deFicha ? [{ icono: "grupoDef", texto: "Estados", sub: itemsEstados(todos.filter(q => q.tipo === "imagen")) }] : []),
       { icono: "capas", texto: "Cambiar capa", sub: CAPAS.map(c => ({ icono: c.icono, texto: (o.capa === c.id ? "✓ " : "") + c.nombre, accion: () => cambiarTodos(() => ({ capa: c.id })) })) },
       { icono: "frente", texto: "Traer al frente", accion: () => TB.cambiarVarios(todos.map((q, i) => ({ id: q.id, cambios: { z: Math.max(...z) + 1 + i } }))) },
       { icono: "fondo", texto: "Enviar al reverso", accion: () => TB.cambiarVarios(todos.map((q, i) => ({ id: q.id, cambios: { z: Math.min(...z) - todos.length + i } }))) },
       { icono: "candado", texto: o.bloqueado ? "Quitar la cerradura" : "Colocación de la cerradura", accion: () => cambiarTodos(() => ({ bloqueado: !o.bloqueado })) },
       { icono: "transformar", texto: "Transformación avanzada", sub: itemsTransformacion(todos, true) },
       "-",
-      { icono: "ajustes", texto: "Ajustes de ficha…", apagado: todos.length > 1 || o.tipo !== "imagen", accion: () => ajustesFicha(id) },
+      ...(deFicha ? [{ icono: "ajustes", texto: "Ajustes de ficha…", apagado: todos.length > 1 || o.tipo !== "imagen", accion: () => ajustesFicha(id) }] : []),
       { icono: "papeleraR", texto: "Borrar", peligro: true, accion: () => TB.borrarObjetos(sel) }
     ]);
     menu(x, y, items);

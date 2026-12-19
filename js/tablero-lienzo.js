@@ -6,6 +6,8 @@
 (function () {
   const COLORES_BARRA = ["#80c080", "#7a9acb", "#b81c1c"];
   // Alto de cada barra y el hueco entre barras, según el ancho de la ficha (como en Roll20, crecen con ella)
+  // Las capas donde van fichas (con barras, estados y ajustes de ficha)
+  const esCapaFicha = o => o.capa === "fichas" || o.capa === "gm";
   const altoBarra = o => ((o.datos || {}).barraEstilo === "compacto" ? Math.max(4, Math.min(8, o.ancho * 0.06)) : Math.max(10, Math.min(26, o.ancho * 0.18)));
   const sepBarra = o => Math.max(1.5, altoBarra(o) * 0.09);
   const COLORES_BURBUJA = ["#78c878", "#7598d0", "#c0201d"];
@@ -942,7 +944,8 @@
     }
 
     function pintarDeco(n) {
-      const o = n.o, d = o.datos || {};
+      // Barras, estados y salvaciones son de fichas: lo de la capa del mapa (o de otras capas) no los lleva
+      const o = n.o, d = esCapaFicha(o) ? o.datos || {} : Object.assign({}, o.datos, { barras: [], estados: [], muerte: null });
       n.aura.destroyChildren();
       n.deco.destroyChildren();
       n.aura.position({ x: o.x, y: o.y });
@@ -1061,7 +1064,10 @@
       const comoJugador = !st.esGM || st.vistaJugador;
       const deJugador = st.esGM ? (o.controlan_todos || (o.controladores || []).length > 0) : controla(o);
       const aOscuras = st.luzOn && comoJugador && o.capa === "fichas" && !deJugador && pintorLuz && !pintorLuz.visible(o.x, o.y);
-      n.g.visible(!(gm && st.vistaJugador) && !(o.capa === "luz" && comoJugador) && !aOscuras);
+      // Como en Roll20: la ficha que sale de los límites de la página no la ven los jugadores (ni su vida); el DJ sí
+      const m = medidas();
+      const fuera = comoJugador && st.escena && o.capa === "fichas" && o.tipo === "imagen" && (o.x < 0 || o.y < 0 || o.x > m.w || o.y > m.h);
+      n.g.visible(!(gm && st.vistaJugador) && !(o.capa === "luz" && comoJugador) && !aOscuras && !fuera);
       n.deco.visible(n.g.visible() && (!st.opc.decoHover || o.tipo === "pin" || !!n.encima || st.seleccion.has(o.id)));
       n.aura.visible(n.g.visible());
       if (gm && !st.vistaJugador && st.capa !== "gm") n.g.opacity((o.opacidad == null ? 1 : o.opacidad) * 0.55);
@@ -1149,7 +1155,7 @@
       selUI.destroyChildren();
       const ids = [...st.seleccion];
       const n = ids.length === 1 && st.nodos.get(ids[0]);
-      if (!n || st.herr !== "seleccionar" || n.o.tipo !== "imagen" || n.o.capa === "luz" || !(st.esGM || controla(n.o))) { lUI.batchDraw(); return; }
+      if (!n || st.herr !== "seleccionar" || n.o.tipo !== "imagen" || !esCapaFicha(n.o) || !(st.esGM || controla(n.o))) { lUI.batchDraw(); return; }
       const o = n.o, z = zoom(), k = 1 / z, d = o.datos || {};
       const barras = [0, 1, 2].map(i => Object.assign({ valor: "", max: "" }, (d.barras || [])[i]));
       const nb = (d.barras || []).filter(b => b && parseFloat(b.max) > 0 && (st.esGM || controla(o) || b.ver)).length;
@@ -1485,7 +1491,7 @@
           return;
         }
         if (n.o.tipo === "texto" && (st.esGM || n.o.autor === st.uid)) { editarTexto(n); return; }
-        if (op.onAbrirAjustes && (st.esGM || controla(n.o))) op.onAbrirAjustes(n.o.id);
+        if (op.onAbrirAjustes && esCapaFicha(n.o) && (st.esGM || controla(n.o))) op.onAbrirAjustes(n.o.id);
       });
       n.g.on("click tap", e => { if (n.o.tipo === "pin" && e.evt.button !== 2 && op.onPin) op.onPin(n.o.id); });
     }
@@ -2083,7 +2089,8 @@
         contenedor.style.background = (escena && escena.opciones && escena.opciones.colorTablero) || "#3d4048";
         programarFondo();
         lMapa.batchDraw();
-        st.nodos.forEach(pintarDeco);
+        st.nodos.forEach(n => { pintarDeco(n); aplicarAtributos(n); });
+        lObj.batchDraw();
         redibujarVista();
       },
       setObjetos: ponerObjetos,
