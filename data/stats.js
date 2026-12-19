@@ -1728,7 +1728,7 @@ window.STATS = [
   {
     id: "migas",
     imagen: "assets/enemigos/migas.png",
-    nombre: "Migas",
+    nombre: "Tango",
     rol: "Rastreador",
     tipo: "Bestia",
     raza: "Perro",
@@ -1853,7 +1853,7 @@ window.STATS = [
   {
     id: "osito",
     imagen: "assets/enemigos/osito.png",
-    nombre: "Osito",
+    nombre: "Bruno",
     rol: "Bruto · Contrabando",
     tipo: "Monstruosidad",
     raza: "Oso hueco",
@@ -1873,7 +1873,7 @@ window.STATS = [
   {
     id: "sonrisa",
     imagen: "assets/enemigos/sonrisa.png",
-    nombre: "Sonrisa",
+    nombre: "Vito",
     rol: "Contrabando",
     tipo: "Monstruosidad",
     raza: "Anfibio",
@@ -1893,7 +1893,7 @@ window.STATS = [
   {
     id: "bigotes",
     imagen: "assets/enemigos/bigotes.png",
-    nombre: "Bigotes",
+    nombre: "Nilo",
     rol: "Cebo",
     tipo: "Bestia",
     raza: "Felino",
@@ -2015,7 +2015,7 @@ window.STATS = [
   {
     id: "dientes",
     imagen: "assets/enemigos/dientes.png",
-    nombre: "Dientes",
+    nombre: "Rufo",
     rol: "Mordedor de claro",
     tipo: "Monstruosidad",
     raza: "Bestia nativa",
@@ -2233,7 +2233,7 @@ window.STATS = [
   {
     id: "cresta",
     imagen: "assets/enemigos/cresta.png",
-    nombre: "Cresta",
+    nombre: "Moro",
     rol: "Depredador corrompido",
     tipo: "Bestia",
     raza: "Felino corrompido por Nigredo",
