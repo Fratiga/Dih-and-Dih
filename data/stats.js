@@ -268,6 +268,7 @@ window.STATS = [
   },
   {
     id: "alma-errante",
+    imagen: "assets/enemigos/alma-errante.png",
     nombre: "Alma Errante",
     rol: "Espíritu",
     tipo: "No-muerto",
@@ -2246,6 +2247,7 @@ window.STATS = [
   },
   {
     id: "aldo",
+    imagen: "assets/enemigos/alma-errante.png",
     nombre: "Aldo",
     rol: "Espectro lúcido",
     tipo: "No-muerto",
