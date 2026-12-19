@@ -250,6 +250,7 @@ window.STATS = [
   },
   {
     id: "restos-de-ledros",
+    imagen: "assets/enemigos/restos-de-ledros-barro.png",
     nombre: "Restos espectrales",
     rol: "Infantería",
     tipo: "No-muerto",
@@ -892,6 +893,7 @@ window.STATS = [
   },
   {
     id: "restos-de-ledros-piedra",
+    imagen: "assets/enemigos/restos-de-ledros-piedra.png",
     personajeId: "ledros",
     nombre: "Restos espectrales (Piedra)",
     rol: "Infantería",
@@ -914,6 +916,7 @@ window.STATS = [
   },
   {
     id: "restos-de-ledros-madera",
+    imagen: "assets/enemigos/restos-de-ledros-madera.png",
     personajeId: "ledros",
     nombre: "Restos espectrales (Madera)",
     rol: "Infantería",
@@ -936,6 +939,7 @@ window.STATS = [
   },
   {
     id: "restos-de-ledros-barro",
+    imagen: "assets/enemigos/restos-de-ledros-barro.png",
     personajeId: "ledros",
     nombre: "Restos espectrales (Barro)",
     rol: "Infantería",
