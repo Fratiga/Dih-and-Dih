@@ -802,7 +802,7 @@
     if (!o) return;
     const gm = TB.esGM();
     const d = JSON.parse(JSON.stringify(o.datos || {}));
-    const barras = [0, 1, 2].map(i => Object.assign({ valor: "", max: "", ver: true, editar: false, texto: "editores" }, (d.barras || [])[i]));
+    const barras = [0, 1, 2, 3].map(i => Object.assign({ valor: "", max: "", ver: true, editar: false, texto: "editores" }, (d.barras || [])[i]));
     const auras = [0, 1].map(i => Object.assign({ radio: "", forma: "circulo", color: i ? "#5ce58f" : "#ffff99", opacidad: 0.35, ver: true }, (d.auras || [])[i]));
     const cuerpo = el(`<div></div>`);
     const pestanas = el(`<div class="tb-pestanas-modal"><button type="button" class="activo" data-p="det">Detalles</button>${gm && !plantilla ? `<button type="button" data-p="notas">Notas del DJ</button>` : ""}</div>`);
@@ -840,7 +840,7 @@
     barras.forEach((b, i) => {
       const puede = gm || b.editar;
       const fila = el(`<div class="tb-barra-cfg">
-        <span class="tb-bola" style="background:${["#5cb85c", "#4f8fd6", "#d9534f"][i]}"></span><input type="text" maxlength="20" inputmode="text" data-v ${puede ? "" : "disabled"}>
+        <span class="tb-bola" style="background:${["#5cb85c", "#4f8fd6", "#d9534f", "#c9a10a"][i]}"></span><input type="text" maxlength="20" inputmode="text" data-v ${puede ? "" : "disabled"}>
         <span>/</span><input type="text" maxlength="20" inputmode="text" data-m ${puede ? "" : "disabled"}>
         <select data-enlace ${gm ? "" : "disabled"} title="Atributo: la barra sigue los PV de esa ficha del compendio"><option value="">Ninguno</option>${(TB.fichas || []).map(fc => `<option value="${esc(fc.id)}">PV de ${esc(fc.nombre)}</option>`).join("")}${b.enlace && !(TB.fichas || []).some(fc => fc.id === b.enlace) ? `<option value="${esc(b.enlace)}">PV de una ficha</option>` : ""}</select>
         ${gm ? `<span style="position:relative"><button type="button" class="tb-kebab" data-k>⋮</button>

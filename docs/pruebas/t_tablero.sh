@@ -105,7 +105,7 @@ comprobar "y lo que parece número, como número" "number|7|20" "$(sql "select j
 contiene "el texto de una barra tiene un máximo" "$(como "$U1" "select tablero_barra_texto('$F1', 1, repeat('a', 21), '1');")" "Valor no válido"
 contiene "con texto tampoco cambia una barra que el GM no deja editar" "$(como "$U1" "select tablero_barra_texto('$F1', 2, '1', '2');")" "No puedes cambiar esa barra"
 contiene "no cambia barras de fichas ajenas" "$(como "$U2" "select tablero_barra('$F1', 1, 0, 20);")" "No puedes cambiar esa barra"
-contiene "barra 4 no existe" "$(como "$ADMIN" "select tablero_barra('$F1', 4, 0, 1);")" "Valor no válido"
+contiene "barra 5 no existe" "$(como "$ADMIN" "select tablero_barra('$F1', 5, 0, 1);")" "Valor no válido"
 como "$ADMIN" "select tablero_barra('$GM', 3, 50, 60);" >/dev/null
 comprobar "el GM cambia cualquier barra, aunque la ficha no tuviera barras" "50|3" "$(sql "select (datos->'barras'->2->>'valor') || '|' || jsonb_array_length(datos->'barras') from tablero_objetos where id = '$GM'")"
 

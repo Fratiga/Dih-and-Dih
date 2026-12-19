@@ -4,13 +4,16 @@
    aparte para que no giren con la ficha. No guarda nada: avisa a la app (opciones.on*) y la app decide.
 ============================================================================= */
 (function () {
-  const COLORES_BARRA = ["#80c080", "#7a9acb", "#b81c1c"];
+  // Verde, azul, roja y una cuarta amarilla (opcional, para un recurso: ki, inspiración, cargas...)
+  const COLORES_BARRA = ["#80c080", "#7a9acb", "#b81c1c", "#c9a10a"];
+  // Una barra con valor y sin máximo se ve llena, solo con su número (como en Roll20)
+  const sinMaximo = b => !!b && (b.max === "" || b.max == null) && b.valor !== "" && b.valor != null;
   // Alto de cada barra y el hueco entre barras, según el ancho de la ficha (como en Roll20, crecen con ella)
   // Las capas donde van fichas (con barras, estados y ajustes de ficha)
   const esCapaFicha = o => o.capa === "fichas" || o.capa === "gm";
   const altoBarra = o => ((o.datos || {}).barraEstilo === "compacto" ? Math.max(4, Math.min(8, o.ancho * 0.06)) : Math.max(10, Math.min(26, o.ancho * 0.18)));
   const sepBarra = o => Math.max(1.5, altoBarra(o) * 0.09);
-  const COLORES_BURBUJA = ["#78c878", "#7598d0", "#c0201d"];
+  const COLORES_BURBUJA = ["#78c878", "#7598d0", "#c0201d", "#c9a10a"];
   const AZUL_SEL = "#6b84f5";
   // Rueda dentada de la tuerca (8 dientes) y el icono de estados, dibujados a mano
   const RUEDA = (() => {
@@ -962,11 +965,11 @@
       // Barras
       const compacto = d.barraEstilo === "compacto";
       const hb = altoBarra(o), sb = sepBarra(o), w = Math.max(o.ancho, 30);
-      const barras = disfrazado ? [] : (d.barras || []).map((b, i) => ({ b, i })).filter(({ b }) => b && parseFloat(b.max) > 0 && (st.esGM || controla(o) || b.ver));
+      const barras = disfrazado ? [] : (d.barras || []).map((b, i) => ({ b, i })).filter(({ b }) => b && (parseFloat(b.max) > 0 || sinMaximo(b)) && (st.esGM || controla(o) || b.ver));
       const debajo = d.barraPos === "debajo";
       barras.forEach(({ b, i }, k) => {
         const y = debajo ? o.alto / 2 + 3 + k * (hb + sb) : -o.alto / 2 - 3 - (barras.length - k) * (hb + sb);
-        const frac = Math.max(0, Math.min(1, (parseFloat(b.valor) || 0) / parseFloat(b.max)));
+        const frac = sinMaximo(b) ? 1 : Math.max(0, Math.min(1, (parseFloat(b.valor) || 0) / parseFloat(b.max)));
         n.deco.add(new Konva.Rect({ x: -w / 2, y, width: w, height: hb, fill: "rgba(0,0,0,.2)", cornerRadius: hb / 2 }));
         // La parte llena, exacta: recortada dentro de la barra redondeada, sin ancho mínimo (antes, por debajo de
         // cierto valor siempre se veía el mismo circulito y quitar vida no se notaba)
@@ -987,9 +990,9 @@
         }
         const verTexto = !compacto && ((b.texto || "editores") === "todos" || ((b.texto || "editores") === "editores" && (st.esGM || controla(o))));
         const fs = hb * 0.74, comun = { fontSize: fs, fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "bold", fill: "#fff", stroke: "#000", strokeWidth: fs * 0.2, lineJoin: "round", fillAfterStrokeEnabled: true, y: y + (hb - fs) / 2 + fs * 0.06 };
-        if (verTexto) n.deco.add(new Konva.Text(Object.assign({ x: -w / 2, width: w, align: "center", text: `${b.valor}/${b.max}` }, comun)));
+        if (verTexto) n.deco.add(new Konva.Text(Object.assign({ x: -w / 2, width: w, align: "center", text: sinMaximo(b) ? String(b.valor) : `${b.valor}/${b.max}` }, comun)));
         // Por encima del máximo, un «+» al final de la barra; por debajo de cero, un «−». Se ven aunque el número esté oculto.
-        if (!compacto && b.valor !== "" && b.valor != null) {
+        if (!compacto && b.valor !== "" && b.valor != null && !sinMaximo(b)) {
           const signo = parseFloat(b.valor) > parseFloat(b.max) ? "+" : parseFloat(b.valor) < 0 ? "−" : "";
           if (signo) n.deco.add(new Konva.Text(Object.assign({ x: w / 2 - hb * 0.95, text: signo }, comun)));
         }
@@ -1157,8 +1160,8 @@
       const n = ids.length === 1 && st.nodos.get(ids[0]);
       if (!n || st.herr !== "seleccionar" || n.o.tipo !== "imagen" || !esCapaFicha(n.o) || !(st.esGM || controla(n.o))) { lUI.batchDraw(); return; }
       const o = n.o, z = zoom(), k = 1 / z, d = o.datos || {};
-      const barras = [0, 1, 2].map(i => Object.assign({ valor: "", max: "" }, (d.barras || [])[i]));
-      const nb = (d.barras || []).filter(b => b && parseFloat(b.max) > 0 && (st.esGM || controla(o) || b.ver)).length;
+      const barras = [0, 1, 2, 3].map(i => Object.assign({ valor: "", max: "" }, (d.barras || [])[i]));
+      const nb = (d.barras || []).filter(b => b && (parseFloat(b.max) > 0 || sinMaximo(b)) && (st.esGM || controla(o) || b.ver)).length;
       const hb = altoBarra(o) + sepBarra(o);
       const ocupaArriba = d.barraPos === "debajo" ? 0 : nb * hb;
       const yArriba = o.y - o.alto / 2 - ocupaArriba - 62 * k;
@@ -1176,7 +1179,9 @@
       };
       barras.forEach((b, i) => {
         // Orden de Roll20: rojo (barra 3) a la izquierda, verde (barra 1) en medio, azul (barra 2) a la derecha
-        const lugar = [0, 1, -1][i];
+        // La cuarta (amarilla) solo sale si la ficha la usa
+        if (i === 3 && b.valor === "" && b.max === "") return;
+        const lugar = [0, 1, -1, 2][i];
         const g = boton(o.x + lugar * 44 * k, yArriba, "", "text");
         disco(g, COLORES_BURBUJA[i]);
         const txt = b.valor === "" || b.valor == null ? "" : String(b.valor);

@@ -403,7 +403,7 @@ declare
   m jsonb;
 begin
   if auth.uid() is null then raise exception 'Inicia sesión.'; end if;
-  if p_n not between 1 and 3 or char_length(coalesce(p_valor, '')) > 20 or char_length(coalesce(p_max, '')) > 20 then raise exception 'Valor no válido.'; end if;
+  if p_n not between 1 and 4 or char_length(coalesce(p_valor, '')) > 20 or char_length(coalesce(p_max, '')) > 20 then raise exception 'Valor no válido.'; end if;
   v := case when p_valor is null then 'null'::jsonb when btrim(p_valor) ~ '^-?\d+(\.\d+)?$' then to_jsonb(btrim(p_valor)::numeric) else to_jsonb(btrim(p_valor)) end;
   m := case when p_max is null then 'null'::jsonb when btrim(p_max) ~ '^-?\d+(\.\d+)?$' then to_jsonb(btrim(p_max)::numeric) else to_jsonb(btrim(p_max)) end;
   if (jsonb_typeof(v) = 'number' and abs(v::text::numeric) > 1000000) or (jsonb_typeof(m) = 'number' and abs(m::text::numeric) > 1000000) then raise exception 'Valor no válido.'; end if;
@@ -435,7 +435,7 @@ declare
   b jsonb;
 begin
   if auth.uid() is null then raise exception 'Inicia sesión.'; end if;
-  if p_n not between 1 and 3 or abs(coalesce(p_valor, 0)) > 1000000 or abs(coalesce(p_max, 0)) > 1000000 then raise exception 'Valor no válido.'; end if;
+  if p_n not between 1 and 4 or abs(coalesce(p_valor, 0)) > 1000000 or abs(coalesce(p_max, 0)) > 1000000 then raise exception 'Valor no válido.'; end if;
   select * into o from tablero_objetos where id = p_id for update;
   if not found then raise exception 'Esa ficha no existe.'; end if;
   b := coalesce(o.datos -> 'barras' -> (p_n - 1), '{}'::jsonb);
