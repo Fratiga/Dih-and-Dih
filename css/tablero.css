@@ -782,3 +782,10 @@ body.tb.tb-oscuro .tb-aviso-valores { background: #3a3220; border-color: #8a7330
 .tb-pag.pag-antes { box-shadow: calc(-4px * var(--tb-k)) 0 0 var(--tb-acento, #c2185b); }
 .tb-pag.pag-despues { box-shadow: calc(4px * var(--tb-k)) 0 0 var(--tb-acento, #c2185b); }
 .tb-paginas-carpeta.soltando-pag, .tb-paginas-tarjetas.soltando-pag { outline: calc(2px * var(--tb-k)) dashed var(--tb-acento, #c2185b); outline-offset: calc(2px * var(--tb-k)); }
+
+/* Marcadores por secciones */
+.tb-estados-tabs { display: flex; flex-wrap: wrap; gap: calc(4px * var(--tb-k)); padding: calc(6px * var(--tb-k)) calc(4px * var(--tb-k)) calc(2px * var(--tb-k)) calc(40px * var(--tb-k)); }
+.tb-estados-tabs button { border: 1px solid var(--tb-borde, #555); background: none; color: inherit; border-radius: 999px; padding: calc(3px * var(--tb-k)) calc(10px * var(--tb-k)); font-size: calc(12px * var(--tb-k)); cursor: pointer; }
+.tb-estados-tabs button.activo { background: var(--tb-acento); border-color: var(--tb-acento); color: #fff; }
+.tb-estados-sec { margin: calc(8px * var(--tb-k)) calc(4px * var(--tb-k)) 0 calc(40px * var(--tb-k)); padding-bottom: calc(2px * var(--tb-k)); border-bottom: 1px solid var(--tb-borde, #555); font-size: calc(11px * var(--tb-k)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
+.tb-estados-sub { margin: calc(6px * var(--tb-k)) calc(4px * var(--tb-k)) 0 calc(40px * var(--tb-k)); font-size: calc(12px * var(--tb-k)); font-weight: 600; opacity: .8; }
