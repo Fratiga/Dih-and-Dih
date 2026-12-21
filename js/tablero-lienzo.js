@@ -200,7 +200,7 @@
     const opcLuz = () => (st.escena && st.escena.opciones && st.escena.opciones.luz) || {};
     function bloqueaMovimiento() { const L = opcLuz(), b = L.bloquear || "luz"; return !!window.TBLuz && (b === "siempre" || (b === "luz" && !!L.activa)); }
     let luzPendiente = false;
-    const ANIMADOS = { casteo_notas: 1, casteo_cartas: 1, fumando: 1, raudo: 1, furia_salvaje: 1, marca_cazador: 1, inspiracion_bardica: 1, heroismo: 1, manto_inspiracion: 1, magia_reforzante: 1, zorro: 1, zorro_defensa: 1, zorro_ataque: 1, zorro_inmolar: 1,
+    const ANIMADOS = { casteo_notas: 1, casteo_cartas: 1, fumando: 1, raudo: 1, furia_salvaje: 1, marca_cazador: 1, inspiracion_bardica: 1, heroismo: 1, manto_inspiracion: 1, magia_reforzante: 1, defensa_paciente: 1, paso_viento: 1, oculto: 1, pies_ligeros: 1, zorro: 1, zorro_defensa: 1, zorro_ataque: 1, zorro_inmolar: 1,
       jefe_fase1: 1, jefe_fase2: 1, jefe_fase3: 1, forma_intangible: 1, forma_densa: 1, forma_extensa: 1, jefe_carga: 1, jefe_expuesto: 1 };
     // Los que se dibujan detrás de la ficha y de sus barras
     const FONDO = { jefe_fase1: 1, jefe_fase2: 1, jefe_fase3: 1, forma_extensa: 1 };
@@ -637,6 +637,50 @@
           const g = c.createRadialGradient(px, py, 0, px, py, rad);
           g.addColorStop(0, `rgba(215,215,222,${alfa})`); g.addColorStop(1, "rgba(215,215,222,0)");
           c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
+        }
+      } else if (id === "defensa_paciente") {
+        // Defensa del paciente: dos siluetas fantasma que se apartan a los lados, como quien esquiva, y un anillo tranquilo
+        for (const s of [-1, 1]) {
+          const off = s * R * (0.12 + 0.1 * Math.sin(t * 3.2 + (s > 0 ? 0 : 1.6)));
+          c.globalAlpha = 0.28 + 0.1 * Math.sin(t * 3.2 + s); c.strokeStyle = "#bfe8ff"; c.lineWidth = R * 0.06;
+          c.beginPath(); c.arc(x + off, y, R * 1.0, 0, Math.PI * 2); c.stroke();
+        }
+        c.globalAlpha = 0.55; c.strokeStyle = "#e8f7ff"; c.lineWidth = R * 0.03; c.setLineDash([R * 0.18, R * 0.12]);
+        c.lineDashOffset = -t * R * 0.4;
+        c.beginPath(); c.arc(x, y, R * 1.16, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+      } else if (id === "paso_viento") {
+        // Paso del viento: corrientes que suben en espiral alrededor de la ficha
+        c.lineCap = "round";
+        for (let i = 0; i < 9; i++) {
+          const f = (t * 0.8 + i / 9) % 1, ang = i * 0.7 + f * Math.PI * 2.2;
+          const rx = R * (1.05 + 0.12 * Math.sin(i)), py = y + R * 0.95 - f * R * 1.9, px = x + Math.cos(ang) * rx;
+          const delante = Math.sin(ang) > 0;
+          c.globalAlpha = Math.sin(f * Math.PI) * (delante ? 0.75 : 0.35); c.strokeStyle = delante ? "#e6fff6" : "#b5e6d6"; c.lineWidth = R * 0.05;
+          c.beginPath(); c.ellipse(x, py, rx, R * 0.22, 0, ang - 0.55, ang); c.stroke();
+        }
+      } else if (id === "oculto") {
+        // Oculto: humo oscuro que envuelve el borde de la ficha y se mueve despacio
+        const velo = c.createRadialGradient(x, y, R * 0.55, x, y, R * 1.35);
+        velo.addColorStop(0, "rgba(12,12,18,0)"); velo.addColorStop(0.6, "rgba(12,12,18,.38)"); velo.addColorStop(1, "rgba(12,12,18,0)");
+        c.fillStyle = velo; c.beginPath(); c.arc(x, y, R * 1.35, 0, Math.PI * 2); c.fill();
+        for (let i = 0; i < 11; i++) {
+          const ang = i * 0.571 + t * 0.35 * (i % 2 ? 1 : -0.7), rr = R * (0.98 + 0.1 * Math.sin(t * 1.3 + i * 2.1));
+          c.globalAlpha = 0.3 + 0.12 * Math.sin(t * 1.7 + i); c.fillStyle = i % 3 ? "#1a1a24" : "#2c2c3a";
+          c.beginPath(); c.arc(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr, R * (0.24 + 0.06 * Math.sin(t + i)), 0, Math.PI * 2); c.fill();
+        }
+      } else if (id === "pies_ligeros") {
+        // Pies ligeros: huellas doradas que dan la vuelta a la presa y se van borrando
+        const n = 10, paso = (t * 2.2) % n;
+        for (let k = 0; k < n; k++) {
+          const edad = (paso - k + n) % n, a = Math.max(0, 1 - edad / 5);
+          if (a <= 0) continue;
+          const ang = k / n * Math.PI * 2 - Math.PI / 2, lado = k % 2 ? 1 : -1, rr = R * (1.22 + lado * 0.06);
+          const px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr;
+          c.save(); c.translate(px, py); c.rotate(ang + Math.PI);
+          c.globalAlpha = a * 0.9; c.fillStyle = "#ffcf5a";
+          c.beginPath(); c.ellipse(0, 0, R * 0.065, R * 0.11, 0, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.ellipse(0, -R * 0.15, R * 0.05, R * 0.05, 0, 0, Math.PI * 2); c.fill();
+          c.restore();
         }
       } else if (id === "raudo") {
         // Líneas de velocidad por detrás y ráfagas de viento girando

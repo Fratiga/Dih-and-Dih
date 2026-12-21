@@ -813,6 +813,9 @@ begin
         or (nuevo in ('raudo', 'marca_cazador') and nombre !~ '\mcassius\M')
         or (nuevo in ('inspiracion_bardica', 'heroismo', 'manto_inspiracion') and nombre !~ '\mryn\M')
         or (nuevo in ('furia_salvaje', 'magia_reforzante') and nombre !~ '\mhooey\M')
+        or (nuevo in ('defensa_paciente', 'paso_viento') and nombre !~ '\menzo\M')
+        or (nuevo = 'oculto' and nombre !~ '\m(edge|mattei)\M')
+        or (nuevo = 'pies_ligeros' and nombre !~ '\mmattei\M')
         or ((nuevo like 'jefe\_%' or nuevo like 'forma\_%') and nombre !~ '\melemental\M') then
         raise exception 'Ese estado es de otro personaje.';
       end if;
@@ -894,7 +897,7 @@ begin
   if not tablero_i_jugador() then raise exception 'Para jugar en el tablero necesitas tener un side. Pídeselo al DJ.'; end if;
   dador := case p_estado when 'raudo' then 'cassius' when 'marca_cazador' then 'cassius'
     when 'inspiracion_bardica' then 'ryn' when 'heroismo' then 'ryn' when 'manto_inspiracion' then 'ryn'
-    when 'magia_reforzante' then 'hooey' end;
+    when 'magia_reforzante' then 'hooey' when 'pies_ligeros' then 'mattei' end;
   if dador is null then raise exception 'Ese estado no se puede dar.'; end if;
   select * into o from tablero_objetos where id = p_objeto;
   if not found then raise exception 'Esa ficha ya no existe.'; end if;
