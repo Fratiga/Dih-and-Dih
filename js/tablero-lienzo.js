@@ -674,7 +674,8 @@
         for (let k = 0; k < n; k++) {
           const edad = (paso - k + n) % n, a = Math.max(0, 1 - edad / 5);
           if (a <= 0) continue;
-          const ang = k / n * Math.PI * 2 - Math.PI / 2, lado = k % 2 ? 1 : -1, rr = R * (1.22 + lado * 0.06);
+          // avanzan en sentido contrario a las agujas del reloj (la huella mira hacia ahí)
+          const ang = -k / n * Math.PI * 2 - Math.PI / 2, lado = k % 2 ? 1 : -1, rr = R * (1.22 + lado * 0.06);
           const px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr;
           c.save(); c.translate(px, py); c.rotate(ang + Math.PI);
           c.globalAlpha = a * 0.9; c.fillStyle = "#ffcf5a";
