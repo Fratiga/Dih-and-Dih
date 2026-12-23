@@ -677,10 +677,15 @@
           // avanzan en sentido contrario a las agujas del reloj, con la punta del pie hacia donde caminan
           const ang = -k / n * Math.PI * 2 - Math.PI / 2, lado = k % 2 ? 1 : -1, rr = R * (1.22 + lado * 0.06);
           const px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr;
-          c.save(); c.translate(px, py); c.rotate(ang);
+          // Una huella de verdad (planta, talón y cinco dedos en la punta), para que se lea hacia dónde va;
+          // el pie izquierdo y el derecho son espejo uno del otro
+          c.save(); c.translate(px, py); c.rotate(ang); c.scale(lado, 1);
           c.globalAlpha = a * 0.9; c.fillStyle = "#ffcf5a";
-          c.beginPath(); c.ellipse(0, 0, R * 0.065, R * 0.11, 0, 0, Math.PI * 2); c.fill();
-          c.beginPath(); c.ellipse(0, -R * 0.15, R * 0.05, R * 0.05, 0, 0, Math.PI * 2); c.fill();
+          const pie = (ex, ey, rx, ry) => { c.beginPath(); c.ellipse(ex * R, ey * R, rx * R, ry * R, 0, 0, Math.PI * 2); c.fill(); };
+          pie(0.004, -0.02, 0.06, 0.07);   // planta
+          pie(0.012, 0.075, 0.042, 0.05);  // talón
+          pie(-0.034, -0.118, 0.024, 0.026); pie(-0.006, -0.13, 0.017, 0.018); pie(0.017, -0.124, 0.015, 0.016);
+          pie(0.037, -0.111, 0.013, 0.014); pie(0.053, -0.093, 0.011, 0.012);
           c.restore();
         }
       } else if (id === "raudo") {
