@@ -71,15 +71,35 @@ Lo resuelve el servidor y es determinista: con los mismos ejércitos sale siempr
 
 ## Equilibrio
 
-Con la simulación (`docs/pruebas/t_hueste_sim.sql`, política simple sin relanzar):
+Simulación del 24-dic-2026 (`docs/pruebas/t_hueste_sim.sql`, 300 expediciones por casilla), con las reglas completas: condiciones, caminos «Misterio», relanzamientos y formación. Tres formas de jugar el encuentro:
 
-| Hueste | Zona y grado | Gana | Llega al jefe |
-|---|---|---|---|
-| Juramento, Cacería, Carne | Mravec I | 30 % | 86 % |
-| + Sombra | Mravec I | 75 % | 94 % |
-| + Sombra | Mravec III | 15 % | 65 % |
+- **Sencillo:** no relanza ni toca la formación.
+- **Jugador:** fija los dados cuya cara vale más que la media de ese dado y relanza el resto; delante los más duros, detrás los que más pegan, en la reserva los más flojos.
+- **Techo:** sabe si va a ganar y relanza y prueba formaciones hasta que una gana. Es el máximo con la tirada, no con el botín.
 
-Un jugador real relanza y elige mejor, así que debería ir algo por encima. El presupuesto de cada encuentro es `8 + 4,6·paso + 0,32·paso² + 5·(grado − 1)`.
+En las tres el botín es tosco (reliquia si la hay; si no, la primera opción, y las tallas caen en una cara al azar), así que un jugador que talla con cabeza irá algo por encima.
+
+| Hueste | Zona y grado | Sencillo | Jugador | Techo | Llega al jefe (jugador) |
+|---|---|---|---|---|---|
+| Juramento, Cacería, Carne | Mravec I | 40 % | 55 % | 77 % | 95 % |
+| Juramento, Cacería, Carne | Mravec III | 5 % | 6 % | 17 % | 70 % |
+| + Sombra | Mravec I | 78 % | 97 % | 99 % | 100 % |
+| + Sombra | Mravec III | 29 % | 56 % | 76 % | 89 % |
+| + Sombra | Mravec V | 1 % | 4 % | 12 % | 26 % |
+| Juramento, Cacería, Sombra, Dunas | Genevia I | 57 % | 77 % | 90 % | 100 % |
+| Juramento, Cacería, Sombra, Dunas | Genevia III | 6 % | 17 % | 32 % | 88 % |
+| Juramento, Sombra, Dunas, Marea | Osses I | 47 % | 76 % | 90 % | 99 % |
+| Juramento, Sombra, Dunas, Marea | Osses III | 4 % | 9 % | 20 % | 72 % |
+| Arcano, Sombra, Dunas, Marea | Osses V | 0 % | 0 % | 0 % | 14 % |
+
+Lo que dice:
+
+- Relanzar y colocar bien vale mucho: entre 15 y 30 puntos en los grados I y III con cuatro dados.
+- El salto del grado I al III es muy brusco fuera de Mravec (Genevia de 77 % a 17 %, Osses de 76 % a 9 %). Casi siempre se llega al jefe y se pierde ahí: el muro es el jefe, no la ruta.
+- El grado V es imposible tal como está: en Osses ni el techo gana nunca, y la mitad de las expediciones no pasa del paso 5.
+- Con cuatro dados el grado I de Mravec es casi un paseo (97 %). Está bien para aprender, pero es poco reto.
+
+El presupuesto de cada encuentro es `8 + 4,6·paso + 0,32·paso² + 5·(grado − 1)`.
 
 ## Arte
 
