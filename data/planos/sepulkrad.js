@@ -10,11 +10,11 @@ window.PLANOS.sepulkrad = {
   subtitulo: "Capital de la Unión de Osses",
   lugarId: "sepulkrad",
   semilla: 6113,
-  ancho: 2400,
+  ancho: 2700,
   alto: 1700,
   metrosPorUnidad: 1.5,
   interior: true,
-  centro: [1180, 860],
+  centro: [1330, 860],
 
   // la ciudad de arriba: anillos (radios) y avenidas en estrella
   anillos: [430, 530, 640, 745],
@@ -85,16 +85,16 @@ window.PLANOS.sepulkrad = {
   ],
   // lo que se ve de Karnhold en el borde del plano
   fuera: [
-    { id: "karnhold", nombre: "Karnhold", centro: [2300, 1160], radio: 250, dxEtiqueta: -60, dyEtiqueta: -40 }
+    { id: "karnhold", nombre: "Karnhold", centro: [2441, 1158], radio: 240, dxEtiqueta: -60, dyEtiqueta: -40 }
   ],
 
   caminos: [
-    { id: "karnhold", nombre: "Camino de Karnhold", destino: "Karnhold", lugarId: "karnhold", angulo: 15, hacia: [2057, 1095], serpentea: 0, sinLetrero: true },
-    { id: "descanso", nombre: "Camino del Descanso", destino: "Descanso de los Vivos", lugarId: "descanso-de-los-vivos", angulo: 45, hacia: [2060, 1740] },
-    { id: "sur", nombre: "Camino de Broneland", destino: "Fuerte Desdén", lugarId: "fuerte-desden", angulo: 75, hacia: [1416, 1740], ancho: 9 },
-    { id: "fauces", nombre: "Camino de los cazadores", destino: "Fauces Grises", lugarId: "fauces-grises", angulo: 135, hacia: [300, 1740] },
-    { id: "fosonegro", nombre: "Camino de las canteras", destino: "Fosonegro", lugarId: "fosonegro", angulo: 195, hacia: [-40, 533] },
-    { id: "catedra", nombre: "Camino de la Cátedra", destino: "Cátedra de Ceniza", lugarId: "catedra-de-ceniza", angulo: 285, hacia: [1421, -40] }
+    { id: "karnhold", nombre: "Camino de Karnhold", destino: "Karnhold", lugarId: "karnhold", angulo: 15, hacia: [2209, 1096], serpentea: 0, sinLetrero: true },
+    { id: "descanso", nombre: "Camino del Descanso", destino: "Descanso de los Vivos", lugarId: "descanso-de-los-vivos", angulo: 45, hacia: [2210, 1740] },
+    { id: "sur", nombre: "Camino de Broneland", destino: "Fuerte Desdén", lugarId: "fuerte-desden", angulo: 75, hacia: [1566, 1740], ancho: 9 },
+    { id: "fauces", nombre: "Camino de los cazadores", destino: "Fauces Grises", lugarId: "fauces-grises", angulo: 135, hacia: [450, 1740] },
+    { id: "fosonegro", nombre: "Camino de las canteras", destino: "Fosonegro", lugarId: "fosonegro", angulo: 195, hacia: [-40, 493] },
+    { id: "catedra", nombre: "Camino de la Cátedra", destino: "Cátedra de Ceniza", lugarId: "catedra-de-ceniza", angulo: 285, hacia: [1571, -40] }
   ],
 
   comercios: {
