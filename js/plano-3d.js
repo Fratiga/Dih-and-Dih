@@ -15,7 +15,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
 import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
 import { construirRecinto } from "./plano-3d-recinto.js?v=33";
-import { construirBosque } from "./plano-3d-bosque.js?v=1";
+import { construirBosque } from "./plano-3d-bosque.js?v=3";
 import { construirOcupacion } from "./plano-3d-ocupacion.js?v=4";
 import { construirFosa } from "./plano-3d-fosa.js?v=3";
 
@@ -207,14 +207,32 @@ export function montar(caja, modelo, opciones = {}) {
   const matMar = new THREE.MeshLambertMaterial({ color: 0x5d7fb0 });
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H * 3), matMar);
   mar.rotation.x = -Math.PI / 2; mar.position.y = NIVEL_MAR; mar.receiveShadow = true; escena.add(mar);
-  if (P.interior) {
-    // ciudad de interior: no hay mar, y la tierra sigue más allá del plano hasta perderse en la niebla (nada de tabla flotando)
-    mar.visible = false;
-    const M = Math.max(W, H) * 3, fuera = new THREE.Shape([[-M, -M], [W + M, -M], [W + M, H + M], [-M, H + M]].map(q => new THREE.Vector2(X(q[0]), Z(q[1]))));
-    fuera.holes.push(new THREE.Path(modelo.costa.tierra.map(q => new THREE.Vector2(X(q[0]), Z(q[1])))));
-    const g = new THREE.ShapeGeometry(fuera); g.rotateX(Math.PI / 2);
+  /* la tierra sigue más allá del plano hasta perderse en la niebla: ningún plano queda como una tabla flotando.
+     Sin mar (ciudades de interior, el bosque), alrededor de todo el plano; con costa, solo del lado de tierra,
+     con la costa prolongada en línea recta y su acantilado sobre el mar. */
+  const sinMar = !!P.interior || modelo.costa.linea.length < 2;
+  let enTierraFuera = () => true;   // si un punto de fuera del plano es tierra (para árboles y caminos)
+  {
+    const M = Math.max(W, H) * 3, T = modelo.costa.tierra, v2 = q => new THREE.Vector2(X(q[0]), Z(q[1]));
+    const formas = [], cortes = [];
+    if (sinMar) {
+      mar.visible = false;
+      const f = new THREE.Shape([[-M, -M], [W + M, -M], [W + M, H + M], [-M, H + M]].map(v2)); f.holes.push(new THREE.Path(T.map(v2))); formas.push(f);
+    } else {
+      const L = modelo.costa.linea, ymin = Math.min(...T.map(q => q[1])), arriba = T.filter(q => q[1] <= ymin + 1), xmin = Math.min(...arriba.map(q => q[0])), xmax = Math.max(...arriba.map(q => q[0]));   // los bordes del plano, no las puntas de la costa
+      const izq = L.reduce((a, q) => (q[0] < a[0] ? q : a)), der = L.reduce((a, q) => (q[0] > a[0] ? q : a)), yL = izq[1], yR = der[1];
+      formas.push(new THREE.Shape([[-M, -M], [W + M, -M], [W + M, ymin], [-M, ymin]].map(v2)), new THREE.Shape([[-M, ymin], [xmin, ymin], [xmin, yL], [-M, yL]].map(v2)), new THREE.Shape([[xmax, ymin], [W + M, ymin], [W + M, yR], [xmax, yR]].map(v2)));
+      cortes.push([[-M, yL], [xmin, yL]], [[xmax, yR], [W + M, yR]]);
+      enTierraFuera = (x, y) => y < ymin || (x < xmin && y < yL - 15) || (x > xmax && y < yR - 15);
+    }
+    const g = new THREE.ShapeGeometry(formas); g.rotateX(Math.PI / 2);
     const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[2 * i] = p.getX(i) / ESCALA.grano; uv[2 * i + 1] = p.getZ(i) / ESCALA.grano; } g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     const matFuera = tierra.material[0].clone(); matFuera.side = THREE.DoubleSide; const alrededor = new THREE.Mesh(g, matFuera); alrededor.receiveShadow = true; escena.add(alrededor);
+    if (cortes.length) {   // acantilado de la costa prolongada
+      const pos = []; for (const [a, b] of cortes) { const A = v2(a), B = v2(b); pos.push(A.x, 0, A.y, B.x, 0, B.y, B.x, NIVEL_MAR - 1, B.y, A.x, 0, A.y, B.x, NIVEL_MAR - 1, B.y, A.x, NIVEL_MAR - 1, A.y); }
+      const gc = new THREE.BufferGeometry(); gc.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); gc.computeVertexNormals();
+      const matRoca = tierra.material[1].clone(); matRoca.side = THREE.DoubleSide; matRoca.map = null; escena.add(new THREE.Mesh(gc, matRoca));
+    }
   }
   /* orilla: textura pintada sobre el mar a lo largo de la costa. Agua clara que se desvanece, una línea de
      espuma pegada a la orilla y dos líneas de olas cortadas más afuera. Se pinta con trazos de canvas
@@ -326,7 +344,7 @@ export function montar(caja, modelo, opciones = {}) {
       let pts = c.puntos;
       // en las ciudades de interior, los caminos que salen del plano siguen hasta perderse en la niebla
       const u = pts[pts.length - 1], v = pts[pts.length - 2];
-      if (P.interior && (u[0] < 20 || u[1] < 20 || u[0] > W - 20 || u[1] > H - 20)) { const dx = u[0] - v[0], dy = u[1] - v[1], l = Math.hypot(dx, dy) || 1; pts = pts.concat([[u[0] + dx / l * 1400, u[1] + dy / l * 1400]]); }
+      if ((u[0] < 20 || u[1] < 20 || u[0] > W - 20 || u[1] > H - 20) && enTierraFuera(u[0] + (u[0] - v[0]) * 3, u[1] + (u[1] - v[1]) * 3)) { const dx = u[0] - v[0], dy = u[1] - v[1], l = Math.hypot(dx, dy) || 1; pts = pts.concat([[u[0] + dx / l * 1400, u[1] + dy / l * 1400]]); }
       cinta(m, pts, (c.ancho || 5) / 2, col);
     }
     m.usar("empedrado");
@@ -468,15 +486,15 @@ export function montar(caja, modelo, opciones = {}) {
   }
 
   /* ---------------- árboles (instancias, sobre el relieve): copa de tres masas con tronco, cipreses aparte ---------------- */
-  // en las ciudades de interior también hay árboles fuera del plano, con la misma mezcla que dentro
+  // fuera del plano también hay árboles, con la misma mezcla que cerca del borde (el bosque pone los suyos)
   const copasTodas = modelo.copas.slice();
-  if (P.interior && modelo.copas.length) {
+  if (!esBosque && modelo.copas.length) {
     let s = 7741; const az = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     const fueraDeCiudad = modelo.copas.filter(c => c[0] < W * 0.15 || c[0] > W * 0.85 || c[1] < H * 0.15 || c[1] > H * 0.85), base = fueraDeCiudad.length ? fueraDeCiudad : modelo.copas;
     const n = Math.min(2600, Math.round(base.length * 3));
     for (let i = 0; i < n; i++) {
       const x = -900 + az() * (W + 1800), y = -900 + az() * (H + 1800);
-      if (x > -4 && x < W + 4 && y > -4 && y < H + 4) continue;
+      if ((x > -4 && x < W + 4 && y > -4 && y < H + 4) || !enTierraFuera(x, y)) continue;
       const m = base[Math.floor(az() * base.length)]; copasTodas.push([x, y, m[2], m[3]]);
     }
   }

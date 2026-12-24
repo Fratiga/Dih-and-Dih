@@ -21,6 +21,10 @@ export function construirBosque(ctx) {
   m.usar("hierba");
   const musgo = color("#5b6a40");
   for (let x = 0; x < W; x += 16) { const x2 = Math.min(W, x + 16), y1 = modelo.lindeY(x), y2 = modelo.lindeY(x2); m.quad([X(x), 0.06, Z(0)], [X(x2), 0.06, Z(0)], [X(x2), 0.06, Z(y2)], [X(x), 0.06, Z(y1)], musgo); }
+  // el bosque sigue fuera del plano: musgo arriba y a los lados hasta el linde
+  const FUERA = 900;
+  m.quad([X(-FUERA), 0.06, Z(-FUERA)], [X(W + FUERA), 0.06, Z(-FUERA)], [X(W + FUERA), 0.06, Z(0)], [X(-FUERA), 0.06, Z(0)], musgo);
+  for (const [xa, xb] of [[-FUERA, 0], [W, W + FUERA]]) for (let x = xa; x < xb; x += 30) { const x2 = Math.min(xb, x + 30); m.quad([X(x), 0.06, Z(0)], [X(x2), 0.06, Z(0)], [X(x2), 0.06, Z(modelo.lindeY(x2))], [X(x), 0.06, Z(modelo.lindeY(x))], musgo); }
   for (const s of modelo.sitios) if (s.tipo !== "granero") abanico(m.usar("hierba"), s.claro, 0.12, s.tipo === "quebrados" ? color("#948f62") : color("#8c9a5a"));
   // ciénaga: charcas oscuras con orilla de barro y juncos
   for (const ch of modelo.charcas) {
@@ -50,7 +54,17 @@ export function construirBosque(ctx) {
 
   /* ---------------- árboles: copas instanciadas; tronco solo en los de borde ---------------- */
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), EJE = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-  const frondosas = modelo.copas.filter(c => c[3] !== 3), coniferas = modelo.copas.filter(c => c[3] === 3), conTronco = modelo.copas.filter(c => c[4]);
+  // árboles de fuera del plano: más espaciados y algo mayores, para que el bosque no se corte en el borde
+  const copasFuera = [];
+  { let s = 9127; const az = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const dentro = modelo.copas.filter(c => !c[4] && c[1] < modelo.lindeY(c[0]));
+    for (let i = 0; i < 16000 && dentro.length; i++) {
+      const x = -900 + az() * (W + 1800), y = -900 + az() * 2400;
+      if ((x >= 0 && x <= W && y >= 0) || y > modelo.lindeY(x) - 6) continue;
+      const c = dentro[Math.floor(az() * dentro.length)]; copasFuera.push([x, y, c[2] * 1.6, c[3], 0]);
+    } }
+  const todas = modelo.copas.concat(copasFuera);
+  const frondosas = todas.filter(c => c[3] !== 3), coniferas = todas.filter(c => c[3] === 3), conTronco = modelo.copas.filter(c => c[4]);
   const matCopa = new THREE.MeshLambertMaterial({ flatShading: true });
   const geoFrondosa = new THREE.IcosahedronGeometry(1, 0);
   const geoConifera = (() => { const a = new THREE.ConeGeometry(1, 1.6, 7, 1, true); a.translate(0, 0.8, 0); const b = new THREE.ConeGeometry(0.72, 1.3, 7, 1, true); b.translate(0, 1.55, 0); const P = [], N = []; for (const g of [a, b]) { const n = g.toNonIndexed(); P.push(...n.attributes.position.array); } const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.computeVertexNormals(); return geo; })();
