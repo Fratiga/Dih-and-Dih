@@ -634,7 +634,7 @@ Informe por consola: `node tests/brawl-cuerpo.ts [personaje] [animación]`.
 - Imita la selección de Smash: arriba, la rejilla del elenco con los retratos normales; abajo, una tarjeta por jugador.
 - Al elegir un personaje, su retrato pasa a la versión «pick», en la rejilla y en la tarjeta, hasta que empieza la partida.
 - Retratos del usuario: originales en `assets/rosterimagenes` (1024 px, sin subir a git); copias a 384 px en `app/src/brawl/elenco`.
-- Elenco y cuáles son jugables en `app/src/brawl/elenco.ts`. Hoy son Torvrena, Cassius, Darian, Eledar, Hooey, Laia y Ryn, más los dos maniquíes. Solo se juega con Torvrena y los maniquíes; los demás salen con «Pronto» y no dejan empezar.
+- Elenco y cuáles son jugables en `app/src/brawl/elenco.ts`. Hoy son Torvrena, Cassius, Darian, Eledar, Hooey, Laia y Ryn, más los dos maniquíes. Se juega con Torvrena, Cassius, Hooey (desde el 24-dic-2026) y los maniquíes; los demás salen con «Pronto» y no dejan empezar.
 
 ### Ritmo de ligeros y medios, y zancadas (10-dic-2026)
 

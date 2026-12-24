@@ -322,6 +322,62 @@ GUIONES["cassius-kit"] = {
     ...mov("sin perdón", [B.ABA, B.ABA | B.DER, B.DER | B.MED | B.FUE], 140, COLOCAR(200, 420) + "medidor(0, 300);"),
   ],
 };
+/* ---------- Hooey (24-dic-2026): los guiones de siempre con él (índice 4 en PERSONAJES), su reposo, sus golpes y su
+   kit entero con los ocho efectos de Magia salvaje ---------- */
+const MAGIA = (n, extra = "") => `{ const l = e.p.luchadores[0]; l.recursos.enFuria = 400; l.recursos.magia = ${n}; ${extra} }`;
+for (const id of ["suelo", "aire", "aereos", "reacciones", "desplazamiento", "momentos"]) {
+  GUIONES[`hooey-${id}`] = { ...GUIONES[id], luchadores: [4, 1] };
+}
+GUIONES["hooey-reposo"] = { luchadores: [4, 1], fuentes: ["maniqui", "maniqui"], pasos: [
+  paso("reposo (con sus gestos de perro)", 0, 1, 470, COLOCAR(250, 480)),
+  paso("reposo en furia", 0, 1, 120, COLOCAR(250, 480) + MAGIA(6)),
+] };
+GUIONES["hooey-golpes"] = {
+  luchadores: [4, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    paso("ligero (pum te pego)", B.LIG, 1, 34, COLOCAR(250, 286)),
+    paso("medio (barrido)", B.MED, 1, 46, COLOCAR(250, 290)),
+    paso("fuerte (martillazo)", B.FUE, 1, 70, COLOCAR(250, 292)),
+    paso("fuerte cargado", B.FUE, 50, 70, COLOCAR(250, 292)),
+    paso("barrigazo (fuerte abajo)", B.ABA | B.FUE, 1, 70, COLOCAR(250, 300)),
+    paso("ligero arriba", B.ARR | B.LIG, 1, 30, COLOCAR(250, 480)),
+    paso("medio arriba", B.ARR | B.MED, 1, 44, COLOCAR(250, 480)),
+    paso("martillazo arriba (antiaéreo)", B.ARR | B.FUE, 1, 64, COLOCAR(250, 480)),
+    paso("panzada (ligero corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 480)), paso("", B.DER | 2048 | B.LIG, 1, 50),
+    paso("pulso (fuerte corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 480)), paso("", B.DER | 2048 | B.FUE, 1, 60),
+    paso("burla: se rasca", 1 << 12, 1, 70, COLOCAR(250, 480)),
+    paso("burla: se sacude", 1 << 12, 1, 70, COLOCAR(250, 480)),
+  ],
+};
+GUIONES["hooey-kit"] = {
+  luchadores: [4, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    ...mov("tragar, masticar y escupir", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 100, COLOCAR(285, 318)),
+    ...mov("tragar y escupir arriba", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 0, COLOCAR(285, 318)), paso("", B.ARR, 90, 20),
+    ...mov("tragar que falla", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 40, COLOCAR(250, 480)),
+    ...mov("hechizo de mentira", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.LIG], 70, COLOCAR(250, 296)),
+    ...mov("estirarse hacia arriba", [B.ABA, B.ARR | B.LIG], 70, COLOCAR(250, 480)),
+    ...mov("entrar en furia (con un segmento)", [B.ABA, 0, B.ABA | B.LIG], 60, COLOCAR(250, 480) + "medidor(0, 100);"),
+    paso("magia 1: estallido necrótico (escudo)", 0, 1, 50, COLOCAR(250, 480) + MAGIA(1, "l.recursos.escudo = 15;")),
+    ...mov("magia 2: teletransporte", [B.ABA, 0, B.ABA | B.LIG], 40, COLOCAR(250, 360) + MAGIA(2, "l.recursos.telT = 0;")),
+    paso("magia 3: espíritu", 0, 1, 130, COLOCAR(220, 420) + MAGIA(3, "l.recursos.espT = 2;")),
+    paso("magia 4: martillo arrojadizo", B.MED, 1, 80, COLOCAR(220, 420) + MAGIA(4)),
+    paso("magia 5: espinas", 0, 1, 50, COLOCAR(250, 480) + MAGIA(5)),
+    paso("magia 6: luces", 0, 1, 60, COLOCAR(250, 480) + MAGIA(6)),
+    paso("magia 7: enredaderas", 0, 1, 60, COLOCAR(250, 300) + MAGIA(7)),
+    paso("magia 8: rayo de luz", 0, 1, 70, COLOCAR(220, 420) + MAGIA(8, "l.recursos.rayoT = 2;")),
+    paso("agarre que falla", B.AGA, 1, 44, COLOCAR(250, 420)),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 318)), paso("lanzar adelante", B.DER, 1, 50),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 318)), paso("lanzar atrás", B.IZQ, 1, 50),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 318)), paso("lanzar arriba", B.ARR, 1, 50),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 318)), paso("lanzar abajo (martillazo)", B.ABA, 1, 56),
+    ...mov("furia total (definitiva)", [B.ABA, B.ABA | B.DER, B.DER | B.MED | B.FUE], 110, COLOCAR(220, 420) + "medidor(0, 300);"),
+  ],
+};
+GUIONES["hooey-aereos-contacto"] = {
+  ...GUIONES["cassius-aereos-contacto"], luchadores: [4, 1],
+};
+
 const G = GUIONES[guionId];
 if (!G) { console.error(`Guion desconocido: ${guionId}. Hay: ${Object.keys(GUIONES).join(", ")}`); process.exit(1); }
 

@@ -39,5 +39,38 @@ Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×8:
 - **Boca:** la primera versión tenía boca de rana, con dientes apretados y una boca abierta al gritar. Hooey no tiene boca, así que se quitó (24-dic-2026).
 - **Ojos:** las espirales con su disco claro parecían gafas redondas. Ahora son espirales abiertas, como una @, sin anillo.
 
-Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego (intermedios, carga sostenida y recuperación) y, después, el repertorio por bloques.
+Aprobadas el 24-dic-2026 («creo que ahí está bien, empieza a hacer el personaje entero»).
+
+## 3. El repertorio entero (24-dic-2026)
+
+En `app/src/brawl/arte/hooey-repertorio.ts`, con la técnica común (poses de cuerpo entero, claves con intermedios, `mezclaH`) y dos herramientas propias de la masa: `masaK` (aplastar y estirar desde los pies, conservando la masa) y `onda` (la superficie ondula).
+
+- **Reposo:** apoyado en el martillo, con la otra mano en la barriga, y gestos de perro: ladea la cabeza, olfatea y se sienta. En furia, encorvado, con el martillo en alto, la masa hinchada y temblando.
+- **Desplazamiento:** anda con el martillo al hombro y la masa aplastándose en cada paso; corre volcado arrastrando el martillo, con la cabeza rascando el suelo; derrapa echándose atrás y el martillo se le va hacia delante.
+- **Aire:** se aplasta antes de saltar, sube estirado y estrecho, arriba es una bola, cae estirado hacia los pies y aterriza aplastado como un charco gordo salpicando gotas.
+- **Golpes de suelo:**
+  - el Ligero, «Pum te pego», es un puñetazo con el brazo libre por delante del cuerpo (no suelta el martillo);
+  - el Medio, un barrido de martillo;
+  - el Fuerte, el martillazo de la referencia, con un dibujo de paso por encima de la cabeza;
+  - el Fuerte abajo, un barrigazo que desparrama la masa a los dos lados;
+  - al correr, una panzada resbalando (Ligero) y el Pulso, con el brazo hinchado al triple (Fuerte).
+- **Aéreos:** los de Medio y Fuerte con el martillo (vuelta entera, martillazo de frente, culazo de masa, martillo arriba, picado, molinete...). Los de Ligero, con el cuerpo: se infla como un globo, puñetazo, codazo, cabezazo con el sombrero y pisotón de rana. Estos se recuperan hacia la pose del salto que toca.
+- **Especiales:**
+  - Tragar: la masa se abre en un hueco oscuro y engulle; después lo lleva dentro, con la sombra en la barriga, lo mastica y lo escupe.
+  - Hechizo de mentira: dos gestos de mago, se mira la mano, no ha pasado nada, y martillazo.
+  - Estirarse: como un chicle, con el brazo por detrás de la cabeza y la mano por encima del sombrero.
+  - Furia: se hincha con el martillo en alto.
+  - Teletransporte: se deshace en un charco.
+  - Martillo arrojadizo: espera con la mano tendida a que vuelva.
+  - Furia total: salta, cae a plomo y golpea el suelo.
+- **Magia salvaje en pantalla:** vapor en furia, anillo morado del escudo necrótico, espinas, luces que giran, enredaderas a sus pies, el espíritu morado, el rayo de luz y el martillo girando al volar.
+- **Reacciones:** el golpe le hunde la masa como gelatina. La esquiva y el rodar son un charco con el sombrero encima. Tumbado, es un charco gordo.
+- **Partida:** llega hecho un charco y se levanta; en la victoria alza el martillo y bota como un perro contento, y acaba sentado; en la derrota se queda hecho un charco triste.
+
+Correcciones al revisar las hojas de poses a ×3 y ampliadas:
+- **El pomo:** con una mano, el pomo del martillo le tapaba la cara. Ahora agarra el mango por el final.
+- **Los puñetazos:** iban a la altura del morro y se confundían con él. Ahora van al pecho, y el bajo ya no lo tapa el martillo.
+- **El martillo atravesaba el suelo** en el agachado y el pivote, y caía delante en los agarres.
+- **Los aéreos ligeros** llevaban el martillo en horizontal estorbando. Ahora va atrás.
+- **Las manos que cruzaban el sombrero:** la del gesto del hechizo y la de estirarse.
 
