@@ -51,6 +51,40 @@ export function estoque(g: CanvasRenderingContext2D, m: V, ang: number, largo = 
   return punta;
 }
 
+/* ---------- Daga ----------
+   Su arma de verdad (24-dic-2026, el usuario: «es más un ladrón que un espadachín»): corta, de hoja ancha, con gavilanes
+   pequeños. m: la mano; ang: hacia dónde va la hoja (radianes); reves: empuñada al revés, la hoja sale por el lado del
+   meñique (la de los ladrones). Devuelve la punta. */
+export function daga(g: CanvasRenderingContext2D, m: V, ang: number, reves = false, largo = 9): V {
+  const a = reves ? ang + Math.PI : ang;
+  const d: V = [Math.cos(a), Math.sin(a)], n: V = [-d[1], d[0]];
+  const E = (x: number, y: number): V => sum(sum(m, por(d, x)), por(n, y));
+  linea(g, ...E(-3, 0), ...E(-0.6, 0), LAI.mango, 2);
+  rect(g, Math.round(E(-3.6, 0)[0]), Math.round(E(-3.6, 0)[1]), 1, 1, LAI.guardaS);
+  const punta = E(largo, 0);
+  poligono(g, [E(1.6, -1.4), E(largo - 2, -0.9), punta, E(largo - 2, 0.9), E(1.6, 1.2)], LAI.hojaS);
+  linea(g, ...E(1.8, -0.6), ...E(largo - 1.6, -0.3), LAI.hoja, 1);
+  linea(g, ...E(1.2, -2.6), ...E(1.2, 2.6), LAI.guarda, 1);
+  return punta;
+}
+/* ---------- Vaina del estoque ----------
+   Cuelga de la cadera hacia atrás y abajo. cadera: donde va colgada; llena: con el estoque dentro (asoma la empuñadura con
+   su guarda de lazo); si no, vacía. ang: hacia dónde va (radianes; por defecto, atrás y abajo). */
+export function vainaLaia(g: CanvasRenderingContext2D, cadera: V, llena: boolean, ang = gr(152)): void {
+  const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [-d[1], d[0]];
+  const E = (x: number, y: number): V => sum(sum(cadera, por(d, x)), por(n, y));
+  poligono(g, [E(0, -1.2), E(20, -0.9), E(22, 0), E(20, 0.9), E(0, 1.2)], LAI.mango);
+  linea(g, ...E(1, -0.6), ...E(19, -0.4), "#4a3a44", 1);
+  linea(g, ...E(0.4, -1.4), ...E(0.4, 1.4), LAI.guardaS, 1);
+  rect(g, Math.round(E(21, 0)[0]), Math.round(E(21, 0)[1]), 1, 1, LAI.guardaS);
+  if (llena) {
+    // la empuñadura asoma por delante de la cadera, hacia arriba y adelante, con la guarda de lazo
+    linea(g, ...E(-0.6, 0), ...E(-4.4, 0), LAI.mango, 2);
+    disco(g, ...E(-5, 0), 1.1, LAI.guardaS);
+    for (let k = 0; k <= 5; k++) { const t = (k / 5) * Math.PI, p = E(-0.8 - Math.sin(t) * 3.6, -Math.cos(t) * 2.4 + 0.3); rect(g, Math.round(p[0]), Math.round(p[1]), 1, 1, k % 2 ? LAI.guarda : LAI.guardaS); }
+  }
+}
+
 /* ---------- Manos, brazos y piernas ---------- */
 export type ManoLaia = "agarre" | "abierta" | "puno";
 export function manoLaia(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolean, tipo: ManoLaia): void {

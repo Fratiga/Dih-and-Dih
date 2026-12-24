@@ -27,17 +27,15 @@ Cada elemento dice de dónde sale. Lo marcado **sin fuente** no está en la fich
 
 ## Estilo de pelea
 
-Rápido, preciso y tramposo. Pega poco de frente y mucho por la espalda. Entra, pincha y sale. El cuerpo a cuerpo es de esgrima, con dos estoques.
+Rápido, preciso y tramposo. Pega poco de frente y mucho por la espalda. Entra, pincha y sale. El cuerpo a cuerpo es de navaja: cuchilladas cortas con la daga. Solo saca el estoque para la estocada a fondo.
 
 - **Peso:** ligero. Sale despedido antes que los demás. *Fuente: Constitución 14, 46 PV, CA 12.*
 - **Velocidad:** la más alta del elenco al andar y al correr, y buen control en el aire. *Fuente: Destreza 18.*
-- **Golpes:**
-  - Ligero, Medio y los aéreos: estoques. Estocadas rápidas que no llegan muy lejos.
-  - Medio: la doble estocada, con un estoque en cada mano.
-  - Fuerte: una estocada a fondo que cruza medio escenario (la «fente» de esgrima).
-  - Los golpes bajos, con la espada corta.
+- **Golpes (cambiado el 24-dic-2026: «usa más una daga que un estoque; es más un ladrón que un espadachín»):**
+  - **La daga es su arma.** La lleva en la mano, empuñada al revés como un ladrón. Con ella son el Ligero, el Medio, los golpes bajos y hacia arriba, los aéreos, los agarres y las Manos largas: cuchilladas cortas y rápidas.
+  - **El estoque va envainado en la cadera.** Solo lo saca para el Fuerte: desenvaina al lanzarse y se tira a fondo, una estocada que cruza medio escenario (la animación de referencia). También remata con él la definitiva.
   
-  Todos perforantes o cortantes: contra Hooey hacen un 25 % menos. *Fuente: estoque (2), espada corta y «daga cool» de su ficha.*
+  Todos perforantes o cortantes: contra Hooey hacen un 25 % menos. *Fuente: «una daga», «daga cool» y «estoque» de su ficha, y su vida de ladrón (bio y carta).*
 - **Sin ballesta.** La ballesta de mano es la identidad de Cassius, así que se queda fuera, como las saetas de Dexter con él. *Decisión mía: dime si la quieres.*
 
 ## Mecánica propia: Ataque furtivo
@@ -49,7 +47,7 @@ Sus golpes hacen un 50 % más de daño y aturden más cuando:
 - **sale de su escondite** (ver Esconderse);
 - **el rival está leído** (ver Leer las intenciones).
 
-Un destello pequeño en el estoque avisa de que el golpe va a ser furtivo. Sin eso, es un esgrimista flojo.
+Un destello pequeño en la daga avisa de que el golpe va a ser furtivo. Sin eso, es un esgrimista flojo.
 
 *Fuente:*
 - el Ataque furtivo del pícaro, que exige ventaja o un aliado junto al objetivo;
@@ -69,10 +67,10 @@ Movimientos según la regla del elenco: hacia delante ↓↘→, de lado ↓↙�
   - Se diferencia del «Estudiar a la presa» de Torvrena en que lo suyo es un contraataque. Torvrena solo marca.
   
   *Fuente: Lucha perspicaz (Perspicacia contra Engaño) del Inquisitivo y su competencia en Perspicacia.*
-- **Arriba, Estocada al cielo (↓↘→↗):** su recuperación. Salta en diagonal con los dos estoques por delante. Una vez por vuelo, como todos.
+- **Arriba, Estocada al cielo (↓↘→↗):** su recuperación. Salta en diagonal con la daga por delante. Una vez por vuelo, como todos.
   - Potenciado: llega más alto y hace dos tajos.
   
-  *Fuente: los estoques y la Destreza. La forma del movimiento no tiene fuente: hace falta una recuperación.*
+  *Fuente: la daga y la Destreza. La forma del movimiento no tiene fuente: hace falta una recuperación.*
 - **Abajo, Esconderse (↓·↓):** se funde con el fondo y queda casi invisible unos segundos; solo se ve un rielar.
   - El primer golpe que dé al salir es furtivo.
   - Recibir un golpe, agarrar o pasar 4 segundos lo descubre.
@@ -104,9 +102,9 @@ Movimientos según la regla del elenco: hacia delante ↓↘→, de lado ↓↙�
 
 ## Definitiva: «Por la espalda»
 
-Desaparece, aparece detrás del rival leído (o del más cercano) y le da una ráfaga de estocadas con los dos estoques. Todas cuentan como furtivas. Remata con una doble estocada que lo lanza.
+Desaparece, aparece detrás del rival leído (o del más cercano) y le da una ráfaga de estocadas con los dos estoques. Todas cuentan como furtivas. Remata desenvainando el estoque en una estocada que lo lanza.
 
-*Fuente: Ataque furtivo, Acción astuta y los estoques.*
+*Fuente: Ataque furtivo, Acción astuta, la daga y el estoque.*
 
 **Alternativa que depende de ti, porque toca lore:** «Sin rasgos». La cara se le rompe y, durante unos segundos, pelea en su forma base sin rasgos, la que vio en la Grieta, con todos sus golpes furtivos. Es potente, pero en la crónica esa imagen lo marcó, así que no la uso sin que lo digas.
 

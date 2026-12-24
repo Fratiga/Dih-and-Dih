@@ -4,13 +4,13 @@ Se trabaja siguiendo la [guía de animación](guia-de-animacion.md), §6. Kit ap
 
 ## 1. Quién es y cómo se mueve
 
-Laia es delgado, ligero y preciso. Pelea como un esgrimista con dos estoques: de perfil, poco cuerpo de cara al rival, los pies en línea y el peso siempre listo para saltar adelante o atrás. No malgasta movimiento. Cada golpe sale recto y vuelve a la guardia. Lo tramposo está en dónde golpea: por la espalda, desde donde no lo ves venir. Tiene algo de incómodo y de reservado, como en tus dibujos: el flequillo le tapa media cara y mira de reojo.
+Laia es delgado, ligero y preciso, y es más ladrón que espadachín. Pelea con una daga empuñada al revés, de perfil, con poco cuerpo de cara al rival y el peso siempre listo para saltar adelante o atrás. Lleva el estoque envainado en la cadera y solo lo saca para la estocada a fondo. No malgasta movimiento. Cada golpe sale recto y vuelve a la guardia. Lo tramposo está en dónde golpea: por la espalda, desde donde no lo ves venir. Tiene algo de incómodo y de reservado, como en tus dibujos: el flequillo le tapa media cara y mira de reojo.
 
 - **Peso:** poco. Se hunde poco al pisar y apenas frena al girar. Los golpes que recibe lo mandan lejos.
 - **Ritmo:** rápido. Anticipaciones cortas, impactos secos y recuperaciones limpias. La estocada a fondo es lo único largo: recoge el peso, lo suelta de golpe y se queda un instante estirado.
-- **La esgrima se ve en el cuerpo:**
-  - en guardia, el brazo del estoque delante y el otro alzado detrás;
-  - al tirarse a fondo, la pierna de delante doblada sobre el pie y la de atrás estirada;
+- **El ladrón se ve en el cuerpo:**
+  - en guardia, agazapado, con la daga al revés delante del pecho;
+  - al tirarse a fondo con el estoque, la pierna de delante doblada sobre el pie y la de atrás estirada;
   - el brazo libre siempre va de contrapeso, al revés que el golpe.
 - **Secundario:** la melena larguísima (con retraso y pasándose de largo), los faldones del abrigo y el cuello de piel.
 - **Siempre:**
@@ -20,7 +20,7 @@ Laia es delgado, ligero y preciso. Pelea como un esgrimista con dos estoques: de
   - el abrigo negro largo y abierto con el cuello de piel gris;
   - el chaleco gris a cuadros sobre la camisa clara, y la gargantilla;
   - las botas negras con la banda gris en el tobillo;
-  - los dos estoques.
+  - la daga en la mano y el estoque en su vaina, en la cadera.
 
 Referencias de aspecto en `docs/brawl/referencias/laia/` (tus seis imágenes del 24-dic-2026; el halo y las alas de una de ellas no son suyos, eran una broma). Retratos del elenco en `assets/rosterimagenes/Laia.png` y `Laiapick.png`.
 
@@ -30,8 +30,8 @@ Es el Fuerte (tu decisión del 24-dic-2026). Fija cómo se mueve su cuerpo y có
 
 | Pose | Silueta | Qué comunica |
 |---|---|---|
-| Recoge | Compacta, el peso atrás, el estoque recogido junto al pecho y el otro alzado detrás | El muelle que se carga |
-| Impulso | Diagonal hacia delante, la rodilla de delante en el aire | La pierna de atrás lo dispara |
+| Recoge | Compacta, agazapada, la mano en la empuñadura del estoque y la daga al revés delante | El muelle que se carga |
+| Impulso | Diagonal hacia delante, desenvainando, la rodilla de delante en el aire | La pierna de atrás lo dispara |
 | A fondo | Larga y baja, una línea del pie de atrás a la punta del estoque | Todo el cuerpo detrás de la punta |
 | Vuelve | Erguida, el estoque sacudido hacia abajo, el abrigo cayendo hacia delante | Vuelve a la guardia sin perder el equilibrio |
 
@@ -46,6 +46,8 @@ Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×16:
 - **Los faldones del abrigo eran cortos:** ahora llegan casi a la rodilla, como en las referencias.
 - **En «Vuelve», el arco de la sacudida parecía la hoja de una guadaña:** ahora son dos rayitas junto a la punta.
 - **La estela de la estocada tapaba la mano y la hoja:** ahora va por encima y por debajo de la hoja.
+
+**Más ladrón que espadachín (24-dic-2026, tu comentario):** el arma es la daga, al revés. El estoque va envainado en la cadera: en «Recoge» echa mano a la empuñadura, en «Impulso» desenvaina al salir, a fondo se tira con él con la daga de contrapeso, y en «Vuelve» lo sacude antes de envainarlo, con la daga ya delante. La daga, al revés, lleva la hoja hacia abajo por delante del pecho: a lo largo del antebrazo la tapaba el cuerpo.
 
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue el kit en la simulación y la secuencia completa del golpe en el juego.
 
