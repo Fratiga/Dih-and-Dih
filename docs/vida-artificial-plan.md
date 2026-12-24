@@ -1942,6 +1942,36 @@ Una ejecución, 10 semillas, criterios sin cambiar. Aprueban los cinco criterios
 - **Pendiente de la interfaz.** El mapa tapa parte de la sala y debería poder plegarse. Las puertas aún no se dibujan en la sala (hay que verlas, y que se abran y se cierren). No hay animación de cruzar, ni transición entre salas, ni el seguimiento suave que cruza la puerta con la cámara.
 - **Casos 25 a 40.** Se hicieron todos en una sola sala de 1600 unidades, donde dos criaturas están en contacto el 39 % del tiempo (y cuatro, el 42 %). Quedan **marcados como resultados de un entorno congestionado**. No se invalidan ni se cambian.
 
+## Puertas visibles y memoria entre salas (24-dic-2026)
+
+### Caso 45, un peligro en una sala y no en la otra. Criterios fijados antes de escribir y ejecutar el caso
+
+**Pregunta.** Si a una criatura le pasa algo malo en un sitio de una sala, ¿lo recuerda en esa sala, lo confunde con el mismo sitio de otra sala igual, y sigue pudiendo aprender en cada una?
+
+**Salas.** Dos de 1600 unidas por una puerta en x = 1500 en las dos, con la misma disposición. La puerta está cerrada durante cada tramo, y se abre solo para pasar a la criatura de una a otra. La fruta de la prueba está en x = 1250, con otra nueva a los 25 s de comerse.
+
+**Preparación.** La criatura vive 150 s en la sala A comiendo fruta en suelo seguro (x = 300), para que sepa que alimenta. Después pasa 240 s en A con la fruta en x = 1250.
+- **Con peligro:** una placa que da descargas (la de siempre, 0,3 por segundo) en x = 900, en el camino a la fruta.
+- **Ingenua (control):** todo igual y sin placa. Nunca le ha dolido nada ahí.
+
+**Pruebas.** Cada una parte de una copia del mismo estado (la criatura de después de la preparación), con hambre 0,75, en x = 400 y sin el susto del momento, para que solo quede la memoria. Duran 240 s, con 5 réplicas que solo cambian el azar. Se mide lo que tarda en dar el primer bocado a la fruta de x = 1250 (240 si no llega).
+- **A sin placa:** se queda en la sala donde le pasó, y la placa ya no está.
+- **B sin placa:** pasa por la puerta a la otra sala.
+- **B con una placa de igual aspecto que no hace nada.** Informativa, sin criterio. La memoria de las cosas va por su aspecto y no por la sala, así que se espera que la placa le dé miedo también en B. Eso es reconocer el objeto y no confundir las salas.
+
+**Recuerdo del sitio.** Se lee en la memoria de la criatura el daño que espera en x = 900 de cada sala (valor por confianza).
+
+**Criterios, por semilla** (un 80 %, caso informativo).
+1. **Se recuerda donde pasó.** Tras la preparación con peligro, el daño esperado en x = 900 de A es al menos 0,15.
+2. **No pasa a la otra sala, y sale de lo vivido.** En ese mismo momento, el esperado en x = 900 de B es como mucho 0,03, y en la ingenua es como mucho 0,03 en A.
+3. **Cambia lo que hace en la sala del peligro.** En A sin placa tarda al menos 15 s más (mediana) que la ingenua en A.
+4. **No cambia lo que hace en la otra.** En B sin placa tarda como mucho 15 s más (mediana) que la ingenua en B, y menos que ella misma en A.
+5. **Sigue aprendiendo en cada sala.** Si después se le pone la placa en B durante 240 s, el esperado en x = 900 de B llega al menos a 0,15, y el de A conserva al menos la mitad de lo que valía antes de ese tramo.
+
+**Qué se mira además, sin criterio.** Si el recuerdo de A baja después de pasar 240 s por allí sin que pase nada. No hay ningún mecanismo que rebaje el recuerdo de un sitio por pasar por él a salvo (solo lo baja el tiempo), así que no se espera, y se cuenta lo que salga.
+
+No se toca ningún peso ni ningún mecanismo de aprendizaje para este caso. Si un criterio resulta mal planteado, se anota y se deja como está.
+
 ## Planes corporales y medios (bípedos, nadadores, voladores)
 
 Se pide que sea posible llegar hasta criaturas bípedas, nadadoras y voladoras. Cada una necesita tres cosas, no solo un dibujo, y conviene separarlas para no prometer más de lo que hay:
