@@ -17,6 +17,7 @@ import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
 import { construirRecinto } from "./plano-3d-recinto.js?v=33";
 import { construirBosque } from "./plano-3d-bosque.js?v=1";
 import { construirOcupacion } from "./plano-3d-ocupacion.js?v=4";
+import { construirFosa } from "./plano-3d-fosa.js?v=3";
 
 const PISO = 3.3;           // metros por piso
 const ALTO_TIERRA = 9;      // la tierra está sobre el mar: el borde son los acantilados
@@ -164,7 +165,7 @@ export function montar(caja, modelo, opciones = {}) {
   const U = window.PlanoGenerador && window.PlanoGenerador.util;
   const real = modelo.recinto;
   const esBosque = modelo.tipo === "bosque";
-  const altura = (x, y) => (real && U ? U.alturaRecinto(real, [x, y]) : 0);     // en coordenadas del plano
+  const altura = modelo.alturaEn ? modelo.alturaEn : (x, y) => (real && U ? U.alturaRecinto(real, [x, y]) : 0);     // en coordenadas del plano (la fosa de Sepulkrad trae su propia altura)
 
   /* ---------------- motor ---------------- */
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
@@ -196,11 +197,12 @@ export function montar(caja, modelo, opciones = {}) {
 
   /* ---------------- terreno: tierra con acantilados y mar ---------------- */
   const forma = new THREE.Shape(modelo.costa.tierra.map(q => new THREE.Vector2(X(q[0]), Z(q[1]))));
+  for (const h of modelo.costa.huecos || []) forma.holes.push(new THREE.Path(h.map(q => new THREE.Vector2(X(q[0]), Z(q[1])))));   // la boca de la fosa
   const tierraG = new THREE.ExtrudeGeometry(forma, { depth: ALTO_TIERRA, bevelEnabled: false, steps: 1 });
   tierraG.rotateX(Math.PI / 2);
   const granoTierra = TX.grano.clone(); granoTierra.repeat.set(1 / ESCALA.grano, 1 / ESCALA.grano); granoTierra.needsUpdate = true;
   const rocaTierra = TX.roca.clone(); rocaTierra.repeat.set(1 / ESCALA.roca, 1 / ESCALA.roca); rocaTierra.needsUpdate = true;
-  const tierra = new THREE.Mesh(tierraG, [new THREE.MeshLambertMaterial({ color: esBosque ? 0xb6b27a : 0xe9dcbc, map: granoTierra }), new THREE.MeshLambertMaterial({ color: esBosque ? 0x6e5e46 : 0x9c8a6c, map: rocaTierra })]);
+  const tierra = new THREE.Mesh(tierraG, [new THREE.MeshLambertMaterial({ color: P.suelo && P.suelo.calle ? new THREE.Color(P.suelo.calle) : esBosque ? 0xb6b27a : 0xe9dcbc, map: granoTierra }), new THREE.MeshLambertMaterial({ color: P.suelo ? 0x77716a : esBosque ? 0x6e5e46 : 0x9c8a6c, map: rocaTierra })]);
   tierra.receiveShadow = true; escena.add(tierra);
   const matMar = new THREE.MeshLambertMaterial({ color: 0x5d7fb0 });
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H * 3), matMar);
@@ -323,7 +325,12 @@ export function montar(caja, modelo, opciones = {}) {
     const m = new Malla();
     modelo.edificios.forEach((e, n) => {
       const p = pl(e.poly);
-      const pared = color(e.piedra ? "#ddd6c8" : (PAREDES[e.tipo] || "#e6dac0"));
+      const pared = color(e.pared || (e.piedra ? "#ddd6c8" : (PAREDES[e.tipo] || "#e6dac0")));
+      if (e.techo === "ninguno") {   // casa de muertos: cuatro paredes sin tejado ni puerta
+        const hn = 0.2 + Math.max(1, e.altura || 1) * PISO;
+        m.usar("sillar").muros(p, 0.2, hn, pared); m.usar("grano").poligono(p, 0.3, color("#4e4a46"));
+        return;
+      }
       if (e.clase === "ruina") { m.usar("sillar").muros(p, 0.2, 1.6, color("#b8a98c")); return; }
       if (e.quemado) {   // quemada en el asedio: muros ennegrecidos, sin tejado, ceniza dentro y alguna viga
         const hq = 0.2 + Math.max(1, e.altura || 1) * PISO * 0.85;
@@ -389,6 +396,8 @@ export function montar(caja, modelo, opciones = {}) {
   if (bosque) { escena.fog.near = bosque.niebla.cerca; escena.fog.far = bosque.niebla.lejos; }
   /* ---------------- ciudad ocupada: río, decoración y estandartes (js/plano-3d-ocupacion.js) ---------------- */
   const ocupada = modelo.extras ? construirOcupacion({ THREE, Malla, color, variar, X, Z, agregar, escena, modelo }) : null;
+  /* ---------------- ciudad de fosa: catacumbas en terrazas, columna, Trono y torres de hueso (js/plano-3d-fosa.js) ---------------- */
+  const fosa3d = modelo.tipo === "fosa" ? construirFosa({ THREE, Malla, tejado, color, variar, X, Z, agregar, escena, modelo }) : null;
 
   /* ---------------- castillo antiguo (solo planos sin recinto real) ---------------- */
   if (!real && modelo.fortaleza && modelo.fortaleza.recinto && modelo.fortaleza.recinto.length >= 3) {
@@ -457,7 +466,7 @@ export function montar(caja, modelo, opciones = {}) {
     const geoFrondoso = juntar([[tr, tronco], [masa(0.74, 0, 1.12, 0), blanco], [masa(0.55, 0.4, 1.0, 0.2), variar(blanco, -0.07)]]);
     const tr2 = tr.clone(); const geoCipres = juntar([[tr2, tronco], [(() => { const g = new THREE.IcosahedronGeometry(0.5, 0); g.scale(1, 2.6, 1); g.translate(0, 1.6, 0); return g; })(), blanco]]);
     const matArbol = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    const tonos = [0x8fa266, 0x7b915e, 0x9fb276, 0x4f6b3a].map(c => new THREE.Color(c));
+    const tonos = (P.tonosArboles || [0x8fa266, 0x7b915e, 0x9fb276, 0x4f6b3a]).map(c => new THREE.Color(c));   // Sepulkrad: árboles muertos, grises
     const frondosos = modelo.copas.filter(c => c[3] !== 3), cipreses = modelo.copas.filter(c => c[3] === 3);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), EJE = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
     for (const [lista, geo, esc] of [[frondosos, geoFrondoso, [1.25, 1.35]], [cipreses, geoCipres, [0.75, 1.25]]]) {
@@ -512,6 +521,7 @@ export function montar(caja, modelo, opciones = {}) {
     matMar.color.set(h.noche ? 0x24345a : clave === "atardecer" ? 0x6a7aa8 : 0x5d7fb0);
     if (typeof recinto !== "undefined" && recinto && recinto.luces) recinto.luces(h.noche);
     if (typeof ocupada !== "undefined" && ocupada) ocupada.luces(h.noche);
+    if (typeof fosa3d !== "undefined" && fosa3d) fosa3d.luces(h.noche);
     if (P.ambiente && P.ambiente.niebla) { escena.fog.color.lerp(new THREE.Color(P.ambiente.niebla), h.noche ? 0.2 : 0.5); escena.background = escena.fog.color.clone(); }   // aire con tinte propio (Ostwyn: verdoso)
     if (typeof bosque !== "undefined" && bosque) { bosque.luces(h.noche); escena.fog.color.lerp(new THREE.Color(bosque.niebla.color), h.noche ? 0.15 : 0.55); escena.background = escena.fog.color.clone(); }
     for (const k of ["pared", "palacio", "torre"]) MAT[k].emissive.set(h.noche ? 0xffae52 : clave === "atardecer" ? 0x2a1a08 : 0x000000);
@@ -580,7 +590,7 @@ export function montar(caja, modelo, opciones = {}) {
     const cuerpos = new THREE.InstancedMesh(cuerpoG, new THREE.MeshLambertMaterial(), nGente);
     const cabezas = new THREE.InstancedMesh(cabezaG, new THREE.MeshLambertMaterial(), nGente);
     const ropa = ["#7b4a3a", "#4f5f78", "#6f6a3e", "#8c7a5c", "#5b3f52", "#3f5a4a", "#a5704a", "#d8cdb4", "#2f2c36"].map(color);
-    const piel = ["#e8c4a0", "#d4a582", "#b98563", "#8c5f44"].map(color);
+    const piel = ((P.poblacion && P.poblacion.pieles) || ["#e8c4a0", "#d4a582", "#b98563", "#8c5f44"]).map(color);
     // quién anda por las calles: por defecto, vecinos; con plan.poblacion, también alzados y trolls
     const PO = P.poblacion, ropaVivos = PO ? ["#5a4e44", "#4a4a52", "#6a5e4a", "#3e3a36", "#5b4a3a"].map(color) : ropa;
     const ropaAlzado = ["#6b7262", "#5c6356", "#7a7a68", "#4f5649"].map(color), pielAlzado = ["#a8b39a", "#9aa58c", "#b4b8a4"].map(color), troll = ["#4f6a44", "#5a7448", "#46603e"].map(color);
@@ -736,6 +746,11 @@ export function montar(caja, modelo, opciones = {}) {
       if (modelo.arroyo) { g.strokeStyle = "#6f8fa8"; g.lineWidth = 2; trazo(modelo.arroyo.puntos); g.stroke(); }
       g.strokeStyle = "#e6d8b0"; g.lineWidth = 1.2; for (const c of modelo.senderos) { trazo(c.puntos); g.stroke(); }
     }
+    if (modelo.tipo === "fosa") {   // Sepulkrad en el minimapa: la ciudad redonda y la fosa con su lodo
+      const F = modelo.fosa, [fx, fy] = modelo.centro, disco = (r, c) => { g.beginPath(); g.arc(fx * k, fy * k, r * k, 0, Math.PI * 2); g.fillStyle = c; g.fill(); };
+      g.fillStyle = "#c9c1ac"; g.fillRect(0, 0, mini.width, mini.height);
+      disco(modelo.rCerco, "#b1a994"); F.terrazas.forEach((t, i) => disco(t.ext, ["#8d877c", "#7c766c", "#6c675f", "#5d5952"][i % 4])); disco(F.fondoR, "#4e7a2c"); disco(F.isla, "#3e3a3b"); disco(F.columna, "#e6dcc6");
+    }
     g.fillStyle = "#cdb995"; for (const c of modelo.celdas) if (c.zona === "ciudad" && c.manzana) { trazo(c.manzana, true); g.fill(); }
     if (real) { trazo(real.ladera, true); g.fillStyle = "#c9bc98"; g.fill(); trazo(real.poligono, true); g.fillStyle = "#a9b679"; g.fill(); g.strokeStyle = "#4a4552"; g.lineWidth = 1.5; g.stroke(); }
     g.strokeStyle = "#4a4552"; g.lineWidth = 1.2; for (const t of modelo.muralla) { trazo(t); g.stroke(); }
@@ -771,9 +786,10 @@ export function montar(caja, modelo, opciones = {}) {
   function quiereVida() { return !!vida && conVida && vivo && aLaVista && !document.hidden && orb.radio < VIDA_RADIO; }
   function latido(t) {
     bucle = 0;
-    if (!quiereVida()) { if (vida && vida.grupo.visible) { vida.grupo.visible = false; if (recinto) recinto.grupo.visible = false; pedir(); } return; }
-    if (!vida.grupo.visible) { vida.grupo.visible = true; if (recinto) recinto.grupo.visible = true; ultimo = t; }
-    if (t - ultimo >= 50) { const dt = Math.min(0.2, (t - ultimo) / 1000); vida.actualizar(dt); if (recinto) recinto.actualizar(dt); ultimo = t; dibujar(); }
+    const extras = [recinto, fosa3d].filter(Boolean);
+    if (!quiereVida()) { if (vida && vida.grupo.visible) { vida.grupo.visible = false; for (const x of extras) x.grupo.visible = false; pedir(); } return; }
+    if (!vida.grupo.visible) { vida.grupo.visible = true; for (const x of extras) x.grupo.visible = true; ultimo = t; }
+    if (t - ultimo >= 50) { const dt = Math.min(0.2, (t - ultimo) / 1000); vida.actualizar(dt); for (const x of extras) x.actualizar(dt); ultimo = t; dibujar(); }
     bucle = requestAnimationFrame(latido);
   }
   function despertar() { if (!bucle && vivo) bucle = requestAnimationFrame(latido); }

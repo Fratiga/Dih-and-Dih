@@ -246,7 +246,7 @@ function enlaceInterior(icono, titulo, ayuda) {
 
 /* Ciudades con plano propio (plano.html, datos en data/planos/<id>.js) */
 const ICONO_BOSQUE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M8 21v-4M16 21v-3"/><path d="M8 17 3.5 17 8 10 5.5 10 8 5l2.5 5H8l4.5 7Z"/><path d="M16 18h-4l4-6h-2l2-4 2 4h-2l4 6Z"/></svg>';
-const PLANOS_CIUDAD = { kigan: ["Plano de la ciudad", "Calles, barrios y maqueta 3D", "ciudad"], "la-espesura": ["Plano del bosque", "Senderos, claros y maqueta 3D", "bosque"], ostwyn: ["Plano de la ciudad", "Calles, barrios y maqueta 3D", "ciudad"] };
+const PLANOS_CIUDAD = { kigan: ["Plano de la ciudad", "Calles, barrios y maqueta 3D", "ciudad"], "la-espesura": ["Plano del bosque", "Senderos, claros y maqueta 3D", "bosque"], ostwyn: ["Plano de la ciudad", "Calles, barrios y maqueta 3D", "ciudad"], sepulkrad: ["Plano de la ciudad", "Calles, la fosa y maqueta 3D", "ciudad"] };
 function planoLinkFor(entry) {
   const datos = PLANOS_CIUDAD[entry.id]; if (!datos) return "";
   if (/plano\.html$/.test(location.pathname) && new URLSearchParams(location.search).get("lugar") === entry.id) return "";
