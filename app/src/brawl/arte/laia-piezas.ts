@@ -191,45 +191,47 @@ export interface CaraLaia {
   boca?: "seria" | "dientes" | "o" | "mueca";
   sudor?: boolean;
 }
-/* Cara de tres cuartos mirando hacia delante (+x). piv: centro de la cara. inc: inclinación (radianes, + mira abajo).
-   La melena larga va aparte (melenaLaia), por detrás del cuerpo; aquí, la parte de arriba del pelo y el flequillo, que
-   le tapa el ojo de atrás. */
+/* Cabeza de tres cuartos mirando hacia delante (+x), como en las referencias. piv: centro de la cara. inc: inclinación
+   (radianes, + mira abajo). Se ve un óvalo de cara pálido con el ojo de delante (negro, almendrado, sin iris) y la boca
+   pequeña; el flequillo cae de lado y tapa el otro ojo (rehecha el 24-dic-2026: de perfil estricto la cara era una tira
+   estrecha con la barbilla en pico, partida por el flequillo). La melena larga va aparte (melenaLaia). */
 export function cabezaLaia(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraLaia = {}): void {
   const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
   const P = (a: number, b: number): V => sum(sum(piv, por(d, a)), por(u, b));
-  // el pelo de detrás de la cabeza, por debajo de la cara
-  poligono(g, curvaSuave([P(-5.4, 5.6), P(-1, 7.6), P(3.4, 6.6), P(-1, -2), P(-6.2, -4.6), P(-7, 1)], 3), LAI.peloS);
-  // la cara: barbilla afilada, mejilla y nariz pequeñas
-  poligono(g, curvaSuave([P(-3.6, 4.6), P(2.6, 5.6), P(5.4, 3), P(5.8, 0.6), P(5.2, -0.6), P(4.6, -2.8), P(2.4, -5.2), P(-0.4, -5.6), P(-3.4, -3.6)], 3), LAI.piel);
-  poligono(g, [P(-3.4, -3.6), P(-0.4, -5.6), P(-1.4, -2.4), P(-3.6, 0)], LAI.pielS);
-  rect(g, Math.round(P(5.8, 0.4)[0]), Math.round(P(5.8, 0.4)[1]), 1, 1, LAI.pielS);   // la nariz
-  // la oreja, algo puntiaguda, asoma entre el pelo
-  poligono(g, [P(-3, 1.6), P(-1.6, 3.4), P(-0.6, 0.6), P(-2.2, -0.4)], LAI.piel);
-  rect(g, Math.round(P(-1.8, 1.2)[0]), Math.round(P(-1.8, 1.2)[1]), 1, 1, LAI.pielS);
-  // el ojo: negro, almendrado, sin iris, con un punto de luz
+  // el pelo de detrás de la cabeza (la nuca y el lado de atrás, por detrás de la oreja)
+  poligono(g, curvaSuave([P(-7.4, 2), P(-6.6, 6.6), P(-1, 8.8), P(2, 6), P(-2.6, -2), P(-6.4, -6.2), P(-7.6, -2)], 3), LAI.peloS);
+  // el óvalo de la cara: ancho, con la barbilla suave
+  poligono(g, curvaSuave([P(-2.6, 5.2), P(4.6, 5.6), P(6.6, 2.4), P(6.4, -1.4), P(5, -4.4), P(2.8, -6.2), P(0, -5.8), P(-2.4, -3.4), P(-3.4, 1)], 3), LAI.piel);
+  // sombra bajo la barbilla y en el lado de atrás
+  poligono(g, [P(-3.4, 1), P(-2.4, -3.4), P(0, -5.8), P(-0.6, -3), P(-2, 0.4)], LAI.pielS);
+  // la oreja, algo puntiaguda, asoma entre el pelo por detrás
+  poligono(g, [P(-4.8, -0.6), P(-3.2, -2.2), P(-2.6, 1), P(-4.2, 2.8)], LAI.piel);
+  rect(g, Math.round(P(-3.6, 0.2)[0]), Math.round(P(-3.6, 0.2)[1]), 1, 1, LAI.pielS);
+  // el ojo de delante: negro, almendrado y grande, con un punto de luz; entornado, más fino y con el párpado marcado
   const ojo = cara.ojo ?? "abierto";
-  const o = P(2.6, 1.2);
-  if (ojo === "cerrado") linea(g, ...P(1.4, 1), ...P(4, 1.4), LAI.ojo, 1);
-  else if (ojo === "entorna") { linea(g, ...P(1.2, 1.6), ...P(4.2, 1.4), LAI.ojo, 1); linea(g, ...P(1.8, 0.8), ...P(3.8, 0.8), LAI.ojo, 1); }
+  if (ojo === "cerrado") linea(g, ...P(1.6, 0.6), ...P(5, 1), LAI.ojo, 1);
   else {
-    const alto = ojo === "abierto_mucho" ? 1.9 : 1.4;
-    poligono(g, [P(1, 1.4), P(2.4, 1.4 + alto * 0.6), P(4.2, 1.6), P(3.2, 1.2 - alto * 0.7), P(1.8, 0.6 - alto * 0.3)], LAI.ojo);
-    rect(g, Math.round(o[0]) + 1, Math.round(o[1]) - 1, 1, 1, LAI.ojoL);
+    const alto = ojo === "abierto_mucho" ? 2.6 : ojo === "entorna" ? 1.3 : 2;
+    poligono(g, [P(1.2, 0.6), P(2.6, 0.6 + alto * 0.75), P(4.4, 0.6 + alto), P(5.4, 1.4), P(4.4, 0.2 - alto * 0.3), P(2.4, -0.4)], LAI.ojo);
+    if (ojo === "entorna") linea(g, ...P(1.4, 1 + alto), ...P(5.2, 1.8 + alto * 0.4), LAI.pielS, 1);
+    const b = P(4, 0.2 + alto * 0.7);
+    rect(g, Math.round(b[0]), Math.round(b[1]), 1, 1, LAI.ojoL);
   }
-  // la boca: una línea corta y seria, o los dientes apretados al hacer fuerza
+  // la boca pequeña: una línea corta y seria; los dientes apretados al hacer fuerza; una o pequeña del susto
   const boca = cara.boca ?? "seria";
-  if (boca === "seria") linea(g, ...P(2.6, -3.2), ...P(4.2, -3), LAI.pielS, 1);
-  else if (boca === "mueca") linea(g, ...P(2.2, -3), ...P(4.4, -3.4), LAI.pielS, 1);
-  else if (boca === "o") rect(g, Math.round(P(3.6, -3.2)[0]), Math.round(P(3.6, -3.2)[1]), 1, 1, "#7a3a3c");
-  else { linea(g, ...P(2.2, -3), ...P(4.6, -3), LAI.camisa, 1); linea(g, ...P(2.2, -3.8), ...P(4.4, -3.8), LAI.pielS, 1); }
-  if (cara.sudor) rect(g, Math.round(P(-0.6, 0)[0]), Math.round(P(-0.6, 0)[1]), 1, 2, "#a8dcff");
-  // la parte de arriba del pelo: el casquete liso y el flequillo largo que cae de lado sobre la frente
-  poligono(g, curvaSuave([P(-7.2, 0.6), P(-6.8, 5.4), P(-3, 8.4), P(2.4, 8.4), P(6, 5.4), P(6.4, 3.4), P(4, 4), P(1.2, 3.6), P(-1.4, 1.4), P(-3.2, 2.4), P(-4.4, -0.6)], 3), LAI.pelo);
-  // el flequillo baja por delante del ojo de atrás hasta la mejilla
-  poligono(g, [P(-1.2, 6.8), P(1.6, 4.4), P(0.8, -1.8), P(-0.4, -3.6), P(-1.4, -0.8)], LAI.pelo);
-  linea(g, ...P(0.6, 4), ...P(0, -2.8), LAI.peloS, 1);
-  linea(g, ...P(-4.4, 6.6), ...P(2.4, 7.6), LAI.peloL, 1);
-  linea(g, ...P(-5.6, 4), ...P(-5.4, 0), LAI.peloS, 1);
+  if (boca === "seria") linea(g, ...P(3.2, -3.4), ...P(4.8, -3.2), LAI.pielS, 1);
+  else if (boca === "mueca") linea(g, ...P(3, -3.2), ...P(5, -3.6), LAI.pielS, 1);
+  else if (boca === "o") rect(g, Math.round(P(4, -3.4)[0]), Math.round(P(4, -3.4)[1]), 1, 1, "#7a3a3c");
+  else { linea(g, ...P(3, -3.2), ...P(5.2, -3.2), LAI.camisa, 1); linea(g, ...P(3, -4), ...P(5, -4), LAI.pielS, 1); }
+  if (cara.sudor) rect(g, Math.round(P(5.6, 3)[0]), Math.round(P(5.6, 3)[1]), 1, 2, "#a8dcff");
+  // el casquete del pelo, liso, con la raya de luz
+  poligono(g, curvaSuave([P(-7.6, 1.6), P(-6.8, 6.8), P(-2.4, 9.4), P(3, 9.2), P(6.6, 6.4), P(7.2, 3.8), P(5, 4.8), P(1.6, 5.4), P(-2.6, 4.6), P(-4.4, 1.2)], 3), LAI.pelo);
+  linea(g, ...P(-4.8, 7.4), ...P(2.6, 8.4), LAI.peloL, 1);
+  // el flequillo: cae de lado sobre el ojo de atrás y la mitad de atrás de la cara, hasta la mejilla, sin cortar el
+  // ojo de delante
+  poligono(g, curvaSuave([P(-1.6, 7.6), P(2.4, 6.2), P(1.4, 2.4), P(0.6, -1.6), P(-0.6, -3.6), P(-1.8, -1.2), P(-3.2, 3.4)], 3), LAI.pelo);
+  linea(g, ...P(1, 5), ...P(0, -2.4), LAI.peloS, 1);
+  linea(g, ...P(-1.4, 6), ...P(-2.4, 1), LAI.peloL, 1);
 }
 /* La melena: muy larga, lisa, hasta más abajo de la cintura, atada al final con una cinta y con la punta abierta.
    raiz: la nuca; caida: hacia dónde va (vector: por defecto, hacia abajo y algo atrás); vuelo: la inercia (se va atrás

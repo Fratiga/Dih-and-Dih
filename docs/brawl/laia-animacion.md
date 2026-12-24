@@ -49,5 +49,7 @@ Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×16:
 
 **Más ladrón que espadachín (24-dic-2026, tu comentario):** el arma es la daga, al revés. El estoque va envainado en la cadera: en «Recoge» echa mano a la empuñadura, en «Impulso» desenvaina al salir, a fondo se tira con él con la daga de contrapeso, y en «Vuelve» lo sacude antes de envainarlo, con la daga ya delante. La daga, al revés, lleva la hoja hacia abajo por delante del pecho: a lo largo del antebrazo la tapaba el cuerpo.
 
+**La cara (24-dic-2026, tu comentario: «se ve rara en todos los frames»):** de perfil estricto, la cara era una tira pálida estrecha delante del pelo, con la barbilla y la nariz en pico, partida por el flequillo, y el ojo entornado parecía un tajo. Ahora la cabeza es de tres cuartos, como en tus referencias: un óvalo pálido con el ojo negro almendrado grande y su punto de luz, y el flequillo de lado sobre el otro ojo.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue el kit en la simulación y la secuencia completa del golpe en el juego.
 
