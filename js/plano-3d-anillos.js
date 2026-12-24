@@ -168,6 +168,119 @@ export function construirAnillos(ctx) {
     agregar(m);
   }
 
+  /* ---------------- estatuas: emperadores, legionarios de piedra y la ecuestre del foro ---------------- */
+  // barra de cuatro caras entre dos puntos cualesquiera (brazos, lanzas, patas)
+  const V3 = THREE.Vector3, ARR = new V3(0, 1, 0), LAD = new V3(1, 0, 0);
+  function barra(m, A, B, r, col) {
+    const a = new V3(...A), b = new V3(...B), d = b.clone().sub(a).normalize();
+    const u = new V3().crossVectors(d, Math.abs(d.y) > 0.9 ? LAD : ARR).normalize(), v = new V3().crossVectors(d, u).normalize();
+    const anillo = c => [0, 1, 2, 3].map(i => { const t = i / 4 * TAU + Math.PI / 4; return c.clone().addScaledVector(u, Math.cos(t) * r).addScaledVector(v, Math.sin(t) * r).toArray(); });
+    const ra = anillo(a), rb = anillo(b); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; m.quad(ra[i], ra[j], rb[j], rb[i], variar(col, i % 2 ? -0.05 : 0.03)); }
+    m.quad(rb[0], rb[1], rb[2], rb[3], col);
+  }
+  {
+    const m = new Malla(), zocalo = color("#8a8276"), bronce = color("#6a6052"), marmol = color("#b4ac9c");
+    for (const [ex, ey, ang, tipo, k] of modelo.estatuas) {
+      const [x, z] = W3([ex, ey]), c = Math.cos(ang), s = Math.sin(ang), L = (u, v) => [x + u * c - v * s, z + u * s + v * c];   // u: hacia donde mira
+      const col = tipo === "legionario" ? marmol : bronce;
+      if (tipo === "ecuestre") {
+        const h0 = 3.2 * k * 0.6; m.usar("sillar").caja(x, z, 5.5 * k * 0.6, 3 * k * 0.6, 0.2, h0, ang, zocalo);
+        const e = k * 0.6, cuerpo = h0 + 1.9 * e;
+        m.usar("liso").caja(x, z, 3 * e, 1.1 * e, cuerpo - 0.6 * e, cuerpo + 0.5 * e, ang, col);   // caballo
+        for (const [u, v] of [[1.1, 0.4], [1.1, -0.4], [-1.1, 0.4], [-1.1, -0.4]]) { const p = L(u * e, v * e); barra(m, [p[0], cuerpo - 0.5 * e, p[1]], [p[0] + (u > 0 ? c * 0.3 * e : 0), h0, p[1] + (u > 0 ? s * 0.3 * e : 0)], 0.16 * e, col); }
+        { const a = L(1.4 * e, 0), b = L(2.1 * e, 0); barra(m, [a[0], cuerpo + 0.3 * e, a[1]], [b[0], cuerpo + 1.4 * e, b[1]], 0.3 * e, col); }   // cuello y cabeza
+        const j = L(-0.1 * e, 0); m.caja(j[0], j[1], 0.6 * e, 0.7 * e, cuerpo + 0.5 * e, cuerpo + 1.7 * e, ang, col); m.caja(j[0], j[1], 0.36 * e, 0.36 * e, cuerpo + 1.7 * e, cuerpo + 2.1 * e, ang, col);   // jinete
+        const h = L(0.2 * e, -0.4 * e), hb = L(0.9 * e, -0.6 * e); barra(m, [h[0], cuerpo + 1.5 * e, h[1]], [hb[0], cuerpo + 2.4 * e, hb[1]], 0.1 * e, col);   // brazo alzado
+        continue;
+      }
+      const h0 = 2.4 * k; m.usar("sillar").caja(x, z, 2.2 * k, 2.2 * k, 0.2, h0, ang, zocalo);
+      const t = h0, e = k;
+      m.usar("liso");
+      for (const v of [-0.22, 0.22]) { const p = L(0, v * e); m.caja(p[0], p[1], 0.32 * e, 0.3 * e, t, t + 1.4 * e, ang, col); }   // piernas
+      m.caja(x, z, 0.62 * e, 0.9 * e, t + 1.4 * e, t + 2.6 * e, ang, col);   // torso
+      const cap = L(-0.36 * e, 0); m.caja(cap[0], cap[1], 0.14 * e, 1 * e, t + 1 * e, t + 2.6 * e, ang, variar(col, -0.06));   // capa
+      m.caja(x, z, 0.38 * e, 0.38 * e, t + 2.6 * e, t + 3.05 * e, ang, col);   // cabeza
+      if (tipo === "legionario") {
+        const lz = L(0.1 * e, 0.62 * e); barra(m, [lz[0], t, lz[1]], [lz[0], t + 4.2 * e, lz[1]], 0.06 * e, col);   // lanza
+        const es = L(0.32 * e, -0.55 * e); m.caja(es[0], es[1], 0.12 * e, 0.7 * e, t + 0.8 * e, t + 2.2 * e, ang, variar(col, 0.04));   // escudo
+      } else {
+        const hb = L(0, 0.5 * e), mano = L(0.8 * e, 0.62 * e); barra(m, [hb[0], t + 2.4 * e, hb[1]], [mano[0], t + 3.1 * e, mano[1]], 0.1 * e, col);   // brazo extendido
+      }
+    }
+    agregar(m);
+  }
+
+  /* ---------------- junto a las calzadas: tumbas y miliarios ---------------- */
+  {
+    const m = new Malla().usar("sillar"), piedra = color("#9a9284"), oscura = color("#6e665c");
+    for (const [tx, ty, ang, r, h, tipo] of modelo.sepulcros) {
+      const [x, z] = W3([tx, ty]);
+      m.caja(x, z, r * 2, r * 2, 0.2, 1, ang, oscura);
+      if (tipo === 0) { m.caja(x, z, r * 1.5, r * 1.5, 1, h, ang, piedra); m.usar("pizarra").cono(x, z, r * 1.1, h, h + r * 1.2, oscura, 4, ang + Math.PI / 4); m.usar("sillar"); }   // torre funeraria
+      else if (tipo === 1) m.cilindro(x, z, r * 0.9, 1, h * 0.7, piedra, 12);   // túmulo redondo
+      else { m.caja(x, z, r * 0.6, r * 1.4, 1, h, ang, piedra); }   // estela
+    }
+    for (const [mx, my] of modelo.miliarios) { const [x, z] = W3([mx, my]); m.cilindro(x, z, 0.45, 0.2, 2.2, piedra, 8); }
+    agregar(m);
+  }
+
+  /* ---------------- acueducto: pilares, arcos y canal, y el depósito ---------------- */
+  if (modelo.acueducto) {
+    const m = new Malla().usar("sillar"), negra = color("#585052"), A = modelo.acueducto, h = A.alto;
+    for (let k = 1; k < A.puntos.length; k++) {
+      const [x1, z1] = W3(A.puntos[k - 1]), [x2, z2] = W3(A.puntos[k]), L = Math.hypot(x2 - x1, z2 - z1), ang = Math.atan2(z2 - z1, x2 - x1), n = Math.floor(L / 9);
+      for (let i = 0; i <= n; i++) { const t = i / n, x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t; m.caja(x, z, 2.2, 3.2, 0.2, h - 3.5, ang, negra); }
+      for (let i = 0; i < n; i++) {   // arco entre dos pilares: tres dovelas por lado
+        const t0 = i / n, t1 = (i + 1) / n, P0 = [x1 + (x2 - x1) * t0, z1 + (z2 - z1) * t0], P1 = [x1 + (x2 - x1) * t1, z1 + (z2 - z1) * t1];
+        for (let q = 0; q < 3; q++) { const a = (q + 0.5) / 3, yy = h - 3.5 + Math.sin(a * Math.PI) * 0 - (1 - Math.sin(a * Math.PI)) * 2.4; m.caja(P0[0] + (P1[0] - P0[0]) * a, P0[1] + (P1[1] - P0[1]) * a, (L / n) / 3 + 0.2, 3.2, yy, h - 1.4, ang, variar(negra, 0.03)); }
+      }
+      m.caja((x1 + x2) / 2, (z1 + z2) / 2, L, 3.6, h - 1.4, h, ang, variar(negra, 0.06));
+      m.usar("liso").caja((x1 + x2) / 2, (z1 + z2) / 2, L, 1.4, h, h + 0.15, ang, color("#6f8aa0")); m.usar("sillar");
+    }
+    const [dx, dz] = W3(A.deposito); m.cilindro(dx, dz, 9, 0.2, h, negra, 16); m.usar("pizarra").cono(dx, dz, 10, h, h + 6, color("#2a2628"), 16);
+    agregar(m);
+  }
+
+  /* ---------------- campo de armas: dianas; máquinas en los patios de los cuarteles; escorpiones en las torres ---------------- */
+  {
+    const m = new Malla(), madera = color("#6a5238"), paja = color("#c9b48a");
+    if (modelo.campoArmas) {
+      const pc = modelo.campoArmas.poly.map(W3); m.usar("grano").poligono(pc, 0.16, color("#cbbf98"));   /* arena apisonada y una cerca baja */
+      for (let e = 0; e < 4; e++) { const a = pc[e], b = pc[(e + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 4); for (let k = 0; k <= n; k++) m.usar("madera").caja(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, 0.25, 0.25, 0.2, 1.3, 0, madera); m.caja((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L, 0.12, 1, 1.15, Math.atan2(b[1] - a[1], b[0] - a[0]), madera); }
+      for (const d of modelo.campoArmas.dianas) { const [x, z] = W3(d); m.usar("madera").caja(x, z, 0.3, 0.3, 0.2, 2, 0, madera); m.usar("liso").cilindro(x, z - 0.3, 0.9, 1.2, 2.8, paja, 10, true); }
+    }
+    // escorpión: trípode, bancada y los dos brazos del arco
+    const escorpion = (x, z, y, ang) => {
+      const c = Math.cos(ang), s = Math.sin(ang);
+      m.usar("madera").caja(x, z, 0.4, 0.4, y, y + 1.1, ang, madera);
+      m.caja(x + c * 0.4, z + s * 0.4, 2.6, 0.5, y + 1.1, y + 1.4, ang, madera);
+      m.caja(x + c * 1.3, z + s * 1.3, 0.3, 2.4, y + 1.2, y + 1.5, ang, variar(madera, -0.08));
+    };
+    const ultimas = modelo.anillos.slice(-2);
+    for (const a of ultimas) for (let i = 0; i < a.torres.length; i += 2) { const [x, z] = W3(a.torres[i]), ang = Math.atan2(z - Z(a.c[1]), x - X(a.c[0])); escorpion(x, z, a.alto + 6, ang); }
+    // en los patios de las manzanas de cuarteles, un par de escorpiones y armas en bastidores
+    for (const z0 of modelo.manzanas) if (z0.barrio === "guardia") { const c = z0.poly.reduce((s2, q) => [s2[0] + q[0] / 4, s2[1] + q[1] / 4], [0, 0]); const [x, z] = W3(c); escorpion(x - 3, z, 0.2, azar() * TAU); escorpion(x + 3, z + 2, 0.2, azar() * TAU); }
+    agregar(m);
+  }
+
+  /* ---------------- soldados: formados, en los campamentos, de guardia en las puertas y de patrulla en las murallas ---------------- */
+  {
+    const lista = modelo.soldados.map(([x, y, a, t]) => [X(x), 0.2, Z(y), a, t]);
+    for (const a of modelo.anillos) {
+      for (let i = 0; i < a.curva.length; i += 7) { if (enObra(a, i)) continue; const [x, z] = W3(a.curva[i]); lista.push([x, a.alto + 0.2, z, (i / a.curva.length) * TAU + Math.PI / 2, 3]); }   // patrulla por el adarve
+      for (const pu of a.puertas) { const [x, z] = W3(pu.p), c = Math.cos(pu.ang), s = Math.sin(pu.ang); for (const sg of [-1, 1]) for (const f of [-1, 1]) lista.push([x + c * sg * 6.5 - s * f * (a.grosor / 2 + 2), 0.2, z + s * sg * 6.5 + c * f * (a.grosor / 2 + 2), pu.ang + Math.PI / 2 * f, 3]); }
+    }
+    const n = lista.length;
+    const cuerpoG = new THREE.BoxGeometry(0.62, 1.2, 0.42); cuerpoG.translate(0, 0.7, 0);
+    const cabezaG = new THREE.BoxGeometry(0.42, 0.44, 0.42); cabezaG.translate(0, 1.56, 0);
+    const escudoG = new THREE.BoxGeometry(0.12, 1, 0.7); escudoG.translate(0.36, 0.75, 0);
+    const cuerpos = new THREE.InstancedMesh(cuerpoG, new THREE.MeshLambertMaterial(), n), cabezas = new THREE.InstancedMesh(cabezaG, new THREE.MeshLambertMaterial(), n), escudos = new THREE.InstancedMesh(escudoG, new THREE.MeshLambertMaterial(), n);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E1 = new THREE.Vector3(1, 1, 1), EJE = new THREE.Vector3(0, 1, 0);
+    const tunica = [color("#8a2a2a"), color("#7a2626"), color("#6e3a2a"), color("#5a5458")], casco = color("#8a8a86"), escudo = color("#7a1e1e");
+    lista.forEach(([x, y, z, a, t], i) => { Q.setFromAxisAngle(EJE, -a); V.set(x, y, z); M.compose(V, Q, E1); cuerpos.setMatrixAt(i, M); cabezas.setMatrixAt(i, M); escudos.setMatrixAt(i, M); cuerpos.setColorAt(i, tunica[t] || tunica[0]); cabezas.setColorAt(i, casco); escudos.setColorAt(i, escudo); });
+    for (const o of [cuerpos, cabezas, escudos]) { o.castShadow = false; escena.add(o); }
+  }
+
   // aire cargado de humo: la niebla empieza antes
   escena.fog.near = 700; escena.fog.far = 3400;
 

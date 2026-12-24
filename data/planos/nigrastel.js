@@ -31,9 +31,9 @@ window.PLANOS.nigrastel = {
   calzadas: [
     { id: "confluencia", nombre: "Calzada de Confluencia", destino: "Confluencia", lugarId: "confluencia", angulo: 95, principal: true },
     { id: "canteras", nombre: "Calzada de las canteras", destino: "Canteras del Óbolo", lugarId: "canteras-del-obolo", angulo: -16 },
-    { id: "frumentia", nombre: "Calzada del norte", destino: "Frumentia", lugarId: "frumentia", angulo: -115 },
-    { id: "miliario", nombre: "Calzada del oeste", destino: "Miliario de Piedra", lugarId: "miliario-de-piedra", angulo: 170 },
-    { id: "catedral", nombre: "Calzada de la Catedral", destino: "Catedral de la Corona", lugarId: "catedral-de-la-corona", angulo: 52 }
+    { id: "frumentia", nombre: "Calzada del norte", destino: "Frumentia", lugarId: "frumentia", angulo: -115, tumbas: true },
+    { id: "miliario", nombre: "Calzada del oeste", destino: "Miliario de Piedra", lugarId: "miliario-de-piedra", angulo: 170, tumbas: true },
+    { id: "catedral", nombre: "Calzada de la Catedral", destino: "Catedral de la Corona", lugarId: "catedral-de-la-corona", angulo: 52, tumbas: true }
   ],
 
   // barrios por banda (0 = el núcleo; 1 = entre el núcleo y el muro de Grandeu...) y, si hace falta, por sector
@@ -65,7 +65,15 @@ window.PLANOS.nigrastel = {
     { id: "suroeste", x: 360, y: 1420, ancho: 250, alto: 180, giro: 0 },
     { id: "este", x: 2260, y: 1260, ancho: 240, alto: 180, giro: 8 }
   ],
-  campos: 0.55,
+  campos: 0.62,
+  villas: 0.07,
+  // acueducto: trae el agua desde el norte por encima de los campos y la entrega en un depósito del anillo nuevo
+  acueducto: { alto: 20, puntos: [[2120, -40], [1900, 250], [1600, 480]] },
+  // campo de armas junto a los campamentos del oeste
+  campoArmas: { x: 330, y: 950, ancho: 300, alto: 170, giro: 0, cohortes: 4 },
+  etiquetasFuera: [
+    { id: "arrabales", nombre: "Los arrabales", x: 1320, y: 1800, texto: "<p>Fuera de cada puerta, a los dos lados de la calzada, hay posadas, establos, herrerías y cuadras de alquiler para los convoyes y los mensajeros que llegan después del cierre.</p>" }
+  ],
 
   comercios: {
     vecindad: { taberna: 3, panaderia: 2, sastreria: 1 },
@@ -96,6 +104,14 @@ window.PLANOS.nigrastel = {
       texto: "<p>El anillo más nuevo sigue en obras. Los bloques llegan cortados a medida desde las Canteras del Óbolo por la calzada del este. Todavía no se sabe qué conquista conmemorará.</p>" },
     { id: "campamentos", icono: "cuartel", en: "sitio:campamento:oeste", nombre: "Los campamentos de las legiones",
       texto: "<p>Legiones enteras acampan fuera de las murallas de forma permanente. Las calzadas están hechas para que salgan rápido hacia cualquier provincia.</p>" },
+    { id: "avenida", icono: "memorial", en: "sitio:avenida", nombre: "La avenida de los emperadores",
+      texto: "<p>A los dos lados de la calzada de Confluencia, del palacio a la puerta exterior, hay una estatua por cada emperador de Balutia. Las dos más grandes, ante el palacio, son las del emperador que reina y la de su predecesor.</p>" },
+    { id: "ecuestre", icono: "memorial", en: "sitio:plaza:foro", dx: 34, dy: 18, nombre: "La estatua ecuestre del Foro",
+      texto: "<p>Un emperador a caballo, en bronce y tres veces más alto que un hombre, en el centro del Foro del Tributo. Mira hacia la puerta por la que entran los convoyes.</p>" },
+    { id: "acueducto", icono: "aljibe", en: "sitio:acueducto", nombre: "El acueducto",
+      texto: "<p>Trae el agua desde el norte sobre una fila de arcos de piedra negra y la entrega en un depósito junto al muro nuevo. Lo vigila una guarnición propia.</p>" },
+    { id: "campo-armas", icono: "estandarte", en: "sitio:campo-armas", nombre: "El campo de armas",
+      texto: "<p>Las cohortes de los campamentos forman aquí cada mañana. Al fondo hay una fila de dianas para los arqueros.</p>" },
     { id: "mercado", icono: "mercado", en: "sitio:plaza:mercado", nombre: "El mercado de las provincias",
       texto: "<p>Aquí se vende de todo el imperio. Cada puesto suele ser de una familia llegada de una provincia distinta.</p>" }
   ]

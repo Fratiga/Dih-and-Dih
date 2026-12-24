@@ -18,7 +18,7 @@ import { construirRecinto } from "./plano-3d-recinto.js?v=33";
 import { construirBosque } from "./plano-3d-bosque.js?v=3";
 import { construirOcupacion } from "./plano-3d-ocupacion.js?v=5";
 import { construirFosa } from "./plano-3d-fosa.js?v=3";
-import { construirAnillos } from "./plano-3d-anillos.js?v=3";
+import { construirAnillos } from "./plano-3d-anillos.js?v=5";
 
 const PISO = 3.3;           // metros por piso
 const ALTO_TIERRA = 9;      // la tierra está sobre el mar: el borde son los acantilados

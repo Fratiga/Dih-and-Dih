@@ -40,16 +40,18 @@
     const sobreMuro = (p, k) => { const a = anillos[k], t = Math.atan2(p[1] - a.c[1], p[0] - a.c[0]); return [a.c[0] + Math.cos(t) * a.radio(t), a.c[1] + Math.sin(t) * a.radio(t)]; };
     const enObra = (k, t) => anillos[k].obra && entre(t, grados(anillos[k].obra.desde), grados(anillos[k].obra.hasta));
 
+    // dónde corta a la muralla k una recta que sale del palacio en la dirección dir (búsqueda binaria)
+    const cruce = (dir, k) => { let lo = 0, hi = 3000; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (dentro([C[0] + dir[0] * m, C[1] + dir[1] * m], k)) lo = m; else hi = m; } return [C[0] + dir[0] * lo, C[1] + dir[1] * lo]; };
     // ---------- calzadas: rectas desde el palacio, con una puerta en cada muralla ----------
     const calzadas = (plan.calzadas || []).map(z => {
       const ang = grados(z.angulo), dir = [Math.cos(ang), Math.sin(ang)], ini = [C[0] + dir[0] * (plan.palacio.radio + 10), C[1] + dir[1] * (plan.palacio.radio + 10)];
       const fin = z.hacia || [C[0] + dir[0] * 3000, C[1] + dir[1] * 3000];
       // la calzada va recta hasta la última muralla y desde ahí, recta también, a su destino
-      const ultima = sobreMuro([C[0] + dir[0] * 9999, C[1] + dir[1] * 9999], nA - 1);
+      const ultima = cruce(dir, nA - 1);
       const sal = [ultima[0] + dir[0] * 40, ultima[1] + dir[1] * 40];
       return { ...z, ang, dir, puntos: [ini, ultima, sal, fin], ancho: z.ancho || (z.principal ? 16 : 11) };
     });
-    calzadas.forEach(z => anillos.forEach(a => { const p = sobreMuro([C[0] + z.dir[0] * 9999, C[1] + z.dir[1] * 9999], a.k); a.puertas.push({ p, ang: z.ang + Math.PI / 2, arco: !!z.principal, calzada: z.id }); }));
+    calzadas.forEach(z => anillos.forEach(a => { const p = cruce(z.dir, a.k); a.puertas.push({ p, ang: z.ang + Math.PI / 2, arco: !!z.principal, calzada: z.id }); }));
     const cercaCalzada = (p, m) => calzadas.some(z => distSeg(p, z.puntos[0], z.puntos[2]) < z.ancho / 2 + m);
     // torres a lo largo de cada muralla, salvo en las puertas y en el tramo en obras
     anillos.forEach(a => {
@@ -169,14 +171,90 @@
     const enCampo = p => campamentos.some(cm => { const c = Math.cos(-cm.ang), s = Math.sin(-cm.ang), dx = p[0] - cm.x, dy = p[1] - cm.y; return Math.abs(dx * c - dy * s) < cm.ancho / 2 + 20 && Math.abs(dx * s + dy * c) < cm.alto / 2 + 20; });
     const caminos = calzadas.map(z => ({ id: z.id, nombre: z.nombre, destino: z.destino, lugarId: z.lugarId, ancho: z.ancho, puntos: z.puntos }));
     const parcelas = [], copas = [];
-    // campos en tiras de anchos distintos, como los repartos de tierra junto a las calzadas
-    const libreFuera = q => q.every(rFuera) && !q.some(p => enCampo(p)) && !q.some(p => calzadas.some(z => distSeg(p, z.puntos[1], z.puntos[3]) < z.ancho / 2 + 6));
+
+    // ---------- alrededores: arrabales, tumbas y miliarios junto a las calzadas, acueducto, campo de armas ----------
+    const ocupado = [];   // círculos [x, y, r] donde ya hay algo (los campos no se ponen encima)
+    const libreDe = p => !ocupado.some(([x, y, r]) => Math.hypot(p[0] - x, p[1] - y) < r);
+    const sepulcros = [], miliarios = [], estatuas = [], soldados = [];
+    const estiloArrabal = () => ({ color: ["#a87c64", "#9c7660", "#b08670"][Math.floor(rnd() * 3)], pared: ["#9a8e7e", "#8e8474", "#a69a88"][Math.floor(rnd() * 3)], altura: 1 + Math.floor(rnd() * 2), techo: rnd() < 0.6 ? "dos-aguas" : "cuatro-aguas", piedra: false });
+    for (const z of calzadas) {
+      const d0 = Math.hypot(z.puntos[1][0] - C[0], z.puntos[1][1] - C[1]), n = [-z.dir[1], z.dir[0]], en = (d, lado) => [C[0] + z.dir[0] * d + n[0] * lado, C[1] + z.dir[1] * d + n[1] * lado];
+      const largoArr = z.arrabal == null ? 260 : z.arrabal, largoTum = z.tumbas ? 380 : 0;
+      // arrabal: posadas, establos y herrerías a los dos lados del camino
+      for (let d = d0 + 45; d < d0 + 45 + largoArr; d += 15) for (const sg of [-1, 1]) {
+        if (rnd() < 0.22) continue;
+        const c = en(d, sg * (z.ancho / 2 + 4 + 6)), poly = rect(c[0], c[1], 6.4, 5.5, z.ang);
+        if (poly.some(q => !rFuera(q) || enCampo(q) || q[0] < 0 || q[1] < 0 || q[0] > W || q[1] > H) || calzadas.some(o => o !== z && distSeg(c, o.puntos[1], o.puntos[3]) < o.ancho / 2 + 14)) continue;
+        const e = Object.assign({ id: "e" + (nE++), poly, barrio: "arrabales", tipo: "arrabal", clase: "edificio" }, estiloArrabal()); edificios.push(e); ocupado.push([c[0], c[1], 12]);
+        if (rnd() < 0.12) { const t = ["posada", "establo", "herreria", "taberna"][Math.floor(rnd() * 4)]; establecimientos.push({ id: "t-" + e.id, tipo: t, x: c[0], y: c[1], barrio: "arrabales", edificio: e.id }); }
+      }
+      // tumbas en fila al borde del camino
+      for (let d = d0 + 70 + largoArr; d < d0 + 70 + largoArr + largoTum; d += 21) for (const sg of [-1, 1]) {
+        if (rnd() < 0.2) continue;
+        const c = en(d + (sg > 0 ? 10 : 0), sg * (z.ancho / 2 + 6)); if (c[0] < 10 || c[1] < 10 || c[0] > W - 10 || c[1] > H - 10 || enCampo(c)) continue;
+        sepulcros.push([c[0], c[1], z.ang, 2 + rnd() * 2.2, 3 + rnd() * 5, Math.floor(rnd() * 3)]); ocupado.push([c[0], c[1], 9]);
+      }
+      // miliarios cada cien metros
+      for (let d = d0 + 100; d < 3000; d += 100) { const c = en(d, z.ancho / 2 + 1.8); if (c[0] < 0 || c[1] < 0 || c[0] > W || c[1] > H) break; miliarios.push(c); }
+      // dos legionarios de piedra a la salida de cada puerta exterior
+      for (const sg of [-1, 1]) { const c = en(d0 + 20, sg * (z.ancho / 2 + 6)); estatuas.push([c[0], c[1], z.ang + Math.PI, "legionario", 1.2]); }
+    }
+    // la avenida de los emperadores: estatuas a los dos lados de la calzada principal, del palacio a la puerta exterior
+    if (principal) {
+      const z = principal, d0 = Math.hypot(z.puntos[1][0] - C[0], z.puntos[1][1] - C[1]), n = [-z.dir[1], z.dir[0]];
+      for (let d = palacio.radio + 34; d < d0 - 20; d += 36) {
+        const p = [C[0] + z.dir[0] * d, C[1] + z.dir[1] * d];
+        if (anillos.some(a => a.puertas.some(q => q.calzada === z.id && Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 26))) continue;
+        if (plazas.some(pz => !pz.mercado && Math.hypot(pz.centro[0] - p[0], pz.centro[1] - p[1]) < (pz.radio || 40) + 10)) continue;
+        for (const sg of [-1, 1]) estatuas.push([p[0] + n[0] * sg * (z.ancho / 2 + 2.6), p[1] + n[1] * sg * (z.ancho / 2 + 2.6), z.ang + sg * Math.PI / 2, "emperador", 1]);
+      }
+      for (const sg of [-1, 1]) { const d = palacio.radio + 16; estatuas.push([C[0] + z.dir[0] * d + n[0] * sg * (z.ancho / 2 + 6), C[1] + z.dir[1] * d + n[1] * sg * (z.ancho / 2 + 6), z.ang, "emperador", 2.2]); }
+      sitios.push({ id: "avenida", centro: [C[0] + z.dir[0] * (palacio.radio + 120), C[1] + z.dir[1] * (palacio.radio + 120)] });
+    }
+    // estatua ecuestre en el centro de cada plaza que no es mercado
+    for (const pz of plazas) if (!pz.mercado) estatuas.push([pz.centro[0], pz.centro[1], principal ? principal.ang + Math.PI : 0, "ecuestre", 2.6]);
+    // acueducto: arcos desde el borde del plano hasta un depósito dentro de la ciudad
+    let acueducto = null;
+    if (plan.acueducto) {
+      const pts = plan.acueducto.puntos, fin = pts[pts.length - 1];
+      acueducto = { puntos: pts, alto: plan.acueducto.alto || 18, deposito: fin };
+      for (let i = edificios.length - 1; i >= 0; i--) { const c = centroide(edificios[i].poly); if (pts.some((q, k) => k && distSeg(c, pts[k - 1], q) < 11) || Math.hypot(c[0] - fin[0], c[1] - fin[1]) < 18) edificios.splice(i, 1); }
+      for (let k = 1; k < pts.length; k++) { const L = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); for (let t = 0; t <= L; t += 20) ocupado.push([pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * t / L, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * t / L, 14]); }
+      sitios.push({ id: "acueducto", centro: pts[Math.max(0, pts.length - 2)] }, { id: "deposito", centro: fin });
+    }
+    // campo de armas: cohortes formadas y una fila de dianas
+    let campoArmas = null;
+    if (plan.campoArmas) {
+      const ca = plan.campoArmas, ang = grados(ca.giro || 0), c = Math.cos(ang), s = Math.sin(ang), aM = (u, v) => [ca.x + u * c - v * s, ca.y + u * s + v * c];
+      const bloques = ca.cohortes || 4, dianas = [];
+      for (let b = 0; b < bloques; b++) {
+        const u0 = -ca.ancho / 2 + 30 + b * (ca.ancho - 60) / bloques;
+        for (let i = 0; i < 10; i++) for (let j = 0; j < 6; j++) { const p = aM(u0 + i * 1.8, -ca.alto / 4 + j * 1.8); soldados.push([p[0], p[1], ang + Math.PI / 2, 0]); }
+      }
+      for (let i = 0; i < 12; i++) dianas.push(aM(-ca.ancho / 2 + 20 + i * (ca.ancho - 40) / 11, ca.alto / 2 - 10));
+      for (let i = 0; i < 12; i++) { const p = aM(-ca.ancho / 2 + 20 + i * (ca.ancho - 40) / 11, ca.alto / 2 - 45); soldados.push([p[0], p[1], ang + Math.PI / 2, 1]); }   // arqueros ante las dianas
+      campoArmas = { ...ca, ang, poly: rect(ca.x, ca.y, ca.ancho / 2, ca.alto / 2, ang), dianas };
+      ocupado.push([ca.x, ca.y, Math.hypot(ca.ancho, ca.alto) / 2 + 10]);
+      sitios.push({ id: "campo-armas", centro: [ca.x, ca.y] });
+    }
+    // legionarios entre las tiendas de los campamentos
+    for (const cm of campamentos) for (let i = 0; i < 70; i++) { const u = (rnd() - 0.5) * (cm.ancho - 30), v = (rnd() < 0.5 ? -1 : 1) * rnd() * 3.5, c = Math.cos(cm.ang), s = Math.sin(cm.ang), dir = rnd() < 0.5; soldados.push([cm.x + (dir ? u : v) * c - (dir ? v : u * 0.7) * s, cm.y + (dir ? u : v) * s + (dir ? v : u * 0.7) * c, rnd() * TAU, 2]); }
+    // campos en tiras de anchos distintos, como los repartos de tierra junto a las calzadas; de vez en cuando, una villa
+    const libreFuera = q => q.every(rFuera) && q.every(libreDe) && !q.some(p => enCampo(p)) && !q.some(p => calzadas.some(z => distSeg(p, z.puntos[1], z.puntos[3]) < z.ancho / 2 + 6));
+    const villas = [];
     for (let x = 0; x < W; x += 150) for (let y = 0; y < H; y += 110) {
       const horiz = rnd() < 0.5, n = 2 + Math.floor(rnd() * 3), cortes = [0]; for (let t = 1; t < n; t++) cortes.push(t / n + (rnd() - 0.5) * 0.12); cortes.push(1);
       for (let t = 0; t < n; t++) {
         const a = cortes[t], b = cortes[t + 1];
         const q = horiz ? [[x + 3, y + 3 + a * 104], [x + 147, y + 3 + a * 104], [x + 147, y + b * 104], [x + 3, y + b * 104]] : [[x + 3 + a * 144, y + 3], [x + b * 144, y + 3], [x + b * 144, y + 107], [x + 3 + a * 144, y + 107]];
         if (!libreFuera(q)) continue;
+        if (t === 0 && rnd() < (plan.villas == null ? 0.06 : plan.villas) && villas.every(v => Math.hypot(v[0] - x, v[1] - y) > 260)) {   // villa de labranza: casa con patio, granero y unos árboles
+          const c = centroide(q); villas.push(c);
+          edificios.push(Object.assign({ id: "e" + (nE++), poly: rect(c[0], c[1], 15, 11, 0), barrio: "villas", tipo: "villa", clase: "edificio", patio: rect(c[0], c[1], 6, 4.5, 0) }, estiloArrabal(), { altura: 1 }));
+          edificios.push(Object.assign({ id: "e" + (nE++), poly: rect(c[0] + 26, c[1] + 4, 8, 5, 0), barrio: "villas", tipo: "villa", clase: "edificio" }, estiloArrabal(), { altura: 1, techo: "dos-aguas" }));
+          for (let k = 0; k < 6; k++) copas.push([c[0] + (rnd() - 0.5) * 70, c[1] + (rnd() < 0.5 ? -1 : 1) * (16 + rnd() * 10), 3 + rnd() * 2, 0]);
+          continue;
+        }
         if (rnd() < (plan.campos == null ? 0.7 : plan.campos)) parcelas.push({ poly: q, tono: rnd() });
         else { const c = centroide(q); for (let k = 0; k < 4; k++) copas.push([c[0] + (rnd() - 0.5) * 50, c[1] + (rnd() - 0.5) * 30, 3 + rnd() * 2.5, rnd() < 0.2 ? 3 : 0]); }
       }
@@ -206,11 +284,13 @@
       etiquetasBarrio.push({ id: b.id, nombre: b.nombre, x: p[0], y: p[1], ancho: 300, zona: "ciudad", texto: b.texto || "" });
       sitios.push({ id: "barrio:" + b.id, centro: p });
     }
+    for (const e of plan.etiquetasFuera || []) etiquetasBarrio.push({ id: e.id, nombre: e.nombre, x: e.x, y: e.y, ancho: 220, zona: "fuera", texto: e.texto || "" });
     for (const cm of campamentos) if (cm.nombre) etiquetasBarrio.push({ id: cm.id, nombre: cm.nombre, x: cm.x, y: cm.y - cm.alto / 2 - 18, ancho: 200, zona: "fuera", texto: cm.texto || "" });
     const barrioEn = p => { const k = banda(p); const b = barrioDe(p, k); return b ? b.id : ""; };
 
     return {
       tipo: "anillos", plan, centro: C, anillos, palacio, calzadas, arcos, obras, forjas, humo, campamentos, manzanas, plazas, sitios,
+      sepulcros, miliarios, estatuas, soldados, acueducto, campoArmas,
       costa: { tierra: [[0, 0], [W, 0], [W, H], [0, H]], linea: [[-200, H + 250], [W + 200, H + 250]] },
       parcelas, celdas: [], plaza: null, monumentos: [], caminos, calles, edificios, chimeneas, puestos,
       recinto: null, fortaleza: null, muralla: [], torres: [], puertas: [], tapiadas: [], murallaVieja: [], torresViejas: [], muelles: [], barcos: [], islas: [], establecimientos, soportales: [],
@@ -246,6 +326,11 @@
     // suelo dentro de la última muralla (las calles son lo que queda entre manzanas)
     const ultimo = m.anillos[nA - 1];
     out.push(`<path d="${camino(ultimo.curva, true)}" fill="#c9c0ac"/>`);
+    // campo de armas
+    if (m.campoArmas) { const ca = m.campoArmas; out.push(`<path d="${camino(ca.poly, true)}" fill="#c8bc96" stroke="#7a6a4e" stroke-width="1.2" stroke-dasharray="5 3"/>`); out.push(`<path d="${ca.dianas.map(([x, y]) => circ(x, y, 2.2)).join("")}" fill="#e6dcc2" stroke="#8a2a2a" stroke-width="1"/>`); }
+    if (m.soldados.length) out.push(`<path d="${m.soldados.map(([x, y]) => circ(x, y, 0.55)).join("")}" fill="#8a2a2a"/>`);
+    // tumbas junto a las calzadas
+    out.push(`<path d="${m.sepulcros.map(([x, y, a, r]) => { const c = Math.cos(a), s = Math.sin(a); return camino([[-r, -r], [r, -r], [r, r], [-r, r]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]), true); }).join("")}" fill="#b4ab98" stroke="#4a4440" stroke-width=".6"/>`);
     // calzadas: por encima del suelo de la ciudad, por debajo de las manzanas
     for (const c of m.caminos) { const d = camino(c.puntos); out.push(`<path d="${d}" fill="none" stroke="#6e665a" stroke-width="${c.ancho + 2.4}" stroke-linecap="square" stroke-opacity=".7"/><path d="${d}" fill="none" stroke="#d4ccb8" stroke-width="${c.ancho}" stroke-linecap="square"/><path d="${d}" fill="none" stroke="#b0a690" stroke-width=".7" stroke-dasharray="1 6"/>`); }
     out.push(`<path d="${m.manzanas.map(z => camino(z.poly, true)).join("")}" fill="#9d9584"/>`);
@@ -283,6 +368,11 @@
     out.push(`<path d="${m.obras.bloques.map(([x, y, a]) => { const c = Math.cos(a), s = Math.sin(a); return camino([[-3, -2], [3, -2], [3, 2], [-3, 2]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]), true); }).join("")}" fill="#3a3436" stroke="#141012" stroke-width=".4"/>`);
     out.push(`<path d="${m.obras.andamios.map(([x, y]) => `M${f1(x - 2.5)} ${f1(y - 2.5)}l5 5M${f1(x + 2.5)} ${f1(y - 2.5)}l-5 5`).join("")}" stroke="#8a6a46" stroke-width=".8"/>`);
     out.push(`<path d="${m.obras.gruas.map(([x, y]) => circ(x, y, 3)).join("")}" fill="#8a6a46" stroke="#4a3626"/>`);
+    // miliarios y estatuas
+    out.push(`<path d="${m.miliarios.map(([x, y]) => circ(x, y, 1.1)).join("")}" fill="#4a4440"/>`);
+    out.push(`<path d="${m.estatuas.map(([x, y, , , e]) => circ(x, y, 1.8 * e)).join("")}" fill="#d6ccb4" stroke="#3a3430" stroke-width=".8"/><path d="${m.estatuas.map(([x, y, , , e]) => circ(x, y, 0.7 * e)).join("")}" fill="#5a5448"/>`);
+    // acueducto: canal sobre arcos y el depósito
+    if (m.acueducto) { const a = m.acueducto, d = camino(a.puntos); out.push(`<path d="${d}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="7" transform="translate(4 5)"/><path d="${d}" fill="none" stroke="#5a5254" stroke-width="5"/><path d="${d}" fill="none" stroke="#9ab0c0" stroke-width="1.4"/>`); const [x, y] = a.deposito; out.push(`<path d="${circ(x, y, 9)}" fill="#3a3436" stroke="#141012" stroke-width="1.2"/><path d="${circ(x, y, 5)}" fill="#7f97b8"/>`); }
     // humo sobre la ciudad
     out.push(m.humo.map(([x, y, r]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 2.6)}" fill="url(#${id}humo)"/>`).join(""));
     out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#5a4f40" stroke-width="3"/>`);
