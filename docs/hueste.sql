@@ -150,13 +150,13 @@ with u (id, nombre, afinidad, atq, vida, fila, vel, rasgos, zona, rango, texto) 
   -- Cacería
   ('lobo', 'Lobo', 'caceria', 2, 2, 'V', 5, '{"cazador":1}', null, 'hueste', '+1 de daño contra unidades ya heridas.'),
   ('halcon', 'Halcón Linire', 'caceria', 2, 2, 'R', 6, '{"vuela":1}', null, 'hueste', 'Vuela: golpea primero a la retaguardia enemiga.'),
-  ('colmillo', 'Colmillo Gris', 'caceria', 3, 2, 'V', 8, '{}', null, 'hueste', 'Muy rápido. Casi siempre golpea antes que nadie.'),
+  ('colmillo', 'Colmillo Gris', 'caceria', 3, 3, 'V', 8, '{}', null, 'hueste', 'Bestia de patas largas y colmillos que rozan el suelo. Casi siempre golpea primero.'),
   ('hiena', 'Hiena de La Jauría', 'caceria', 1, 2, 'V', 6, '{"manada":2}', null, 'hueste', '+1 de ataque por cada otra Hiena viva (hasta +2).'),
   ('guiverno', 'Guiverno', 'caceria', 4, 4, 'R', 5, '{"vuela":1,"contra_tierra":1}', null, 'hueste', 'Vuela. +1 de daño contra unidades que no vuelan.'),
   -- Carne
   ('kobold', 'Kobold', 'carne', 1, 1, 'V', 4, '{"manada":3}', null, 'hueste', '+1 de ataque por cada otro Kobold vivo (hasta +3).'),
   ('cubo', 'Cubo gelatinoso', 'carne', 2, 5, 'V', 1, '{"absorber":1}', null, 'hueste', 'Cada vez que mata, gana +1/+1.'),
-  ('guillotina', 'Guillotina', 'carne', 4, 3, 'V', 6, '{"arrollar":1}', null, 'hueste', 'Arrollar: el daño que sobra al matar pasa a la siguiente unidad.'),
+  ('guillotina', 'Guillotina', 'carne', 4, 4, 'V', 3, '{"arrollar":1}', null, 'hueste', 'Una gata enorme con un apetito que no se acaba. Arrolla.'),
   ('dragarto', 'Dragarto', 'carne', 3, 6, 'V', 2, '{"arrollar":1}', null, 'hueste', 'Arrollar: el daño que sobra al matar pasa a la siguiente unidad.'),
   ('hidra', 'Hidra', 'carne', 3, 7, 'V', 2, '{"regen":2}', null, 'hueste', 'Recupera 2 de vida al empezar su turno.'),
   ('ent', 'Ent Mayor', 'carne', 2, 6, 'V', 1, '{"provocar":1,"aura_carne":1}', null, 'hueste', 'Provocar. Tus demás unidades de Carne tienen +1 de ataque.'),
@@ -189,35 +189,35 @@ with u (id, nombre, afinidad, atq, vida, fila, vel, rasgos, zona, rango, texto) 
   -- Las dunas de Mravec
   ('carapek', 'Carapek', 'carne', 1, 4, 'V', 2, '{"duro":1}', 'mravec', 'normal', 'Caparazón de arena prensada. Recibe 1 menos de daño.'),
   ('zumbral', 'Zumbral', 'caceria', 2, 2, 'R', 6, '{"vuela":1}', 'mravec', 'normal', 'Zumba sobre las dunas y cae sobre la retaguardia.'),
-  ('melkora', 'Melkora', 'sombra', 2, 3, 'V', 4, '{"veneno":1}', 'mravec', 'normal', 'Su picadura envenena.'),
+  ('melkora', 'Melkora', 'sombra', 2, 3, 'R', 5, '{"vuela":1,"veneno":1}', 'mravec', 'normal', 'Abeja colosal. Vuela y su aguijón envenena.'),
   ('customex', 'Customex', 'carne', 2, 5, 'V', 2, '{"provocar":1}', 'mravec', 'normal', 'Guarda el hormiguero con el cuerpo.'),
   ('segantula', 'Segantula', 'sombra', 3, 4, 'V', 5, '{"veneno":2}', 'mravec', 'normal', 'Veneno espeso: 2 rondas de daño.'),
   ('latespina', 'Latespina', 'carne', 3, 5, 'V', 3, '{"espinas":1}', 'mravec', 'normal', 'Quien la golpea cuerpo a cuerpo recibe 1 de daño.'),
-  ('venatomex', 'Venatomex', 'caceria', 3, 3, 'R', 5, '{"veneno":1}', 'mravec', 'normal', 'Escupe veneno desde atrás.'),
-  ('toxocien', 'Toxocien', 'arcano', 2, 4, 'R', 3, '{"al_entrar_todos":1}', 'mravec', 'normal', 'Al llegar suelta una nube que daña a todos.'),
+  ('venatomex', 'Venatomex', 'caceria', 3, 3, 'R', 5, '{"vuela":1}', 'mravec', 'normal', 'Hormiga alada de caza. Vuela.'),
+  ('toxocien', 'Toxocien', 'sombra', 1, 2, 'V', 6, '{"veneno":3,"escurridizo":1}', 'mravec', 'normal', 'Del largo de un dedo, escondido en la arena. Su veneno dura 3 rondas.'),
   ('quelarion', 'Quelarión', 'carne', 4, 7, 'V', 3, '{"arrollar":1,"duro":1}', 'mravec', 'elite', 'Pinzas de arenisca. Arrolla y aguanta.'),
   ('voravermis', 'Voravermis', 'carne', 5, 9, 'V', 2, '{"regen":2}', 'mravec', 'elite', 'Gusano devorador. Se regenera.'),
   ('gusano', 'Gusano de arena', 'carne', 2, 2, 'V', 4, '{"escurridizo":1}', 'mravec', 'invocada', 'Sale de debajo de la arena: nadie lo ve la primera ronda.'),
-  ('madre', 'La Madre del Desierto', 'carne', 4, 30, 'V', 2, '{"jefe":"madre","duro":1}', 'mravec', 'jefe', 'Duro. Cada ronda pare un Gusano de arena. Venerada en Mravec desde antes del Quitinismo.'),
+  ('madre', 'La Madre del Desierto', 'carne', 4, 24, 'V', 2, '{"jefe":"madre","duro":1}', 'mravec', 'jefe', 'Duro. Cada ronda pare un Gusano de arena. Venerada en Mravec desde antes del Quitinismo.'),
   ('cria_madre', 'Cría de la Madre', 'carne', 3, 6, 'V', 2, '{"al_morir_crea":"gusano","crea_n":2}', 'mravec', 'invocada', 'Al morir deja 2 Gusanos de arena.'),
 
   -- La costa de Genevia
-  ('pinzaro', 'Pinzaro', 'juramento', 2, 4, 'V', 3, '{"duro":1}', 'genevia', 'normal', 'Pinzas grandes y caparazón duro.'),
-  ('tenazur', 'Tenazur', 'caceria', 3, 3, 'V', 3, '{}', 'genevia', 'normal', 'Cangrejo de roca que no suelta lo que agarra.'),
+  ('pinzaro', 'Pinzaro', 'caceria', 3, 3, 'V', 4, '{}', 'genevia', 'normal', 'Un camarón del tamaño de un bote de remos.'),
+  ('tenazur', 'Tenazur', 'juramento', 2, 5, 'V', 2, '{"duro":1}', 'genevia', 'normal', 'Cangrejo colosal de caparazón durísimo.'),
   ('escualopo', 'Escualopo', 'caceria', 3, 2, 'V', 7, '{}', 'genevia', 'normal', 'Rápido como el agua que lo trae.'),
   ('medusa_e', 'Medusa de Genevia', 'sombra', 1, 2, 'R', 3, '{"veneno":2}', 'genevia', 'normal', 'Sus filamentos envenenan.'),
   ('hipocampo', 'Hipocampo', 'arcano', 1, 3, 'R', 4, '{"sanador":2}', 'genevia', 'normal', 'Cura 2 al aliado más herido.'),
   ('kelpie', 'Kelpie', 'carne', 2, 4, 'V', 4, '{"al_entrar_aturdir":1}', 'genevia', 'normal', 'Al llegar, el enemigo con más ataque pierde su siguiente turno.'),
   ('dentavela', 'Dentavela', 'caceria', 4, 3, 'V', 5, '{"arrollar":1}', 'genevia', 'normal', 'Arrollar.'),
-  ('algarraz', 'Algarraz', 'caceria', 3, 4, 'R', 4, '{"vuela":1}', 'genevia', 'normal', 'Ave marina de garras largas. Vuela.'),
-  ('rostrodonte', 'Rostrodonte', 'juramento', 4, 7, 'V', 3, '{"provocar":1,"duro":1}', 'genevia', 'elite', 'Provocar y Duro.'),
+  ('algarraz', 'Algarraz', 'sombra', 3, 5, 'V', 3, '{"espinas":1,"escurridizo":1}', 'genevia', 'normal', 'Parece un montón de algas. Quien lo golpea se clava sus espinas.'),
+  ('rostrodonte', 'Rostrodonte', 'caceria', 5, 6, 'V', 6, '{"arrollar":1,"duro":1}', 'genevia', 'elite', 'Tiburón de nariz espinosa. Embiste y arrolla.'),
   ('tentabismo', 'Tentabismo', 'arcano', 3, 8, 'V', 2, '{"doble":1}', 'genevia', 'elite', 'Golpea a dos enemigos a la vez.'),
   ('kraken', 'Kraken', 'arcano', 4, 36, 'V', 3, '{"jefe":"kraken","doble":1}', 'genevia', 'jefe', 'Golpea a dos enemigos. Cada tres rondas, la marea hace 2 de daño a todos.'),
   ('tentaculo', 'Tentáculo del Kraken', 'arcano', 3, 5, 'V', 3, '{"doble":1}', 'genevia', 'invocada', 'Golpea a dos enemigos a la vez.'),
 
   -- El osario de Osses
   ('osteovoro', 'Osteovoro', 'eternidad', 1, 2, 'V', 4, '{"renace":1}', 'osses', 'normal', 'La primera vez que muere, se recompone con 1 de vida.'),
-  ('urzul', 'Urzul', 'eternidad', 2, 3, 'V', 3, '{}', 'osses', 'normal', 'Huesos viejos que todavía saben pelear.'),
+  ('urzul', 'Urzul', 'eternidad', 2, 3, 'R', 4, '{"vuela":1}', 'osses', 'normal', 'Quimera cosida en los talleres de Osses. Vuela.'),
   ('carronabueso', 'Carroñabueso', 'sombra', 2, 3, 'R', 4, '{"devora":1}', 'osses', 'normal', 'Cada vez que muere un aliado suyo, gana +1/+1.'),
   ('osarion', 'Osarion', 'juramento', 2, 7, 'V', 1, '{"provocar":1,"duro":1}', 'osses', 'normal', 'Una pared de huesos. Provocar y Duro.'),
   ('craniopinza', 'Craniopinza', 'caceria', 3, 4, 'V', 4, '{"cazador":1}', 'osses', 'normal', '+1 de daño contra unidades heridas.'),
@@ -225,7 +225,7 @@ with u (id, nombre, afinidad, atq, vida, fila, vel, rasgos, zona, rango, texto) 
   ('susurromante', 'Susurromante', 'arcano', 1, 4, 'R', 3, '{"al_entrar_aturdir":2}', 'osses', 'normal', 'Al llegar, el enemigo con más ataque pierde sus 2 siguientes turnos.'),
   ('triturahuesos', 'Triturahuesos', 'carne', 4, 5, 'V', 3, '{"arrollar":1}', 'osses', 'normal', 'Arrollar.'),
   ('sanguinario', 'Sanguinario', 'sombra', 3, 6, 'V', 5, '{"vampiro":2}', 'osses', 'elite', 'Cada golpe que da le cura 2.'),
-  ('fulgurhueso', 'Fulgurhueso', 'eternidad', 5, 5, 'R', 4, '{"renace":2}', 'osses', 'elite', 'La primera vez que muere, vuelve con 2 de vida.'),
+  ('fulgurhueso', 'Fulgurhueso', 'eternidad', 5, 5, 'V', 6, '{"renace":2}', 'osses', 'elite', 'Felino esquelético recorrido por rayos. La primera vez que muere, vuelve con 2 de vida.'),
   ('podredumbre', 'Dragón de la Podredumbre', 'eternidad', 5, 40, 'V', 2, '{"jefe":"podredumbre"}', 'osses', 'jefe', 'Cada tres rondas, su aliento hace 2 de daño y envenena a todos.')
 )
 insert into hueste_unidades (id, nombre, afinidad, atq, vida, fila, vel, rasgos, zona, rango, coste, texto)
@@ -976,12 +976,12 @@ declare
   n int := 0;
   intentos int := 0;
 begin
-  presupuesto := 8 + p_paso * 4.6 + p_paso * p_paso * 0.14 + (p_grado - 1) * 5;
+  presupuesto := 8 + p_paso * 4.6 + p_paso * p_paso * 0.32 + (p_grado - 1) * 5;
   if p_tipo = 'elite' then presupuesto := presupuesto * 1.25; end if;
   if p_tipo = 'jefe' then
     select z.jefe into jefe from hueste_zonas z where z.id = p_zona;
     lista := jsonb_build_array(jsonb_build_object('u', jefe));
-    presupuesto := 12 + (p_grado - 1) * 5;
+    presupuesto := 8 + (p_grado - 1) * 5;
   elsif p_tipo = 'elite' then
     select * into u from hueste_unidades where zona = p_zona and rango = 'elite' order by hueste_i_azar(1000), id limit 1;
     lista := jsonb_build_array(jsonb_build_object('u', u.id));
@@ -1520,7 +1520,7 @@ begin
     end if;
   end loop;
   update hueste_progreso set bestiario = vistos where user_id = x.user_id;
-  x.historial := x.historial || jsonb_build_array(jsonb_build_object('nodo', x.nodo + 1, 'tipo', tipo, 'gana', gana, 'rondas', res -> 'rondas',
+  x.historial := x.historial || jsonb_build_array(jsonb_build_object('nodo', x.nodo + 1, 'tipo', tipo, 'opcion', x.actual -> 'opcion', 'gana', gana, 'rondas', res -> 'rondas',
     'bajas', res -> 'resumen' -> 'bajas_propias', 'derrotados', res -> 'resumen' -> 'bajas_enemigas'));
   x.ultimo := res || jsonb_build_object('tipo', tipo, 'nodo', x.nodo + 1);
   taberna := 'taberna-del-camino' = any(x.reliquias) and gana and (res -> 'resumen' ->> 'bajas_propias')::int = 0 and x.banderas < x.max_banderas;

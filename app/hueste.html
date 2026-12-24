@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- Pagina escondida: por ahora solo la abre el admin (ver src/hueste/main.ts). -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>La Hueste de los Dados — Compendio del Mundo</title>
+  <meta name="description" content="Expediciones con dados que son huestes: fabrícalos con tus cartas, lánzalos y llega hasta el jefe.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="%VITE_RAIZ%assets/cosas/gorro-bufon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jacquarda+Bastarda+9&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="%VITE_RAIZ%css/cartas.css">
+  <!-- Sesión y cartas: los mismos scripts clásicos que usa el resto del sitio -->
+  <script src="%VITE_RAIZ%js/fichas-supabase.js"></script>
+  <script src="%VITE_RAIZ%js/cartas-datos.js"></script>
+  <script src="%VITE_RAIZ%js/cartas-cliente.js"></script>
+  <script src="%VITE_RAIZ%js/cartas-vista.js"></script>
+</head>
+<body>
+  <div id="hu-raiz" class="hu-raiz" data-pantalla="carga">
+    <div id="hu-juego" class="hu-juego"></div>
+    <div id="hu-ui" class="hu-ui"></div>
+    <div id="hu-velo" class="hu-velo" aria-hidden="true"></div>
+    <div id="hu-carga" class="hu-carga" role="status">
+      <div class="hu-carga-dado"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="hu-carga-marca">La Hueste de los Dados</p>
+      <p id="hu-carga-texto" class="hu-carga-texto">Encendiendo la hoguera…</p>
+    </div>
+    <noscript><p style="color:#fff;padding:2rem">Este juego necesita JavaScript.</p></noscript>
+  </div>
+  <script type="module" src="/src/hueste/main.ts"></script>
+</body>
+</html>
