@@ -746,3 +746,6 @@ export const SALAS = {
   establos: { nombre: "Establos", dibujar: establos },
   despacho: { nombre: "Despacho", dibujar: despacho, admin: true }
 };
+
+// Piezas comunes para las salas de otras páginas (js/salas3d/habitacion.js, js/salas3d/corrales.js)
+export const PIEZAS = { estanteria, barril, planta, silla, farol, lampara, pantalla };

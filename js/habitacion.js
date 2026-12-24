@@ -30,7 +30,10 @@
     }
   }
   // Los lomos de la estantería se llenan según cuánto del álbum tienes
+  // La habitación 2.5D (js/salas3d/habitacion.js) recibe los mismos datos
+  const a3d = d => { window.__hbDatos = Object.assign(window.__hbDatos || {}, d); if (window.Hab3DActiva) window.Hab3DActiva.datos(d); };
   function lomos(pct) {
+    a3d({ pct });
     const colores = ["#b6453f", "#3b6aa8", "#d4a43a", "#4f8f4a", "#7a4fa0", "#c9703a", "#2f8a8a", "#a8546a"];
     const g = $("hbLomos"); g.innerHTML = "";
     const filas = [[64, 48], [124, 48], [184, 48], [244, 40]], porFila = 10, total = filas.length * porFila;
@@ -78,6 +81,7 @@
     const tipos = ver.corrales.map(c => window.Corrales.estado(c).tipo);
     const t = tipos.includes("listo") ? "listo" : tipos.includes("cria") ? "cria" : tipos.includes("disponible") ? "disponible" : "";
     l.setAttribute("class", `hb-lampara${t ? " hb-e-" + t : ""}`);
+    a3d({ lampara: t });
     $("hbPuertaCorrales").setAttribute("aria-label", `El patio: baja a los establos, donde están los corrales${t === "listo" ? " (hay una cría lista)" : ""}`);
   }
 

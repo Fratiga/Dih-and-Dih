@@ -80,6 +80,26 @@
       <!-- La pieza pa que se toquen -->
       <main class="lb-centro">
         <div class="lb-escena-caja">
+          <!-- La habitación en 2.5D (js/salas3d/habitacion.js): en pantallas anchas y con WebGL sustituye al dibujo plano de abajo -->
+          <div class="t3d lb-escena-3d" id="hbSala3d" hidden></div>
+          <script>
+            (function () {
+              window.lbPlano = function () {
+                document.body.classList.remove("lb-3d");
+                const caja = document.getElementById("hbSala3d"), lienzo = document.querySelector(".lb-escena-lienzo"), slappy = document.getElementById("slappyContenedor");
+                if (caja) caja.hidden = true;
+                if (slappy && lienzo && slappy.parentNode !== lienzo) { slappy.dataset.spawns = "[[40,24,22.1,40.7],[35.4,61,31.3,35]]"; lienzo.appendChild(slappy); }
+              };
+              try {
+                if (/[?&]plano\b/.test(location.search) || window.innerWidth < 700) return;
+                const lz = document.createElement("canvas");
+                if (!(lz.getContext("webgl2") || lz.getContext("webgl"))) return;
+                window.lbTresD = true;
+                document.body.classList.add("lb-3d");
+                document.getElementById("hbSala3d").hidden = false;
+              } catch (e) { /* sin 3D: se queda el dibujo plano */ }
+            })();
+          </script>
           <div class="lb-escena-scroll">
             <div class="lb-escena-lienzo">
             <svg class="lb-escena hb-escena" id="hbEscena" viewBox="0 0 960 540" shape-rendering="crispEdges" role="group" aria-label="Tu habitación: la cama bajo la ventana, la estantería de tu colección, la mesa de mazos, la forja y las puertas a la taberna y a los corrales">
@@ -230,9 +250,27 @@
   <script src="js/batalla-apuestas.js?v=20271271"></script>
   <script src="js/corrales-lib.js?v=20271271"></script>
   <script src="js/cielo.js?v=20271271"></script>
-  <script src="js/habitacion.js?v=20271271"></script>
+  <script src="js/habitacion.js?v=20271371"></script>
   <script src="js/avisos-admin.js?v=20271271"></script>
+  <script>
+    // Con la habitación 2.5D, el Bufón baila sobre la cama y la alfombra (antes de que js/slappy.js lea sus sitios)
+    (function () {
+      const slappy = document.getElementById("slappyContenedor"), caja = document.getElementById("hbSala3d");
+      if (slappy && caja && document.body.classList.contains("lb-3d")) { caja.appendChild(slappy); slappy.dataset.spawns = "[[30,36,15,30],[48,48,16,34]]"; }
+    })();
+  </script>
   <script src="js/slappy.js?v=20271271"></script>
   <script src="js/musica-paginas.js?v=20271271"></script>
+  <script type="module" onerror="window.lbPlano && window.lbPlano()">
+    import { montarSalas3D } from "./js/salas3d/motor.js?v=20271371";
+    import { SALAS_HABITACION } from "./js/salas3d/habitacion.js?v=20271371";
+    if (window.lbTresD) {
+      try {
+        const sala = montarSalas3D(document.getElementById("hbSala3d"), { salas: SALAS_HABITACION, inicial: "habitacion", hash: false });
+        window.Hab3DActiva = sala;
+        if (window.__hbDatos) sala.datos(window.__hbDatos);
+      } catch (e) { console.warn("La habitación 2.5D no se pudo montar:", e); window.lbPlano(); }
+    }
+  </script>
 </body>
 </html>

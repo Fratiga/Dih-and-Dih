@@ -10,12 +10,16 @@
    Rendimiento (gráfica integrada): tope de píxeles, sin MSAA, 30 fps con algo moviéndose y 20 en reposo, y se para fuera de pantalla.
 ============================================================================= */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
-import { crearTexturas } from "./texturas.js?v=20271311";
-import { SALAS } from "./salas.js?v=20271311";
+import { crearTexturas } from "./texturas.js?v=20271371";
+import { SALAS } from "./salas.js?v=20271371";
 
 export function montarSalas3D(caja, opciones = {}) {
   const base = opciones.base || "";
   const admin = () => typeof opciones.esAdmin === "function" ? !!opciones.esAdmin() : !!opciones.esAdmin;
+  // Otras páginas traen sus propias salas (opciones.salas) y una sala inicial; con hash: false no se mira ni se cambia la URL
+  const SALAS_AQUI = opciones.salas || SALAS, INICIAL = opciones.inicial || "taberna", CON_HASH = opciones.hash !== false;
+  // Datos en vivo que la página le pasa a la sala (api.datos({...})); la sala los escucha con ctx.alDatos(fn)
+  const datos = {};
   const reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tx = crearTexturas(THREE);
   const { T, S, lienzo, textura } = tx;
@@ -128,14 +132,16 @@ export function montarSalas3D(caja, opciones = {}) {
       },
       luzAmbiente(intensidad, cielo = 0x7a6a9a, suelo = 0x3a2414) { estado.ambiente = { intensidad, cielo, suelo }; },
       puestos(lista) { estado.puestos = lista; },
-      fondo(col) { estado.fondo = col; }
+      fondo(col) { estado.fondo = col; },
+      alDatos(fn) { estado.oyentes.push(fn); try { fn(datos); } catch (e) { console.warn(e); } }
     };
     const { caja3, plano } = ctx;
 
     /* La caja de la sala: suelo con canto, pared del fondo y paredes laterales con grosor. Opciones:
        suelo (textura), pared (textura del yeso o papel), zocalo (textura o null), viga (material), alto, tapa (color del corte) */
     ctx.cascaron = (o = {}) => {
-      const ALTO = ctx.ALTO = o.alto || 4.4, W = 14, ZF = ctx.ZF, ZD = ctx.ZD;
+      const ALTO = ctx.ALTO = o.alto || 4.4, W = o.ancho || 14, ZF = ctx.ZF, ZD = ctx.ZD;   // ancho: salas más estrechas (Mi habitación)
+      ctx.X0 = -W / 2; ctx.X1 = W / 2;
       const tapa = color(o.tapa || 0x17121c);
       const canto = L(o.canto || T.piedra("#4a4250", 13, [7, 1]));
       const sueloTex = (o.suelo || T.suelo()).clone(); sueloTex.needsUpdate = true;
@@ -154,7 +160,7 @@ export function montarSalas3D(caja, opciones = {}) {
       }
       const viga = o.viga || L(T.madera("#4a2f1c", 8));
       caja3(W + 0.6, 0.36, 0.42, viga, 0, ALTO - 0.36, ZF + 0.1);
-      (o.postes || [-3.6, 3.6]).forEach(x => caja3(0.32, ALTO - zocaloAlto, 0.18, viga, x, zocaloAlto, ZF + 0.08));
+      (o.postes || [-W * 0.257, W * 0.257]).forEach(x => caja3(0.32, ALTO - zocaloAlto, 0.18, viga, x, zocaloAlto, ZF + 0.08));
       const ladoTex = paredTex.clone(); ladoTex.repeat.set(3.5, paredTex.repeat.y); ladoTex.needsUpdate = true;
       const zocLado = (o.zocaloLado || T.piedra("#6b6170", 15, [3.5, 2.2]));
       [[ctx.X0 - 0.15, 1], [ctx.X1 + 0.15, -1]].forEach(([x, lado]) => {
@@ -264,16 +270,16 @@ export function montarSalas3D(caja, opciones = {}) {
   }
 
   function construir(clave) {
-    if (!SALAS[clave] || (SALAS[clave].admin && !admin())) clave = "taberna";
+    if (!SALAS_AQUI[clave] || (SALAS_AQUI[clave].admin && !admin())) clave = INICIAL;
     if (sala) { vaciar(sala.grupo); quitarGente(); }
     const grupo = new THREE.Group();
     const RJ = { x0: -6.6, z0: -3.7, paso: 0.2 };
     RJ.nx = Math.round((6.6 - RJ.x0) / RJ.paso) + 1; RJ.nz = Math.round((3.25 - RJ.z0) / RJ.paso) + 1;
     RJ.libre = new Uint8Array(RJ.nx * RJ.nz).fill(1);
-    const estado = { admin: admin(), clave, grupo, zonas: [], animar: [], ventanas: [], rejilla: RJ, puestos: null, cam: new THREE.Vector3(0, 7.6, 15.4), mira: new THREE.Vector3(0, 1.25, -0.4), ambiente: { intensidad: 1.2, cielo: 0x7a6a9a, suelo: 0x3a2414 }, fondo: 0x0a0810 };
+    const estado = { oyentes: [], admin: admin(), clave, grupo, zonas: [], animar: [], ventanas: [], rejilla: RJ, puestos: null, cam: new THREE.Vector3(0, 7.6, 15.4), mira: new THREE.Vector3(0, 1.25, -0.4), ambiente: { intensidad: 1.2, cielo: 0x7a6a9a, suelo: 0x3a2414 }, fondo: 0x0a0810 };
     sala = estado;
     const ctx = contexto(grupo, estado);
-    SALAS[clave].dibujar(ctx);
+    SALAS_AQUI[clave].dibujar(ctx);
     escena.add(grupo);
     CAM.copy(estado.cam); MIRA.copy(estado.mira);
     camara.position.copy(CAM); camara.lookAt(MIRA);
@@ -285,7 +291,7 @@ export function montarSalas3D(caja, opciones = {}) {
     renderer.shadowMap.needsUpdate = true;
     encima = null; etiqueta.hidden = true;
     caja.dataset.sala = clave;
-    if (opciones.alCambiar) opciones.alCambiar(clave, SALAS[clave]);
+    if (opciones.alCambiar) opciones.alCambiar(clave, SALAS_AQUI[clave]);
     pintarUnaVez();
   }
 
@@ -534,14 +540,14 @@ export function montarSalas3D(caja, opciones = {}) {
     const { zona: z } = bajoPuntero(ev);
     if (!z) return;
     const href = z.userData.zona.href;
-    if (href.startsWith("#")) { if (location.hash !== href) location.hash = href; else construir(href.slice(1)); }
+    if (href.startsWith("#")) { if (CON_HASH && location.hash !== href) location.hash = href; else construir(href.slice(1)); }
     else location.href = base + href;
   }
   renderer.domElement.addEventListener("pointermove", alMover);
   renderer.domElement.addEventListener("pointerleave", alSalir);
   renderer.domElement.addEventListener("click", alPulsar);
-  const alHash = () => { const h = decodeURIComponent((location.hash || "").slice(1)); construir(SALAS[h] ? h : "taberna"); };
-  window.addEventListener("hashchange", alHash);
+  const alHash = () => { const h = CON_HASH ? decodeURIComponent((location.hash || "").slice(1)) : ""; construir(SALAS_AQUI[h] ? h : INICIAL); };
+  if (CON_HASH) window.addEventListener("hashchange", alHash);
 
   /* ================================================================= BUCLE */
   let raf = 0, ultimo = 0, enPantalla = true, reloj = 0, ultimoCielo = -99;
@@ -590,7 +596,9 @@ export function montarSalas3D(caja, opciones = {}) {
 
   return {
     fijar,
-    ir: c => { location.hash = "#" + c; },
+    ir: c => { if (CON_HASH) location.hash = "#" + c; else construir(c); },
+    // La página le cuenta cosas a la sala (porcentaje de la colección, lámpara de los corrales...)
+    datos(nuevos) { Object.assign(datos, nuevos); if (sala) for (const fn of sala.oyentes) { try { fn(datos); } catch (e) { console.warn(e); } } },
     sala: () => sala && sala.clave,
     destruir() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); window.removeEventListener("hashchange", alHash); renderer.dispose(); renderer.domElement.remove(); etiqueta.remove(); },
     medir() { const gl = renderer.getContext(); const t0 = performance.now(); renderer.render(escena, camara); gl.finish(); return performance.now() - t0; },
