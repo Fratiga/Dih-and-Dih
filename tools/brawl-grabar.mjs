@@ -273,9 +273,11 @@ GUIONES["cassius-aereos-contacto"] = {
   luchadores: [3, 1], fuentes: ["maniqui", "maniqui"],
   pasos: [
     paso("caída rápida", B.SAL, 14, 12, COLOCAR(250, 480)), paso("", B.ABA, 30, 30),
-    ...[["neutro", 0, 288], ["adelante", B.DER, 292], ["atrás", B.IZQ, 222], ["arriba", B.ARR, 262], ["abajo", B.ABA, 266]].flatMap(([d, bt, xr]) =>
+    // colocaciones halladas con la simulación (23-dic-2026): con Cassius 25 px sobre el suelo y subiendo despacio, a
+    // esta distancia conectan los quince; antes empezaba 50 px por encima y solo daban los de arriba y abajo
+    ...[["neutro", 0, 274], ["adelante", B.DER, 274], ["atrás", B.IZQ, 230], ["arriba", B.ARR, 260], ["abajo", B.ABA, 260]].flatMap(([d, bt, xr]) =>
       [["ligero", B.LIG], ["medio", B.MED], ["fuerte", B.FUE]].map(([f, bf]) =>
-        paso(`aire ${d} ${f} conecta`, bt | bf, 1, 60, COLOCAR(250, xr) + "{ const l = e.p.luchadores[0]; l.y = 205 * 100; l.vy = -500; l.suelo = -1; l.estado = 'aire'; l.t = 20; }" + (d === "arriba" ? "{ const r = e.p.luchadores[1]; r.y = 150 * 100; r.suelo = -1; r.estado = 'aire'; r.vy = -400; }" : "")))),
+        paso(`aire ${d} ${f} conecta`, bt | bf, 1, 60, COLOCAR(250, xr) + "{ const l = e.p.luchadores[0]; l.y = 225 * 100; l.vy = -300; l.suelo = -1; l.estado = 'aire'; l.t = 20; }" + (d === "arriba" ? "{ const r = e.p.luchadores[1]; r.y = 175 * 100; r.suelo = -1; r.estado = 'aire'; r.vy = -400; }" : "")))),
   ],
 };
 GUIONES["cassius-golpes"] = {
@@ -300,7 +302,7 @@ GUIONES["cassius-kit"] = {
     paso("disparo alto", B.FUE, 1, 30, COLOCAR(200, 420) + POSTURA),
     paso("disparo alto cargado", B.FUE, 40, 40, COLOCAR(200, 420) + POSTURA),
     paso("andar en la postura", B.DER, 40, 10, COLOCAR(150, 480) + POSTURA),
-    paso("recargar", B.LIG, 1, 45, COLOCAR(200, 420) + POSTURA + "e.p.luchadores[0].recursos.virotes = 1;"),
+    paso("recargar (un virote cada medio segundo, de 1 a 5)", B.LIG, 1, 170, COLOCAR(200, 420) + POSTURA + "e.p.luchadores[0].recursos.virotes = 1;"),
     paso("clic sin virotes", B.MED, 1, 25, COLOCAR(200, 420) + POSTURA + "e.p.luchadores[0].recursos.virotes = 0;"),
     paso("enfundar", B.BLO, 1, 20, COLOCAR(200, 420) + POSTURA),
     paso("se le cae", 0, 1, 50, COLOCAR(200, 420) + POSTURA + "e.p.luchadores[0].recursos.coraje = 2;"),

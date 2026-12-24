@@ -30,7 +30,7 @@ SECCIONES = [
     ("cassius-kit", "La ballesta (la animación de referencia), especiales, agarres y Sin Perdón"),
     ("cassius-suelo", "Golpes de suelo"), ("cassius-golpes", "Golpes de suelo: fuerte, hacia arriba y burla"),
     ("cassius-aire", "Salto y aire"), ("cassius-aereos", "Ataques aéreos"),
-    ("cassius-aereos-contacto", "Caída rápida y ataques aéreos conectando (rival delante, detrás, encima y debajo)"),
+    ("cassius-aereos-contacto", "Caída rápida y aéreos que conectan"),
     ("cassius-reacciones", "Reacciones y estados"),
     ("cassius-momentos", "Entrada, victoria y derrota"),
 ]

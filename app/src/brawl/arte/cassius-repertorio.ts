@@ -779,7 +779,7 @@ const CUL_AIRE_DA: PoseC = A("Culatazo aéreo", "La baja por delante con todo el
 const CUL_AIRE_SIGUE: PoseC = A("Culatazo aéreo: se pasa", "Se pasa de largo y da media vuelta en el aire con la ballesta abajo.", { C: [1, -29], W: [5, -35], N: [10, -42], cab: [12, -46], inc: 40, bL: { h: [10, -40], c: [13, -32], m: [14, -24], tipo: "agarre", ang: 85 }, bD: { h: [8, -40], c: [11, -32], m: [12, -24], tipo: "agarre", ang: 85 }, ballesta: { ang: 85, tensa: 1, virote: false, abajo: [-1, 0] }, pL: pz([1, -29], [-4, -24], [-9, -28], -1), pD: pz([-1, -29], [-6, -20], [-12, -22], -1), sinPoncho: true, bLDelante: true, cara: { boca: "o", cigarro: 40 } });
 
 /* Atrás Medio: coz (activo 7-10): mira atrás con miedo y suelta las dos botas hacia atrás */
-const COZ_MIRA = A("Coz: mira atrás", "Mira por encima del hombro con miedo y recoge las piernas.", { C: [0, -29], W: [2, -36], N: [4, -46], cab: [3, -52], inc: -150 + 150, cara: { boca: "dientes", cigarro: 20, sudor: 1 }, pL: pz([1, -29], [6, -22], [2, -17]), pD: pz([-1, -29], [3, -20], [-1, -15]), bL: { h: [5, -44], c: [10, -46], m: [14, -50], tipo: "abierta" }, bD: { h: [2, -44], c: [8, -42], m: [12, -45], tipo: "abierta" } });
+const COZ_MIRA = A("Coz: recoge", "Recoge las piernas bajo el cuerpo y se echa hacia delante, sudando.", { C: [0, -29], W: [2, -36], N: [4, -46], cab: [3, -52], inc: 6, cara: { boca: "dientes", cigarro: 20, sudor: 1 }, pL: pz([1, -29], [6, -22], [2, -17]), pD: pz([-1, -29], [3, -20], [-1, -15]), bL: { h: [5, -44], c: [10, -46], m: [14, -50], tipo: "abierta" }, bD: { h: [2, -44], c: [8, -42], m: [12, -45], tipo: "abierta" } });
 const COZ: PoseC = A("Coz", "Suelta las dos botas hacia atrás como una mula, con el cuerpo volcado hacia delante y los brazos abiertos.", { C: [0, -28], W: [4, -34], N: [9, -42], cab: [11, -47], inc: 30, cara: { boca: "mueca", cigarro: 20 }, pL: pz([0, -28], [-11, -26], [-19, -25], -1), pD: pz([-1, -28], [-11, -22], [-19, -20], -1), bL: { h: [9, -40], c: [15, -43], m: [20, -46], tipo: "abierta" }, bD: { h: [7, -40], c: [12, -36], m: [17, -36], tipo: "abierta" }, efectos: trazo([-18, -23], [-28, -23], 3) });
 const COZ_SIGUE: PoseC = A("Coz: rebota", "Las piernas rebotan hacia delante y queda dando vueltas, desmañado.", { C: [0, -28], W: [3, -35], N: [6, -45], cab: [8, -50], inc: 18, cara: { boca: "o", cigarro: 30 }, pL: pz([0, -28], [-4, -16], [0, -10]), pD: pz([-1, -28], [-7, -18], [-6, -11]) });
 
@@ -1155,7 +1155,14 @@ export function dibujoCassius(l: Luchador, golpe: Golpe | null, fase: (ciclo: nu
         return F(tiembla ? { ...base, bD: { ...base.bD, m: [base.bD.m[0], base.bD.m[1] - 1] } } : base);
       }
       if (l.t < 4 && (anterior(l) === "agachado" || anterior(l) === "aterrizaje")) return F(mezclaC(AGACHADO, GUARDIA, 0.6));
-      if (l.t < 5 && (anterior(l) === "correr" || anterior(l) === "girar")) return F(ASIENTA);
+      // frenar de la carrera (11-dic-2026): de volcado hacia delante a erguido no se puede saltar de golpe. Un dibujo
+      // de paso, el derrape clavando el talón con los brazos abiertos y, después, asentar el peso
+      if (anterior(l) === "correr" && l.t < 16) {
+        if (l.t < 3) return F(mezclaC(correr(0.5), DERRAPE, 0.5));
+        if (l.t < 8) return F(DERRAPE);
+        return F(mezclaC(DERRAPE, ASIENTA, (l.t - 8) / 8));
+      }
+      if (l.t < 5 && anterior(l) === "girar") return F(ASIENTA);
       return reposo(l, l.t);
     }
     case "caminar": {
