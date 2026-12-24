@@ -24,25 +24,25 @@ export function construirOcupacion(ctx) {
   if (EX.rio) {
     const R = EX.rio, w = R.ancho;
     const cinta = (mm, pts, ancho, c, y) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * ancho / 2, nz = dx / l * ancho / 2; mm.quad([X(a[0] - nx), y, Z(a[1] - nz)], [X(a[0] + nx), y, Z(a[1] + nz)], [X(b[0] + nx), y, Z(b[1] + nz)], [X(b[0] - nx), y, Z(b[1] - nz)], c); mm.cilindro(X(b[0]), Z(b[1]), ancho / 2, y - 0.004, y, c, 10); } };
-    const orilla = new Malla().usar("grano"); cinta(orilla, R.puntos, w + 6, color("#5e5240"), 0.26); agregar(orilla, false);
+    const orilla = new Malla().usar("grano"); cinta(orilla, R.puntos, w + 6, color("#5e5240"), 0.42);   /* capas del río separadas varios cm: si no, parpadean al mover la cámara */ agregar(orilla, false);
     const sano = R.puntos.slice(0, R.verdeDesde + 1), verde = R.puntos.slice(Math.max(0, R.verdeDesde - 1));
-    if (sano.length > 1) { const a = new Malla().usar("liso"); cinta(a, sano, w, color("#5f7f96"), 0.28); agregar(a, false); }
+    if (sano.length > 1) { const a = new Malla().usar("liso"); cinta(a, sano, w, color("#5f7f96"), 0.5); agregar(a, false); }
     if (verde.length > 1) {
-      const v = new Malla(); cinta(v, verde, w, color("#3c5628"), 0.285); cinta(v, verde, w * 0.55, color("#34502a"), 0.287);   // más oscuro en el centro, donde es hondo
+      const v = new Malla(); cinta(v, verde, w, color("#3c5628"), 0.5); cinta(v, verde, w * 0.55, color("#34502a"), 0.57);   // más oscuro en el centro, donde es hondo
       matRioVerde = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: new THREE.Color(0x0c1c04) });
       const me = new THREE.Mesh(v.geometria(), matRioVerde); me.receiveShadow = true; escena.add(me);
       // estelas de corriente: rayas claras a lo largo del cauce, y alguna mancha de espuma
       const e = new Malla();
       for (let i = 1; i < verde.length - 1; i += 2) {
         const a = verde[i], b = verde[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, off = (azar() - 0.5) * w * 0.6, nx = -dy / l * off, ny = dx / l * off;
-        const [x, z] = P3([(a[0] + b[0]) / 2 + nx, (a[1] + b[1]) / 2 + ny]); e.caja(x, z, l * (0.4 + azar() * 0.5), 0.5, 0.29, 0.3, Math.atan2(dy, dx), color("#7fa652"));
-        if (azar() < 0.25) e.cilindro(x + (azar() - 0.5) * 6, z + (azar() - 0.5) * 6, 0.7 + azar() * 1.2, 0.29, 0.31, color("#a8c87a"), 7);
+        const [x, z] = P3([(a[0] + b[0]) / 2 + nx, (a[1] + b[1]) / 2 + ny]); e.caja(x, z, l * (0.4 + azar() * 0.5), 0.5, 0.6, 0.64, Math.atan2(dy, dx), color("#7fa652"));
+        if (azar() < 0.25) e.cilindro(x + (azar() - 0.5) * 6, z + (azar() - 0.5) * 6, 0.7 + azar() * 1.2, 0.6, 0.66, color("#a8c87a"), 7);
       }
       escena.add(new THREE.Mesh(e.geometria(), matRioVerde));
     }
     // pretiles de los puentes
     const pt = new Malla().usar("sillar");
-    for (const [x, y, a, an] of EX.puentes) { const [cx, cz] = P3([x, y]), L = w + 8; for (const lado of [-1, 1]) { const ox = -Math.sin(a) * (an / 2 + 0.3) * lado, oz = Math.cos(a) * (an / 2 + 0.3) * lado; pt.caja(cx + ox, cz + oz, L, 0.5, 0.3, 1.3, a, color("#b8ae9c")); } }
+    for (const [x, y, a, an] of EX.puentes) { const [cx, cz] = P3([x, y]), L = w + 8; for (const lado of [-1, 1]) { const ox = -Math.sin(a) * (an / 2 + 0.3) * lado, oz = Math.cos(a) * (an / 2 + 0.3) * lado; pt.caja(cx + ox, cz + oz, L, 0.5, 0.3, 1.9, a, color("#b8ae9c")); } pt.usar("empedrado").caja(cx, cz, L, an + 0.6, 0.3, 0.95, a, color("#d6ccb6")); pt.usar("sillar"); }   /* tablero del puente, por encima del agua */
     agregar(pt);
   }
 

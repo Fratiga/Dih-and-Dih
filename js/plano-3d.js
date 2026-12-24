@@ -16,7 +16,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
 import { construirRecinto } from "./plano-3d-recinto.js?v=33";
 import { construirBosque } from "./plano-3d-bosque.js?v=3";
-import { construirOcupacion } from "./plano-3d-ocupacion.js?v=4";
+import { construirOcupacion } from "./plano-3d-ocupacion.js?v=5";
 import { construirFosa } from "./plano-3d-fosa.js?v=3";
 
 const PISO = 3.3;           // metros por piso
@@ -690,6 +690,8 @@ export function montar(caja, modelo, opciones = {}) {
     const r = orb.radio, a = orb.inclinacion;
     camara.position.set(objetivo.x + r * Math.cos(a) * Math.sin(orb.rumbo), objetivo.y + r * Math.sin(a), objetivo.z + r * Math.cos(a) * Math.cos(orb.rumbo));
     camara.lookAt(objetivo);
+    // plano cercano según la distancia: de lejos, más precisión de profundidad (sin parpadeos entre capas del suelo)
+    const cerca = Math.min(160, Math.max(2, orb.radio * 0.045)); if (Math.abs(camara.near - cerca) > 0.5) { camara.near = cerca; camara.updateProjectionMatrix(); }
     if (typeof recinto !== "undefined" && recinto) { const cerca = orb.radio < 1100; for (const o of recinto.detalle) o.visible = cerca; }   // detalle fino solo de cerca
     if (typeof bosque !== "undefined" && bosque) { const cerca = orb.radio < 900; for (const o of bosque.detalle) o.visible = cerca; }
     pedir(); if (typeof despertar === "function") despertar();
