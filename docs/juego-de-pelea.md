@@ -424,7 +424,7 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
   - ←→ tiene la ventana corta (unos 10 ticks entre atrás y adelante), para que retroceder y luego avanzar andando con un golpe no saque la marca sin querer.
 - **Torvrena** seguiría igual.
 
-#### Hooey Magoo: pegador pesado y luchador de agarre · pendiente de tu aprobación (puesto al día el 24-dic-2026)
+#### Hooey Magoo: pegador pesado y luchador de agarre · aprobado (24-dic-2026)
 
 Lo planteaste como «heavy hitter» con agarres, que disfruta golpear con su martillo de guerra.
 
@@ -469,11 +469,11 @@ Lo planteaste como «heavy hitter» con agarres, que disfruta golpear con su mar
 - **Ritmo lento:** sus ligeros y medios llevan el ×1,35 de los demás. Sus fuertes, con el martillo, son lentos de por sí.
 - **Golpes con tipo de daño:** es un cambio del motor. Hasta ahora ningún golpe lo lleva. Habría que marcar como perforantes los virotes de Cassius y los arpones de Torvrena, y como cortantes los filos. No hay golpes de agua ni de calor en el elenco actual, así que su debilidad no saldría hasta que llegue alguien que los use.
 
-**Decisiones que te tocan:**
-1. **Cuánto resiste lo cortante y lo perforante.** La ficha dice inmune. En la pelea, la inmunidad total dejaría a Cassius sin nada que hacer contra él: sus virotes son su juego entero. Propongo la mitad de daño y el retroceso normal, para que los virotes sigan sirviendo para alejarlo. *Sin fuente: es balance.*
-2. **La burla.** Por la bio («más de uno lo confunda con un perro»), propongo que se rasque detrás de la oreja con el pie o se sacuda como un perro mojado. ¿Con efecto, como la de Cassius? Propongo que llene un poco la furia, a cambio de quedarse quieto y vulnerable. *El efecto no tiene fuente.*
-3. **Los ocho efectos de Magia salvaje.** Todos salen de su ficha. Ocho efectos distintos es mucho trabajo de animación. ¿Los quieres los ocho desde el principio, o empiezo con cuatro (necrótico, teletransporte, martillo arrojadizo y enredaderas) y añado el resto después?
-4. **La animación de referencia.** Con Torvrena fue el Fuerte y con Cassius el disparo cargado. Para Hooey propongo el **martillazo Fuerte**: el golpe que más lo define y el que fija cuánto pesa el martillo y cómo se deforma el cuerpo de slime.
+**Tus decisiones (24-dic-2026):**
+1. **Resistencia:** los golpes cortantes y perforantes le hacen un 25 % menos de daño, con el retroceso normal. La ficha dice inmune; en la pelea es una resistencia leve, para que Cassius y Torvrena puedan seguir con él.
+2. **Burla:** se rasca detrás de la oreja con el pie o se sacude como un perro mojado. No tiene efecto.
+3. **Magia salvaje:** los ocho efectos desde el principio.
+4. **Animación de referencia:** el martillazo Fuerte.
 
 ## Arte
 
