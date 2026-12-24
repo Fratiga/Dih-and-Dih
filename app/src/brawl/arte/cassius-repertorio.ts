@@ -796,7 +796,7 @@ const AIRE_SOMBRERO: PoseC = A("Sombrerazo aéreo", "Lo barre por encima de la c
 const AIRE_SOM_PONE = A("Sombrerazo aéreo: se lo pone", "Se lo encasqueta de un manotazo mientras cae.", { bD: { h: [-1, -45], c: [5, -51], m: [4, -59], tipo: "abierta" }, cabezaAntes: true, sinPoncho: true, cara: { boca: "sonrisa", cigarro: 12 } });
 
 /* Arriba Ligero: manotazo (activo 4-7) */
-const AIRE_MANO: PoseC = A("Manotazo aéreo", "Manotea hacia arriba como quien espanta una avispa, con la cara vuelta hacia abajo.", { bD: { h: [-1, -45], c: [2, -55], m: [6, -64], tipo: "abierta" }, sinPoncho: true, inc: 30, cara: { boca: "mueca", cigarro: 30 }, efectos: (g) => arco(g, q(1, -52), 10, 15, -140, -50) });
+const AIRE_MANO: PoseC = A("Manotazo aéreo", "Manotea hacia arriba como quien espanta una avispa, con la cara vuelta hacia abajo y las piernas sueltas colgando.", { bD: { h: [-1, -45], c: [2, -55], m: [6, -64], tipo: "abierta" }, pL: pz([1, -28], [5, -13], [9, -7]), pD: pz([-2, -28], [-3, -12], [0, -6]), sinPoncho: true, inc: 30, cara: { boca: "mueca", cigarro: 30 }, efectos: (g) => arco(g, q(1, -52), 10, 15, -140, -50) });
 
 /* Arriba Fuerte: culata arriba (activo 10-14) */
 const AIRE_CULATA_ARMA = A("Culata arriba: la baja", "Baja la ballesta a dos manos delante de las rodillas, encogido, para coger impulso.", { bL: { h: [2, -45], c: [6, -38], m: [6, -30], tipo: "agarre", ang: -90 }, bD: { h: [-1, -45], c: [3, -38], m: [3, -30], tipo: "agarre", ang: -90 }, ballesta: { ang: -90, tensa: 1, virote: false, abajo: [1, 0] }, pL: pz([1, -28], [8, -24], [5, -17]), pD: pz([-1, -28], [5, -22], [2, -15]), sinPoncho: true, bLDelante: true, cara: { boca: "dientes", cigarro: 20 } });
@@ -816,21 +816,29 @@ const PICADO: PoseC = A("Culatazo en picado", "Cae en picado con la ballesta por
 const PICADO_SIGUE = A("Culatazo en picado: se recompone", "Recoge la ballesta contra el pecho, aturdido por el golpe.", { bD: { h: [-1, -45], c: [5, -40], m: [8, -44], tipo: "agarre", ang: -60 }, ballesta: { ang: -60, tensa: 1, virote: false, abajo: [1, 0] }, sinPoncho: true, cara: { boca: "o", cigarro: 30 } });
 
 const ma = (a: PoseC, b: PoseC, k = 0.5) => mezclaC(a, b, k);
+const sinTrazo = (p: PoseC): PoseC => ({ ...p, nombre: `${p.nombre}: sigue`, efectos: undefined });
+/* La pose libre del salto según la velocidad vertical (la misma que dibuja el estado «aire») */
+export const poseAireLibre = (vy: number): PoseC => (vy < -2.2 ? SUBE : vy < -0.9 ? mezclaC(SUBE, CUMBRE, 0.5) : vy <= 0.9 ? CUMBRE : vy <= 2.2 ? mezclaC(CUMBRE, CAE, 0.5) : CAE);
+/* Desde qué tiempo (en los datos sin ritmo) se recupera cada aéreo ligero, y en cuánto, hacia la pose libre del salto */
+const RECUPERA_AIRE: Partial<Record<IdGolpe, number>> = { aire_neutro_l: 11, aire_adelante_l: 10, aire_atras_l: 10, aire_arriba_l: 10, aire_abajo_l: 12 };
+const RECUPERA_EN = 7;
 const GOLPES_AIRE: Partial<Record<IdGolpe, Clave[]>> = {
   aire_neutro: [[0, AN_RECOGE], [6, AN_PATA_A], [9, AN_PATA_B], [12, AN_PATA_A], [16, AN_SUELTA], [22, AIRE_BASE]],
-  aire_neutro_l: [[0, AL_RODILLA], [4, AL_PATADA], [9, ma(AL_PATADA, AIRE_BASE)], [14, AIRE_BASE]],
+  // los ligeros (23-dic-2026): el golpe se sostiene un poco más (sin el trazo) y la recuperación ya no vuelve a la
+  // bola de la cumbre; va hacia la pose del salto que toca según la velocidad (RECUPERA_AIRE, en dibujoCassius)
+  aire_neutro_l: [[0, AL_RODILLA], [4, AL_PATADA], [9, sinTrazo(AL_PATADA)]],
   aire_neutro_f: [[0, MOL_ATRAS], [6, MOL_ARRIBA], [9, MOL_DELANTE], [14, MOL_ABAJO], [18, ma(MOL_ABAJO, AIRE_BASE)], [26, AIRE_BASE]],
   aire_adelante: [[0, PAT_AIRE_ARMA], [8, PAT_AIRE_DA], [12, PAT_AIRE_SIGUE], [18, ma(PAT_AIRE_SIGUE, AIRE_BASE)], [23, AIRE_BASE]],
-  aire_adelante_l: [[0, AL_RODILLA], [4, PUNTAPIE], [8, ma(PUNTAPIE, AIRE_BASE)], [13, AIRE_BASE]],
+  aire_adelante_l: [[0, AL_RODILLA], [4, PUNTAPIE], [8, sinTrazo(PUNTAPIE)]],
   aire_adelante_f: [[0, CUL_AIRE_ALZA], [12, CUL_AIRE_DA], [16, CUL_AIRE_SIGUE], [24, ma(CUL_AIRE_SIGUE, AIRE_BASE)], [31, AIRE_BASE]],
   aire_atras: [[0, COZ_MIRA], [7, COZ], [11, COZ_SIGUE], [17, AIRE_BASE]],
-  aire_atras_l: [[0, COZ_MIRA], [4, TALONAZO], [8, ma(TALONAZO, AIRE_BASE)], [13, AIRE_BASE]],
+  aire_atras_l: [[0, COZ_MIRA], [4, TALONAZO], [8, sinTrazo(TALONAZO)]],
   aire_atras_f: [[0, CUL_ATRAS_ARMA], [10, CUL_ATRAS], [14, ma(CUL_ATRAS, AIRE_BASE)], [22, AIRE_BASE]],
   aire_arriba: [[0, AIRE_SOM_QUITA], [7, AIRE_SOMBRERO], [11, AIRE_SOM_PONE], [17, AIRE_BASE]],
-  aire_arriba_l: [[0, ma(AIRE_BASE, AIRE_MANO, 0.3)], [4, AIRE_MANO], [8, ma(AIRE_MANO, AIRE_BASE)], [13, AIRE_BASE]],
+  aire_arriba_l: [[0, ma(AIRE_BASE, AIRE_MANO, 0.3)], [4, AIRE_MANO], [8, sinTrazo(AIRE_MANO)]],
   aire_arriba_f: [[0, AIRE_CULATA_ARMA], [10, AIRE_CULATA_ARRIBA], [15, ma(AIRE_CULATA_ARRIBA, AIRE_BASE)], [23, AIRE_BASE]],
   aire_abajo: [[0, DOS_BOTAS_ARMA], [10, DOS_BOTAS], [16, DOS_BOTAS_SIGUE], [22, AIRE_BASE]],
-  aire_abajo_l: [[0, AIRE_PISA_ARMA], [5, AIRE_PISA], [10, ma(AIRE_PISA, AIRE_BASE)], [15, AIRE_BASE]],
+  aire_abajo_l: [[0, AIRE_PISA_ARMA], [5, AIRE_PISA], [10, sinTrazo(AIRE_PISA)]],
   aire_abajo_f: [[0, CUL_AIRE_ALZA], [13, PICADO], [18, PICADO], [24, PICADO_SIGUE], [32, AIRE_BASE]],
 };
 
@@ -1133,6 +1141,11 @@ export function dibujoCassius(l: Luchador, golpe: Golpe | null, fase: (ciclo: nu
     if (!claves) return null;
     // los ligeros y medios van a su ritmo (datos/ritmo.ts): cada dibujo se sostiene más
     let pose = enSecuencia(claves, tiempoDibujo(l.golpe, t));
+    const rec = RECUPERA_AIRE[l.golpe];
+    if (rec !== undefined) {
+      const k = Math.min(1, Math.max(0, (tiempoDibujo(l.golpe, t) - rec) / RECUPERA_EN));
+      if (k > 0) pose = mezclaC(pose, poseAireLibre(vy), k * k * (3 - 2 * k));
+    }
     // la burla: la ballesta da vueltas colgada del dedo; luego la bocanada
     if (l.golpe === "burla") {
       if (t >= 4 && t < 40) {
@@ -1180,7 +1193,7 @@ export function dibujoCassius(l: Luchador, golpe: Golpe | null, fase: (ciclo: nu
       if (l.pared !== 0 && l.t < 12) return F(SALTO_PARED);
       if (l.saltosUsados > 0 && l.t < 16) return F(ciclo([[0, PATALEA_A], [4, PATALEA_B]], 8, l.t));
       if (l.caidaRapida) return F(CAE_RAPIDA);
-      return F(vy < -2.2 ? SUBE : vy < -0.9 ? mezclaC(SUBE, CUMBRE, 0.5) : vy <= 0.9 ? CUMBRE : vy <= 2.2 ? mezclaC(CUMBRE, CAE, 0.5) : CAE);
+      return F(poseAireLibre(vy));
     }
     case "esquivaAire": return F(ESQUIVA_AIRE);
     case "borde": return F(l.t < 3 ? mover(COLGADO_A, 0, 2) : ciclo([[0, COLGADO_A], [12, COLGADO_B]], 24, l.t));

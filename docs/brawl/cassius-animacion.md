@@ -180,6 +180,7 @@ Tras el primer PDF, el usuario pidió una corrección de dirección artística (
 | arriba | manotazo de avispa | sombrerazo con la cabeza descubierta | culata hacia arriba, como quien levanta una tapa |
 | abajo | pisotón con una bota | dos botas tiesas, agarrado al sombrero | picado con la culata por delante |
 
+- **Recuperación de los aéreos ligeros** (23-dic-2026, a raíz de una revisión del PDF: «ocupa buena parte de su secuencia en una postura bastante recogida»). El golpe se sostiene un par de fotogramas más, ya sin trazo. Después el cuerpo no vuelve a la bola de la cumbre: va hacia la pose que el salto dibujará a continuación según la velocidad vertical (`poseAireLibre`), que casi siempre es la caída con las piernas sueltas. El manotazo hacia arriba deja las piernas colgando en vez de recogidas. Los tiempos del golpe no cambian.
 - **Caída rápida.** Tieso como un lápiz, con las piernas juntas abajo y las dos manos apretando el sombrero.
 - **Recarga virote a virote.** Baja la ballesta, tensa y mete un virote cada 30 fotogramas, y repite.
 - **Cabeza cuando el sombrero sale despedido.** Antes, en las reacciones, el sombrero se separaba y dejaba la sombra de los ojos flotando. Ahora se dibuja la cabeza entera con el flequillo sobre los ojos.
