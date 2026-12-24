@@ -74,7 +74,10 @@ export function pintarPoseH(g: CanvasRenderingContext2D, p: PoseH, m: MarcasH): 
   m.boca = caraHooey(g, cab, inc, p.cara).boca;
   // el cuello de la capa: del broche, bajo el morro, a la nuca
   const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
-  const garganta = sum(sum(cab, por(d, 3)), por(u, -8.2)), nuca = sum(sum(cab, por(d, -8)), por(u, -4));
+  // el cuello de la capa llega hasta donde la capa sale por el hombro de atrás (capaHooey): con el cuerpo aplastado y
+  // ancho, una nuca fija quedaba dentro de la masa y el cuello se cortaba a media espalda
+  const ax = uni(res(C, N)), bk: V = [-ax[1], ax[0]], L = Math.hypot(C[0] - N[0], C[1] - N[1]);
+  const garganta = sum(sum(cab, por(d, 3)), por(u, -8.2)), nuca = sum(sum(N, por(bk, ry * 0.75 + 3)), por(ax, L * 0.04));
   capaCuello(g, garganta, nuca);
   const s = p.sombrero ?? {};
   const angS = inc + gr(s.ang ?? -8);
@@ -123,7 +126,8 @@ export const PREPARA: PoseH = {
   texto: "Se aplasta como un muelle, con las piernas muy abiertas, y agarra el mango con las dos manos; la cabeza del martillo arrastra por el suelo detrás de él, levantando polvo. Silueta baja y ancha.",
   C: [-1, -7], N: [-5, -24], cab: [-1, -28], inc: -4, ancho: 14, panza: 1.5,
   cara: { ceno: true },
-  bD: { h: [-5, -20], c: [-10, -16], m: [-12, -11], tipo: "agarre" },
+  // el hombro cercano, bajo: así el cuello de la capa se ve pasar por debajo de la cabeza hasta la espalda
+  bD: { h: [-3, -15], c: [-8, -13], m: [-12, -11], tipo: "agarre" },
   bL: { h: [-2, -21], c: [-9, -15], m: enMango([-12, -11], ANG_PREPARA, 6), tipo: "agarre" },
   pL: [[4, -7], [11, -6], [11, 0], [17, 0]], pD: [[-5, -7], [-11, -5], [-11, 0], [-5, 0]],
   capa: [-5, -3], sombrero: { ang: -14, punta: [-3, -2] },
