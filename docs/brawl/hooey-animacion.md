@@ -36,7 +36,7 @@ Se revisan en la página local `concepto-hooey.html` (visor de Brawl). Las pieza
 
 Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×8:
 - **Carga:** el sombrero muy inclinado se confundía con el mango y el brazo cercano tapaba la cara. Ahora sigue mirando al rival y los brazos suben por detrás de la cabeza (la regla de la guía para un arma por encima de la cabeza), con las manos apartadas del cono.
-- **Dientes apretados:** una sola barra blanca en la boca parecía un puro (el rasgo de Torvrena y Cassius). Ahora son dos filas de dientes separados en una boca alta.
+- **Dientes apretados:** una sola barra blanca en la boca parecía un puro (el rasgo de Torvrena y Cassius). Después probé dos filas de dientes en una boca alta, y no te gustaron. Ahora son sutiles: la línea de la boca, tensa, con dos dientes sueltos de un píxel dentro del morro.
 - **Ojos:** las espirales con su disco claro parecían gafas redondas. Ahora son espirales abiertas, como una @, sin anillo.
 
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego (intermedios, carga sostenida y recuperación) y, después, el repertorio por bloques.
