@@ -1,0 +1,80 @@
+# Ryn Feycrown: propuesta de kit · pendiente de tu aprobación (24-dic-2026)
+
+Se sigue el proceso de [juego-de-pelea.md](../juego-de-pelea.md), «Cómo se diseña un kit». Va en un archivo aparte porque otra sesión tiene a medias en ese documento la propuesta de Eledar. Cuando la apruebes, la paso allí.
+
+**Fuentes:**
+- su ficha de jugador en Supabase: bardo de nivel 7 del Colegio del Glamour, eladrin; Carisma 20, Inteligencia 16, Constitución 16, Destreza 15, Sabiduría 12 y Fuerza 10; 49 PV y CA 13; competente con ballesta y daga; sus conjuros, sus rasgos y su inventario;
+- la raza y la subclase de la biblioteca de los jugadores;
+- `data/personajes.js`;
+- la crónica (`data/cronologia-b.js`);
+- su carta de Triunfos («Canción de bardo»);
+- tus retratos y los fanarts.
+
+Lo marcado **sin fuente** necesita tu decisión.
+
+## La idea: la que da las órdenes
+
+Ryn no es fuerte (Fuerza 10) ni dura (49 PV). Su arma es el Carisma (20). Pelea de cerca con la daga y, sobre todo, **manda**: con la Orden imperiosa obliga al rival a hacer algo durante un instante (acercarse, huir, tirarse al suelo o detenerse). Entra y sale con el Paso feérico, el teletransporte de los eladrin. Es una luchadora de control, rápida y frágil. Gana si coloca bien sus órdenes, y pierde si la atrapan.
+
+**Fuente:**
+- la subclase entera gira en torno a imponerse: Manto de majestad, Orden imperiosa y Actuación cautivadora;
+- la crónica: convence a Darian con una excusa y remata a Tobi sin dudar.
+
+## El kit
+
+- **Peso:** ligera, con poco aguante en la guardia. *Fuente: Fuerza 10, 49 PV y CA 13.*
+- **Velocidad:** rápida al andar y al correr, con buen salto. *Fuente: Destreza 15; los eladrin son ágiles.*
+- **Arma:** la daga para los ligeros y los medios, rápidos y de poco alcance. Es perforante, así que contra Hooey hace un 25 % menos. *Fuente: competencia y daga del inventario.*
+- **Fuerte, Acorde:** rasga el laúd y suelta una onda de sonido corta delante de ella. Empuja más de lo que daña. *Fuente: el laúd de su inventario («guitarra chiquita») y la clase de bardo.*
+- **Mecánica propia, Inspiración bárdica:** una reserva de 5 usos, que es su modificador de Carisma. Se gasta en las versiones fuertes de sus órdenes y en el Manto de inspiración. Se recupera tocando el laúd (la burla) y acertando órdenes. *Fuente: el rasgo de clase del bardo; el Manto de inspiración la gasta en su ficha.*
+- **Especial neutral, Burla cruel:** lanza un insulto encantado que vuela como un proyectil corto, con un bocadillo de texto. Hace poco daño, pero el siguiente golpe del rival hace menos daño y empuja menos. *Fuente: el conjuro Burla cruel (daño psíquico y desventaja en su siguiente ataque).*
+- **Especial lado, Orden imperiosa:** una palabra con un alcance medio, delante de ella. La orden depende de la dirección que mantengas al soltarla:
+  - **«¡Ven!»** (hacia ella) acerca al rival;
+  - **«¡Fuera!»** (hacia delante) lo empuja lejos;
+  - **«¡Al suelo!»** (abajo) lo tumba;
+  - **«¡Alto!»** (sin dirección) lo deja quieto un instante.
+  
+  La versión potenciada gasta una Inspiración y dura más. *Fuente: Orden imperiosa, que el Manto de majestad le deja lanzar cada turno.*
+- **Especial arriba, Paso feérico:** se teletransporta en la dirección que mantengas, con un instante de invulnerabilidad. Es su recuperación. *Fuente: rasgo racial de los eladrin, 30 pies.*
+- **Efecto de la estación al llegar** (el eladrin lo añade desde el nivel 3). Hay cuatro:
+  - **otoño:** encanta al rival que esté cerca, que no puede atacarla un momento;
+  - **invierno:** lo asusta y lo aparta;
+  - **primavera:** en equipos, teletransporta también a un aliado;
+  - **verano:** estalla un poco de fuego.
+  
+  *Fuente: la ficha de la raza.* Falta decidir cómo se elige la estación (ver más abajo).
+- **Especial abajo, La pequeña cabaña:** una cúpula de fuerza a su alrededor. Para los proyectiles y no deja entrar a nadie un momento, pero ella no puede atacar desde dentro y se rompe si sale. *Fuente: el conjuro La pequeña cabaña de Leomund.*
+- **Agarre especial, Persona encantadora:** encanta al agarrado. Al soltarlo se queda «encantado» un rato y su siguiente golpe contra ella no sale. *Fuente: el conjuro Persona encantadora.*
+- **Lanzamiento abajo:** lo tira al suelo y le clava la daga. *Fuente: la crónica, «se aseguró de que Tobi no volviera a levantarse. Le clavó una daga en el centro de la cabeza y la giró».* Sin sangre, en el estilo del juego.
+- **Burla, tocar el laúd:** si la dejan tocar un segundo sin interrumpirla, recupera una Inspiración. Es vulnerable mientras toca. *Fuente: la clase y la Actuación cautivadora, que también exige actuar sin interrupción.*
+- **Pasiva, Ascendencia feérica:** el encantamiento de los demás le dura menos. Ahora mismo no hay ningún efecto de encantar en el elenco; lo tendrá cuando llegue alguien que encante. *Fuente: rasgo racial.*
+- **Definitiva, Manto de majestad:** durante unos 8 segundos queda envuelta en una belleza sobrenatural. Cada orden sale sin gastar Inspiración y más rápida, y quien está encantado por ella la obedece sin remedio. Al activarla, el Manto de inspiración da a sus aliados (y a ella) un escudo que absorbe un poco de daño y velocidad. *Fuente: el Manto de majestad (orden imperiosa como acción adicional durante un minuto; los hechizados fallan la salvación) y el Manto de inspiración.*
+
+**Movimientos de palanca** (los suyos, según adónde va cada especial, sin el «puño del dragón»):
+
+| Especial | Movimiento |
+|---|---|
+| Burla cruel, que sale hacia delante | ↓↘→ |
+| Orden imperiosa | ←→, un gesto imperioso; la dirección al soltarla elige la orden |
+| Paso feérico | ↓↑, y después la dirección del salto |
+| La pequeña cabaña | ↓·↓ |
+
+## Aspecto
+
+Del fanart «la ryn y su nueva ropita» (`assets/fanarts/la_ryn_y_su_nueva_ropita.png`), que muestra su ropa, y de tus retratos:
+- **Pelo:** castaño, largo y muy ondulado, con mechas claras.
+- **Ojos:** ámbar.
+- **Orejas:** largas y puntiagudas de elfa, con pendientes.
+- **Piercings:** dos bolitas en la ceja y otra en el labio.
+- **Gargantilla:** verde, con una anilla.
+- **Vestido:** corpiño naranja con escote cuadrado y mangas abullonadas, falda larga verde y mangas largas sueltas de color verde salvia.
+- **Más que su ropa,** la daga en una mano y el laúd a la espalda.
+- **Carácter en el dibujo:** elegante y teatral, de buena familia, pero con la cara de alguien que ha visto cosas (el retrato de elegirla, con el ceño fruncido).
+
+## Decisiones que te tocan
+
+1. **La estación del Paso feérico.** El eladrin cambia de estación tras un descanso largo. ¿En la pelea va cambiando en cada uso (otoño, invierno, primavera, verano), es una por partida elegida en la selección, o al azar?
+2. **La ballesta.** Es competente con ella, pero en su inventario solo tiene 2 virotes, y Cassius ya es el de la ballesta. Propongo dejarla fuera. La alternativa es un disparo limitado, 2 por vida.
+3. **La falda larga.** En el fanart el vestido llega a los pies. Para pelear (patadas, saltos y agarres), ¿la mantengo larga como la de Torvrena, que ya sé animar como tela, o prefieres una versión más corta?
+4. **La «Marca del condenado».** Aparece en las condiciones de su ficha. No sé qué es en la campaña. ¿Debe salir en el kit o se deja fuera?
+5. **La animación de referencia.** Propongo la **Orden imperiosa**, que es su golpe más propio: fija su postura teatral, el gesto de mando y cómo reacciona el rival a la orden.
