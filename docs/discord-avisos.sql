@@ -164,7 +164,9 @@ grant execute on function public.discord_i_encolar_carreras(), public.discord_i_
 --          url := 'https://ilicqboqelrjuvtslaxd.supabase.co/functions/v1/discord-avisos',
 --          headers := jsonb_build_object('Content-Type', 'application/json', 'x-discord-clave', '<LA MISMA CLAVE>'),
 --          body := '{}'::jsonb,
---          timeout_milliseconds := 20000) $$);
+--          timeout_milliseconds := 20000)
+--        where public.discord_toca() $$);
+--    El «where public.discord_toca()» (docs/cron-solo-cuando-toca.sql) hace que solo se llame a la función cuando hay avisos que enviar.
 --    Para quitarla:   select cron.unschedule('discord-avisos');
 --
 -- 4) El bot necesita permiso en ese canal para «Ver canal», «Enviar mensajes» e «Insertar enlaces».

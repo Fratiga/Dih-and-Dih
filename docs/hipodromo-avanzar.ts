@@ -33,7 +33,10 @@
 //         select net.http_post(
 //           url     := 'https://<PROYECTO>.supabase.co/functions/v1/hipodromo-avanzar',
 //           headers := jsonb_build_object('Content-Type', 'application/json', 'x-hipodromo-clave', '<LA MISMA CLAVE>'),
-//           body    := '{}'::jsonb) $$);
+//           body    := '{}'::jsonb)
+//         where public.hipodromo_toca() $$);
+//     El «where public.hipodromo_toca()» (docs/cron-solo-cuando-toca.sql) hace que solo se llame cuando hay órdenes o toca
+//     aplicar una carrera. Si cambia cuándo necesita correr el motor, hay que cambiar también esa función.
 //
 // La primera ejecución crea el mundo, con 300 carreras de historia que las siguientes ejecuciones van viviendo (20 por minuto), y fija la primera carrera en vivo en la
 // próxima media hora redonda que quede a más de 5 minutos. Para empezar de cero: vaciar las tablas hipodromo_*.

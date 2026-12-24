@@ -32,6 +32,21 @@ Se pasaron a MP3 de 128 kbps 56 canciones: 45 de la Rocola de fondos (`musica_fo
 - Scripts en `tools/recomprimir-audio/`. `convertir.mjs` baja, respalda y codifica. `subir.mjs` sube o borra. Necesitan `npm install @breezystack/lamejs audio-decode` en esa carpeta y un `plan.json` con `[bucket, nombre, bytes]`. Para subir o borrar sin clave de servicio se crea una regla temporal de Storage para `anon` limitada a los nombres exactos, y se quita al terminar.
 - Una petición HEAD a Storage responde `private, no-cache`. Es normal: la descarga (GET) sí responde `public, max-age=31536000`.
 
+## Tareas de cada minuto: solo cuando hay trabajo (23 de diciembre de 2026)
+
+En diciembre, la salida de datos ya era mínima, pero el 97 % de las peticiones (unas 19 000 al día) venían de las dos tareas que pg_cron lanza cada minuto: `hipodromo-avanzar` y `discord-avisos`. Cada llamada hacía de vuelta entre 5 y 10 consultas a la base aunque no hubiera nada que hacer, y el Hipódromo descargaba entero el estado del mundo (217 KB comprimido). Eso llenaba el límite de registros (Log Ingestion).
+
+`docs/cron-solo-cuando-toca.sql` añade dos funciones que el cron consulta dentro de la base, sin HTTP:
+
+- `hipodromo_toca()`: hay órdenes pendientes, o ya pasó la hora de aplicar la carrera (`t0 + n · 60 min + 90 s`), o es el minuto 15 o 45 (red de seguridad).
+- `discord_toca()`: encola dentro de la base lo que antes encolaba la función, y solo la llama si hay avisos listos en `discord_cola` o si hace más de una hora que no se mira el índice del compendio.
+
+Reglas para lo que venga:
+
+8. **Ninguna tarea programada llama por HTTP «por si acaso».** Si una tarea de pg_cron necesita una Edge Function, primero pregunta en SQL si hay trabajo (`... where public.X_toca()`), y la función solo corre cuando lo hay.
+9. **Si el motor del Hipódromo cambia cuándo necesita correr** (otra duración de carrera, `APLICAR_SEG`, tareas por hora), hay que cambiar también `hipodromo_toca()`. Si no, el mundo se queda quieto hasta la red de seguridad del minuto 15 o 45.
+10. **Lo que se puede hacer en SQL se hace dentro de la base**, no con una Edge Function que consulta la base a través de la API.
+
 ## Cómo medir
 
 Con el MCP de Supabase, `query_logs` sobre `edge_logs`, agrupando por `log_attributes['request.path']` y sumando `log_attributes['response.headers.content_length']`. Ventanas de 24 horas como máximo. En el panel: Reports, luego Usage.
