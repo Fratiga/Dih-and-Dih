@@ -1,4 +1,4 @@
-# Ryn Feycrown: propuesta de kit · pendiente de tu aprobación (24-dic-2026)
+# Ryn Feycrown: kit · aprobado (24-dic-2026)
 
 Se sigue el proceso de [juego-de-pelea.md](../juego-de-pelea.md), «Cómo se diseña un kit». Va en un archivo aparte porque otra sesión tiene a medias en ese documento la propuesta de Eledar. Cuando la apruebes, la paso allí.
 
@@ -71,10 +71,10 @@ Del fanart «la ryn y su nueva ropita» (`assets/fanarts/la_ryn_y_su_nueva_ropit
 - **Más que su ropa,** la daga en una mano y el laúd a la espalda.
 - **Carácter en el dibujo:** elegante y teatral, de buena familia, pero con la cara de alguien que ha visto cosas (el retrato de elegirla, con el ceño fruncido).
 
-## Decisiones que te tocan
+## Tus decisiones (24-dic-2026)
 
-1. **La estación del Paso feérico.** El eladrin cambia de estación tras un descanso largo. ¿En la pelea va cambiando en cada uso (otoño, invierno, primavera, verano), es una por partida elegida en la selección, o al azar?
-2. **La ballesta.** Es competente con ella, pero en su inventario solo tiene 2 virotes, y Cassius ya es el de la ballesta. Propongo dejarla fuera. La alternativa es un disparo limitado, 2 por vida.
-3. **La falda larga.** En el fanart el vestido llega a los pies. Para pelear (patadas, saltos y agarres), ¿la mantengo larga como la de Torvrena, que ya sé animar como tela, o prefieres una versión más corta?
-4. **La «Marca del condenado».** Aparece en las condiciones de su ficha. No sé qué es en la campaña. ¿Debe salir en el kit o se deja fuera?
-5. **La animación de referencia.** Propongo la **Orden imperiosa**, que es su golpe más propio: fija su postura teatral, el gesto de mando y cómo reacciona el rival a la orden.
+1. **Estación del Paso feérico: una por partida**, la que se elige en la selección. Como se elige con la paleta de color, **cada una de sus cuatro paletas es una estación** (en el D&D los eladrin cambian de aspecto con la estación): otoño, invierno, primavera y verano, cada una con sus colores y su efecto. *La relación paleta-estación es propuesta mía, revisable.*
+2. **Ballesta: dos disparos por vida,** como los 2 virotes de su inventario, que se reponen al reaparecer. Sale con su propio movimiento, **←↙↓↘→** (la media luna), sin quitarle ningún especial: un virote recto, rápido y que empuja poco. Sin virotes, el gesto hace clic. *El movimiento es propuesta mía.*
+3. **Falda larga,** como la del fanart. Se anima como tela, como la de Torvrena, y las patadas la levantan.
+4. **La «Marca del condenado»** queda fuera.
+5. **Animación de referencia: la Orden imperiosa** (propuesta mía, sin objeción).
