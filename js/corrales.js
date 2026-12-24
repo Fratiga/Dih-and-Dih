@@ -61,13 +61,24 @@
   }
 
   // Los mismos datos para los corrales en 2.5D (js/salas3d/corrales.js), si están montados
+  // Cuántas copias de una criatura puede tener un jugador: el límite propio de la carta o el de su rareza (como cartas_limite_jugador
+  // en el servidor), y nunca más que las que existen
+  const LIMITE_RAREZA = { comun: 8, infrecuente: 4, rara: 3, legendaria: 1, limitada: 1 };
+  function limiteJugador(e) {
+    const carta = cartaDe(e.carta);
+    const j = e.limite_jugador != null ? Number(e.limite_jugador) : (LIMITE_RAREZA[carta && carta.rareza] || 8);
+    return e.limite != null ? Math.min(j, Number(e.limite)) : j;
+  }
+
   function enviar3d(c, est) {
     const s3 = window.Corral3DActiva;
     if (!s3 || !c) return;
     const f = faseDe(c, est);
     const especies = ver().especies.filter(e => e.habitat === c.habitat).sort((a, b) => (a.carta < b.carta ? -1 : 1)).map(e => {
-      const lib = e.libres.length, nombre = nombreCarta(e.carta);
-      return { carta: e.carta, estado: lib >= 2 && !e.sobrepoblada && e.en_circulacion ? "lista" : lib >= 1 ? "tengo" : "no", titulo: lib ? `${nombre}: ${lib} ${lib === 1 ? "copia libre" : "copias libres"}` : `${nombre}: aún no la tienes` };
+      const lib = e.libres.length, nombre = nombreCarta(e.carta), lim = limiteJugador(e);
+      const lista = lib >= 2 && !e.sobrepoblada && e.en_circulacion;
+      return { carta: e.carta, nombre, n: lib, lim, estado: lista ? "lista" : lib >= 1 ? "tengo" : "no",
+        titulo: `${nombre}: ${lib} de ${lim}${lista ? " · pueden criar" : ""}` };
     });
     const cria = c.cria ? { carta: c.cria.carta_id, fase: f, titulo: `${nombreCarta(c.cria.carta_id)} (n.º ${c.cria.numero_a} y n.º ${c.cria.numero_b})` } : null;
     s3.datos({ habitat: c.habitat, especies, cria, descanso: est.tipo === "descanso" });
