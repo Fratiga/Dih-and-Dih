@@ -1,4 +1,4 @@
-# Laia: propuesta de kit · pendiente de tu aprobación (24-dic-2026)
+# Laia: kit · aprobado (24-dic-2026)
 
 Se escribió aparte de [juego-de-pelea.md](../juego-de-pelea.md) porque la sesión de Hooey edita ese documento estos días. Cuando la apruebes, pasa a su sección «Propuestas de kit».
 
@@ -110,9 +110,9 @@ Desaparece, aparece detrás del rival leído (o del más cercano) y le da una r�
 
 **Alternativa que depende de ti, porque toca lore:** «Sin rasgos». La cara se le rompe y, durante unos segundos, pelea en su forma base sin rasgos, la que vio en la Grieta, con todos sus golpes furtivos. Es potente, pero en la crónica esa imagen lo marcó, así que no la uso sin que lo digas.
 
-## Decisiones que te tocan
+## Tus decisiones (24-dic-2026)
 
-1. Qué copia **Forma ajena**.
-2. La **definitiva**.
-3. La **animación de referencia**: la estocada a fondo (el Fuerte) o la transformación de Forma ajena.
-4. Los **colores**: tus retratos son a línea, sin color, y la ficha no tiene descripción física.
+1. **Forma ajena:** copia el aspecto y los golpes del rival: sus Ligero, Medio, Fuerte y aéreos, con el peso y la velocidad de Laia. No copia sus especiales. Los ojos negros de cambiante lo delatan.
+2. **Definitiva:** «Por la espalda». «Sin rasgos» queda descartada.
+3. **Animación de referencia:** la estocada a fondo (el Fuerte).
+4. **Colores:** me pasas una referencia (pendiente).
