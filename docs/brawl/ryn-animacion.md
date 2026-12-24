@@ -64,5 +64,13 @@ Tus correcciones del 24-dic-2026:
 
 - **«En el 2 la posición de los ojos la hace ver medio deforme; en el 3 y el 4 la cara está horrible».** La causa era la técnica: cada rasgo se giraba con la inclinación de la cabeza y, a tan pocos píxeles, se deformaba (los ojos a distinta altura, un ojo enorme, la sonrisa torcida). Ahora la cara es una **plantilla dibujada a mano píxel a píxel** (`CARA_BASE` en `ryn-piezas.ts`): once por doce píxeles de tres cuartos, recta. La inclinación solo la sube o la baja un píxel, y cada expresión cambia solo sus píxeles (párpados, ceño, boca). Además, el mechón del otro lado ya no se mete en la cara con la inercia, que en la orden le tapaba un ojo.
 
+- **«En la 3 parece que tiene un solo diente».** La boca abierta es ahora oscura con la lengua abajo.
+- **«El pelo no se parece»** (con cinco referencias nuevas):
+  - castaño oscuro, con mechas más claras en la masa de atrás;
+  - muy largo, por los muslos, y voluminoso, en ondas grandes;
+  - la coronilla con más volumen y la raya del lado de allá;
+  - el flequillo ladeado que barre la frente hacia este lado;
+  - la **mecha crema** que nace en la raya, cruza la frente y sigue por el mechón que cae junto a la cara.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 

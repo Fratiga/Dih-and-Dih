@@ -15,7 +15,8 @@ import type { V } from "./torvrena-fuerte.ts";
 const OTONO = {
   // morena cálida, como en los fanarts a color (24-dic-2026: «ryn es más morenita»)
   piel: "#d39a6e", pielS: "#ad7550", pielL: "#e6b48a", rubor: "#c97866",
-  pelo: "#6e4e3c", peloS: "#4a3127", peloL: "#a88e78",
+  // castaño oscuro con mechas más claras y la mecha crema que le cae por la cara (referencias del 24-dic-2026)
+  pelo: "#4d3427", peloS: "#2f1f18", peloL: "#7d604c", mecha: "#eee0c4", mechaS: "#c4b294",
   ojo: "#e69a2e", ojoS: "#4a2a10", blanco: "#fbf5ea", ceja: "#2e1c14", labio: "#8e4a3c",
   corpino: "#f5ae55", corpinoS: "#cf8634", corpinoL: "#ffd08c", banda: "#5c7a2c", bandaS: "#3f5720",
   falda: "#5e8a5a", faldaS: "#40643d", faldaL: "#7fa677",
@@ -61,18 +62,24 @@ let tiempoPelo = 0;
 export function usarTiempoR(t: number): void { tiempoPelo = t; }
 export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuelo: V = [0, 0], largo = 1): void {
   const { H } = marco(piv, inc);
-  const onda = (i: number) => Math.sin(tiempoPelo / 9 + i * 1.3) * 0.6;
+  // muy larga (por los muslos) y voluminosa, en ondas grandes; la inercia empuja más cuanto más abajo
+  const onda = (i: number) => Math.sin(tiempoPelo / 9 + i * 1.3) * 0.8;
   const L = largo;
-  // el contorno de atrás baja en ondas; la inercia empuja más cuanto más abajo
-  const ptsAtras: V[] = [H(-2, 8.5), H(-6, 7), H(-8.5, 3), H(-9.5, -2), H(-10, -7 * L), H(-9, -12 * L), H(-10.5, -16 * L), H(-8, -20 * L)].map((p, i) => sum(p, [vuelo[0] * (i / 7) * 1.4 + onda(i), vuelo[1] * (i / 7) + Math.abs(onda(i + 2)) * 0.5]));
-  const ptsDelante: V[] = [H(-4, -21 * L), H(-3, -16 * L), H(-4.5, -11 * L), H(-3, -6), H(-1, -1), H(2, 3)].map((p, i) => sum(p, [vuelo[0] * ((5 - i) / 5) * 1.2, vuelo[1] * ((5 - i) / 5)]));
+  const n = 11;
+  const ptsAtras: V[] = [H(-1, 9.5), H(-6.5, 9), H(-10, 6), H(-12, 1), H(-13, -5 * L), H(-12, -10 * L), H(-14, -15 * L), H(-12.5, -20 * L), H(-14, -25 * L), H(-12, -29 * L), H(-9, -31 * L)]
+    .map((p, i) => sum(p, [vuelo[0] * (i / n) * 1.6 + onda(i) * (i > 3 ? 1 : 0.3), vuelo[1] * (i / n) + Math.abs(onda(i + 2)) * 0.6]));
+  const ptsDelante: V[] = [H(-6, -31 * L), H(-4.5, -26 * L), H(-6, -21 * L), H(-4, -15 * L), H(-4.5, -10 * L), H(-2.5, -5), H(-0.5, -1), H(2.5, 3.5)]
+    .map((p, i) => sum(p, [vuelo[0] * ((7 - i) / 7) * 1.4, vuelo[1] * ((7 - i) / 7)]));
   const contorno = curvaSuave([...ptsAtras, ...ptsDelante], 3);
-  const centro = H(-5, -4);
+  const centro = H(-7, -8);
   for (let k = 0; k < contorno.length; k++) poligono(g, [centro, contorno[k], contorno[(k + 1) % contorno.length]], RYN.peloS);
-  // la cara de fuera, más clara, y las mechas
-  const fuera = curvaSuave(ptsAtras.slice(0, 7), 3);
-  for (let k = 0; k + 1 < fuera.length; k++) poligono(g, [lerp(centro, fuera[k], 0.45), fuera[k], fuera[k + 1], lerp(centro, fuera[k + 1], 0.45)], RYN.pelo);
-  for (const k of [0.25, 0.55]) linea(g, ...lerp(ptsAtras[1], centro, k), ...lerp(ptsAtras[5], ptsAtras[6], 0.5), RYN.peloL, 1);
+  // la cara de fuera, con su volumen, y las mechas claras que bajan en ondas
+  const fuera = curvaSuave(ptsAtras, 3);
+  for (let k = 0; k + 1 < fuera.length; k++) poligono(g, [lerp(centro, fuera[k], 0.4), fuera[k], fuera[k + 1], lerp(centro, fuera[k + 1], 0.4)], RYN.pelo);
+  for (const [a, b] of [[1, 6], [3, 9]] as [number, number][]) {
+    const m = curvaSuave([lerp(ptsAtras[a], centro, 0.3), lerp(ptsAtras[a + 2], centro, 0.35), lerp(ptsAtras[b - 1], centro, 0.3), lerp(ptsAtras[b], centro, 0.25)], 3);
+    for (let k = 0; k + 1 < m.length; k++) linea(g, ...m[k], ...m[k + 1], RYN.peloL, 1);
+  }
 }
 /* La cara de Ryn, de tres cuartos mirando a la derecha: once columnas (de x -4 a 6 desde el centro de la cabeza) y
    doce filas (de y -5 a 6). s piel, d piel en sombra, w blanco del ojo, a iris ámbar, p pupila, l pestaña, b ceja, m
@@ -119,7 +126,8 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   }
   const boca = cara.boca ?? "seria";
   if (boca === "sonrisa") { pon(3, 3, "m"); }
-  else if (boca === "orden") { for (const x of [1, 2, 3]) { pon(x, 3, "o"); pon(x, 4, "o"); } pon(2, 3, "w"); }
+  // la boca abierta: oscura con la lengua abajo (con un píxel blanco arriba parecía tener un solo diente)
+  else if (boca === "orden") { for (const x of [1, 2, 3]) { pon(x, 3, "o"); pon(x, 4, "o"); } pon(2, 4, "m"); }
   else if (boca === "o") { pon(1, 4, "o"); pon(2, 4, "o"); pon(1, 3, "o"); pon(2, 3, "o"); }
   if (cara.rubor === false) { pon(-2, 3, "s"); pon(4, 3, "s"); }
   const COLOR: Record<string, string> = {
@@ -128,18 +136,26 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   };
   const x0 = Math.round(piv[0]) - 4, y0 = Math.round(piv[1]) - 5 + Math.max(-1, Math.min(1, Math.round(inc * 4)));
   filas.forEach((f, y) => f.forEach((ch, x) => { if (ch !== ".") rect(g, x0 + x, y0 + y, 1, 1, COLOR[ch]); }));
-  // el pelo de delante: la coronilla con volumen, el flequillo en picos sobre la frente
+  // el pelo de delante (referencias del 24-dic-2026): la coronilla con mucho volumen, la raya del lado de allá y el
+  // flequillo ladeado que barre la frente hacia este lado
   const vp: V = [pelo[0] * 0.5, pelo[1] * 0.5];
-  poligono(g, curvaSuave([H(-6.5, 1), H(-7, 5.5), H(-4.5, 9.2), H(0, 10.2), H(4.2, 8.6), H(6.8, 5.4), H(6.4, 3.8), H(4.8, 4.8), H(3.6, 3.6), H(2.2, 5), H(1, 4), H(-0.4, 5.4), H(-2.2, 3.4)], 3), RYN.pelo);
-  linea(g, ...H(-4, 8.4), ...H(2.4, 9.4), RYN.peloL, 1);
-  linea(g, ...H(-5.6, 6), ...H(-1.4, 8.6), RYN.peloL, 1);
+  poligono(g, curvaSuave([H(-7.5, 0), H(-8, 5.5), H(-5.5, 9.8), H(0, 11), H(4.8, 9.6), H(7.4, 6.2), H(7, 4), H(5.6, 5), H(4.4, 6.2), H(2.6, 5.4), H(0.6, 4.6), H(-1.4, 3.8), H(-3, 2.4)], 3), RYN.pelo);
+  linea(g, ...H(-5, 8.6), ...H(-1, 10.2), RYN.peloL, 1);
+  linea(g, ...H(5.6, 8), ...H(3.4, 5.8), RYN.peloS, 1);
+  // la mecha crema: nace en la raya y baja barriendo la frente hacia este lado
+  const mecha = curvaSuave([H(3.6, 10.4), H(1.4, 9.2), H(-1, 7.4), H(-2.6, 5)], 3);
+  for (let k = 0; k + 1 < mecha.length; k++) { linea(g, ...mecha[k], ...mecha[k + 1], RYN.mecha, 2); }
+  linea(g, ...H(3, 9.6), ...H(-2.2, 4.8), RYN.mechaS, 1);
   // la oreja de este lado: larga hacia atrás, por encima del pelo, con la fila de aritos del borde (los fanarts)
   poligono(g, [H(-1.6, 2.4), H(-3, 3.6), H(-12.5, 5.6), H(-11.8, 4.6), H(-3.8, -0.2), H(-2, 0)], RYN.piel);
   linea(g, ...H(-3.2, 1.6), ...H(-10.6, 4.6), RYN.pielS, 1);
   for (const p of [H(-4.6, 0.6), H(-6.6, 1.6), H(-8.6, 2.6)]) px(p, RYN.plata);
   // los dos mechones que enmarcan la cara: el de este lado cae delante de la oreja; el del otro, por el borde de la cara
   poligono(g, curvaSuave([H(-3.6, 4), sum(H(-2.8, -1), vp), sum(H(-3.8, -6), vp), sum(H(-2.8, -10), vp), sum(H(-4.4, -10.6), vp), sum(H(-5.4, -6), vp), sum(H(-4.8, -1), vp), H(-5.4, 3)], 3), RYN.pelo);
-  linea(g, ...H(-4, 2), ...sum(H(-3.8, -7), vp), RYN.peloS, 1);
+  linea(g, ...H(-4.6, 2), ...sum(H(-4.8, -7), vp), RYN.peloS, 1);
+  // la mecha crema sigue por el mechón que cae junto a la cara
+  linea(g, ...H(-3.2, 4.4), ...sum(H(-3.4, -2), vp), RYN.mecha, 1);
+  linea(g, ...sum(H(-3.4, -2), vp), ...sum(H(-3, -8.5), vp), RYN.mecha, 1);
   // (por fuera del borde de la cara: encima la partía en dos). La inercia no lo lleva hacia la cara: con la melena
   // echada atrás tapaba el ojo de ese lado
   const vf: V = [Math.max(0, vp[0]), vp[1]];
