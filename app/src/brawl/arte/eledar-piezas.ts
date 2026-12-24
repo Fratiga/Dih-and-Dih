@@ -17,7 +17,7 @@ import type { V } from "./torvrena-fuerte.ts";
 export const ELE = {
   piel: "#f8b8c7", pielS: "#d184b0", pielSS: "#a9549c", pielL: "#ffd8e2", boca: "#4a1638", dientes: "#fff6fa",
   pelo: "#3b1a55", peloS: "#230f3c", peloL: "#68397c",
-  ojo: "#9ca6dc", ojoS: "#1c1238",
+  ojo: "#58609c", ojoS: "#1c1238",   // iris gris azulado oscuro, con su brillo blanco: claro y pequeño no se leía
   camisa: "#f4ebf4", camisaS: "#c88bcc",
   abrigo: "#2e2a6e", abrigoS: "#1c1650", abrigoL: "#5b51b4", estrella: "#ebe8ff",
   forro: "#aeb2ff", forroS: "#6c5fb4",
@@ -45,48 +45,53 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
   const atras = -4 - 1.4 * k;   // hasta dónde llega la cara por detrás (en tres cuartos se ve más mejilla)
   // el pelo de atrás, por detrás de la cara (la nuca)
   poligono(g, [H(-5.8, 5.4), H(-6.8, 1), H(-5.8, -3.4), H(-3, -4), H(-2.4, 2)], ELE.pelo);
-  // la cara: frente, nariz, labios, barbilla y mandíbula
+  // la cara: frente, nariz, labios, barbilla y mandíbula. Rasgos pocos y rotundos, como los de Torvrena y Cassius
+  // (24-dic-2026, el usuario: «la cara se ve rara»): ojos grandes y oscuros con su brillo, cejas, una sombrita bajo la
+  // nariz, la sonrisa con una sola fila de dientes, y la sombra solo como una línea en la mandíbula (antes era una mancha
+  // malva que parecía barba, con un píxel suelto que parecía un grano)
   poligono(g, [H(-3.6, 5.2), H(2.6, 6.2), H(5.6, 3.6), H(7 - 0.6 * k, 0.6), H(5.8 - 0.4 * k, -0.4), H(6 - 0.4 * k, -2.4), H(5, -3.8), H(3, -5.8), H(0, -6), H(atras + 1.4, -3.6), H(atras, 0.4)], ELE.piel);
-  poligono(g, [H(atras, 0.4), H(atras + 1.4, -3.6), H(0, -6), H(-1.6 + 0.6 * k, -2.6), H(-2.6 + 0.4 * k, 1.6)], ELE.pielS);
-  linea(g, ...H(6.6 - 0.6 * k, 0.8), ...H(5.6 - 0.4 * k, -0.2), ELE.pielS, 1);
-  rect(g, Math.round(H(-0.4, -1.2)[0]), Math.round(H(-0.4, -1.2)[1]), 1, 1, ELE.pielSS);
-  // los ojos gris violáceo: el cercano y, en tres cuartos, el lejano junto a la nariz; párpado y ceja oscuros
+  linea(g, ...H(atras + 0.6, -1.4), ...H(0, -5.4), ELE.pielS, 1);
+  // la nariz: la sombra de debajo y del lado de atrás
+  const na = 6.2 - 0.9 * k;
+  linea(g, ...H(na - 1.2, -0.6), ...H(na - 0.2, -0.6), ELE.pielS, 1);
+  // los ojos: pestañas oscuras encima, iris oscuro gris azulado con un brillo blanco; en tres cuartos, el lejano más
+  // pequeño junto a la nariz
   const ojo = cara.ojo ?? "abierto";
-  const ojos: [number, number][] = k > 0.4 ? [[1.4, 2], [4.8, 1]] : [[2.8, 2]];
+  const ojos: [number, number][] = k > 0.4 ? [[0.2, 2], [4.4, 1]] : [[2.6, 2]];   // con el puente de la nariz entre los dos
   ojos.forEach(([a, w], i) => {
-    const o = H(a, 1.4);
-    if (ojo === "abierto" || (ojo === "guino" && i === 1)) {
-      // el iris gris violáceo con la pupila y, encima, solo la línea de las pestañas (sin pasarse del ojo)
-      // con el blanco del ojo delante del iris (como en la referencia): sin él, ojo, pestañas y mechón eran una franja oscura
-      if (w > 1) rect(g, Math.round(o[0]) - 1, Math.round(o[1]) + 1, 1, 1, ELE.dientes);
-      rect(g, Math.round(o[0]), Math.round(o[1]), w, 2, ELE.ojo);
-      rect(g, Math.round(o[0]) + (w > 1 ? 1 : 0), Math.round(o[1]), 1, 1, ELE.ojoS);
-      if (w > 1) rect(g, Math.round(o[0]) + w, Math.round(o[1]) + 1, 1, 1, ELE.dientes);
-      const pe = H(a, 2.4); rect(g, Math.round(pe[0]), Math.round(pe[1]), w, 1, ELE.ojoS);
-    } else if (ojo === "guino") { linea(g, ...H(a - 1, 1.6), ...H(a + 0.4, 1), ELE.ojoS, 1); linea(g, ...H(a + 0.4, 1), ...H(a + 1.6, 1.6), ELE.ojoS, 1); }
-    else linea(g, ...H(a - 1, 1.4), ...H(a + w + 0.4, 1.4), ELE.ojoS, 1);
-    // la ceja, separada del ojo por una fila de piel (pegada al párpado y al mechón hacía un antifaz)
-    linea(g, ...H(a - 0.6, 4.6), ...H(a + w + 0.2, 4.4), ELE.pelo, 1);
+    const o = H(a, 1), x = Math.round(o[0]), y = Math.round(o[1]);
+    const abierto = ojo === "abierto" || (ojo === "guino" && i === 1);
+    if (abierto) {
+      rect(g, x, y, w, 2, ELE.ojo);
+      rect(g, x, y, 1, 1, "#ffffff");
+      rect(g, x - (i === 0 ? 1 : 0), y - 1, w + (i === 0 ? 1 : 0), 1, ELE.ojoS);
+    } else if (ojo === "guino") {
+      rect(g, x - 1, y, 1, 1, ELE.ojoS); rect(g, x, y - 1, w, 1, ELE.ojoS); rect(g, x + w, y, 1, 1, ELE.ojoS);
+    } else rect(g, x - 1, y, w + 2, 1, ELE.ojoS);
+    // la ceja, gruesa y algo levantada (chulería), con una fila de piel entre ella y el ojo
+    // (cada una solo sobre su ojo, con hueco entre las dos: juntas, con el mechón, eran una barra de lado a lado)
+    rect(g, x, y - 3, w, 1, ELE.pelo);
+    if (i === 0) rect(g, x - 1, y - 2, 1, 1, ELE.pelo);
   });
-  // la boca: la sonrisa ancha, con los dientes de arriba y el colmillo; en tres cuartos, más centrada
+  // la boca: la sonrisa ancha de oreja a oreja con una sola fila de dientes y el colmillo; en tres cuartos, más centrada
   const bx = -1 * k;
   const boca = cara.boca ?? "sonrisa";
   if (boca === "sonrisa") {
-    poligono(g, [H(6.4 + bx * 0.5, -1.4), H(3.6 + bx, -1.8), H(1.2 + bx, -1.2), H(1.8 + bx, -3.6), H(4 + bx, -4.2), H(5.8 + bx * 0.5, -3.4)], ELE.boca);
-    poligono(g, [H(6 + bx * 0.5, -1.7), H(3.6 + bx, -2), H(1.8 + bx, -1.8), H(2.2 + bx, -2.9), H(5.6 + bx * 0.5, -2.8)], ELE.dientes);
-    rect(g, Math.round(H(5 + bx * 0.6, -3.4)[0]), Math.round(H(5 + bx * 0.6, -3.4)[1]), 1, 1, ELE.dientes);
+    poligono(g, [H(6.2 + bx * 0.5, -1.4), H(3.6 + bx, -1.9), H(1 + bx, -1.4), H(1.6 + bx, -2.4), H(2.4 + bx, -3.2), H(5 + bx * 0.6, -3), H(5.8 + bx * 0.5, -2.2)], ELE.boca);
+    linea(g, ...H(5.6 + bx * 0.5, -2), ...H(1.8 + bx, -2.1), ELE.dientes, 1);
+    const cm = H(4.8 + bx * 0.6, -2.7); rect(g, Math.round(cm[0]), Math.round(cm[1]), 1, 1, ELE.dientes);
   } else if (boca === "abierta") {
-    poligono(g, [H(6.4 + bx * 0.5, -1.4), H(3.4 + bx, -1.8), H(1.4 + bx, -1.6), H(2.2 + bx, -4.8), H(5.4 + bx * 0.5, -4.8)], ELE.boca);
-    poligono(g, [H(6 + bx * 0.5, -1.7), H(2.4 + bx, -2), H(2.6 + bx, -2.7), H(5.6 + bx * 0.5, -2.6)], ELE.dientes);
-  } else linea(g, ...H(6 + bx * 0.5, -2.2), ...H(2 + bx, -2.6), ELE.boca, 1);
+    poligono(g, [H(6.2 + bx * 0.5, -1.4), H(3.4 + bx, -1.9), H(1.4 + bx, -1.6), H(2.2 + bx, -4.2), H(5.2 + bx * 0.5, -4.2)], ELE.boca);
+    linea(g, ...H(5.6 + bx * 0.5, -2), ...H(2.2 + bx, -2.1), ELE.dientes, 1);
+  } else linea(g, ...H(5.8 + bx * 0.5, -2.2), ...H(2 + bx, -2.6), ELE.boca, 1);
   // la oreja de elfo: larga, en punta hacia atrás y arriba, con su sombra malva
   const oa = -1.6 - 1.4 * k;
   poligono(g, [H(oa, 1.6), H(oa - 7.8, 6.6), H(oa - 5, 3), H(oa - 0.8, -1.2)], ELE.piel);
-  linea(g, ...H(oa - 0.6, 0.6), ...H(oa - 6, 4.8), ELE.pielSS, 1);
+  linea(g, ...H(oa - 0.6, 0.6), ...H(oa - 6, 4.8), ELE.pielS, 1);
   // el pelo de arriba: peinado hacia un lado, con volumen, y el mechón que cae sobre la frente
   poligono(g, curvaSuave([H(-5.8, 5.4), H(-4.8, 8.4), H(-0.6, 9.8), H(3.6, 9.2), H(6.6, 7.2), H(6.4, 5.6), H(4.2, 5.8), H(2.4, 5.2), H(-0.4, 5.6), H(-2.4, 4.4), H(-3.4, 2.4)], 3), ELE.pelo);
   // el mechón cae sobre la frente sin llegar a los ojos
-  poligono(g, [H(3.2 - k, 6.6), H(5.2 - k, 6), H(4.8 - k, 3.6), H(3.9 - k, 4.6), H(2.8 - k, 5.2)], ELE.pelo);
+  poligono(g, [H(3.4 - k, 6.8), H(5.4 - k, 6.2), H(5 - k, 4.4), H(4.1 - k, 5.2), H(3 - k, 5.6)], ELE.pelo);
   linea(g, ...H(-3.2, 8.2), ...H(2.6, 9.2), ELE.peloL, 1);
   linea(g, ...H(1, 6.4), ...H(4.4, 7.6), ELE.peloS, 1);
   return { boca: H(4 + bx, -2.6) };

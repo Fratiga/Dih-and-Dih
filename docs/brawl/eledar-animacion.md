@@ -54,5 +54,12 @@ Segunda ronda (24-dic-2026), por lo que señalaste:
 
 Tercera ronda (24-dic-2026): en «Lanza» y, un poco, en «Remate», las piernas seguían raras. La rodilla de atrás doblaba hacia atrás y la de delante hacia delante, y se abrían en arco, como de vaquero. Ahora las dos rodillas miran hacia delante, adonde mira él. En «Lanza» la pierna de atrás va casi estirada, en diagonal, y es la que da la línea larga del latigazo.
 
+Cuarta ronda (24-dic-2026): «la cara se ve rara en todos los frames». Comparada con las de Torvrena y Cassius, que tienen pocos rasgos pero rotundos, fallaban varias cosas:
+- **Los ojos:** eran pequeños y grises, y no se leían. Ahora son oscuros, gris azulado, con un brillo blanco y las pestañas encima, separados por el puente de la nariz (juntos, las pestañas hacían una barra de lado a lado).
+- **Las cejas:** van cada una sobre su ojo, y el mechón ya no baja hasta ellas.
+- **La mejilla:** la sombra de detrás era una mancha malva que parecía barba, y había un píxel suelto que parecía un grano. Ahora la sombra es solo una línea en la mandíbula.
+- **La boca:** el bloque oscuro de debajo de los dientes se ha quedado en una sonrisa con una sola fila de dientes y el colmillo.
+- **La nariz:** se marca con una sombrita debajo.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego y, después, el repertorio por bloques.
 
