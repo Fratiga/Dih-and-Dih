@@ -104,7 +104,10 @@ El presupuesto de cada encuentro es `8 + 4,6·paso + 0,32·paso² + 5·(grado �
 ## Arte
 
 - Las figuras siguen el estilo de las figuras del tablero de La Fractura (40 × 40, contorno casi negro solo por fuera, 3 o 4 tonos por material, luz arriba a la izquierda). Los jefes, 96 × 80.
-- Los dados, los objetos del campamento, los iconos y los fondos se dibujan en código, en píxel.
+- **El campamento** (el menú principal) sale entero de `tools/hueste/campamento.py`: la composición, cada pieza dibujada a la resolución real (480 × 270, sin ampliar) y la luz horneada según la distancia a la hoguera, la fragua y los faroles. `python tools/hueste/campamento.py` da una vista previa en `tools/hueste/hojas/`; con `--exportar` escribe `assets/hueste/campamento.png` y `.json` (si se cambia, subir el `?v=` en `arte.ts`). La escena (`escenas/Campamento.ts`) lo monta por planos y le da vida: llamas, chispas y humo, el herrero en el yunque, la gente junto al fuego, banderas, faroles, luciérnagas, dados que caen en la mesa y paralaje con el ratón. Los cuatro sitios se señalan en el escenario (ratón, flechas e Intro, o 1 a 4).
+- Composición: la hoguera en el centro con los caminos que salen hacia cada sitio; la tienda de mando detrás, recortada contra el cielo; la fragua a la izquierda (segunda luz) y la crónica a la derecha; la mesa de los dados delante; peñas y matas oscuras en las esquinas de abajo para encuadrar.
+- Los dados, los iconos y los fondos de las zonas se dibujan en código, en píxel.
+- Para revisar el arte sin ventana: con el puente local, `POST /captura?n=nombre` guarda un PNG del lienzo en `tools/hueste/hojas/`.
 - La dirección artística está escrita en la cabecera de `app/src/hueste/hueste.css`.
 
 ## Pendiente

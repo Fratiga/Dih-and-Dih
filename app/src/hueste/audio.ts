@@ -2,7 +2,7 @@
    Nada suena hasta el primer clic. M silencia. Un fondo de hoguera suave en el campamento. */
 
 type Efecto = "clic" | "hover" | "dado" | "dadoCae" | "golpe" | "golpeFuerte" | "muere" | "cura" | "escudo" | "entra" | "fragua" | "funde"
-  | "victoria" | "derrota" | "cuerno" | "pagina" | "elige" | "error" | "botin" | "paso" | "veneno" | "aturde";
+  | "victoria" | "derrota" | "cuerno" | "pagina" | "elige" | "error" | "botin" | "paso" | "veneno" | "aturde" | "yunque" | "dadoMesa";
 
 class Sonido {
   ctx: AudioContext | null = null;
@@ -61,6 +61,9 @@ class Sonido {
   tocar(e: Efecto, fuerza = 1): void {
     if (!this.ctx) return;
     switch (e) {
+      // los del campamento, muy bajos: se oyen de fondo
+      case "yunque": this.tono(1320, 0.18, "triangle", 0.018, 0, 1240); this.chasquido(0.04, 0.05, 3200, 0, 6); break;
+      case "dadoMesa": this.chasquido(0.03, 0.06, 2400, 0, 4); this.chasquido(0.03, 0.04, 2000, 0.07, 4); break;
       case "clic": this.chasquido(0.05, 0.25, 1800, 0, 3); this.tono(320, 0.06, "square", 0.04); break;
       case "hover": this.chasquido(0.03, 0.06, 2600, 0, 5); break;
       case "pagina": this.chasquido(0.18, 0.12, 900, 0, 0.7); break;

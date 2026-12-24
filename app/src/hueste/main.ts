@@ -2,7 +2,7 @@ import "./hueste.css";
 import Phaser from "phaser";
 import { Shell, h } from "./shell.ts";
 import { api, haySesion, LOCAL, ErrorHueste } from "./api.ts";
-import { cargarAtlas, ANCHO, ALTO, RAIZ } from "./arte.ts";
+import { cargarAtlas, cargarCampamento, ANCHO, ALTO, RAIZ } from "./arte.ts";
 import { registrarIconos } from "./props.ts";
 import { Campamento } from "./escenas/Campamento.ts";
 import { Batalla } from "./escenas/Batalla.ts";
@@ -31,7 +31,7 @@ async function arrancar(): Promise<void> {
   texto("Afilando las letras…");
   await Promise.all(['24px "Jacquarda Bastarda 9"', '16px "Pixelify Sans"', '700 16px "Pixelify Sans"'].map((f) => document.fonts.load(f).catch(() => null)));
   texto("Desenrollando las figuras…");
-  await cargarAtlas();
+  await Promise.all([cargarAtlas(), cargarCampamento()]);
   registrarIconos();
   const shell = new Shell();
   window.hueste = shell;

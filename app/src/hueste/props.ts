@@ -183,6 +183,7 @@ export const ICONOS: Record<string, string[]> = {
   "rl-taberna-del-camino": ["..PPPP...", ".PFFFFP..", ".WWWWWWW.", ".WwwwwW.W", ".WwwwwW.W", ".WwwwwWW.", ".WWWWWW..", "........."],
 };
 
+ICONOS.dado = ["DDDDDDD", "DdDDDdD", "DDDDDDD", "DDDdDDD", "DDDDDDD", "DdDDDdD", "DDDDDDD"];
 ICONOS.misterio = ["..aaaaa..", ".aAAAAAa.", ".aAa.aAa.", ".....aAa.", "....aAa..", "....aA...", ".........", "....aA..."];
 ICONOS.tormenta = [".hhhhhh..", "hHHHHHHh.", "hHHHHHHhh", ".hhhhhhh.", "...FF....", "..FF.....", "...FF....", "....F....", "........."];
 ICONOS.emboscada = ["...gg....", "..gGGg.g.", ".gGgGGgGg", "gGGgggGGg", "gGkFkkFkg", "ggkkkkkgg", ".gggGggg.", "..g.g.g.."];

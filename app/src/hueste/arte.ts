@@ -155,6 +155,17 @@ export async function cargarAtlas(): Promise<Atlas> {
   return atlas.v;
 }
 
+/* --- El campamento (atlas con la composición: tools/hueste/campamento.py) --- */
+export const campamento: { v: import("./escenas/Campamento.ts").DatosCampamento | null; img: HTMLImageElement | null } = { v: null, img: null };
+
+export async function cargarCampamento(): Promise<void> {
+  const [img, datos] = await Promise.all([
+    new Promise<HTMLImageElement>((res, no) => { const i = new Image(); i.onload = () => res(i); i.onerror = no; i.src = RAIZ + "assets/hueste/campamento.png?v=1"; }),
+    fetch(RAIZ + "assets/hueste/campamento.json?v=1").then((x) => x.json()),
+  ]);
+  campamento.img = img; campamento.v = datos;
+}
+
 /** Una figura en un lienzo a la escala pedida (para los paneles). volteada: mira a la izquierda. */
 export function figura(u: string, escala = 2, volteada = false, apagada = false): HTMLCanvasElement {
   const cv = document.createElement("canvas");

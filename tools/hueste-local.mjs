@@ -4,7 +4,7 @@
 // Uso: node tools/hueste-local.mjs [puerto]   y abre http://localhost:8870/app/dist-hueste/hueste.html?local
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 
 const RAIZ = resolve(import.meta.dirname, "..");
@@ -81,6 +81,15 @@ http.createServer(async (req, res) => {
       const r = await rpc(url.pathname.slice(5), cuerpo ? JSON.parse(cuerpo) : {});
       res.writeHead(r.status, { "content-type": "application/json" });
       res.end(JSON.stringify(r.body));
+      return;
+    }
+    // captura del lienzo del juego (para revisar el arte sin depender de la ventana): POST /captura con un data URL PNG
+    if (req.method === "POST" && url.pathname === "/captura") {
+      let cuerpo = "";
+      for await (const c of req) cuerpo += c;
+      const nombre = (url.searchParams.get("n") || "captura").replace(/[^a-z0-9_-]/gi, "");
+      await writeFile(join(RAIZ, "tools", "hueste", "hojas", nombre + ".png"), Buffer.from(cuerpo.replace(/^data:image\/png;base64,/, ""), "base64"));
+      res.writeHead(200).end("ok");
       return;
     }
     let ruta = normalize(join(RAIZ, decodeURIComponent(url.pathname)));

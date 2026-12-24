@@ -48,51 +48,64 @@ export function pantallaCampamento(s: Shell): Pantalla {
   const e = s.estado!;
   const p = e.progreso;
   const etiqueta = h("div", { clase: "hu-letrero", hidden: true });
-  const ir = (l: Lugar) => { sonido.tocar("elige"); void s.ir(DESTINO[l]); };
+  const ir = (l: Lugar) => { if (esc) esc.elegir(l); else void s.ir(DESTINO[l]); };
 
+  const dato = (icono: string, valor: string, resto: string, tip: string) =>
+    h("span", { clase: "hu-marca-dato", title: tip }, h("i", { clase: `hu-marca-ic ic-${icono}`, "aria-hidden": "true" }), h("b", {}, valor), resto);
   const cabecera = h("header", { clase: "hu-marcador" },
     h("span", { clase: "hu-marca-titulo" }, "La Hueste de los Dados"),
-    h("span", { clase: "hu-marca-dato", title: "Dados en tu colección" }, h("b", {}, String(e.coleccion.length)), ` de ${e.catalogo.dados.length} dados`),
-    h("span", { clase: "hu-marca-dato", title: "Jefes vencidos" }, h("b", {}, String(p.victorias)), p.victorias === 1 ? " victoria" : " victorias"),
-    h("span", { clase: "hu-marca-dato", title: "Expediciones" }, h("b", {}, String(p.expediciones)), " expediciones"),
+    dato("dado", String(e.coleccion.length), ` / ${e.catalogo.dados.length}`, "Dados en tu colección"),
+    dato("corona", String(p.victorias), "", "Jefes vencidos"),
+    dato("estandarte", String(p.expediciones), "", "Expediciones"),
     !e.publico ? h("span", { clase: "hu-marca-prueba", title: "Solo lo ves tú (admin)" }, "En pruebas") : null,
     boton("⤢", () => s.pantallaCompleta(), "hu-btn-icono", "Pantalla completa (F)"));
 
-  const tablilla = h("nav", { clase: "hu-tablilla" });
-  for (const l of LUGARES) {
-    const b = boton(h("span", { clase: "hu-btn-txt" }, h("kbd", {}, l.tecla), l.nombre), () => ir(l.id), "hu-btn-tabla");
-    b.addEventListener("pointerenter", () => esc?.senalar(l.id, true));
-    b.addEventListener("pointerleave", () => esc?.senalar(l.id, false));
-    tablilla.append(b);
-  }
-
-  const partes: Node[] = [cabecera, etiqueta, tablilla];
+  const pista = h("p", { clase: "hu-pista-campo" }, "Señala un sitio del campamento", h("span", {}, " · ", h("kbd", {}, "←"), h("kbd", {}, "→"), " o ", h("kbd", {}, "1"), "–", h("kbd", {}, "4")));
+  const partes: Node[] = [cabecera, etiqueta, pista];
   if (e.expedicion) {
     const z = e.catalogo.zonas.find((z) => z.id === e.expedicion!.zona)!;
     partes.push(h("div", { clase: "hu-en-curso" },
-      h("p", {}, h("small", {}, "Expedición en marcha"), h("b", {}, z.nombre), ` · paso ${e.expedicion.nodo + 1} de 10`),
-      boton("Volver a la expedición", () => s.continuar(), "hu-btn-grande")));
+      h("i", { clase: "hu-marca-ic ic-estandarte", "aria-hidden": "true" }),
+      h("p", {}, h("small", {}, "Expedición en marcha"), h("b", {}, z.nombre), h("span", {}, `paso ${e.expedicion.nodo + 1} de 10`)),
+      boton(h("span", { clase: "hu-btn-txt" }, h("kbd", {}, "Intro"), "Volver"), () => s.continuar(), "hu-btn-chico")));
   }
   s.ui.append(...partes);
 
   const alSenalar = (id: Lugar | null) => {
     if (!id || !esc) { etiqueta.hidden = true; return; }
+    pista.classList.add("vista");
     const l = LUGARES.find((x) => x.id === id)!;
+    const cam = esc.cameras.main;
     const r = s.juego!.canvas.getBoundingClientRect();
-    etiqueta.replaceChildren(h("b", {}, l.nombre), h("small", {}, LEMA[id]));
-    etiqueta.style.left = `${r.left + (l.x / 480) * r.width}px`;
-    etiqueta.style.top = `${r.top + (l.y / 270) * r.height}px`;
+    // el letrero sigue al sitio aunque la escala de la pantalla recorte los bordes
+    const sx = r.width / cam.width, sy = r.height / cam.height;
+    etiqueta.replaceChildren(h("b", {}, l.nombre), h("small", {}, LEMA[id]), h("span", { clase: "hu-letrero-tecla" }, h("kbd", {}, l.tecla), " o clic para entrar"));
+    etiqueta.style.left = `${r.left + l.x * sx}px`;
+    etiqueta.style.top = `${r.top + l.y * sy}px`;
     etiqueta.hidden = false;
   };
-  const alLugar = (id: Lugar) => ir(id);
+  const alLugar = (id: Lugar) => { sonido.tocar("elige"); window.setTimeout(() => void s.ir(DESTINO[id]), 180); };
   esc?.events.on("senalado", alSenalar);
   esc?.events.on("lugar", alLugar);
+  // de izquierda a derecha, para las flechas
+  const orden = [...LUGARES].sort((a, b) => a.x - b.x).map((l) => l.id);
+  const mover = (paso: number) => {
+    const actual = esc?.foco ? orden.indexOf(esc.foco) : paso > 0 ? -1 : 0;
+    const sig = orden[(actual + paso + orden.length) % orden.length];
+    esc?.senalar(sig, true);
+  };
   return {
     desmontar() { esc?.events.off("senalado", alSenalar); esc?.events.off("lugar", alLugar); if (esc) esc.modo = "panel"; },
     tecla(ev) {
       const l = LUGARES.find((x) => x.tecla === ev.key);
       if (l) { ir(l.id); return true; }
-      if (ev.key === "Enter" && e.expedicion) { void s.continuar(); return true; }
+      if (ev.key === "ArrowRight" || (ev.key === "Tab" && !ev.shiftKey)) { mover(1); return true; }
+      if (ev.key === "ArrowLeft" || (ev.key === "Tab" && ev.shiftKey)) { mover(-1); return true; }
+      if (ev.key === "Enter") {
+        if (esc?.foco) { esc.elegir(esc.foco); return true; }
+        if (e.expedicion) { void s.continuar(); return true; }
+      }
+      if (ev.key === "Escape" && esc?.foco) { esc.senalar(null, false); return true; }
       return false;
     },
   };
