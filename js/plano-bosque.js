@@ -5,8 +5,8 @@
    vuelve sobre sí mismo), un arroyo con su puente, una ciénaga, rocas, troncos caídos,
    un tramo de árboles quebrados, un corro de árboles viejos y las construcciones de cada
    sitio (choza, mansión, granero, fogatas). Misma semilla, mismo bosque.
-   Los sitios con lado ("A", "B") solo se generan si quien mira puede verlos: el visor
-   los filtra antes de llamar aquí, y donde no hay sitio crece bosque.
+   Todo se dibuja para todos: lo que depende del Side son los pines y sus textos (los filtra
+   el visor), no las construcciones ni los senderos.
    generar(plan, util) → modelo compatible con el visor y la maqueta (campos de ciudad vacíos)
    svg(modelo, opciones) → dibujo del plano
 ============================================================================= */

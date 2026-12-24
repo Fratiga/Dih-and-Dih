@@ -113,8 +113,9 @@
     }
     return { nombre: l.nombre, texto: l.texto || "", conocido: !!l.lado };
   }
-  // un bosque solo genera los sitios del Side que puede ver quien mira; donde no hay sitio crece bosque
-  const planVisible = () => plan.tipo === "bosque" ? { ...plan, sitios: (plan.sitios || []).filter(s => !s.lado || puedeVerSub(s)), senderos: (plan.senderos || []).filter(s => !s.lado || puedeVerSub(s)) } : plan;
+  // el plano se dibuja entero para todos (construcciones, claros y senderos son parte del lugar);
+  // lo que depende del Side son los pines y sus textos, que filtra infoLugar
+  const planVisible = () => plan;
   const esBosque = () => plan && plan.tipo === "bosque";
 
   /* ---------- Utilidades ---------- */

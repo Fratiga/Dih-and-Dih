@@ -1,6 +1,7 @@
 /* Plano de La Espesura (plano.html?lugar=la-espesura). Bosque: lo genera js/plano-bosque.js.
-   Los sitios y lugares con lado ("A", "B") solo aparecen para quien puede ver ese Side;
-   los demás ven bosque en su lugar. Coordenadas en metros, el sur abajo (hacia Kigan). */
+   El bosque, sus construcciones y sus senderos se dibujan para todos. Los lugares (pines y
+   textos) con lado ("A", "B") solo los ve quien puede ver ese Side. El lado de los sitios y
+   senderos es solo informativo. Coordenadas en metros, el sur abajo (hacia Kigan). */
 window.PLANOS = window.PLANOS || {};
 window.PLANOS["la-espesura"] = {
   id: "la-espesura",
