@@ -18,6 +18,7 @@ import { construirRecinto } from "./plano-3d-recinto.js?v=33";
 import { construirBosque } from "./plano-3d-bosque.js?v=3";
 import { construirOcupacion } from "./plano-3d-ocupacion.js?v=5";
 import { construirFosa } from "./plano-3d-fosa.js?v=3";
+import { construirAnillos } from "./plano-3d-anillos.js?v=3";
 
 const PISO = 3.3;           // metros por piso
 const ALTO_TIERRA = 9;      // la tierra está sobre el mar: el borde son los acantilados
@@ -430,6 +431,8 @@ export function montar(caja, modelo, opciones = {}) {
   const ocupada = modelo.extras ? construirOcupacion({ THREE, Malla, color, variar, X, Z, agregar, escena, modelo }) : null;
   /* ---------------- ciudad de fosa: catacumbas en terrazas, columna, Trono y torres de hueso (js/plano-3d-fosa.js) ---------------- */
   const fosa3d = modelo.tipo === "fosa" ? construirFosa({ THREE, Malla, tejado, color, variar, X, Z, agregar, escena, modelo }) : null;
+  /* ---------------- ciudad de anillos: murallas negras, palacio, forjas con humo, obras y campamentos (js/plano-3d-anillos.js) ---------------- */
+  const anillos3d = modelo.tipo === "anillos" ? construirAnillos({ THREE, Malla, tejado, color, variar, X, Z, agregar, escena, modelo }) : null;
 
   /* ---------------- castillo antiguo (solo planos sin recinto real) ---------------- */
   if (!real && modelo.fortaleza && modelo.fortaleza.recinto && modelo.fortaleza.recinto.length >= 3) {
@@ -566,6 +569,7 @@ export function montar(caja, modelo, opciones = {}) {
     if (typeof recinto !== "undefined" && recinto && recinto.luces) recinto.luces(h.noche);
     if (typeof ocupada !== "undefined" && ocupada) ocupada.luces(h.noche);
     if (typeof fosa3d !== "undefined" && fosa3d) fosa3d.luces(h.noche);
+    if (typeof anillos3d !== "undefined" && anillos3d) anillos3d.luces(h.noche);
     if (P.ambiente && P.ambiente.niebla) { escena.fog.color.lerp(new THREE.Color(P.ambiente.niebla), h.noche ? 0.2 : 0.5); escena.background = escena.fog.color.clone(); }   // aire con tinte propio (Ostwyn: verdoso)
     if (typeof bosque !== "undefined" && bosque) { bosque.luces(h.noche); escena.fog.color.lerp(new THREE.Color(bosque.niebla.color), h.noche ? 0.15 : 0.55); escena.background = escena.fog.color.clone(); }
     for (const k of ["pared", "palacio", "torre"]) MAT[k].emissive.set(h.noche ? 0xffae52 : clave === "atardecer" ? 0x2a1a08 : 0x000000);
@@ -796,6 +800,12 @@ export function montar(caja, modelo, opciones = {}) {
       const F = modelo.fosa, [fx, fy] = modelo.centro, disco = (r, c) => { g.beginPath(); g.arc(fx * k, fy * k, r * k, 0, Math.PI * 2); g.fillStyle = c; g.fill(); };
       g.fillStyle = "#c9c1ac"; g.fillRect(0, 0, mini.width, mini.height);
       disco(modelo.rCerco, "#b1a994"); F.terrazas.forEach((t, i) => disco(t.ext, ["#8d877c", "#7c766c", "#6c675f", "#5d5952"][i % 4])); disco(F.fondoR, "#4e7a2c"); disco(F.isla, "#3e3a3b"); disco(F.columna, "#e6dcc6");
+    }
+    if (modelo.tipo === "anillos") {   // Nigrastel en el minimapa: los anillos de murallas
+      g.fillStyle = "#cdc3a4"; g.fillRect(0, 0, mini.width, mini.height);
+      trazo(modelo.anillos[modelo.anillos.length - 1].curva, true); g.fillStyle = "#a69c88"; g.fill();
+      g.strokeStyle = "#2a2426"; g.lineWidth = 1.4; for (const a of modelo.anillos) { trazo(a.curva, true); g.stroke(); }
+      g.fillStyle = "#2a2426"; g.beginPath(); g.arc(modelo.centro[0] * k, modelo.centro[1] * k, 3, 0, Math.PI * 2); g.fill();
     }
     g.fillStyle = "#cdb995"; for (const c of modelo.celdas) if (c.zona === "ciudad" && c.manzana) { trazo(c.manzana, true); g.fill(); }
     if (real) { trazo(real.ladera, true); g.fillStyle = "#c9bc98"; g.fill(); trazo(real.poligono, true); g.fillStyle = "#a9b679"; g.fill(); g.strokeStyle = "#4a4552"; g.lineWidth = 1.5; g.stroke(); }

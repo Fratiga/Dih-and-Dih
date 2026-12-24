@@ -354,9 +354,12 @@
   const ocupacion = () => (typeof module === "object" && module.exports ? require("./plano-ocupacion.js") : raiz.PlanoOcupacion);
   // las ciudades de fosa (Sepulkrad) también tienen el suyo (js/plano-fosa.js)
   const fosa = () => (typeof module === "object" && module.exports ? require("./plano-fosa.js") : raiz.PlanoFosa);
+  // y las de anillos de murallas (Nigrastel), js/plano-anillos.js
+  const anillos = () => (typeof module === "object" && module.exports ? require("./plano-anillos.js") : raiz.PlanoAnillos);
   function generar(plan) {
     if (plan.tipo === "bosque") return bosque().generar(plan);
     if (plan.tipo === "fosa") return fosa().generar(plan);
+    if (plan.tipo === "anillos") return anillos().generar(plan);
     const rnd = azar(plan.semilla), W = plan.ancho, H = plan.alto, C = plan.centro;
     const costa = construirCosta(plan, rnd);
     const enMar = q => q[1] > costaY(costa.linea, q[0]);
@@ -1070,6 +1073,7 @@
   function svg(m, opciones) {
     if (m.tipo === "bosque") return bosque().svg(m, opciones);
     if (m.tipo === "fosa") return fosa().svg(m, opciones);
+    if (m.tipo === "anillos") return anillos().svg(m, opciones);
     const o = opciones || {}, P = m.plan, W = P.ancho, H = P.alto, out = [];
     const id = (P.id || "plano") + "-";
     out.push(`<defs>

@@ -117,7 +117,7 @@
   // lo que depende del Side son los pines y sus textos, que filtra infoLugar
   const planVisible = () => plan;
   const esBosque = () => plan && plan.tipo === "bosque";
-  const generadorPropio = () => plan && (plan.tipo === "bosque" || plan.tipo === "fosa");   // sin tamaño, densidad ni costa: solo cuenta la semilla
+  const generadorPropio = () => plan && (plan.tipo === "bosque" || plan.tipo === "fosa" || plan.tipo === "anillos");   // sin tamaño, densidad ni costa: solo cuenta la semilla
 
   /* ---------- Utilidades ---------- */
   function el(tag, attrs, padre) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (padre) padre.appendChild(n); return n; }
