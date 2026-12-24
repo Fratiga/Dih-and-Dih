@@ -350,6 +350,8 @@
   /* ---------- Generación ---------- */
   // los bosques tienen su propio generador (js/plano-bosque.js)
   const bosque = () => (typeof module === "object" && module.exports ? require("./plano-bosque.js") : raiz.PlanoBosque);
+  // ciudades ocupadas: río, daños y decoración (js/plano-ocupacion.js)
+  const ocupacion = () => (typeof module === "object" && module.exports ? require("./plano-ocupacion.js") : raiz.PlanoOcupacion);
   function generar(plan) {
     if (plan.tipo === "bosque") return bosque().generar(plan);
     const rnd = azar(plan.semilla), W = plan.ancho, H = plan.alto, C = plan.centro;
@@ -1009,12 +1011,14 @@
     if (real) fortaleza = { centro: real.palacioCentro, recinto: [], torres: [], alas: [], torreon: [], patio: [], atalaya: real.palacio.atalaya || real.palacioCentro };
     const barrioEn = pt => { const c = masCercana(pt, x => x.zona !== "mar"); return c ? c.barrio : null; };
 
-    return {
+    const modelo = {
       plan, costa, islas, celdas, edificios, especiales, fortaleza, monumentos, muralla, torres, puertas: puertasPts, tapiadas: tapiadasPts,
       brecha: brecha >= 0 ? G.vert[brecha] : null, soportales, murallaVieja, torresViejas, caminos, calles, carretas, puestos, plaza,
       surcos, parcelas, tumbas, vallas, copas, muelles, barcos, gruas, acantilados, chimeneas, toldos, redes,
       establecimientos, etiquetasBarrio, salidas, barrioEn, recinto: real, rocas
     };
+    if ((plan.rio || plan.danos || plan.ocupacion) && ocupacion()) ocupacion().aplicar(modelo, plan, { centroide, dentro, distBorde, chaikin, dist });
+    return modelo;
   }
 
   /* ---------- Dibujo SVG (texto) ---------- */
@@ -1074,7 +1078,8 @@
     </defs>`);
     const costaSuave = suave(m.costa.linea, false);
     // Mar y tierra
-    out.push(`<rect x="-60" y="-60" width="${W + 120}" height="${H + 120}" fill="url(#${id}mar)"/><rect x="-60" y="-60" width="${W + 120}" height="${H + 120}" fill="url(#${id}olas)" clip-path="url(#${id}clipMar)"/>`);
+    if (P.interior) out.push(`<rect x="-60" y="-60" width="${W + 120}" height="${H + 120}" fill="#d9cba7"/>`);   // ciudad de interior: alrededor, tierra
+    else out.push(`<rect x="-60" y="-60" width="${W + 120}" height="${H + 120}" fill="url(#${id}mar)"/><rect x="-60" y="-60" width="${W + 120}" height="${H + 120}" fill="url(#${id}olas)" clip-path="url(#${id}clipMar)"/>`);
     out.push(`<g clip-path="url(#${id}clipMar)" fill="none" stroke-linejoin="round"><path d="${costaSuave}" stroke="#a9c1e2" stroke-opacity=".35" stroke-width="52"/><path d="${costaSuave}" stroke="#bcd0ea" stroke-opacity=".45" stroke-width="22"/><path d="${costaSuave}" stroke="#e8f0f9" stroke-opacity=".55" stroke-width="5"/>${m.islas.map(i => `<path d="${suave(i.poly, true)}" stroke="#bcd0ea" stroke-opacity=".5" stroke-width="16"/>`).join("")}</g>`);
     out.push(`<path d="${camino(m.costa.tierra, true)}" fill="url(#${id}papel)"/>`);
     if (o.ruido) out.push(`<pattern id="${id}ruido" width="160" height="160" patternUnits="userSpaceOnUse"><image href="${o.ruido}" width="160" height="160"/></pattern><rect x="0" y="0" width="${W}" height="${H}" fill="url(#${id}ruido)" clip-path="url(#${id}clipTierra)" opacity=".55"/>`);
@@ -1094,6 +1099,8 @@
     m.celdas.forEach(c => { if (c.hueco) empedrados.push(camino(c.hueco, true)); });
     m.monumentos.forEach(mo => { if (mo.suelo && mo.suelo.length >= 3) empedrados.push(camino(mo.suelo, true)); });
 
+    // Río y puentes (ciudades con río): debajo de caminos y calles, que pasan por encima
+    if (m.extras && ocupacion()) out.push(ocupacion().svgRio(m), ocupacion().svgPuentes(m));
     // Caminos y calles
     for (const c of m.caminos) {
       if (!c.puntos || c.puntos.length < 2) continue;
@@ -1251,6 +1258,8 @@
     // Carretas (de cerca)
     if (m.carretas.length) out.push(`<g class="pl-lod3">${m.carretas.map(([x, y, a]) => { const c = Math.cos(a), s = Math.sin(a), R = (u, v) => [x + u * c - v * s, y + u * s + v * c]; return `<path d="${camino([R(-2.6, -1.4), R(2.6, -1.4), R(2.6, 1.4), R(-2.6, 1.4)], true)}" fill="#8a6a46" stroke="#3e2f20" stroke-width=".35"/><path d="${camino([R(2.6, 0), R(5.4, 0)])}" stroke="#3e2f20" stroke-width=".4"/>`; }).join("")}</g>`);
 
+    // Decoración de la ocupación: escombros, fosas, hogueras, tótems, jaulas, horcas, controles y estandartes
+    if (m.extras && ocupacion()) out.push(ocupacion().svgDecorados(m));
     // Muralla vieja
     if (m.murallaVieja.length) {
       out.push(`<path d="${m.murallaVieja.map(t => camino(t)).join("")}" fill="none" stroke="#8a8174" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="7 2.2 3 1.6"/>`);

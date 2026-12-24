@@ -16,6 +16,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
 import { construirRecinto } from "./plano-3d-recinto.js?v=33";
 import { construirBosque } from "./plano-3d-bosque.js?v=1";
+import { construirOcupacion } from "./plano-3d-ocupacion.js?v=4";
 
 const PISO = 3.3;           // metros por piso
 const ALTO_TIERRA = 9;      // la tierra está sobre el mar: el borde son los acantilados
@@ -204,6 +205,7 @@ export function montar(caja, modelo, opciones = {}) {
   const matMar = new THREE.MeshLambertMaterial({ color: 0x5d7fb0 });
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H * 3), matMar);
   mar.rotation.x = -Math.PI / 2; mar.position.y = NIVEL_MAR; mar.receiveShadow = true; escena.add(mar);
+  if (P.interior) mar.visible = false;   // ciudad de interior: no hay mar alrededor
   /* orilla: textura pintada sobre el mar a lo largo de la costa. Agua clara que se desvanece, una línea de
      espuma pegada a la orilla y dos líneas de olas cortadas más afuera. Se pinta con trazos de canvas
      (que resuelven bien las curvas cerradas) y se ve en píxeles, como el resto de las texturas. */
@@ -323,6 +325,13 @@ export function montar(caja, modelo, opciones = {}) {
       const p = pl(e.poly);
       const pared = color(e.piedra ? "#ddd6c8" : (PAREDES[e.tipo] || "#e6dac0"));
       if (e.clase === "ruina") { m.usar("sillar").muros(p, 0.2, 1.6, color("#b8a98c")); return; }
+      if (e.quemado) {   // quemada en el asedio: muros ennegrecidos, sin tejado, ceniza dentro y alguna viga
+        const hq = 0.2 + Math.max(1, e.altura || 1) * PISO * 0.85;
+        m.usar("sillar").muros(p, 0.2, hq, color(["#6e655c", "#5e564e", "#776d62"][n % 3]));
+        m.usar("grano").poligono(p, 0.35, color("#5a514a"));
+        if (p.length >= 4) { const a = p[0], b = p[2], c2 = centroideDe(p); m.caja(c2[0], c2[1], Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.8, 0.35, hq - 0.6, hq - 0.25, Math.atan2(b[1] - a[1], b[0] - a[0]), color("#2a2018")); }
+        return;
+      }
       const h = 0.2 + Math.max(1, e.altura || 1) * PISO;
       if (e.piedra) m.usar("sillar").muros(p, 0.2, h, pared); else m.usar("pared").fachada(p, 0.2, h, pared, { vano: 3.3, piso: PISO, filas: 4, u0: (n % 4) * 0.25 });
       const tc = color(e.color); tc.offsetHSL(0.0, 0.12, -0.16);
@@ -366,7 +375,7 @@ export function montar(caja, modelo, opciones = {}) {
 
   /* ---------------- plaza mayor (puestos y fuente) y aljibes de las plazuelas ---------------- */
   {
-    const m = new Malla(), cols = ["#c9643f", "#d2a24a", "#4f7a8c", "#a5704a"].map(color), madera = color("#8a6a46");
+    const m = new Malla(), cols = (P.ocupacion ? ["#7a5a48", "#5f686a", "#857650", "#6a5040"] : ["#c9643f", "#d2a24a", "#4f7a8c", "#a5704a"]).map(color), madera = color("#8a6a46");   // bajo la ocupación, toldos gastados
     for (const [x, y, r, a, k] of modelo.puestos || []) { m.usar("madera").caja(X(x), Z(y), r * 2, r * 1.4, 0.2, 2.2, a, madera); m.usar("revoco").caja(X(x), Z(y), r * 2.3, r * 1.7, 2.2, 2.7, a, cols[k % 4]); }
     if (modelo.plaza && modelo.plaza.fuente) { const [x, y] = modelo.plaza.fuente; m.usar("sillar").cilindro(X(x), Z(y), 7, 0.2, 1.3, color("#d6cdb9"), 16); m.usar("liso").cilindro(X(x), Z(y), 5.2, 1.0, 1.35, color("#7fa3cf"), 16); m.usar("sillar").cilindro(X(x), Z(y), 1.4, 1.3, 4.2, color("#cfc6b2"), 8); }
     for (const c of modelo.celdas) if (c.hueco) { const p = c.hueco.reduce((s, q) => [s[0] + q[0] / c.hueco.length, s[1] + q[1] / c.hueco.length], [0, 0]); m.usar("sillar").caja(X(p[0]), Z(p[1]), 7, 7, 0.2, 1.1, 0, color("#cfc4ab")); m.usar("liso").caja(X(p[0]), Z(p[1]), 4, 4, 1.1, 1.2, 0, color("#7f97b8")); }
@@ -378,6 +387,8 @@ export function montar(caja, modelo, opciones = {}) {
   /* ---------------- bosque: dosel, claros, arroyo, sitios y bruma (js/plano-3d-bosque.js) ---------------- */
   const bosque = esBosque ? construirBosque({ THREE, Malla, tejado, color, variar, X, Z, pl, agregar, escena, MAT, modelo }) : null;
   if (bosque) { escena.fog.near = bosque.niebla.cerca; escena.fog.far = bosque.niebla.lejos; }
+  /* ---------------- ciudad ocupada: río, decoración y estandartes (js/plano-3d-ocupacion.js) ---------------- */
+  const ocupada = modelo.extras ? construirOcupacion({ THREE, Malla, color, variar, X, Z, agregar, escena, modelo }) : null;
 
   /* ---------------- castillo antiguo (solo planos sin recinto real) ---------------- */
   if (!real && modelo.fortaleza && modelo.fortaleza.recinto && modelo.fortaleza.recinto.length >= 3) {
@@ -500,6 +511,8 @@ export function montar(caja, modelo, opciones = {}) {
     renderer.toneMappingExposure = h.exp;
     matMar.color.set(h.noche ? 0x24345a : clave === "atardecer" ? 0x6a7aa8 : 0x5d7fb0);
     if (typeof recinto !== "undefined" && recinto && recinto.luces) recinto.luces(h.noche);
+    if (typeof ocupada !== "undefined" && ocupada) ocupada.luces(h.noche);
+    if (P.ambiente && P.ambiente.niebla) { escena.fog.color.lerp(new THREE.Color(P.ambiente.niebla), h.noche ? 0.2 : 0.5); escena.background = escena.fog.color.clone(); }   // aire con tinte propio (Ostwyn: verdoso)
     if (typeof bosque !== "undefined" && bosque) { bosque.luces(h.noche); escena.fog.color.lerp(new THREE.Color(bosque.niebla.color), h.noche ? 0.15 : 0.55); escena.background = escena.fog.color.clone(); }
     for (const k of ["pared", "palacio", "torre"]) MAT[k].emissive.set(h.noche ? 0xffae52 : clave === "atardecer" ? 0x2a1a08 : 0x000000);
     for (const l of faroles) l.intensity = h.noche ? 2.2 : 0;
@@ -568,7 +581,16 @@ export function montar(caja, modelo, opciones = {}) {
     const cabezas = new THREE.InstancedMesh(cabezaG, new THREE.MeshLambertMaterial(), nGente);
     const ropa = ["#7b4a3a", "#4f5f78", "#6f6a3e", "#8c7a5c", "#5b3f52", "#3f5a4a", "#a5704a", "#d8cdb4", "#2f2c36"].map(color);
     const piel = ["#e8c4a0", "#d4a582", "#b98563", "#8c5f44"].map(color);
-    for (let i = 0; i < nGente; i++) { cuerpos.setColorAt(i, ropa[Math.floor(azar() * ropa.length)]); cabezas.setColorAt(i, piel[Math.floor(azar() * piel.length)]); }
+    // quién anda por las calles: por defecto, vecinos; con plan.poblacion, también alzados y trolls
+    const PO = P.poblacion, ropaVivos = PO ? ["#5a4e44", "#4a4a52", "#6a5e4a", "#3e3a36", "#5b4a3a"].map(color) : ropa;
+    const ropaAlzado = ["#6b7262", "#5c6356", "#7a7a68", "#4f5649"].map(color), pielAlzado = ["#a8b39a", "#9aa58c", "#b4b8a4"].map(color), troll = ["#4f6a44", "#5a7448", "#46603e"].map(color);
+    for (let i = 0; i < nGente; i++) {
+      const o = gente[i], r = azar();
+      o.clase = !PO ? "vivo" : r < PO.vivos ? "vivo" : r < PO.vivos + PO.alzados ? "alzado" : "troll";
+      if (o.clase === "alzado") { o.vel *= 0.55; cuerpos.setColorAt(i, ropaAlzado[Math.floor(azar() * 4)]); cabezas.setColorAt(i, pielAlzado[Math.floor(azar() * 3)]); }
+      else if (o.clase === "troll") { o.vel *= 0.75; o.escala = 1.75; const t = troll[Math.floor(azar() * 3)]; cuerpos.setColorAt(i, t); cabezas.setColorAt(i, variar(t, 0.06)); }
+      else { cuerpos.setColorAt(i, ropaVivos[Math.floor(azar() * ropaVivos.length)]); cabezas.setColorAt(i, piel[Math.floor(azar() * piel.length)]); }
+    }
     const mc = new Malla(), maderaC = color("#8a6a46"), ruedaC = color("#4a3a2a"), lona = color("#e6dcc2"), buey = color("#7a5a40");
     mc.usar("madera").caja(0, 0, 3.4, 1.9, 0.9, 1.7, 0, maderaC);
     mc.usar("revoco").caja(-0.2, 0, 2.6, 1.7, 1.7, 2.7, 0, lona);
@@ -581,14 +603,14 @@ export function montar(caja, modelo, opciones = {}) {
     carros.count = nCarretas;
     for (const o of [cuerpos, cabezas, carros]) o.frustumCulled = false;
     const grupo = new THREE.Group(); grupo.add(cuerpos, cabezas, carros); grupo.visible = false; escena.add(grupo);
-    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Vector3(1, 1, 1), EJE = new THREE.Vector3(0, 1, 0);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Vector3(1, 1, 1), ES = new THREE.Vector3(), EJE = new THREE.Vector3(0, 1, 0);
     let reloj = 0;
     function colocarUno(o, malla, i, extra) {
       const p = o.red.get(o.de).p, q = o.red.get(o.a).p, dx = q[0] - p[0], dy = q[1] - p[1], l = o.largo;
       const x = p[0] + dx * o.t - dy / l * o.lado, y = p[1] + dy * o.t + dx / l * o.lado;
       Q.setFromAxisAngle(EJE, -Math.atan2(dy, dx));
       V.set(X(x), altura(x, y) + 0.2 + (extra || 0), Z(y));
-      M.compose(V, Q, E); malla.setMatrixAt(i, M);
+      const k = o.escala || 1; M.compose(V, Q, k === 1 ? E : ES.set(k, k, k)); malla.setMatrixAt(i, M);
     }
     function actualizar(dt) {
       reloj += dt;
