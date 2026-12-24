@@ -61,6 +61,17 @@ export class Juego {
   get criaturasVistas(): Criatura[] { return this.sim.criaturas.filter((c) => c.sala === this.salaVista); }
   get salaActual(): Sala { return this.sim.salas[this.salaVista] ?? this.sim.salas[0]; }
 
+  /** Abre o cierra a mano una puerta de la sala que se mira (y la de enfrente). Devuelve un texto si la lleva un mecanismo. */
+  alternarPuerta(id: number): string | null {
+    const o = this.mundoVisto.obj(id);
+    if (!o || o.tipo !== "puerta") return null;
+    if (o.canal) return "Esta puerta la abre un mecanismo.";
+    this.sim.fijarPuerta(this.salaVista, id, !o.cerrada);
+    this.emit("puerta", id);
+    this.guardar();
+    return null;
+  }
+
   /** Cambia la sala que se mira. Si la criatura elegida no esta en ella, se elige una de las que si. */
   verSala(i: number): void {
     if (!this.sim.salas[i] || i === this.salaVista) return;
@@ -114,12 +125,14 @@ export class Juego {
 
   mover(id: number, x: number): void {
     const o = this.mundoVisto.obj(id);
-    if (!o) return;
+    // Las puertas son parte de la sala: ni se mueven ni se quitan
+    if (!o || o.tipo === "puerta") return;
     o.x = Math.max(30, Math.min(this.mundoVisto.ancho - 30, x));
     o.vx = 0;
   }
 
   quitar(id: number): void {
+    if (this.mundoVisto.obj(id)?.tipo === "puerta") return;
     this.mundoVisto.quitar(id);
     this.emit("quitado", id);
     this.guardar();

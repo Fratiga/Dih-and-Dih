@@ -5,8 +5,9 @@ import { genomaNuevo, clonarGenoma, cruzar, sexoDe, especializar, ESPECIALIZACIO
 import { AJ } from "../src/vida/nucleo/ajustes.ts";
 import { Memoria, semejanza } from "../src/vida/nucleo/memoria.ts";
 import { Criatura, NI } from "../src/vida/nucleo/criatura.ts";
-import { C, NC_RED as NC, RASGOS } from "../src/vida/nucleo/tipos.ts";
-import { featuresCriatura } from "../src/vida/nucleo/conducta.ts";
+import { C, NC_RED as NC, RASGOS, resCero } from "../src/vida/nucleo/tipos.ts";
+import { featuresCriatura, percibir } from "../src/vida/nucleo/conducta.ts";
+import { iniciar } from "../src/vida/nucleo/acciones.ts";
 import { ModeloAjeno } from "../src/vida/nucleo/modeloajeno.ts";
 import { CASOS, CASOS_OBLIGATORIOS } from "../src/vida/lab/casos.ts";
 import { actor, calentada, ejecutarCaso, genomaDe, impactos, nuevaSim, tablaInforme } from "../src/vida/lab/laboratorio.ts";
@@ -374,6 +375,24 @@ const cfg = (semilla: number, objetos = [{ tipo: "pelota", x: 700 }, { tipo: "fr
   d.mem.ver(77, "fruta", "fruta azul", [0.75, 0.35, 0.45, 0.15, 0.35, 0.75, 0, 0, 0, 0], 270, 0, 0);
   s.avanzar(1);
   afirma(!d.percibidos.some((p) => p.id === 77), "un avistamiento de otra sala no aparece como percibido en esta");
+  // Cruzar como lo hace ella, con su accion y dentro del paso de la simulacion (no a mano): lo que lleva llega con ella a la otra sala
+  {
+    const q = nuevaSim({ semilla: 83, objetos: [{ tipo: "fruta", x: 1350 }], criaturas: [{ genoma: genomaNuevo(1), x: 1340 }], comedero: null });
+    const b = q.agregarSala("B", "camara", 2400);
+    const [pq] = q.conectar(0, 1400, b, 2200);
+    const w = q.criaturas[0];
+    q.mundo.cargar(1, w.id, 5); w.lleva = 1;
+    q.mundo.llevar(q.criaturas);
+    const env = { mundo: q.mundo, criaturas: q.criaturas, t: q.t };
+    const perc = percibir(w, env).find((p) => p.id === pq.id);
+    afirma(!!perc, "la criatura percibe la puerta");
+    let pasos = 0;
+    while (w.sala === 0 && pasos++ < 200) { if (w.accion?.v !== "cruzar" && perc) w.accion = iniciar(w, { v: "cruzar", p: perc, dest: perc.x, u: 9, cambia: true, espera: resCero() }, env); q.paso(); }
+    const o = q.salas[b].mundo.obj(1);
+    afirma(w.sala === b && w.lleva === 1 && o?.llevadoPor === w.id && Math.abs(o.x - w.x) < 60, "al cruzar por su cuenta, lo que lleva llega con ella (no se le cae ni se queda en la posicion de la otra sala)");
+    q.avanzar(0.5);
+    afirma(q.cruces.length === 1 && q.cruces[0].lleva === 1 && q.cruces[0].de.x === 1400 && q.cruces[0].a.x === 2200, "el cruce queda anotado una vez, con las dos puertas y lo que llevaba");
+  }
   // Guardar y restaurar un complejo
   const g = Simulacion.restaurar(JSON.parse(JSON.stringify(s.serializar())));
   afirma(g.salas.length === 2 && g.salas[k].mundo.ancho === 2400 && g.criaturas[0].sala === k && g.salas[k].mundo.obj(pb.id)?.destino?.sala === 0, "un complejo se guarda y se restaura con sus salas, sus puertas y la sala de cada criatura");

@@ -7,6 +7,9 @@ export const SUELO_Y = 1100;
 const MARGEN = 40;
 const ANCHO_SIM = 1600;
 
+/** La puerta entre salas: el marco entero, el hueco por el que se pasa (medido desde la esquina del marco) y la hoja que sube dentro del dintel. */
+export const PUERTA = { w: 264, h: 500, hx: 42, hy: 126, hw: 180, hh: 360 };
+
 /** De posicion de la simulacion a pixel del mundo. */
 export const px = (x: number): number => MARGEN + (x / ANCHO_SIM) * (MUNDO_W - 2 * MARGEN);
 /** Al reves. */

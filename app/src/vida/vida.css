@@ -252,16 +252,30 @@ button { font: inherit; color: inherit; }
 .va-toggle.alerta { color: var(--coral); border-color: #7a3a36; }
 
 /* ---------- Mapa del complejo ---------- */
-.va-mapa { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); padding: 8px 12px 12px; background: var(--panel); border: 1px solid var(--fil); border-radius: 4px; z-index: 5; }
-.va-mapa .va-sec { margin: 0 0 8px; }
-.va-mapa-lienzo { position: relative; }
-.va-mapa-lineas { position: absolute; left: 0; top: 0; pointer-events: none; }
-.va-mapa-lineas line { stroke: var(--fil-2); stroke-width: 2; }
-.va-sala { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 4px 6px; background: var(--panel-2); border: 1px solid var(--fil-2); border-left: 3px solid var(--tipo, var(--fil-2)); border-radius: 3px; color: var(--hueso-2); cursor: pointer; text-align: left; font: inherit; }
-.va-sala b { font-family: var(--titulo); font-weight: 600; font-size: 11px; letter-spacing: 0.04em; }
-.va-sala em { position: absolute; right: 6px; bottom: 4px; font-style: normal; font-size: 10px; color: var(--apagado); }
-.va-sala.activa { border-color: var(--cian); color: var(--hueso); background: #12303a; }
-.va-sala-puntos { display: flex; gap: 4px; flex-wrap: wrap; }
+.va-mapa { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); padding: 6px 12px 10px; background: var(--panel); border: 1px solid var(--fil); border-radius: 4px; z-index: 5; }
+.va-mapa-cab { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 30px; padding: 0 6px; background: none; border: 0; color: var(--hueso); font-family: var(--titulo); font-weight: 600; font-size: 14px; letter-spacing: 0.1em; cursor: pointer; }
+.va-mapa-cab:hover { color: var(--cian); }
+.va-mapa-cab:focus-visible, .va-sala:focus-visible { outline: 2px solid var(--cian); outline-offset: 2px; }
+.va-mapa-flecha { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(2px) rotate(-135deg); }
+.va-mapa.plegado { padding-bottom: 6px; }
+.va-mapa.plegado .va-mapa-flecha { transform: translateY(-2px) rotate(45deg); }
+.va-mapa.plegado .va-mapa-lienzo, .va-mapa.plegado .va-mapa-leyenda { display: none; }
+.va-mapa-lienzo { position: relative; margin-top: 6px; }
+.va-mapa-lineas { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.va-paso .camino { stroke: var(--verde); stroke-width: 4; }
+.va-paso .tranca { stroke: none; }
+.va-paso.cerrado .camino { stroke: var(--fil-2); stroke-width: 2; stroke-dasharray: 3 4; }
+.va-paso.cerrado .tranca { stroke: var(--coral); stroke-width: 4; }
+.va-mapa-leyenda { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 11px; color: var(--hueso-2); }
+.va-mapa-leyenda i { width: 16px; height: 4px; background: var(--verde); }
+.va-mapa-leyenda i.cerrado { width: 4px; height: 14px; margin-left: 10px; background: var(--coral); }
+.va-mapa-leyenda span { margin-left: auto; color: var(--apagado); }
+.va-sala { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 4px 6px; background: var(--panel-2); border: 1px solid var(--fil-2); border-top: 3px solid var(--tipo, var(--fil-2)); border-radius: 3px; color: var(--hueso-2); cursor: pointer; text-align: left; font: inherit; }
+.va-sala b { font-family: var(--titulo); font-weight: 600; font-size: 11px; line-height: 1.1; letter-spacing: 0.02em; }
+.va-sala em { position: absolute; right: 6px; bottom: 3px; font-style: normal; font-size: 10px; color: var(--hueso-2); }
+.va-sala:hover { background: #12262e; }
+.va-sala.activa { border-color: var(--cian); border-top-color: var(--tipo); color: var(--hueso); background: #12303a; }
+.va-sala-puntos { display: flex; gap: 4px; }
 .va-sala-punto { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.5); }
 .va-sala-punto.sel { outline: 2px solid var(--hueso); outline-offset: 1px; }
 .va-sala.t-principal { --tipo: #9db3b4; }
@@ -273,4 +287,4 @@ button { font: inherit; color: inherit; }
 .va-sala.t-observacion { --tipo: #d8dde0; }
 .observando .va-mapa { opacity: 0.35; }
 .observando .va-mapa:hover { opacity: 1; }
-@media (max-width: 1000px) { .va-mapa { top: auto; bottom: 160px; } }
+@media (max-width: 640px) { .va-mapa { max-width: calc(100vw - 24px); overflow-x: auto; } .va-mapa-leyenda span { display: none; } }

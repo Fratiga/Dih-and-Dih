@@ -1,6 +1,6 @@
 /* Los objetos de la habitacion, dibujados en codigo. Cada uno es un lienzo con un punto de anclaje (ax, ay de 0 a 1) para colocarlo en el suelo. */
 
-import { PAL } from "./medidas.ts";
+import { PAL, PUERTA } from "./medidas.ts";
 
 export interface Sprite {
   cv: HTMLCanvasElement;
@@ -162,6 +162,50 @@ function muro(): Sprite {
   return { cv, ax: 0.5, ay: 0.95 };
 }
 
+/** El marco de una puerta entre salas: jambas, dintel (donde se esconde la hoja al abrirse) y el paso oscuro del otro lado. */
+function puertaMarco(): Sprite {
+  const { w, h, hx, hy, hw, hh } = PUERTA;
+  const [cv, c] = lienzo(w, h);
+  c.fillStyle = "rgba(0,0,0,0.32)"; c.beginPath(); c.ellipse(w / 2, h - 10, w / 2 - 6, 9, 0, 0, Math.PI * 2); c.fill();
+  // Marco
+  c.fillStyle = PAL.metalOsc; c.beginPath(); c.roundRect(10, 14, w - 20, h - 24, 8); c.fill(); contorno(c, 4);
+  c.fillStyle = PAL.metal; c.beginPath(); c.roundRect(18, 22, w - 36, hy - 32, 5); c.fill(); contorno(c, 2.5);
+  // La placa del rotulo (el texto lo pone la escena)
+  c.fillStyle = "#071216"; c.beginPath(); c.roundRect(24, 28, w - 48, 50, 3); c.fill(); contorno(c, 2);
+  // El paso: se ve un pasillo corto con el suelo algo mas claro
+  c.save(); c.beginPath(); c.rect(hx, hy, hw, hh); c.clip();
+  c.fillStyle = "#03080a"; c.fillRect(hx, hy, hw, hh);
+  c.fillStyle = "#0a171c"; c.fillRect(hx + 34, hy + 30, hw - 68, hh - 74);
+  c.fillStyle = "#13252c"; c.beginPath(); c.moveTo(hx, hy + hh); c.lineTo(hx + 34, hy + hh - 44); c.lineTo(hx + hw - 34, hy + hh - 44); c.lineTo(hx + hw, hy + hh); c.closePath(); c.fill();
+  c.strokeStyle = "rgba(77,109,122,0.5)"; c.lineWidth = 2;
+  c.strokeRect(hx + 34, hy + 30, hw - 68, hh - 74);
+  c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + 34, hy + 30); c.moveTo(hx + hw, hy); c.lineTo(hx + hw - 34, hy + 30); c.stroke();
+  c.restore();
+  c.beginPath(); c.rect(hx, hy, hw, hh); contorno(c, 3.5);
+  // Jambas: una banda clara para que se lea el hueco desde lejos, y remaches
+  c.fillStyle = PAL.metalLuz; c.fillRect(hx - 9, hy, 5, hh); c.fillRect(hx + hw + 4, hy, 5, hh);
+  for (const x of [22, w - 22]) for (const y of [hy + 40, hy + hh / 2, hy + hh - 40]) { c.fillStyle = PAL.metalLuz; c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill(); }
+  return { cv, ax: 0.5, ay: (hy + hh) / h };
+}
+
+/** La hoja de la puerta: una plancha que cierra el hueco entero. Al abrirse sube y queda dentro del dintel. */
+function puertaHoja(): Sprite {
+  const { hw, hh } = PUERTA;
+  const [cv, c] = lienzo(hw, hh);
+  c.fillStyle = PAL.metal; c.fillRect(0, 0, hw, hh);
+  for (let i = 0; i < 4; i++) { const y = 14 + i * 86; c.fillStyle = "#38525e"; c.beginPath(); c.roundRect(12, y, hw - 24, 70, 4); c.fill(); contorno(c, 2.5); }
+  // Mirilla
+  c.fillStyle = "#071216"; c.beginPath(); c.roundRect(hw / 2 - 34, 30, 68, 38, 5); c.fill(); contorno(c, 3);
+  c.fillStyle = "rgba(159,212,226,0.35)"; c.beginPath(); c.moveTo(hw / 2 - 22, 62); c.lineTo(hw / 2 - 4, 36); c.lineTo(hw / 2 + 8, 36); c.lineTo(hw / 2 - 10, 62); c.closePath(); c.fill();
+  // Franja de aviso al pie: es lo que se ve subir y bajar
+  c.save(); c.beginPath(); c.rect(0, hh - 26, hw, 26); c.clip();
+  c.fillStyle = "#1b1712"; c.fillRect(0, hh - 26, hw, 26);
+  c.fillStyle = "#c98a3a"; for (let x = -20; x < hw + 20; x += 36) { c.beginPath(); c.moveTo(x, hh); c.lineTo(x + 18, hh); c.lineTo(x + 36, hh - 26); c.lineTo(x + 18, hh - 26); c.closePath(); c.fill(); }
+  c.restore();
+  c.beginPath(); c.rect(1, 1, hw - 2, hh - 2); contorno(c, 3);
+  return { cv, ax: 0.5, ay: 0 };
+}
+
 function foco(color: "rojo" | "azul"): Sprite {
   const [cv, c] = lienzo(150, 330);
   c.fillStyle = "rgba(0,0,0,0.3)"; c.beginPath(); c.ellipse(75, 318, 56, 8, 0, 0, Math.PI * 2); c.fill();
@@ -196,6 +240,8 @@ export function crearObjetos(): Record<string, Sprite> {
     reja: reja(),
     reja_fija: reja(),
     muro: muro(),
+    puerta: puertaMarco(),
+    puerta_hoja: puertaHoja(),
     foco_rojo: foco("rojo"),
     foco_rojo_b: foco("rojo"),
     foco_azul: foco("azul"),

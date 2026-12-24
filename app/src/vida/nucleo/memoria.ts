@@ -240,11 +240,13 @@ export class Memoria {
   /* --- Lo que lee el jugador --- */
 
   /** Lo que ha aprendido, escrito en frases. */
-  asociacionesLegibles(): { texto: string; valor: number; veces: number; fuerza: number }[] {
+  /** `nombreSala` da el nombre de cada sala cuando hay mas de una (el sitio de un recuerdo dice en que sala fue). */
+  asociacionesLegibles(nombreSala?: (sala: number) => string | undefined): { texto: string; valor: number; veces: number; fuerza: number }[] {
     const out: { texto: string; valor: number; veces: number; fuerza: number }[] = [];
     for (const p of this.protos) {
       if (p.v === "lugar") {
-        if (p.res[C.dano] > 0.2) out.push({ texto: `La zona de la posición ${Math.round(p.lug * 100)} le trae dolor.`, valor: -p.res[C.dano], veces: p.n, fuerza: p.fuerza });
+        const sala = Math.floor(p.lug / 2), donde = nombreSala?.(sala);
+        if (p.res[C.dano] > 0.2) out.push({ texto: `${donde ? `En «${donde}», la` : "La"} zona de la posición ${Math.round((p.lug - sala * 2) * 100)} le trae dolor.`, valor: -p.res[C.dano], veces: p.n, fuerza: p.fuerza });
         continue;
       }
       const a = articulo(p.tipo, p.nombre);
@@ -255,7 +257,7 @@ export class Memoria {
       }
       if (p.n < 1) continue;
       const r = p.res;
-      const verbo = p.v === "probar" ? "Probar" : p.v === "empujar" ? "Empujar" : p.v === "tocar" ? "Tocar" : "Acercarse a";
+      const verbo = p.v === "probar" ? "Probar" : p.v === "empujar" ? "Empujar" : p.v === "tocar" ? "Tocar" : p.v === "cruzar" ? "Cruzar" : p.v === "cargar" ? "Recoger" : p.v === "soltar" ? "Soltar" : "Acercarse a";
       if (r[C.sacia] > 0.15) out.push({ texto: `${verbo} ${sujeto} le quita el hambre.`, valor: r[C.sacia], veces: p.n, fuerza: p.fuerza });
       if (r[C.dano] > 0.15) out.push({ texto: `${verbo} ${sujeto} le hace daño.`, valor: -r[C.dano], veces: p.n, fuerza: p.fuerza });
       if (r[C.diversion] > 0.2) out.push({ texto: `${verbo} ${sujeto} le divierte.`, valor: r[C.diversion], veces: p.n, fuerza: p.fuerza });

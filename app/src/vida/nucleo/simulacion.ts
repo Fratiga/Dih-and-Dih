@@ -98,7 +98,8 @@ export interface Sala {
 export interface Cruce {
   t: number;
   criatura: number;
-  de: { sala: number; x: number };
+  /** La puerta por la que sale, y desde donde la cruza. */
+  de: { sala: number; x: number; desde: number };
   a: { sala: number; x: number };
   lleva: number | null;
   puerta: number;
@@ -190,8 +191,8 @@ export class Simulacion {
           if (p !== null) { c.x = p; c.vx = 0; c.bloqueo += dt; } else c.bloqueo = 0;
         });
       }
-      // Lo que se lleva a cuestas va con quien lo lleva
-      mundo.llevar(cs);
+      // Lo que se lleva a cuestas va con quien lo lleva. Se mira quien esta ahora en la sala, y no quien estaba al empezar el paso: alguien puede acabar de llegar por una puerta
+      mundo.llevar(this.criaturas.filter((c) => c.sala === k));
       for (const c of cs) if (c.sala === k && c.lleva !== null && mundo.obj(c.lleva)?.llevadoPor !== c.id) c.lleva = null;
     });
     this.partos();
@@ -270,7 +271,7 @@ export class Simulacion {
     const d = puerta.destino;
     const destino = d ? this.salas[d.sala] : undefined;
     if (!d || !destino || puerta.cerrada) return false;
-    const origenSala = c.sala;
+    const origenSala = c.sala, desde = c.x;
     const origen = this.salas[c.sala].mundo;
     const objeto = c.lleva !== null ? origen.obj(c.lleva) : undefined;
     if (objeto) { origen.quitar(objeto.id); destino.mundo.acoger(objeto); }
@@ -279,10 +280,11 @@ export class Simulacion {
     c.x = Math.max(40, Math.min(destino.mundo.ancho - 40, d.x + (d.x < destino.mundo.ancho / 2 ? 70 : -70)));
     c.vx = 0;
     c.dir = d.x < destino.mundo.ancho / 2 ? 1 : -1;
+    if (objeto) objeto.x = c.x + c.dir * 24;
     c.accion = null;
     c.hogar = null;
     c.percibidos = [];
-    this.cruces.push({ t: this.t, criatura: c.id, de: { sala: origenSala, x: puerta.x }, a: { sala: d.sala, x: d.x }, lleva: c.lleva, puerta: puerta.id });
+    this.cruces.push({ t: this.t, criatura: c.id, de: { sala: origenSala, x: puerta.x, desde }, a: { sala: d.sala, x: d.x }, lleva: c.lleva, puerta: puerta.id });
     if (this.cruces.length > 24) this.cruces.shift();
     return true;
   }

@@ -11,10 +11,29 @@ import { sonido } from "../audio/audio.ts";
 import { crearObjetos, icono, type Sprite } from "../arte/objetos.ts";
 import { lienzoCriatura, actualizarVista, nuevaVista, pintarCriatura, type Vista } from "../arte/criatura.ts";
 import { pintarFrente, pintarHalo, pintarHaz, pintarPared, pintarPunto, pintarSuelo } from "../arte/fondo.ts";
-import { ESCALA, MUNDO_H, MUNDO_W, SUELO_Y, px, unidades } from "../arte/medidas.ts";
+import { ESCALA, MUNDO_H, MUNDO_W, PUERTA, SUELO_Y, px, unidades } from "../arte/medidas.ts";
+import type { Cruce } from "../nucleo/simulacion.ts";
 import { Juego } from "../juego.ts";
 
 const PIES = SUELO_Y + 12;
+/** Segundos (del reloj de pantalla) que se tarda en ver subir o bajar una puerta, y en ver entrar o salir a una criatura por ella. */
+const T_PUERTA = 0.55;
+const T_CRUCE = 0.75;
+/** Lo que dura el fundido con el que la vista pasa a la otra sala, al final de la entrada. */
+const T_FUNDIDO = 0.25;
+/** El color del rotulo de cada tipo de sala, el mismo que tiene en el mapa. */
+const COLOR_SALA: Record<string, number> = { principal: 0x9db3b4, comedor: 0xffb35c, habitat: 0x7cf08a, obstaculos: 0xff6a5c, acuatica: 0x46d9e8, elevada: 0xb79cff, observacion: 0xd8dde0 };
+
+/** Un cruce que se esta dibujando: la criatura entra por la puerta de una sala y sale por la de la otra. */
+interface Transito {
+  cruce: Cruce;
+  ini: number;
+  /** Cuando se empezo a ver salir por la otra puerta (null hasta que se dibuja esa sala). */
+  sale: number | null;
+  /** El dibujo de lo que lleva, mientras entra (en la sala que deja ya no hay objeto). */
+  carga: SprObjeto | null;
+}
+
 /** El color con el que se tiñe el fondo de cada tipo de sala, para reconocerlas de un vistazo (blanco no cambia nada). */
 const TINTE_SALA: Record<string, number> = { principal: 0xffffff, comedor: 0xffe2b8, habitat: 0xc4f0c8, obstaculos: 0xffd2a8, acuatica: 0xa8dcff, elevada: 0xd8c8ff, observacion: 0xd8dde0 };
 const DT = AJ.dt;
@@ -50,6 +69,10 @@ interface SprObjeto {
   squash: number;
   aterrizo: boolean;
   chispa: number;
+  /** Donde lo tiene en la boca quien lo lleva (y desde cuando lo ha soltado, para que caiga desde ahi y no de golpe). */
+  boca?: { x: number; y: number; suelto: number | null };
+  /** Solo en las puertas: la hoja que sube, la luz, el rotulo con la sala a la que lleva y cuanto esta abierta (de 0 a 1). */
+  puerta?: { hoja: Phaser.GameObjects.Image; luz: Phaser.GameObjects.Arc; rotulo: Phaser.GameObjects.Text; estado: Phaser.GameObjects.Text; franja: Phaser.GameObjects.Rectangle; ap: number; cerrada: boolean };
 }
 
 export class Laboratorio extends Phaser.Scene {
@@ -80,6 +103,12 @@ export class Laboratorio extends Phaser.Scene {
   private fondos: Phaser.GameObjects.TileSprite[] = [];
   private salaPintada = 0;
   private salaSeleccionadaAntes = 0;
+  /** Cruces que se estan dibujando (por criatura) y los que ya se han tenido en cuenta. */
+  private transitos = new Map<number, Transito>();
+  private crucesVistos = new WeakSet<Cruce>();
+  /** Cuando se pasa a la otra sala siguiendo a la criatura elegida (reloj de pantalla), o null. */
+  private pasarEn: number | null = null;
+  private fundiendo = false;
   private arrastre: { id: number | null; tipo: string; ghost: Phaser.GameObjects.Image | null } | null = null;
   private tiempoReal = 0;
   private cuadro = 0;
@@ -205,7 +234,7 @@ export class Laboratorio extends Phaser.Scene {
     // Arrastrar con el boton derecho o el central mueve la camara (en los planos cercanos)
     let paneo: { x: number; y: number } | null = null;
     const empezarPaneo = (e: PointerEvent): void => {
-      if ((e.button !== 2 && e.button !== 1) || this.enTitulo || !(e.target instanceof HTMLCanvasElement) || this.juego.ajustes.camara === "panorama") return;
+      if ((e.button !== 2 && e.button !== 1) || this.enTitulo || !(e.target instanceof HTMLCanvasElement) || (this.juego.ajustes.camara === "panorama" && this.mundoW <= MUNDO_W)) return;
       paneo = { x: e.clientX, y: e.clientY };
       this.input.setDefaultCursor("grabbing");
     };
@@ -231,10 +260,21 @@ export class Laboratorio extends Phaser.Scene {
   /** Se ha cambiado de simulacion: se quitan los dibujos de la anterior. */
   private reiniciar(): void {
     for (const s of this.crit.values()) { s.img.destroy(); s.sombra.destroy(); s.etiqueta.destroy(); s.aro.destroy(); s.burbuja.destroy(); }
-    for (const s of this.objs.values()) { s.img.destroy(); s.sombra.destroy(); s.extra.forEach((q) => q.destroy()); }
+    for (const s of this.objs.values()) this.destruirObjeto(s);
+    for (const t of this.transitos.values()) if (t.carga) this.destruirObjeto(t.carga);
+    this.transitos.clear(); this.pasarEn = null;
+    for (const q of this.juego.sim.cruces) this.crucesVistos.add(q);
     for (const id of this.crit.keys()) this.textures.remove(`crit:${id}`);
     this.crit.clear(); this.objs.clear(); this.vistas.clear(); this.prevC.clear(); this.prevO.clear();
     this.acc = 0;
+    this.salaSeleccionadaAntes = this.juego.criatura.sala;
+    // La sala nueva puede medir otra cosa aunque tenga el mismo numero
+    this.cambiarSala();
+  }
+
+  private destruirObjeto(s: SprObjeto): void {
+    s.img.destroy(); s.sombra.destroy(); s.extra.forEach((q) => q.destroy());
+    if (s.puerta) { s.puerta.hoja.destroy(); s.puerta.luz.destroy(); s.puerta.rotulo.destroy(); s.puerta.estado.destroy(); s.puerta.franja.destroy(); }
   }
 
   /* ---------- Camara ---------- */
@@ -251,12 +291,85 @@ export class Laboratorio extends Phaser.Scene {
     this.mundoW = Math.round(sala.mundo.ancho * ESCALA + 2 * 40);
     for (const f of this.fondos) { f.setSize(this.mundoW, f.height); f.setTint(TINTE_SALA[sala.tipo] ?? 0xffffff); }
     this.noche?.setSize(this.mundoW, MUNDO_H);
-    for (const [, s] of this.objs) { s.img.destroy(); s.sombra.destroy(); s.extra.forEach((q) => q.destroy()); }
+    for (const s of this.objs.values()) this.destruirObjeto(s);
     this.objs.clear(); this.prevO.clear();
+    for (const t of this.transitos.values()) if (t.carga) { this.destruirObjeto(t.carga); t.carga = null; }
+    this.pasarEn = null;
     for (const c of j.sim.criaturas) this.prevC.set(c.id, c.x);
     this.desplazamiento.x = 0; this.desplazamiento.y = 0;
     const s = this.crit.get(j.criatura.id);
-    this.centro.x = s && j.criatura.sala === j.salaVista ? s.x : this.mundoW / 2;
+    const t = this.transitos.get(j.criatura.id);
+    // Al llegar siguiendo a una criatura, la camara ya esta en la puerta por la que sale
+    this.centro.x = j.criatura.sala !== j.salaVista ? this.mundoW / 2 : t && t.cruce.a.sala === j.salaVista ? px(t.cruce.a.x) : s ? px(j.criatura.x) : this.mundoW / 2;
+    if (s) s.x = this.centro.x;
+    const cam = this.cameras.main;
+    cam.resetFX();
+    if (this.lista && !this.enTitulo) cam.fadeIn(260, 4, 10, 13);
+  }
+
+  /** Apunta los cruces nuevos de la simulacion y prepara su dibujo. */
+  private anotarCruces(): void {
+    const sim = this.juego.sim;
+    for (const q of sim.cruces) {
+      if (this.crucesVistos.has(q)) continue;
+      this.crucesVistos.add(q);
+      const viejo = this.transitos.get(q.criatura);
+      if (viejo?.carga) this.destruirObjeto(viejo.carga);
+      const t: Transito = { cruce: q, ini: this.tiempoReal, sale: null, carga: null };
+      if (q.de.sala === this.salaPintada && q.lleva !== null) {
+        // Lo que lleva sale de la sala con ella: su dibujo la acompana hasta la puerta en lugar de desaparecer
+        const o = this.objs.get(q.lleva);
+        if (o) { t.carga = o; this.objs.delete(q.lleva); this.prevO.delete(q.lleva); }
+      }
+      this.transitos.set(q.criatura, t);
+      const c = sim.criatura(q.criatura);
+      if (c) this.prevC.set(c.id, c.x);
+    }
+  }
+
+  /** Dibuja a una criatura entrando por la puerta de la sala que deja. Devuelve false cuando ya no se ve. */
+  private pintarEntrando(c: Criatura, t: Transito, alpha: number, dtAnim: number, dtR: number): boolean {
+    const p = (this.tiempoReal - t.ini) / T_CRUCE;
+    if (p >= 1) { if (t.carga) { this.destruirObjeto(t.carga); t.carga = null; } return false; }
+    const s = this.crit.get(c.id)!;
+    this.pintar(c, alpha, dtAnim, dtR);
+    // Primero llega al hueco y despues se aleja hacia dentro
+    const anda = Math.min(1, p / 0.45), entra = Math.max(0, (p - 0.35) / 0.65);
+    this.ponerEnPuerta(s, px(t.cruce.de.desde + (t.cruce.de.x - t.cruce.de.desde) * anda), entra, t.carga, c.dir);
+    return true;
+  }
+
+  /** La dibuja saliendo por la puerta de la sala a la que llega, hasta su sitio de verdad. */
+  private pintarSaliendo(c: Criatura, t: Transito): void {
+    t.sale ??= this.tiempoReal;
+    const p = (this.tiempoReal - t.sale) / T_CRUCE;
+    const s = this.crit.get(c.id)!;
+    const lleva = t.cruce.lleva !== null ? this.objs.get(t.cruce.lleva) ?? null : null;
+    if (p >= 1) { if (lleva) { lleva.img.setAlpha(1); lleva.sombra.setAlpha(0.7); } this.transitos.delete(c.id); return; }
+    const dentro = Math.max(0, 1 - p / 0.6), anda = Math.max(0, (p - 0.35) / 0.65);
+    this.ponerEnPuerta(s, px(t.cruce.a.x) + (s.x - px(t.cruce.a.x)) * anda, dentro, lleva, c.dir);
+    if (lleva && dentro === 0) lleva.img.setAlpha(1);
+  }
+
+  /** Coloca a una criatura (y lo que lleva) en el hueco de una puerta. `dentro` va de 0 (en la sala) a 1 (perdida en el paso). */
+  private ponerEnPuerta(s: SprCriatura, x: number, dentro: number, carga: SprObjeto | null, dir: number): void {
+    const esc = 1 - 0.28 * dentro, a = 1 - dentro * dentro;
+    s.x = x;
+    s.img.setPosition(x, PIES - 34 * dentro).setScale(esc / lienzoCriatura.res).setAlpha(a);
+    s.sombra.setPosition(x, PIES + 6 - 34 * dentro).setAlpha(0.7 * a);
+    s.aro.setAlpha(s.aro.alpha * a).setX(x);
+    s.etiqueta.setX(x).setAlpha(0);
+    s.burbuja.setX(x).setAlpha(0);
+    if (carga) this.enLaBoca(carga, x, dir, esc, 34 * dentro, a);
+  }
+
+  /** Lo que lleva se dibuja en su boca, por delante de ella. */
+  private enLaBoca(o: SprObjeto, x: number, dir: number, esc = 1, sube = 0, alfa = 1): void {
+    // Cuelga de la boca, algo mas pequeno, para que se le vea la cara
+    const k = 0.62 * esc, bx = x + dir * 122 * esc, by = Math.min(PIES - 8, PIES - 132 * esc + o.img.height * o.img.originY * k) - sube;
+    o.boca = { x: bx, y: by, suelto: null };
+    o.img.setPosition(bx, by).setRotation(dir * 0.1).setScale(k).setDepth(60).setAlpha(alfa);
+    o.sombra.setAlpha(0);
   }
 
   private mostrarCriatura(s: SprCriatura, ver: boolean): void {
@@ -288,11 +401,11 @@ export class Laboratorio extends Phaser.Scene {
       const alto = cam.height / this.zoomActual;
       ty = Math.min(MUNDO_H - alto / 2, Math.max(alto / 2, SUELO_Y - alto * 0.62));
       // En una sala mas ancha que la pantalla, el panorama acompana a la criatura elegida
-      if (this.mundoW > MUNDO_W) { const s = this.crit.get(this.juego.criatura.id); if (s && this.juego.criatura.sala === this.salaPintada) tx = s.x; }
+      if (this.mundoW > MUNDO_W) { const s = this.crit.get(this.juego.criatura.id); if (s && this.siguiendola()) tx = s.x; }
     } else {
       const c = this.juego.criatura;
       const s = this.crit.get(c.id);
-      tx = s ? s.x : px(c.x);
+      if (this.siguiendola()) tx = s ? s.x : px(c.x);
       ty = SUELO_Y - (this.juego.ajustes.camara === "cercano" ? 215 : 255);
     }
     if (this.juego.ajustes.camara === "panorama" && this.mundoW <= MUNDO_W) { this.desplazamiento.x = 0; this.desplazamiento.y = 0; }
@@ -309,6 +422,14 @@ export class Laboratorio extends Phaser.Scene {
     const cy = Math.min(MUNDO_H - mh + desp, Math.max(mh, c0.y + desp));
     cam.centerOn(cx, cy);
     void base;
+  }
+
+  /** Si la criatura elegida se ve en la sala que se dibuja (o esta saliendo de ella por una puerta). */
+  private siguiendola(): boolean {
+    const c = this.juego.criatura;
+    if (c.sala === this.salaPintada) return true;
+    const t = this.transitos.get(c.id);
+    return !!t && t.cruce.de.sala === this.salaPintada && this.tiempoReal - t.ini < T_CRUCE + 0.3;
   }
 
   private pan(xPx: number): number {
@@ -350,6 +471,21 @@ export class Laboratorio extends Phaser.Scene {
       extra.push(this.add.image(0, 0, "v:halo").setBlendMode(Phaser.BlendModes.ADD).setTint(0xff5a4d).setAlpha(0).setScale(5, 1.2).setDepth(160));
     } else if (o.tipo.startsWith("foco")) {
       extra.push(this.add.image(0, 0, "v:halo").setBlendMode(Phaser.BlendModes.ADD).setTint(o.tipo === "foco_azul" ? 0x46d9e8 : 0xff5a4d).setAlpha(0.3).setScale(3.2).setDepth(160));
+    }
+    if (o.tipo === "puerta") {
+      const sala = o.destino ? this.juego.sim.salas[o.destino.sala] : undefined;
+      const color = COLOR_SALA[sala?.tipo ?? ""] ?? 0x9db3b4;
+      img.setDepth(12);
+      sombra.setVisible(false);
+      const puerta = {
+        hoja: this.add.image(0, 0, "o:puerta_hoja").setOrigin(0.5, 0).setDepth(13),
+        luz: this.add.circle(0, 0, 10, 0x7cf08a).setStrokeStyle(3, 0x071216).setDepth(14),
+        rotulo: this.add.text(0, 0, "", { fontFamily: '"Chakra Petch", sans-serif', fontSize: "30px", fontStyle: "600", color: "#e6efe9" }).setOrigin(0.5, 0.5).setDepth(14),
+        estado: this.add.text(0, 0, "", { fontFamily: '"Chakra Petch", sans-serif', fontSize: "20px", fontStyle: "600", color: "#d9e4de" }).setOrigin(0, 0.5).setDepth(14),
+        franja: this.add.rectangle(0, 0, PUERTA.w - 48, 5, color).setDepth(14),
+        ap: o.cerrada ? 0 : 1, cerrada: !!o.cerrada,
+      };
+      return { img, sombra, extra, tipo: o.tipo, nace: this.tiempoReal - 9, rot: 0, ultX: o.x, ultPx: px(o.x), squash: 0, aterrizo: true, chispa: 0, puerta };
     }
     return { img, sombra, extra, tipo: o.tipo, nace: this.tiempoReal, rot: 0, ultX: o.x, ultPx: px(o.x), squash: 0, aterrizo: o.z <= 0, chispa: 0 };
   }
@@ -399,6 +535,14 @@ export class Laboratorio extends Phaser.Scene {
       }
       // Rasgos propios de cada objeto
       const e = s.extra;
+      if (s.boca && o.llevadoPor === undefined) {
+        // Lo acaba de soltar: va de la boca al sitio donde queda de verdad
+        s.boca.suelto ??= this.tiempoReal;
+        const q = Math.min(1, (this.tiempoReal - s.boca.suelto) / 0.25);
+        s.img.setPosition(s.boca.x + (x - s.boca.x) * q, s.boca.y + (y - s.boca.y) * q * q).setAlpha(1).setDepth(def.masa > 0 ? 24 : 21);
+        if (q >= 1) s.boca = undefined;
+      }
+      if (s.puerta) this.actualizarPuerta(o, s, x, dt);
       if ((o.tipo === "palanca" || o.tipo === "palanca_rota") && e.length) {
         const t = mundo.t - o.luz;
         const pulso = t >= 0 && t < 0.6 ? Math.sin((t / 0.6) * Math.PI) : 0;
@@ -424,9 +568,32 @@ export class Laboratorio extends Phaser.Scene {
     for (const [id, s] of this.objs) {
       if (vivos.has(id)) continue;
       if (s.tipo === "fruta" || s.tipo === "granulo" || s.tipo === "baya") this.migas?.explode(8, s.img.x, s.img.y - 30);
-      s.img.destroy(); s.sombra.destroy(); s.extra.forEach((q) => q.destroy());
+      this.destruirObjeto(s);
       this.objs.delete(id); this.prevO.delete(id);
     }
+  }
+
+  /** La puerta se dibuja segun su estado de verdad: la hoja sube o baja cuando la simulacion la abre o la cierra. */
+  private actualizarPuerta(o: Objeto, s: SprObjeto, x: number, dt: number): void {
+    const p = s.puerta!;
+    const cerrada = !!o.cerrada;
+    if (cerrada !== p.cerrada) { p.cerrada = cerrada; sonido.puerta(); }
+    const meta = cerrada ? 0 : 1;
+    p.ap = meta > p.ap ? Math.min(meta, p.ap + dt / T_PUERTA) : Math.max(meta, p.ap - dt / T_PUERTA);
+    const arriba = PIES - PUERTA.hh, sube = Math.round(p.ap * PUERTA.hh);
+    // Lo que ya ha subido queda dentro del dintel y no se dibuja
+    p.hoja.setVisible(sube < PUERTA.hh - 1).setPosition(x, arriba - sube).setCrop(0, sube, PUERTA.hw, PUERTA.hh - sube);
+    const alto = arriba - PUERTA.hy;
+    p.luz.setPosition(x - 58, alto + 99).setFillStyle(cerrada ? 0xff5a4d : 0x7cf08a);
+    p.estado.setPosition(x - 38, alto + 100);
+    const dice = cerrada ? "CERRADA" : "ABIERTA";
+    if (p.estado.text !== dice) p.estado.setText(dice).setColor(cerrada ? "#ff9a8f" : "#a9efb2");
+    const sala = o.destino ? this.juego.sim.salas[o.destino.sala] : undefined;
+    const texto = sala?.nombre ?? "Otra sala";
+    // El nombre cabe siempre en la placa: los largos se achican
+    if (p.rotulo.text !== texto) { p.rotulo.setText(texto); p.rotulo.setScale(Math.min(1, (PUERTA.w - 62) / p.rotulo.width)); }
+    p.franja.setPosition(x, alto + 75);
+    p.rotulo.setPosition(x, alto + 51);
   }
 
   /** Una trampilla del techo que se abre un instante donde cae algo del dispensador. */
@@ -447,7 +614,16 @@ export class Laboratorio extends Phaser.Scene {
     const sim = j.sim;
     // Si la criatura elegida cruza una puerta y se la sigue de cerca, la vista pasa a su sala
     const selSala = j.criatura.sala;
-    if (selSala !== this.salaSeleccionadaAntes) { this.salaSeleccionadaAntes = selSala; if (j.ajustes.camara !== "panorama" && selSala !== j.salaVista) j.verSala(selSala); }
+    if (selSala !== this.salaSeleccionadaAntes) {
+      this.salaSeleccionadaAntes = selSala;
+      // Primero se la ve entrar por la puerta, y entonces la vista pasa con un fundido
+      if (j.ajustes.camara !== "panorama" && selSala !== j.salaVista) { this.pasarEn = this.tiempoReal + T_CRUCE; this.fundiendo = false; }
+    }
+    if (this.pasarEn !== null && !this.fundiendo && this.tiempoReal >= this.pasarEn - T_FUNDIDO) { this.fundiendo = true; this.cameras.main.fadeOut(T_FUNDIDO * 1000, 4, 10, 13); }
+    if (this.pasarEn !== null && this.tiempoReal >= this.pasarEn) {
+      this.pasarEn = null;
+      if (selSala !== j.salaVista) j.verSala(selSala); else this.cameras.main.fadeIn(200, 4, 10, 13);
+    }
     if (this.salaPintada !== j.salaVista) this.cambiarSala();
     this.acc += dtR * vel;
     let n = 0;
@@ -458,6 +634,7 @@ export class Laboratorio extends Phaser.Scene {
       n++;
     }
     if (n >= 160) this.acc = 0;
+    this.anotarCruces();
     const alpha = this.acc / DT;
     const dtAnim = dtR * Math.min(vel, 4);
 
@@ -465,10 +642,21 @@ export class Laboratorio extends Phaser.Scene {
     this.actualizarObjetos(alpha, dtR);
     for (const c of sim.criaturas) {
       if (!this.crit.has(c.id)) this.crearCriatura(c);
+      const s = this.crit.get(c.id)!;
+      const t = this.transitos.get(c.id);
       const aqui = c.sala === this.salaPintada;
-      this.mostrarCriatura(this.crit.get(c.id)!, aqui);
-      if (aqui) this.pintar(c, alpha, dtAnim, dtR);
-      else this.prevC.set(c.id, c.x);
+      if (t && t.cruce.de.sala === this.salaPintada && t.cruce.a.sala !== this.salaPintada && this.pintarEntrando(c, t, alpha, dtAnim, dtR)) { this.mostrarCriatura(s, true); continue; }
+      this.mostrarCriatura(s, aqui);
+      if (aqui) {
+        this.pintar(c, alpha, dtAnim, dtR);
+        const o = c.lleva !== null ? this.objs.get(c.lleva) : undefined;
+        if (o) this.enLaBoca(o, s.x, c.dir, c.genoma.cuerpo.tamano);
+        if (t) this.pintarSaliendo(c, t);
+      } else {
+        this.prevC.set(c.id, c.x);
+        // Nadie lo va a ver salir: se olvida
+        if (t && this.tiempoReal - t.ini > 4) this.transitos.delete(c.id);
+      }
     }
     this.ambiente(dtR);
     this.autoguardado += dtR;
@@ -492,13 +680,15 @@ export class Laboratorio extends Phaser.Scene {
     // Cada criatura se redibuja una de cada dos veces (30 por segundo): se nota igual de fluido y cuesta la mitad (y dormida, un cuarto)
     if ((this.cuadro + c.id) % (v.pose.dormido > 0.9 ? 4 : 2) === 0) { pintarCriatura(s.ctx, v, c.genoma, c.huella); s.tex.refresh(); }
     const profundo = (c.id % 2) * 8;
-    s.img.setPosition(x, PIES + profundo);
+    s.img.setPosition(x, PIES + profundo).setScale(1 / lienzoCriatura.res);
     if (!c.vivo) s.img.setTint(0x8a9a9a).setAlpha(0.8); else s.img.clearTint().setAlpha(1);
     s.sombra.setPosition(x, PIES + 6 + profundo).setScale(4 - v.pose.agacha * 0.3, 2.3).setAlpha(0.7);
     const sel = this.juego.seleccion === c.id && !this.enTitulo;
     s.aro.setPosition(x, PIES + 4 + profundo).setAlpha(sel ? 0.5 + 0.2 * Math.sin(this.tiempoReal * 3) : 0);
     const alto = 360 * c.genoma.cuerpo.tamano - v.pose.agacha * 130;
     s.etiqueta.setPosition(x, PIES - alto - 30).setAlpha(this.enTitulo ? 0 : sel ? 0.95 : 0.55).setFontSize(26);
+    // Delante de una puerta su nombre taparia el rotulo
+    for (const q of this.objs.values()) if (q.puerta && Math.abs(q.img.x - x) < 190) { s.etiqueta.setAlpha(0); break; }
     this.burbujaDe(c, s, x, PIES - alto - 70, sel, dtR);
     this.sonidos(c, s, v, x);
   }
@@ -631,6 +821,7 @@ export class Laboratorio extends Phaser.Scene {
     let mejor: number | null = null;
     let prof = -1;
     for (const [id, s] of this.objs) {
+      if (s.puerta) continue;
       const im = s.img;
       const w = Math.max(im.displayWidth, 96) + 28;
       const h = Math.max(im.displayHeight, 96) + 28;
@@ -641,6 +832,12 @@ export class Laboratorio extends Phaser.Scene {
       if (im.depth > prof) { mejor = id; prof = im.depth; }
     }
     return mejor;
+  }
+
+  /** La puerta que hay en ese punto (el hueco y el dintel). */
+  private puertaEn(wx: number, wy: number): number | null {
+    for (const [id, s] of this.objs) if (s.puerta && Math.abs(wx - s.img.x) < PUERTA.w / 2 - 10 && wy < PIES + 10 && wy > PIES - PUERTA.hh - PUERTA.hy) return id;
+    return null;
   }
 
   private criaturaEn(wx: number, wy: number): number | null {
@@ -666,14 +863,17 @@ export class Laboratorio extends Phaser.Scene {
     // Una placa en el suelo se puede coger aunque haya una criatura encima: solo gana la criatura si se pulsa en su cuerpo, por encima de los pies
     const placaDebajo = id !== null && this.objs.get(id)?.tipo === "placa" && w.y > PIES - 100;
     if (cid !== null && (id === null || p.event.shiftKey || (this.objs.get(id)?.tipo === "placa" && !placaDebajo))) { this.juego.seleccionar(cid); return; }
-    if (id !== null) { this.arrastre = { id, tipo: this.objs.get(id)!.tipo, ghost: null }; this.input.setDefaultCursor("grabbing"); }
+    if (id !== null) { this.arrastre = { id, tipo: this.objs.get(id)!.tipo, ghost: null }; this.input.setDefaultCursor("grabbing"); return; }
+    // Un clic en una puerta la abre o la cierra
+    const pid = p.leftButtonDown() ? this.puertaEn(w.x, w.y) : null;
+    if (pid !== null) { const e = this.juego.alternarPuerta(pid); if (e) this.juego.emit("avisoPuerta", e); }
   }
 
   private alMover(p: Phaser.Input.Pointer): void {
     const w = this.mundoDe(p);
     if (this.arrastre?.id != null) { this.juego.mover(this.arrastre.id, unidades(w.x)); return; }
     if (this.colocando) { this.input.setDefaultCursor("copy"); return; }
-    const sobre = !this.enTitulo && (this.objetoEn(w.x, w.y) !== null || this.criaturaEn(w.x, w.y) !== null);
+    const sobre = !this.enTitulo && (this.objetoEn(w.x, w.y) !== null || this.criaturaEn(w.x, w.y) !== null || this.puertaEn(w.x, w.y) !== null);
     this.input.setDefaultCursor(sobre ? "pointer" : "default");
   }
 

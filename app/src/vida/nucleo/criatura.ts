@@ -837,7 +837,7 @@ export class Criatura {
       this.red.entrenar(tr.entrada, res, this.lr, [true, false, false, false, false]);
       if (tr.cred > 0.12 && tr.tipo) {
         const a = articulo(tr.tipo, tr.nombre);
-        const verbo = tr.v === "tocar" ? "tocar" : tr.v === "empujar" ? "empujar" : "interactuar con";
+        const verbo = tr.v === "tocar" ? "tocar" : tr.v === "empujar" ? "empujar" : tr.v === "cruzar" ? "cruzar" : tr.v === "cargar" ? "recoger" : tr.v === "soltar" ? "soltar" : "interactuar con";
         this.mem.anotar(env.t, `causa:${tr.v}:${tr.tipo}`, `Comió poco después de ${verbo} ${a.el} ${a.nombre}.`, 0.5);
       }
     }

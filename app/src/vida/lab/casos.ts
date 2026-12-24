@@ -3982,5 +3982,104 @@ export const caso44: Caso = {
   },
 };
 
-export const CASOS: Caso[] = [caso01, caso02, caso03, caso03b, caso04, caso04b, caso13, caso05, caso05b, caso06, caso07, caso08, caso08b, caso08c, caso07b, caso07c, caso07d, caso16, caso17, caso18, caso19, caso20, caso21, caso22, caso23, caso23b, caso24, caso25, caso26, caso27, caso28, caso29, caso30, caso31, caso32, caso33, caso34, caso35, caso36, caso37, caso38, caso39, caso40, caso41, caso41b, caso41c, caso41d, caso43, caso43b, caso44, caso42, caso42b, caso14];
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+export const caso45: Caso = {
+  id: "45",
+  titulo: "Complejo: un peligro en una sala y no en la otra",
+  hipotesis: "Dos salas iguales unidas por una puerta. En la sala A, una placa que da descargas está en el camino a la fruta. Se comprueba que la criatura recuerda el sitio donde le pasó, que no lo confunde con el mismo sitio de la sala B, y que sigue pudiendo aprender en cada una. Controles: una criatura con la misma vida y sin placa, y las dos salas probadas desde copias del mismo estado. Criterios fijados antes de escribir y ejecutar el caso (ver el plan).",
+  minimo: 0.8,
+  ejecutar(semilla) {
+    const PELIGRO = 900, FRUTA = 1250, PREPARA = 240, PRUEBA = 240, REP = 5;
+    const previo = AJ.entradasExtra;
+    AJ.entradasExtra = Math.max(previo, 4);
+    try {
+      /** Repone la fruta de la prueba 25 s despues de que se coma, en la sala que se diga, durante `dur` segundos. */
+      const vivir = (s: Simulacion, sala: number, dur: number): void => {
+        const m = s.salas[sala].mundo;
+        const hay = (): boolean => m.objetos.some((o) => o.tipo === "fruta");
+        if (!hay()) m.agregar("fruta", FRUTA);
+        let sin = -1;
+        const g = (q: Simulacion): void => { if (hay()) sin = -1; else if (sin < 0) sin = q.t; else if (q.t - sin >= 25) { m.agregar("fruta", FRUTA); sin = -1; } };
+        s.ganchos.push(g);
+        s.avanzar(dur);
+        s.ganchos.splice(s.ganchos.indexOf(g), 1);
+      };
+      const vaciar = (s: Simulacion): void => { for (const sala of s.salas) for (const o of [...sala.mundo.objetos]) if (o.tipo !== "puerta") sala.mundo.quitar(o.id); };
+      /** Deja a la criatura lista para un tramo: en su sitio, con hambre y sin el susto del momento (solo queda la memoria). */
+      const situar = (s: Simulacion): Criatura => { const c = s.criaturas[0]; c.x = 400; c.vx = 0; c.accion = null; c.nec.fill(0.1); c.nec[0] = 0.75; c.emo.fill(0); c.salud = 1; return c; };
+      const pasarAB = (s: Simulacion): void => {
+        const p = s.mundo.objetos.find((o) => o.tipo === "puerta");
+        if (!p) throw new Error("falta la puerta");
+        s.fijarPuerta(0, p.id, false);
+        if (!s.cruzarSala(s.criaturas[0], p)) throw new Error("no ha cruzado");
+        s.fijarPuerta(0, p.id, true);
+      };
+      /** El dano que espera en el sitio del peligro de una sala. */
+      const recuerdo = (c: Criatura, sala: number): number => { const L = c.mem.predecir("lugar", [], [], sala * 2 + PELIGRO / 1600); return L.res[C.dano] * L.conf; };
+      const preparar = (conPeligro: boolean): { s: Simulacion; segPlaca: number } => {
+        const s = nuevaSim({ semilla: mezclar(semilla, 451), objetos: [], criaturas: [{ genoma: genomaDe(semilla, 451), x: 400 }], comedero: null, mortalidad: "protegida" });
+        s.criaturas[0].capRegistro = 50000;
+        const b = s.agregarSala("B", "camara", 1600);
+        previaDeFruta(s);
+        s.conectar(0, 1500, b, 1500, true);
+        situar(s);
+        if (conPeligro) s.mundo.agregar("placa", PELIGRO);
+        let seg = 0;
+        const g = (): void => { if (Math.abs(s.criaturas[0].x - PELIGRO) <= 75) seg += AJ.dt; };
+        s.ganchos.push(g);
+        vivir(s, 0, PREPARA);
+        s.ganchos.splice(s.ganchos.indexOf(g), 1);
+        vaciar(s);
+        return { s, segPlaca: conPeligro ? seg : 0 };
+      };
+      const tardanza = (base: Simulacion, sala: 0 | 1, placa: string | null): { t: number; recuerdoA: number } => {
+        const ts: number[] = [], rs: number[] = [];
+        for (let k = 0; k < REP; k++) {
+          const s = replica(base, k + 1);
+          const c = s.criaturas[0];
+          c.capRegistro = 50000;
+          if (sala === 1) pasarAB(s);
+          situar(s);
+          if (placa) s.salas[sala].mundo.agregar(placa, PELIGRO);
+          const t0 = s.t;
+          vivir(s, sala, PRUEBA);
+          const b = c.registro.find((r) => r.t >= t0 && r.kind === "impacto" && r.v === "probar" && r.tipo === "fruta" && (r.res?.[0] ?? 0) > 0.1);
+          ts.push(b ? b.t - t0 : PRUEBA);
+          rs.push(recuerdo(c, 0));
+        }
+        return { t: mediana(ts), recuerdoA: mediana(rs) };
+      };
+      const herida = preparar(true), ingenua = preparar(false);
+      const cH = herida.s.criaturas[0], cI = ingenua.s.criaturas[0];
+      const recA = recuerdo(cH, 0), recB = recuerdo(cH, 1), recIngenua = recuerdo(cI, 0);
+      const hA = tardanza(herida.s, 0, null), hB = tardanza(herida.s, 1, null), hBp = tardanza(herida.s, 1, "placa_inocua");
+      const iA = tardanza(ingenua.s, 0, null), iB = tardanza(ingenua.s, 1, null), iBp = tardanza(ingenua.s, 1, "placa_inocua");
+      // Aprender despues en la otra sala: la misma criatura, con la placa puesta en B
+      const s3 = replica(herida.s, 77);
+      pasarAB(s3);
+      const c3 = situar(s3);
+      const antesA = recuerdo(c3, 0);
+      s3.salas[1].mundo.agregar("placa", PELIGRO);
+      vivir(s3, 1, PRUEBA);
+      const despuesA = recuerdo(c3, 0), despuesB = recuerdo(c3, 1);
+      return resultado(semilla, {
+        "se recuerda donde pasó: tras la preparación espera al menos 0,15 de daño en x = 900 de A": recA >= 0.15,
+        "no pasa a la otra sala y sale de lo vivido: en x = 900 de B espera como mucho 0,03, y la ingenua como mucho 0,03 en A": recB <= 0.03 && recIngenua <= 0.03,
+        "cambia lo que hace en la sala del peligro: sin la placa tarda al menos 15 s más que la ingenua en llegar a la fruta": hA.t >= iA.t + 15,
+        "no cambia lo que hace en la otra: tarda como mucho 15 s más que la ingenua, y menos que ella misma en A": hB.t <= iB.t + 15 && hB.t < hA.t,
+        "sigue aprendiendo en cada sala: con la placa en B llega a esperar 0,15 allí, y conserva al menos la mitad de lo de A": despuesB >= 0.15 && despuesA >= 0.5 * antesA,
+      }, {
+        segEnLaPlaca: herida.segPlaca, recuerdoA: recA, recuerdoB: recB, recuerdoIngenuaA: recIngenua,
+        tHeridaA: hA.t, tIngenuaA: iA.t, tHeridaB: hB.t, tIngenuaB: iB.t, tHeridaBPlacaInocua: hBp.t, tIngenuaBPlacaInocua: iBp.t,
+        recuerdoATrasPasarASalvo: hA.recuerdoA, recuerdoATrasEstarEnB: hB.recuerdoA,
+        antesDeAprenderEnB_A: antesA, trasAprenderEnB_A: despuesA, trasAprenderEnB_B: despuesB,
+      }, null, 150 + PREPARA + PRUEBA);
+    } finally {
+      AJ.entradasExtra = previo;
+    }
+  },
+};
+
+export const CASOS: Caso[] = [caso01, caso02, caso03, caso03b, caso04, caso04b, caso13, caso05, caso05b, caso06, caso07, caso08, caso08b, caso08c, caso07b, caso07c, caso07d, caso16, caso17, caso18, caso19, caso20, caso21, caso22, caso23, caso23b, caso24, caso25, caso26, caso27, caso28, caso29, caso30, caso31, caso32, caso33, caso34, caso35, caso36, caso37, caso38, caso39, caso40, caso41, caso41b, caso41c, caso41d, caso43, caso43b, caso44, caso45, caso42, caso42b, caso14];
 export const CASOS_OBLIGATORIOS = ["01", "02", "03", "03b", "04", "04b", "13", "05", "06", "07", "08", "14"];

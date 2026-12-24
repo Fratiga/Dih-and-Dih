@@ -45,7 +45,7 @@ const EMOCIONES: { i: number; nombre: string }[] = [
 
 const NOMBRE_RASGO = ["Curiosidad", "Sociabilidad", "Agresividad", "Miedo", "Apego", "Persistencia", "Territorialidad", "Sensibilidad"];
 
-const VERBO_LARGO: Record<string, string> = { probar: "Probar", empujar: "Empujar", tocar: "Tocar", acercarse: "Acercarse a", evitar: "Alejarse de", explorar: "Explorar", descansar: "Descansar", dormir: "Dormir" };
+const VERBO_LARGO: Record<string, string> = { probar: "Probar", empujar: "Empujar", tocar: "Tocar", acercarse: "Acercarse a", cruzar: "Cruzar", cargar: "Recoger", soltar: "Soltar", evitar: "Alejarse de", explorar: "Explorar", descansar: "Descansar", dormir: "Dormir" };
 
 export class Interfaz {
   raiz: HTMLElement;
@@ -81,6 +81,9 @@ export class Interfaz {
   private mapaEl: HTMLElement | null = null;
   private mapaCajas = new Map<number, { caja: HTMLElement; puntos: HTMLElement; cuenta: HTMLElement }>();
   private mapaTitulo: HTMLElement | null = null;
+  /** Las puertas del mapa: su dibujo y la puerta de verdad de la que sacan el estado. */
+  private mapaPuertas: { g: SVGElement; sala: number; id: number }[] = [];
+  private plegarMapa: (() => void) | null = null;
   private tick = 0;
 
   constructor(raiz: HTMLElement, juego: Juego, escena: Laboratorio) {
@@ -216,6 +219,8 @@ export class Interfaz {
     pintarExt();
     j.on("extincion", pintarExt);
     j.on("simNueva", pintarExt);
+    j.on("avisoPuerta", (t) => aviso(this.raiz, t as string, 2200));
+    j.on("puerta", () => this.refrescarMapa());
     j.on("nacimiento", (id) => { aviso(this.raiz, `Ha nacido ${this.juego.sim.criatura(id as number)?.nombre ?? "una cría"}.`, 2200); this.clavesMem = ""; });
     const botonRaza = (rutina: "hostil" | "amistosa", texto: string, tip: string): HTMLElement => boton(texto, () => { const e = j.agregarRazaSimple(rutina); if (e) aviso(this.raiz, e, 2400); }, { clase: "va-toggle", tip });
     const hostil = botonRaza("hostil", "+ Hostil", "Raza simple hostil|Añade una criatura de regla fija que pega sin parar a la que tenga más cerca. No aprende ni cambia. Sirve de agresora para probar secuelas y rehabilitación.");
@@ -268,34 +273,39 @@ export class Interfaz {
     this.temporizador = window.setInterval(() => this.refrescar(), 250);
   }
 
-  /** El mapa del complejo: las salas como cajas con sus conexiones y un punto por criatura. Una caja lleva a esa sala, un punto elige a esa criatura. */
+  /** El mapa del complejo: las salas como cajas, las puertas entre ellas con su estado y un punto por criatura. Una caja lleva a esa sala, un punto elige a esa criatura. */
   private montarMapa(): HTMLElement | null {
     const j = this.juego;
     const salas = j.sim.salas;
     this.mapaCajas.clear();
+    this.mapaPuertas = [];
     if (salas.length < 2) return null;
-    const W = 112, H = 50, G = 14;
-    const col = (c: number): number => c * (W + G);
-    const caja = (s: (typeof salas)[number]): { x: number; y: number; w: number } => ({ x: col(s.mapa?.c ?? 0), y: (s.mapa?.f ?? 0) * (H + G), w: (s.mapa?.w ?? 1) * W + ((s.mapa?.w ?? 1) - 1) * G });
-    const cols = Math.max(...salas.map((s) => (s.mapa?.c ?? 0) + (s.mapa?.w ?? 1)));
-    const filas = Math.max(...salas.map((s) => (s.mapa?.f ?? 0) + 1));
-    const ancho = cols * W + (cols - 1) * G, alto = filas * H + (filas - 1) * G;
+    const W = 112, H = 46, G = 24;
+    const caja = (s: (typeof salas)[number]): { x: number; y: number; w: number } => { const m = s.mapa ?? { c: s.id, f: 0 }; const w = m.w ?? 1; return { x: m.c * (W + G), y: m.f * (H + G), w: w * W + (w - 1) * G }; };
+    const ancho = Math.max(...salas.map((s) => { const p = caja(s); return p.x + p.w; })), alto = Math.max(...salas.map((s) => caja(s).y + H));
     const lienzo = h("div", { clase: "va-mapa-lienzo", style: `width:${ancho}px;height:${alto}px` });
     const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("width", String(ancho)); svg.setAttribute("height", String(alto)); svg.setAttribute("class", "va-mapa-lineas");
+    const crear = (tipo: string, at: Record<string, string | number>): SVGElement => { const e = document.createElementNS(ns, tipo); for (const [k, v] of Object.entries(at)) e.setAttribute(k, String(v)); return e; };
+    const svg = crear("svg", { width: ancho, height: alto, class: "va-mapa-lineas" });
     const hechas = new Set<string>();
     for (const s of salas) for (const o of s.mundo.objetos) {
       if (o.tipo !== "puerta" || !o.destino) continue;
-      const clave = [s.id, o.destino.sala].sort().join("-");
+      const clave = [`${s.id}:${o.x}`, `${o.destino.sala}:${o.destino.x}`].sort().join("-");
       if (hechas.has(clave)) continue;
       hechas.add(clave);
       const a = caja(s), b = caja(salas[o.destino.sala]);
-      const l = document.createElementNS(ns, "line");
-      l.setAttribute("x1", String(a.x + a.w / 2)); l.setAttribute("y1", String(a.y + H / 2)); l.setAttribute("x2", String(b.x + b.w / 2)); l.setAttribute("y2", String(b.y + H / 2));
-      svg.append(l);
+      // Entre cajas vecinas, la conexion va recta por el hueco; si no lo son, de centro a centro
+      const solapaX = [Math.max(a.x, b.x), Math.min(a.x + a.w, b.x + b.w)], juntasY = Math.abs(a.y - b.y) === H + G, juntasX = a.y === b.y && (a.x + a.w + G === b.x || b.x + b.w + G === a.x);
+      let l: [number, number, number, number];
+      if (juntasX) { const x = Math.min(a.x + a.w, b.x + b.w); l = [x, a.y + H / 2, x + G, a.y + H / 2]; }
+      else if (juntasY && solapaX[1] > solapaX[0]) { const x = (solapaX[0] + solapaX[1]) / 2, y = Math.min(a.y, b.y) + H; l = [x, y, x, y + G]; }
+      else l = [a.x + a.w / 2, a.y + H / 2, b.x + b.w / 2, b.y + H / 2];
+      const [x1, y1, x2, y2] = l, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, largo = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / largo * 8, ny = (x2 - x1) / largo * 8;
+      const g = crear("g", { class: "va-paso" });
+      g.append(crear("line", { x1, y1, x2, y2, class: "camino" }), crear("line", { x1: mx - nx, y1: my - ny, x2: mx + nx, y2: my + ny, class: "tranca" }));
+      svg.append(g);
+      this.mapaPuertas.push({ g, sala: s.id, id: o.id });
     }
-    lienzo.append(svg);
     for (const s of salas) {
       const p = caja(s);
       const puntos = h("span", { clase: "va-sala-puntos" });
@@ -305,8 +315,18 @@ export class Interfaz {
       this.mapaCajas.set(s.id, { caja: b, puntos, cuenta });
       lienzo.append(b);
     }
-    this.mapaTitulo = h("h3", { clase: "va-sec" }, "Complejo");
-    return h("aside", { clase: "va-mapa" }, this.mapaTitulo, lienzo);
+    lienzo.append(svg);
+    this.mapaTitulo = h("span", {});
+    const leyenda = h("p", { clase: "va-mapa-leyenda" }, h("i", { clase: "abierto" }), "abierta", h("i", { clase: "cerrado" }), "cerrada", h("span", {}, "Un clic en una puerta de la sala la abre o la cierra."));
+    let plegado = window.innerWidth < 1100;
+    try { const g = localStorage.getItem("va-mapa-plegado"); if (g !== null) plegado = g === "1"; } catch { /* sin almacenamiento */ }
+    const cab = h("button", { type: "button", clase: "va-mapa-cab", "data-tip": "Mapa del complejo|Plegar o desplegar. Tecla M." }, h("i", { clase: "va-mapa-flecha" }), this.mapaTitulo);
+    const el = h("aside", { clase: "va-mapa" }, cab, lienzo, leyenda);
+    const pintar = (): void => { el.classList.toggle("plegado", plegado); cab.setAttribute("aria-expanded", plegado ? "false" : "true"); };
+    this.plegarMapa = (): void => { plegado = !plegado; pintar(); try { localStorage.setItem("va-mapa-plegado", plegado ? "1" : "0"); } catch { /* sin almacenamiento */ } };
+    cab.addEventListener("click", () => { sonido.clic(); this.plegarMapa?.(); });
+    pintar();
+    return el;
   }
 
   private refrescarMapa(): void {
@@ -328,7 +348,8 @@ export class Interfaz {
         }));
       }
     }
-    if (this.mapaTitulo) this.mapaTitulo.textContent = `Complejo · ${j.salaActual.nombre}`;
+    for (const q of this.mapaPuertas) q.g.classList.toggle("cerrado", !!j.sim.salas[q.sala]?.mundo.obj(q.id)?.cerrada);
+    if (this.mapaTitulo) this.mapaTitulo.textContent = j.salaActual.nombre;
   }
 
   desmontar(): void {
@@ -413,6 +434,7 @@ export class Interfaz {
     else if (k === "3") this.velocidad(16);
     else if (k === "d") this.alternarObservar();
     else if (k === "g") j.alternarSilencio();
+    else if (k === "m") this.plegarMapa?.();
     else if (k === "f") void this.pantallaCompleta();
     else if (k === "c") j.fijarCamara(j.ajustes.camara === "panorama" ? "seguir" : j.ajustes.camara === "seguir" ? "cercano" : "panorama");
     else if (k === "x" || k === "delete") {
@@ -508,6 +530,12 @@ export class Interfaz {
     return def ? ` · lleva ${def.gen === "f" ? "la" : "el"} ${def.nombre}` : "";
   }
 
+  /** El nombre de la sala a la que lleva una puerta de la sala donde esta la criatura. */
+  private destinoDe(c: Criatura, puerta: number): string {
+    const d = this.juego.sim.salas[c.sala]?.mundo.obj(puerta)?.destino;
+    return (d && this.juego.sim.salas[d.sala]?.nombre) || "otra sala";
+  }
+
   private fraseEstado(c: Criatura): string {
     if (!c.vivo) return `Murió ${c.causa || "de causas naturales"}.`;
     if (c.incap >= 0) return "Está en el suelo, sin fuerzas. Una caricia puede reanimarla.";
@@ -530,6 +558,9 @@ export class Interfaz {
         case "probar": hace = cerca ? `Está probando ${obj}` : `Va a probar ${obj}`; break;
         case "empujar": hace = cerca ? `Está empujando ${obj}` : `Va a empujar ${obj}`; break;
         case "tocar": hace = cerca ? `Está tocando ${obj}` : `Va a tocar ${obj}`; break;
+        case "cruzar": hace = `Va hacia la puerta de ${this.destinoDe(c, a.obj)}`; break;
+        case "cargar": hace = cerca ? `Está recogiendo ${obj}` : `Va a recoger ${obj}`; break;
+        case "soltar": hace = `Suelta ${obj}`; break;
         case "acercarse": hace = `Se acerca a ${a.nombre}`; break;
         case "evitar": hace = `Se aleja de ${obj}`; break;
         case "explorar": hace = cerca ? "Olfatea el lugar" : "Explora la sala"; break;
@@ -622,7 +653,7 @@ export class Interfaz {
           ...l.episodios.slice(0, 3).map((t) => h("p", { style: "color:var(--hueso-2);font-size:14px" }, t))));
       }
     } else if (this.pestana === "sabe") {
-      const as = m.asociacionesLegibles().slice(0, 14);
+      const as = m.asociacionesLegibles(this.juego.sim.salas.length > 1 ? (k) => this.juego.sim.salas[k]?.nombre : undefined).slice(0, 14);
       if (!as.length) lista.append(h("p", { clase: "va-vacio" }, "Todavía no ha aprendido nada de lo que le rodea."));
       for (const a of as) {
         lista.append(h("div", { clase: `va-asoc ${a.valor > 0.02 ? "bueno" : a.valor < -0.02 ? "malo" : ""}` },

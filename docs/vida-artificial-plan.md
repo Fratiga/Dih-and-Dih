@@ -1972,6 +1972,52 @@ Una ejecución, 10 semillas, criterios sin cambiar. Aprueban los cinco criterios
 
 No se toca ningún peso ni ningún mecanismo de aprendizaje para este caso. Si un criterio resulta mal planteado, se anota y se deja como está.
 
+### Resultados del caso 45 (24-dic-2026)
+
+Una ejecución, 10 semillas, criterios sin cambiar. **Aprueba en 9 de 10.** No se ha tocado ningún peso ni mecanismo de aprendizaje.
+
+| Criterio | Semillas |
+|---|---|
+| Se recuerda donde pasó | 10/10 |
+| No pasa a la otra sala, y la ingenua no lo tiene | 10/10 |
+| Cambia lo que hace en la sala del peligro | 10/10 |
+| No cambia lo que hace en la otra | 9/10 |
+| Sigue aprendiendo en cada sala | 10/10 |
+
+- **El recuerdo.** Con menos de un segundo de media sobre la placa, la criatura espera 0,48 de daño en ese sitio de A y 0 en el mismo sitio de B. La ingenua espera 0 en A.
+- **La conducta.** En A, ya sin placa, tarda 66 s de mediana en llegar a la fruta, frente a 15 s de la ingenua. En B tarda 40 s, igual que la ingenua (40 s). En B tardan más las dos porque la fruta empieza a 850 unidades, fuera de su olfato (760), y hay que encontrarla.
+- **La semilla que falla** (la 10) incumple el criterio 4. En B tarda 13 s más que la ingenua, dentro del margen, pero también 5 s más que ella misma en A. En esa semilla el miedo a A fue el más corto de todos (34 s).
+- **La memoria de las cosas sí viaja.** Con una placa de igual aspecto que no hace nada, en B tarda 48 s y la ingenua 13. Reconoce la placa por su aspecto, y eso es lo esperado. Lo que se separa por sala es el sitio, no el objeto.
+- **Aprende en las dos.** Con la placa puesta en B llega a esperar 0,47 allí y conserva entero el recuerdo de A.
+- **Un límite que se ve aquí.** El recuerdo de A no baja nada (sigue en 0,48) después de 240 s pasando por allí sin que ocurra nada. Puede añadir recuerdos en cada sala, pero **no corrige a la baja el miedo a un sitio por comprobar que ya es seguro**. Solo lo borra el tiempo. Existe algo parecido para el miedo a otras criaturas (`extincion`), y no para los sitios. Es una decisión de diseño pendiente y no se ha tocado.
+
+### Las puertas en la sala
+
+- **Se ven y dicen adónde llevan.** Cada puerta es un marco con una placa con el nombre de la otra sala, una banda con su color en el mapa, una luz y la palabra ABIERTA o CERRADA. Cerrada, una hoja tapa el hueco. Abierta, se ve el paso.
+- **La animación sale del estado.** La hoja sube o baja cuando la simulación abre o cierra la puerta, y no hay otra manera de moverla. Un clic en la puerta la abre o la cierra a mano. Las puertas no se arrastran ni se quitan.
+- **El cruce.** La simulación anota cada cruce (de qué puerta sale, desde dónde, a cuál llega y qué lleva) y la escena dibuja ese cruce. La criatura entra por la puerta de una sala y sale por la de la otra hasta su sitio de verdad.
+- **La cámara.** Siguiéndola de cerca, se la ve entrar, la vista pasa con un fundido y aparece en la puerta por la que sale. En la vista de sala la cámara se queda y el mapa enseña adónde ha ido.
+- **Lo que lleva** cuelga de su boca, cruza con ella y cae desde ahí al soltarlo.
+- **El mapa** enseña cada puerta abierta (línea verde) o cerrada (línea cortada con una tranca roja), se pliega con un clic o con la tecla M, y ya no hay conexiones que pasen por detrás de otra sala. En los complejos nuevos, las puertas están en el lado que dice el mapa.
+
+**Preparadas para mecanismos.** `fijarPuerta` es la única función que cambia una puerta, y cambia las dos caras a la vez. Una puerta puede escuchar un canal, y `fijarCanal` la abre o la cierra pasando por la misma función. Una palanca o una placa de presión solo tendrán que activar su canal. Una puerta con canal no se abre con un clic. No hay ningún mecanismo hecho.
+
+**Un fallo de la ronda anterior, corregido.** Si una criatura cruzaba por su cuenta con algo encima, se le caía al llegar, en una posición de la sala que dejaba. La prueba que había cruzaba a mano y no lo veía. Ahora hay una que cruza con su propia acción. No afecta a los casos 41 a 45, porque en ninguno se cruza una puerta con carga. También se corrigió que un complejo empezado desde otra partida heredaba el ancho de la sala anterior.
+
+La regresión pasa entera (193 comprobaciones, con y sin entradas ampliables) y la huella de la sala única es la misma.
+
+### Qué está disponible, qué usan solas y qué han demostrado aprender
+
+| Capacidad | Disponible | La usan sin que nadie se lo diga | Aprendido y demostrado |
+|---|---|---|---|
+| Cruzar puertas | Sí | Sí, 7 de 10 semillas (caso 44) | No. Pasan más tiempo donde hay comida (6 de 10), pero no se ha probado que vuelvan a una puerta por lo que saben de ella |
+| Puerta cerrada | Sí, bloquea siempre | No aplica | No se ha medido |
+| Recordar un peligro por sala | Sí | Sí | **Sí, 9 de 10 (caso 45)** |
+| Olvidar un peligro al ver que ya no está | No existe para los sitios | No aplica | No |
+| Llevar algo a otra sala | Sí | Visto en el laboratorio libre, sin caso que lo mida | No |
+| Romper una reja | Sí | Sí, con `aprendeBloqueos` (caso 42b) | Que la reja fija no sirve, sí (9 de 10). Que la rompa antes con la práctica, no |
+| Puertas por canal | Sí, sin mecanismos | No aplica | No aplica |
+
 ## Planes corporales y medios (bípedos, nadadores, voladores)
 
 Se pide que sea posible llegar hasta criaturas bípedas, nadadoras y voladoras. Cada una necesita tres cosas, no solo un dibujo, y conviene separarlas para no prometer más de lo que hay:
