@@ -245,30 +245,36 @@ export function cabezaLaia(g: CanvasRenderingContext2D, piv: V, inc: number, car
   linea(g, ...P(1, 5), ...P(0, -2.4), LAI.peloS, 1);
   linea(g, ...P(-1.4, 6), ...P(-2.4, 1), LAI.peloL, 1);
 }
-/* La melena: muy larga, lisa, hasta más abajo de la cintura, atada al final con una cinta y con la punta abierta.
-   raiz: la nuca; caida: hacia dónde va (vector: por defecto, hacia abajo y algo atrás); vuelo: la inercia (se va atrás
-   al correr, se pasa de largo al frenar). Va por detrás del cuerpo. */
-export function melenaLaia(g: CanvasRenderingContext2D, raiz: V, largo = 30, vuelo: V = [0, 0]): void {
+/* La melena: larga, lisa y suelta, como una cortina que nace de toda la parte de atrás de la cabeza y cae por la espalda
+   hasta más abajo de la cintura; solo la punta va atada con una cinta (24-dic-2026, el usuario: «parece cola de caballo,
+   no es la idea»: antes salía de un punto de la nuca como un tubo estrecho). cab: centro de la cabeza; inc: su
+   inclinación (radianes); vuelo: la inercia (se va atrás al correr, se pasa de largo al frenar). Va por detrás del
+   cuerpo; la cabeza se dibuja encima. */
+export function melenaLaia(g: CanvasRenderingContext2D, cab: V, inc: number, largo = 30, vuelo: V = [0, 0]): void {
+  const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
+  const H = (a: number, b: number): V => sum(sum(cab, por(d, a)), por(u, b));
+  // la línea central: arranca en medio de la parte de atrás de la cabeza y cae, algo hacia atrás
+  const ini = H(-5.6, 1);
   const pts: V[] = [];
-  for (let i = 0; i <= 5; i++) {
-    const k = i / 5;
-    // cae recta y, con el vuelo, se curva más cuanto más lejos de la raíz
-    pts.push([raiz[0] - 5.6 * k + vuelo[0] * k * k * 1.2, raiz[1] + largo * k + vuelo[1] * k * k * 1.2]);
+  for (let i = 0; i <= 6; i++) {
+    const k = i / 6;
+    pts.push([ini[0] - 5.6 * k + vuelo[0] * k * k * 1.2, ini[1] + largo * k + vuelo[1] * k * k * 1.2]);
   }
-  // ancha arriba, se afina hacia la cinta y la punta se abre un poco (sin hacer bola)
-  const anchoEn = (k: number) => (k < 0.75 ? 4.6 - k * 2.2 : k < 0.86 ? 1.6 : 2 + (k - 0.86) * 6);
+  // ancha como la cabeza arriba (es todo el pelo de atrás), se va estrechando poco a poco; la punta, atada, y abierta
+  const anchoEn = (k: number) => (k < 0.82 ? 6.2 - k * 3.4 : k < 0.9 ? 2.2 : 2.8 + (k - 0.9) * 8);
   const izq: V[] = [], der: V[] = [];
   for (let i = 0; i < pts.length; i++) {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-    const dd = uni(res(b, a)), n: V = [-dd[1], dd[0]], w = anchoEn(i / 5);
+    const dd = uni(res(b, a)), n: V = [-dd[1], dd[0]], w = anchoEn(i / 6);
     izq.push(sum(pts[i], por(n, w))); der.push(sum(pts[i], por(n, -w)));
   }
-  poligono(g, curvaSuave([...izq, ...der.reverse()], 3), LAI.pelo);
-  // sombra en la cara de dentro y mechones de luz
-  for (let i = 0; i + 1 < pts.length; i++) linea(g, ...sum(pts[i], [1.2, 0]), ...sum(pts[i + 1], [1, 0]), LAI.peloS, 1);
-  linea(g, ...sum(pts[0], [-2.4, 1]), ...sum(pts[2], [-2, 0]), LAI.peloL, 1);
+  // arriba se junta con la cabeza: la corona y la nuca
+  poligono(g, curvaSuave([H(-1, 8.6), ...izq, ...der.reverse(), H(-8.6, 3)], 3), LAI.pelo);
+  // mechones: dos líneas de sombra que bajan y una de luz en el borde de atrás
+  for (const off of [-1.8, 1.6]) for (let i = 0; i + 1 < 5; i++) linea(g, ...sum(pts[i], [off * (1 - i / 6), 0]), ...sum(pts[i + 1], [off * (1 - (i + 1) / 6), 0]), LAI.peloS, 1);
+  for (let i = 0; i + 1 < 4; i++) linea(g, ...sum(der[der.length - 1 - i], [1, 0]), ...sum(der[der.length - 2 - i], [1, 0]), LAI.peloL, 1);
   // la cinta, cerca de la punta
-  const c = lerp(pts[3], pts[4], 0.9);
+  const c = lerp(pts[5], pts[6], 0.4);
   linea(g, c[0] - 2, c[1], c[0] + 2, c[1], LAI.cinta, 2);
 }
 export { gr as grados };

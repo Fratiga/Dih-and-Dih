@@ -36,13 +36,6 @@ const Pq = (p: V): V => q(p[0], p[1]);
 
 export function pintarPoseL(g: CanvasRenderingContext2D, p: PoseL, m: MarcasL): void {
   const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N), cab = Pq(p.cab), inc = gr(p.inc);
-  const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
-  // la melena nace en la nuca y cae por la espalda, por encima del abrigo (si va por detrás de él, no se ve y parece
-  // que lleva el pelo corto)
-  const nuca: V = [cab[0] - d[0] * 7.6 - u[0] * 0.4, cab[1] - d[1] * 7.6 - u[1] * 0.4];
-  // la melena cae por detrás de la espalda, apartada de ella para que asome entera (por encima tapaba el pecho y la
-  // figura se leía de perfil; pegada por detrás no se veía)
-  melenaLaia(g, nuca, 32, p.melena ?? [0, 0]);
   const arma = (b: BrazoL): V | null => {
     if (b.ang === undefined || !b.arma) return null;
     return b.arma === "estoque" ? estoque(g, Pq(b.m), gr(b.ang)) : daga(g, Pq(b.m), gr(b.ang), b.arma === "daga_reves");
@@ -51,6 +44,9 @@ export function pintarPoseL(g: CanvasRenderingContext2D, p: PoseL, m: MarcasL): 
   m.puntaL = arma(p.bL) ?? m.puntaL;
   brazoLaia(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo);
   abrigoLaia(g, N, W, C, p.abrigo ?? [0, 0]);
+  // la melena, suelta, cae sobre la espalda del abrigo y por detrás del torso: por encima del torso tapaba el pecho (se
+  // leía de perfil) y por detrás del abrigo no se veía (parecía pelo corto)
+  melenaLaia(g, cab, inc, 32, p.melena ?? [0, 0]);
   piernaLaia(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   piernaLaia(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   torsoLaia(g, N, W, C);

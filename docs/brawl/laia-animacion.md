@@ -14,7 +14,7 @@ Laia es delgado, ligero y preciso, y es más ladrón que espadachín. Pelea con 
   - el brazo libre siempre va de contrapeso, al revés que el golpe.
 - **Secundario:** la melena larguísima (con retraso y pasándose de largo), los faldones del abrigo y el cuello de piel.
 - **Siempre:**
-  - la melena rubia clara, atada al final, con el flequillo sobre un ojo;
+  - la melena rubia clara, larga, lisa y suelta, con solo la punta atada, y el flequillo sobre un ojo;
   - los ojos negros, sin iris;
   - la piel pálida;
   - el abrigo negro largo y abierto con el cuello de piel gris;
@@ -61,6 +61,8 @@ Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×16:
 - la cara ocupa más de la cabeza, más de frente.
 
 De paso apareció un fallo: en el torso, lo que se llamaba «delante» apuntaba hacia atrás, y por eso la camisa, la gargantilla y el borde del abrigo salían en la espalda.
+
+**La melena suelta (24-dic-2026, tu comentario: «parece cola de caballo, no es la idea»):** salía de un punto de la nuca como un tubo estrecho atado. Ahora es una cortina ancha que nace de toda la parte de atrás de la cabeza y cae suelta sobre la espalda del abrigo, por detrás del torso, con solo la punta atada.
 
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue el kit en la simulación y la secuencia completa del golpe en el juego.
 
