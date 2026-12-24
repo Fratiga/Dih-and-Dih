@@ -123,8 +123,9 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   // los dos mechones que enmarcan la cara: el de este lado cae delante de la oreja; el del otro, por el borde de la cara
   poligono(g, curvaSuave([H(-2.4, 4), sum(H(-1.2, -1), vp), sum(H(-2.6, -6), vp), sum(H(-1.4, -10), vp), sum(H(-3, -10.6), vp), sum(H(-4.2, -6), vp), sum(H(-3.6, -1), vp), H(-4.2, 3)], 3), RYN.pelo);
   linea(g, ...H(-2.8, 2), ...sum(H(-2.4, -7), vp), RYN.peloS, 1);
-  poligono(g, curvaSuave([H(5.4, 4), sum(H(6.6, -1), vp), sum(H(6, -6.5), vp), sum(H(7.2, -11), vp), sum(H(5.6, -11.4), vp), sum(H(4.8, -6), vp), sum(H(5.2, -1.4), vp), H(4.6, 3)], 3), RYN.pelo);
-  linea(g, ...H(5.8, 2), ...sum(H(5.8, -8), vp), RYN.peloL, 1);
+  // (por fuera del borde de la cara: encima la partía en dos)
+  poligono(g, curvaSuave([H(6.4, 4), sum(H(7.6, -1), vp), sum(H(7, -6.5), vp), sum(H(8.2, -11), vp), sum(H(6.6, -11.4), vp), sum(H(6, -6), vp), sum(H(6.4, -1.4), vp), H(5.8, 3)], 3), RYN.pelo);
+  linea(g, ...H(6.8, 2), ...sum(H(6.8, -8), vp), RYN.peloL, 1);
   return { boca: H(3, -3.4) };
 }
 

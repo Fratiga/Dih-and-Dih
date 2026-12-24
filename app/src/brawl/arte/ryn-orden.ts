@@ -124,9 +124,10 @@ export const GESTO: PoseR = {
 export const ORDEN: PoseR = {
   nombre: "3. Orden",
   texto: "Se lanza hacia delante con el brazo estirado del todo, señalando al rival; la pierna de atrás se estira y la daga se va atrás de contrapeso. Abre la boca y la palabra sale con la magia: anillos que se abren desde el dedo y chispas del Glamour. Silueta en diagonal larga.",
-  C: [1, -23], W: [3, -30], N: [6, -39], cab: [9, -45], inc: 4, frente: 0.45,
+  C: [1, -23], W: [3, -30], N: [6, -39], cab: [8.5, -46], inc: -4, frente: 0.45,
   cara: { ojos: "abiertos", ceno: true, boca: "orden" }, pelo: [-6, -2],
-  bD: { h: [4.5, -38.5], c: [12, -40.5], m: [19.5, -42.5], tipo: "senala", caida: [-1, 0.8] },
+  // el brazo que señala pasa por debajo de la barbilla: a su altura tapaba la boca justo al dar la orden
+  bD: { h: [4.5, -37], c: [12, -37.5], m: [19.5, -39], tipo: "senala", caida: [-1, 0.8] },
   bL: { h: [3.5, -38.5], c: [-2, -36], m: [-7.5, -33], tipo: "agarre" },
   pL: pz([2.5, -23], [9, -1], [13.5, 0]), pD: pz([-0.5, -23], [-11, -1.5], [-7, 0], -1),
   daga: { mano: "L", ang: 200 }, falda: { vuelo: [-5, -1], abre: 2 },

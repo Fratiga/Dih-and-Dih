@@ -51,5 +51,7 @@ Tus correcciones del 24-dic-2026:
   En la orden se gira de perfil al soltarla, como manda la regla de giro de un golpe.
 - **«Ryn es más morenita».** La piel es ahora morena cálida, como en los fanarts a color. Además, la oreja lleva la fila de aritos del borde que se ve en los dibujos de cuerpo entero.
 
+- **«Se le ve rara la cara en el 3».** El brazo que señala salía a la altura de la barbilla y le tapaba la boca y media cara justo al dar la orden, y el mechón del otro lado caía sobre el borde de la cara y la partía en dos. Ahora el brazo pasa por debajo de la barbilla, la cabeza sube un poco y el mechón enmarca la cara por fuera.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 
