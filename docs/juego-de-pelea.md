@@ -424,7 +424,7 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
   - ←→ tiene la ventana corta (unos 10 ticks entre atrás y adelante), para que retroceder y luego avanzar andando con un golpe no saque la marca sin querer.
 - **Torvrena** seguiría igual.
 
-#### Hooey Magoo: pegador pesado y luchador de agarre
+#### Hooey Magoo: pegador pesado y luchador de agarre · pendiente de tu aprobación (puesto al día el 24-dic-2026)
 
 Lo planteaste como «heavy hitter» con agarres, que disfruta golpear con su martillo de guerra.
 
@@ -453,6 +453,27 @@ Lo planteaste como «heavy hitter» con agarres, que disfruta golpear con su mar
 - **Esquivas, Charco:** al rodar y al esquivar se deshace en una masa baja que pasa por debajo de los proyectiles. *Fuente: raza, «una masa amorfa capaz de colarse por espacios».*
 - **Detalles de animación:** gestos de perro en espera y en la victoria. *Fuente: bio, «más de uno lo confunda con un perro».*
 - **Definitiva, Furia total:** entra en furia al instante con la barra llena y el doble de duración, salta y cae con el martillo sobre el suelo (la onda de choque lanza a todos los que pisan esa plataforma), y la tirada de Magia salvaje sale reforzada mientras dure la furia. *Fuente: Furia y Magia salvaje.* Lo de Hubert Magnolia queda fuera por decisión tuya.
+
+**Puesta al día del 24-dic-2026.** La propuesta de arriba es anterior a los especiales con movimientos de palanca, a la burla con efecto y a lo aprendido con Cassius. Esto la adapta y deja las decisiones que faltan:
+
+- **Movimientos propios** (se leen según hacia dónde mira al empezar, como los de Cassius; + Ligero o Medio, + Fuerte potenciado, + Medio y Fuerte la definitiva):
+  - **Tragar:** ↓↘→. Es el especial que más usará, así que lleva el movimiento más cómodo.
+  - **Hechizo de mentira:** ←↙↓↘→, la media luna. El gesto amplio de conjurar que no conjura nada.
+  - **Estirarse hacia arriba:** ↓↑. Acaba con la palanca hacia arriba, que te resulta cómodo, y no es el «puño del dragón».
+  - **Entrar en furia:** ↓·↓, como la recarga de Cassius.
+- **Potenciados con Fuerte (gastan medidor):**
+  - Tragar potenciado escupe al rival más lejos y le hace más daño.
+  - Hechizo de mentira potenciado sí sale: una tirada de Magia salvaje.
+  - Estirarse potenciado llega más alto y lanza a quien agarra.
+  - Furia potenciada no existe, porque ya gasta medidor.
+- **Ritmo lento:** sus ligeros y medios llevan el ×1,35 de los demás. Sus fuertes, con el martillo, son lentos de por sí.
+- **Golpes con tipo de daño:** es un cambio del motor. Hasta ahora ningún golpe lo lleva. Habría que marcar como perforantes los virotes de Cassius y los arpones de Torvrena, y como cortantes los filos. No hay golpes de agua ni de calor en el elenco actual, así que su debilidad no saldría hasta que llegue alguien que los use.
+
+**Decisiones que te tocan:**
+1. **Cuánto resiste lo cortante y lo perforante.** La ficha dice inmune. En la pelea, la inmunidad total dejaría a Cassius sin nada que hacer contra él: sus virotes son su juego entero. Propongo la mitad de daño y el retroceso normal, para que los virotes sigan sirviendo para alejarlo. *Sin fuente: es balance.*
+2. **La burla.** Por la bio («más de uno lo confunda con un perro»), propongo que se rasque detrás de la oreja con el pie o se sacuda como un perro mojado. ¿Con efecto, como la de Cassius? Propongo que llene un poco la furia, a cambio de quedarse quieto y vulnerable. *El efecto no tiene fuente.*
+3. **Los ocho efectos de Magia salvaje.** Todos salen de su ficha. Ocho efectos distintos es mucho trabajo de animación. ¿Los quieres los ocho desde el principio, o empiezo con cuatro (necrótico, teletransporte, martillo arrojadizo y enredaderas) y añado el resto después?
+4. **La animación de referencia.** Con Torvrena fue el Fuerte y con Cassius el disparo cargado. Para Hooey propongo el **martillazo Fuerte**: el golpe que más lo define y el que fija cuánto pesa el martillo y cómo se deforma el cuerpo de slime.
 
 ## Arte
 
