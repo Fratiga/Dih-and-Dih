@@ -16,7 +16,7 @@ const OTONO = {
   // morena cálida, como en los fanarts a color (24-dic-2026: «ryn es más morenita»)
   piel: "#d39a6e", pielS: "#ad7550", pielL: "#e6b48a", rubor: "#c97866",
   pelo: "#6e4e3c", peloS: "#4a3127", peloL: "#a88e78",
-  ojo: "#e69a2e", ojoS: "#9c6318", blanco: "#fbf5ea", ceja: "#3e2a20", labio: "#c98478",
+  ojo: "#e69a2e", ojoS: "#4a2a10", blanco: "#fbf5ea", ceja: "#2e1c14", labio: "#8e4a3c",
   corpino: "#f5ae55", corpinoS: "#cf8634", corpinoL: "#ffd08c", banda: "#5c7a2c", bandaS: "#3f5720",
   falda: "#5e8a5a", faldaS: "#40643d", faldaL: "#7fa677",
   manga: "#9fb8a2", mangaS: "#7a937d", mangaL: "#c2d6c4",
@@ -47,9 +47,13 @@ export interface CaraRyn {
   boca?: "seria" | "sonrisa" | "orden" | "o";             // orden: la boca abierta al soltar la palabra
   rubor?: boolean;
 }
+/* La cabeza un poco más grande que el resto (24-dic-2026): Ryn mide 1,49 m y el cuerpo se encoge (ryn-orden.ts,
+   ESTATURA) pero la cabeza no, así que queda proporcionalmente mayor, como en una persona bajita, y la cara se lee
+   mejor a tamaño real */
+const K_CABEZA = 1.12;
 const marco = (piv: V, inc: number) => {
   const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
-  return { d, u, H: (a: number, b: number): V => sum(sum(piv, por(d, a)), por(u, b)) };
+  return { d, u, H: (a: number, b: number): V => sum(sum(piv, por(d, a * K_CABEZA)), por(u, b * K_CABEZA)) };
 };
 /* La melena de atrás: una masa larga y ondulada desde la coronilla hasta media espalda, por detrás del cuerpo. Las
    ondas del borde se mueven con el tiempo y la inercia la arrastra. */
@@ -87,19 +91,28 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   if (cara.rubor !== false) { px(H(-0.4, -1.6), RYN.rubor); px(H(4.4, -1.4), RYN.rubor); }
   // los ojos grandes de los fanarts: ámbar con su brillo, cada uno con su pestaña
   const ojos = cara.ojos ?? "abiertos";
-  const ojo = (c: V, ancho: number) => {
+  const ojo = (c: V) => {
     const x = Math.round(c[0]), y = Math.round(c[1]);
-    if (ojos === "cerrados") { linea(g, x - 1, y + 1, x + ancho - 2, y + 1, RYN.ceja, 1); return; }
-    if (ojos === "abiertos") rect(g, x - 1, y, ancho, 2, RYN.blanco);
-    rect(g, x, y + (ojos === "entornados" ? 1 : 0), Math.max(1, ancho - 1), ojos === "entornados" ? 1 : 2, RYN.ojo);
-    if (ojos === "abiertos") rect(g, x, y + 1, 1, 1, RYN.ojoS);
-    linea(g, x - (ojos === "entornados" ? 0 : 1), y - (ojos === "entornados" ? 0 : 1), x + ancho - 2, y - (ojos === "entornados" ? 0 : 1), RYN.ceja, 1);
+    // legibles a tamaño real (24-dic-2026): el ámbar sobre la piel morena casi no contrastaba; ahora llevan la pestaña
+    // oscura arriba, la pupila oscura y el blanco al lado
+    if (ojos === "cerrados") { linea(g, x - 1, y + 1, x + 1, y + 1, RYN.ceja, 1); return; }
+    linea(g, x - 1, y, x + 1, y, RYN.ceja, 1);
+    if (ojos === "abiertos") {
+      rect(g, x - 1, y + 1, 1, 2, RYN.blanco);
+      rect(g, x, y + 1, 2, 2, RYN.ojo);
+      rect(g, x + 1, y + 1, 1, 2, RYN.ojoS);
+    } else {
+      rect(g, x - 1, y + 1, 1, 1, RYN.blanco);
+      rect(g, x, y + 1, 1, 1, RYN.ojo);
+      rect(g, x + 1, y + 1, 1, 1, RYN.ojoS);
+    }
   };
-  ojo(H(0.8, 1.6), 3);
-  ojo(H(4.3, 1.8), 3);
+  ojo(H(0.8, 1.6));
+  ojo(H(4.3, 1.8));
   // cejas: tranquilas o con el ceño (bajan hacia la nariz)
-  if (cara.ceno) { linea(g, ...H(-0.6, 4.2), ...H(2, 3.4), RYN.peloS, 1); linea(g, ...H(3.6, 3.6), ...H(5.6, 4.4), RYN.peloS, 1); }
-  else { linea(g, ...H(-0.6, 4), ...H(1.8, 4.3), RYN.peloS, 1); linea(g, ...H(3.6, 4.3), ...H(5.6, 4.1), RYN.peloS, 1); }
+  // cejas finas, de castaño medio y separadas del ojo (24-dic-2026: oscuras y pegadas a la pestaña se veían gruesas)
+  if (cara.ceno) { linea(g, ...H(-0.2, 4.6), ...H(1.6, 4), RYN.pelo, 1); linea(g, ...H(3.8, 4), ...H(5.4, 4.6), RYN.pelo, 1); }
+  else { linea(g, ...H(-0.2, 4.4), ...H(1.6, 4.6), RYN.pelo, 1); linea(g, ...H(3.8, 4.6), ...H(5.4, 4.4), RYN.pelo, 1); }
   // los dos piercings de la ceja, por fuera de la de este lado
   px(H(-1.4, 4.8), RYN.plata); px(H(-1.8, 3.6), RYN.plata);
   // la boca, entre los dos ojos
@@ -124,8 +137,8 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   poligono(g, curvaSuave([H(-2.4, 4), sum(H(-1.2, -1), vp), sum(H(-2.6, -6), vp), sum(H(-1.4, -10), vp), sum(H(-3, -10.6), vp), sum(H(-4.2, -6), vp), sum(H(-3.6, -1), vp), H(-4.2, 3)], 3), RYN.pelo);
   linea(g, ...H(-2.8, 2), ...sum(H(-2.4, -7), vp), RYN.peloS, 1);
   // (por fuera del borde de la cara: encima la partía en dos)
-  poligono(g, curvaSuave([H(6.4, 4), sum(H(7.6, -1), vp), sum(H(7, -6.5), vp), sum(H(8.2, -11), vp), sum(H(6.6, -11.4), vp), sum(H(6, -6), vp), sum(H(6.4, -1.4), vp), H(5.8, 3)], 3), RYN.pelo);
-  linea(g, ...H(6.8, 2), ...sum(H(6.8, -8), vp), RYN.peloL, 1);
+  poligono(g, curvaSuave([H(6.4, 4), sum(H(7.6, -1), vp), sum(H(7, -4.5), vp), sum(H(7.8, -7.5), vp), sum(H(6.4, -7.8), vp), sum(H(6, -4.5), vp), sum(H(6.4, -1.4), vp), H(5.8, 3)], 3), RYN.pelo);
+  linea(g, ...H(6.8, 2), ...sum(H(6.8, -5.5), vp), RYN.peloL, 1);
   return { boca: H(3, -3.4) };
 }
 
@@ -145,8 +158,9 @@ export function torsoRyn(g: CanvasRenderingContext2D, N: V, W: V, frente = 0.4):
   poligono(g, [T(N, -1.6, 3.2), T(N, 1.8, 3.2), T(N, 2, -1), T(N, -1.6, -1)], RYN.pielS);
   // el corpiño: hombros, el pecho que se adelanta y el talle; la cara de atrás en sombra
   // de tres cuartos de frente se ve más ancho (los dos hombros); de perfil, estrecho y con el pecho adelantado
-  const ancho = 3.8 + frente * 1.4, pecho = T(lerp(N, W, 0.45), 3.6 + (1 - frente) * 0.8, 0);
-  poligono(g, [T(N, -ancho, 0), T(N, ancho - 0.6, 0), pecho, T(W, 2.8 + frente * 0.6, 0), T(W, -3 - frente * 0.6, 0)], RYN.corpino);
+  // un poco más anchita (24-dic-2026), sin sobrepeso
+  const ancho = 4.6 + frente * 1.4, pecho = T(lerp(N, W, 0.45), 4.2 + (1 - frente) * 0.8, 0);
+  poligono(g, [T(N, -ancho, 0), T(N, ancho - 0.6, 0), pecho, T(W, 3.6 + frente * 0.6, 0), T(W, -3.8 - frente * 0.6, 0)], RYN.corpino);
   poligono(g, [T(N, -ancho, 0), T(N, -ancho + 2.2, 0), T(W, -1.6, 0), T(W, -3 - frente * 0.6, 0)], RYN.corpinoS);
   linea(g, ...T(N, 1.2, -1.5), ...T(lerp(N, W, 0.55), 2.2, 0), RYN.corpinoL, 1);
   // el escote cuadrado con su ribete claro, más centrado cuanto más de frente
@@ -154,8 +168,8 @@ export function torsoRyn(g: CanvasRenderingContext2D, N: V, W: V, frente = 0.4):
   poligono(g, [T(N, e0, -0.5), T(N, e1, -0.5), T(N, e1 + 0.2, -3.2), T(N, e0 + 0.2, -3.2)], RYN.piel);
   linea(g, ...T(N, e0, -3.4), ...T(N, e1 + 0.3, -3.4), RYN.mangaL, 1);
   // la banda verde del talle
-  poligono(g, [T(W, -3.4 - frente * 0.6, 0.8), T(W, 3.2 + frente * 0.6, 0.8), T(W, 3.2 + frente * 0.6, -1), T(W, -3.4 - frente * 0.6, -1)], RYN.banda);
-  linea(g, ...T(W, -3.4 - frente * 0.6, -1), ...T(W, 3.2 + frente * 0.6, -1), RYN.bandaS, 1);
+  poligono(g, [T(W, -4.2 - frente * 0.6, 0.8), T(W, 4 + frente * 0.6, 0.8), T(W, 4 + frente * 0.6, -1), T(W, -4.2 - frente * 0.6, -1)], RYN.banda);
+  linea(g, ...T(W, -4.2 - frente * 0.6, -1), ...T(W, 4 + frente * 0.6, -1), RYN.bandaS, 1);
 }
 
 /* La falda larga: tela desde el talle hasta los tobillos, en forma de A. El bajo es una curva de cinco puntos que se
@@ -182,7 +196,7 @@ export function faldaRyn(g: CanvasRenderingContext2D, W: V, C: V, suelo: number,
     if (R[0] - C[0] > 3 && R[1] < bajo[0][1] - 2) { bajo[0] = lerp(bajo[0], sum(R, [2, 2]), 0.85); bajo[1] = lerp(bajo[1], sum(R, [0, 3]), 0.5); }
   }
   const curva = curvaSuave(bajo, 4);
-  const lados: V[] = [T(W, 3.2, 0), lerp(T(W, 3.4, 0), bajo[0], 0.5), ...curva, lerp(T(W, -3.4, 0), bajo[4], 0.5), T(W, -3.2, 0)];
+  const lados: V[] = [T(W, 4, 0), lerp(T(W, 4.2, 0), bajo[0], 0.5), ...curva, lerp(T(W, -4.2, 0), bajo[4], 0.5), T(W, -4, 0)];
   const centro = lerp(W, base, 0.45);
   for (let k = 0; k < lados.length; k++) poligono(g, [centro, lados[k], lados[(k + 1) % lados.length]], RYN.falda);
   // la mitad de atrás en sombra y los pliegues que caen del talle
@@ -204,8 +218,8 @@ export function brazoRyn(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cer
   const cae = uni(caida);
   const borde = [lerp(codo, muneca, 0.15), muneca, sum(muneca, por(cae, 5.5)), sum(lerp(codo, muneca, 0.5), por(cae, 4))];
   poligono(g, borde, cerca ? RYN.mangaS : "#5f7563");
-  miembro(g, hom, codo, 1.7, 1.4, c, cs, cl, 0.1, 1);
-  miembro(g, codo, muneca, 1.4, 1.6, c, cs, cl, 0, 1);
+  miembro(g, hom, codo, 2, 1.7, c, cs, cl, 0.1, 1);
+  miembro(g, codo, muneca, 1.7, 1.9, c, cs, cl, 0, 1);
   linea(g, ...sum(muneca, por(nb, -1.6)), ...sum(muneca, por(nb, 1.6)), cs, 1);
   // el hombro abullonado
   disco(g, hom[0], hom[1], 2.4, cerca ? RYN.corpino : RYN.corpinoS);
@@ -233,8 +247,8 @@ export function manoRyn(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolea
 /* Pierna: bajo la falda solo asoman la pantorrilla y el zapato; con la falda levantada se ve la pierna entera */
 export function piernaRyn(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, cerca: boolean): void {
   const k = cerca ? RYN.piel : RYN.pielS, ks = cerca ? RYN.pielS : "#8c5c3e";
-  miembro(g, cad, rod, 2.4, 1.8, k, ks, null, 0, -1);
-  miembro(g, rod, tob, 1.8, 1.3, k, ks, null, 0, -1);
+  miembro(g, cad, rod, 2.8, 2.1, k, ks, null, 0, -1);
+  miembro(g, rod, tob, 2.1, 1.5, k, ks, null, 0, -1);
   const d = uni(res(punta, tob)), n: V = [-d[1], d[0]];
   poligono(g, [sum(tob, por(n, -1.4)), sum(punta, por(n, -0.6)), sum(punta, por(n, 0.9)), sum(tob, por(n, 1.4))], cerca ? RYN.zapato : RYN.zapatoS);
 }

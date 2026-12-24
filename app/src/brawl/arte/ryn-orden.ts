@@ -41,7 +41,21 @@ export function pz(cad: V, tob: V, punta: V, adelante = 1): Pierna {
   return [cad, [Math.round(rod[0] * 2) / 2, Math.round(rod[1] * 2) / 2], tob, punta];
 }
 
-export function pintarPoseR(g: CanvasRenderingContext2D, p: PoseR, m: MarcasR): void {
+/* La estatura (24-dic-2026): Ryn mide 1,49 m, bien bajita. Las poses se describen con las medidas de arriba y se
+   dibujan encogidas desde los pies; los anchos (corpiño, falda, pelo) y la cabeza no se encogen, así que queda más
+   baja, algo más anchita y con la cabeza proporcionalmente mayor */
+export const ESTATURA = 0.86;
+function encoger(p: PoseR): PoseR {
+  const e = (v: V): V => [v[0] * ESTATURA, v[1] * ESTATURA];
+  const eb = (b: BrazoR): BrazoR => ({ ...b, h: e(b.h), c: e(b.c), m: e(b.m) });
+  const ep = (x: Pierna): Pierna => [e(x[0]), e(x[1]), e(x[2]), e(x[3])];
+  // la cabeza, que no se encoge, sube un poco para que se siga viendo el cuello con la gargantilla
+  const cab = e(p.cab);
+  return { ...p, C: e(p.C), W: e(p.W), N: e(p.N), cab: [cab[0], cab[1] - 1.5], bL: eb(p.bL), bD: eb(p.bD), pL: ep(p.pL), pD: ep(p.pD) };
+}
+
+export function pintarPoseR(g: CanvasRenderingContext2D, p0: PoseR, m: MarcasR): void {
+  const p = encoger(p0);
   const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N), cab = Pq(p.cab), inc = gr(p.inc);
   const suelo = q(0, 0)[1];
   peloAtras(g, cab, inc, p.pelo ?? [0, 0]);
@@ -58,8 +72,9 @@ export function pintarPoseR(g: CanvasRenderingContext2D, p: PoseR, m: MarcasR): 
   faldaRyn(g, W, C, suelo, { vuelo: p.falda?.vuelo, abre: p.falda?.abre, rodillas: [Pq(p.pL[1]), Pq(p.pD[1])] });
   torsoRyn(g, N, W, p.frente ?? 0.4);
   m.pecho = lerp(N, W, 0.4);
-  m.boca = cabezaRyn(g, cab, inc, p.cara, p.pelo ?? [0, 0]).boca;
+  // la gargantilla antes que la cabeza: la barbilla la tapa por arriba, nunca al revés
   gargantilla(g, N, inc);
+  m.boca = cabezaRyn(g, cab, inc, p.cara, p.pelo ?? [0, 0]).boca;
   if (p.bLDelante) brazo(p.bL, false);
   brazo(p.bD, true);
 }
@@ -97,7 +112,8 @@ export const APLOMO: PoseR = {
   C: [0, -24], W: [0.5, -31], N: [0, -40.5], cab: [1, -47], inc: -10, frente: 1,
   cara: { ojos: "entornados", boca: "seria" }, pelo: [-3, -1],
   // de tres cuartos, el hombro cercano queda en el lado de atrás del torso y el lejano en el de delante
-  bD: { h: [-3.5, -39], c: [-7.5, -44], m: [-5, -50.5], tipo: "abierta", caida: [-1, 1] },
+  // el codo bien atrás y la mano en la coronilla: más adelante, la manga cruzaba la mejilla
+  bD: { h: [-3.5, -39], c: [-11, -45], m: [-7.5, -55], tipo: "abierta", caida: [-1, 1] },
   bL: { h: [3.5, -39], c: [5.5, -32], m: [6, -25.5], tipo: "agarre" },
   pL: pz([2.5, -24], [4.5, -1], [8.5, 0]), pD: pz([-2, -24], [-3.5, -1], [1, 0]),
   daga: { mano: "L", ang: 95 },
@@ -112,7 +128,8 @@ export const GESTO: PoseR = {
   C: [-1, -24], W: [-1.5, -31], N: [-3, -40], cab: [-2, -46.5], inc: -16, frente: 1.2,
   cara: { ojos: "entornados", ceno: true, boca: "seria" }, pelo: [2, 0],
   // el brazo sube por detrás de la cabeza y la manga cae hacia la espalda: por delante tapaba la cara
-  bD: { h: [-6, -39], c: [-10.5, -45], m: [-11.5, -52.5], tipo: "senala", caida: [-1, 0.3] },
+  // la mano bien por encima de la cabeza (la cabeza no se encoge con la estatura y el brazo sí)
+  bD: { h: [-6, -39], c: [-11, -47], m: [-11.5, -57], tipo: "senala", caida: [-1, 0.3] },
   bL: { h: [1.5, -39], c: [6, -35], m: [10, -31], tipo: "agarre" },
   pL: pz([1.5, -24], [7.5, -1.5], [11.5, 0]), pD: pz([-3, -24], [-5, -1], [-0.5, 0]),
   daga: { mano: "L", ang: 105 }, falda: { vuelo: [1, 0] },

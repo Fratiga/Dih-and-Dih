@@ -4,7 +4,7 @@ Se trabaja siguiendo la [guía de animación](guia-de-animacion.md), §6. Kit ap
 
 ## 1. Quién es y cómo se mueve
 
-Ryn es una eladrin esbelta, de estatura media (Torvrena le saca más de una cabeza), criada entre libros en una casa rica de Fel y escapada para vivir el mundo de primera mano. Se mueve como alguien educado para que la miren: espalda recta, barbilla alta y gestos amplios y teatrales de bardo. No pelea con fuerza. Pelea con aplomo: cada orden es una pose, un dedo que señala y una palabra que obliga. Cuando la presionan se le ve la cara de quien ha visto morir a alguien por ella. No tiembla, frunce el ceño.
+Ryn es una eladrin bajita (1,49 m: Torvrena le saca mucho más de una cabeza) y algo anchita, criada entre libros en una casa rica de Fel y escapada para vivir el mundo de primera mano. Se mueve como alguien educado para que la miren: espalda recta, barbilla alta y gestos amplios y teatrales de bardo. No pelea con fuerza. Pelea con aplomo: cada orden es una pose, un dedo que señala y una palabra que obliga. Cuando la presionan se le ve la cara de quien ha visto morir a alguien por ella. No tiembla, frunce el ceño.
 
 - **Peso:** poco. Pisa ligera, casi de puntillas, y se recupera rápido, pero los golpes la mandan lejos.
 - **Ritmo:** rápida con la daga (gestos cortos y precisos) y lenta solo cuando da una orden. La orden necesita su pausa teatral antes de soltarse.
@@ -52,6 +52,15 @@ Tus correcciones del 24-dic-2026:
 - **«Ryn es más morenita».** La piel es ahora morena cálida, como en los fanarts a color. Además, la oreja lleva la fila de aritos del borde que se ve en los dibujos de cuerpo entero.
 
 - **«Se le ve rara la cara en el 3».** El brazo que señala salía a la altura de la barbilla y le tapaba la boca y media cara justo al dar la orden, y el mechón del otro lado caía sobre el borde de la cara y la partía en dos. Ahora el brazo pasa por debajo de la barbilla, la cabeza sube un poco y el mechón enmarca la cara por fuera.
+
+- **«Mide 1,49 m, es bien bajita; un poco más anchita; no se lee bien la cara; cejas demasiado gruesas».**
+  - **Estatura:** las poses se dibujan encogidas desde los pies (`ESTATURA` = 0,86 en `ryn-orden.ts`): unos 49 px en vez de 56.
+  - **Cabeza:** no se encoge y es algo mayor (`K_CABEZA` = 1,12), así que queda proporcionalmente más grande, como en una persona bajita.
+  - **Anchura:** el corpiño, el talle, la falda, los brazos y las piernas son algo más anchos, sin sobrepeso.
+  - **Ojos:** el ámbar sobre la piel morena casi no contrastaba. Ahora cada ojo lleva la pestaña oscura, la pupila oscura y el blanco al lado.
+  - **Boca:** más oscura.
+  - **Cejas:** finas, de castaño medio y separadas del ojo.
+  - **Barbilla y gargantilla:** la gargantilla se dibuja antes que la cabeza, que sube un poco, así que la barbilla ya no queda tapada.
 
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 
