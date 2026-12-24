@@ -122,7 +122,7 @@ export const PREPARA: PoseH = {
   nombre: "1. Preparación",
   texto: "Se aplasta como un muelle, con las piernas muy abiertas, y agarra el mango con las dos manos; la cabeza del martillo arrastra por el suelo detrás de él, levantando polvo. Silueta baja y ancha.",
   C: [-1, -7], N: [-5, -24], cab: [-1, -28], inc: -4, ancho: 14, panza: 1.5,
-  cara: { boca: "dientes", ceno: true },
+  cara: { ceno: true },
   bD: { h: [-5, -20], c: [-10, -16], m: [-12, -11], tipo: "agarre" },
   bL: { h: [-2, -21], c: [-9, -15], m: enMango([-12, -11], ANG_PREPARA, 6), tipo: "agarre" },
   pL: [[4, -7], [11, -6], [11, 0], [17, 0]], pD: [[-5, -7], [-11, -5], [-11, 0], [-5, 0]],
@@ -136,9 +136,9 @@ export const PREPARA: PoseH = {
 const ANG_CARGA = 140;
 export const CARGA: PoseH = {
   nombre: "2. Carga",
-  texto: "Se estira todo lo que da de sí, arqueado hacia atrás, con el martillo por encima de la cabeza y el hierro colgando a su espalda. Los brazos suben por detrás de la cabeza y él sigue mirando al rival, apretando los dientes; la masa adelgaza y la barriga se adelanta. Silueta alta y estrecha.",
+  texto: "Se estira todo lo que da de sí, arqueado hacia atrás, con el martillo por encima de la cabeza y el hierro colgando a su espalda. Los brazos suben por detrás de la cabeza y él sigue mirando al rival con el ceño fruncido; la masa adelgaza y la barriga se adelanta. Silueta alta y estrecha.",
   C: [-1, -9], N: [-4, -38], cab: [1, -44], inc: -8, ancho: 11, panza: 3,
-  cara: { boca: "dientes", ceno: true },
+  cara: { ceno: true },
   // las manos, arriba y atrás, apartadas del sombrero (si no, tapan la punta del cono)
   bD: { h: [-6, -36], c: [-15, -45], m: [-14, -57], tipo: "agarre" },
   bL: { h: [-9, -35], c: [-18, -44], m: enMango([-14, -57], ANG_CARGA, 6), tipo: "agarre" },
@@ -152,9 +152,9 @@ export const CARGA: PoseH = {
 const ANG_IMPACTO = 16;
 export const IMPACTO: PoseH = {
   nombre: "3. Impacto",
-  texto: "Se vuelca entero detrás del martillo y se aplasta contra el golpe: tronco corto y ancho, la pierna de atrás estirada y el hierro clavado de cara en el suelo, con grietas y esquirlas. Grita de gusto. Silueta larga y plana hacia delante.",
+  texto: "Se vuelca entero detrás del martillo y se aplasta contra el golpe: tronco corto y ancho, la pierna de atrás estirada y el hierro clavado de cara en el suelo, con grietas y esquirlas. Silueta larga y plana hacia delante.",
   C: [2, -7], N: [13, -21], cab: [20, -22], inc: 18, ancho: 14, panza: 2,
-  cara: { boca: "grito" },
+  cara: {},
   bD: { h: [12, -20], c: [17, -16], m: [21, -12], tipo: "agarre" },
   bL: { h: [9, -22], c: [16, -17], m: enMango([21, -12], ANG_IMPACTO, 6), tipo: "agarre" },
   pL: [[6, -7], [13, -8], [16, 0], [22, 0]], pD: [[-2, -7], [-9, -4], [-15, -1], [-10, 0]],
@@ -169,13 +169,13 @@ export const IMPACTO: PoseH = {
 };
 
 /* 4. Rebote: compacta. El golpe ha sido tan fuerte que a él también le tiembla todo: la masa ondula, el sombrero se le
-   ha ido hacia delante y el martillo rebota un palmo sobre el suelo. Sonrisa temblona. */
+   ha ido hacia delante y el martillo rebota un palmo sobre el suelo.  */
 const ANG_REBOTE = 28;
 export const REBOTE: PoseH = {
   nombre: "4. Rebote",
-  texto: "Al golpe le sigue el temblor: la masa ondula, el sombrero se le va hacia delante y el martillo rebota un palmo sobre el suelo. Sonríe, temblando. Silueta compacta.",
+  texto: "Al golpe le sigue el temblor: la masa ondula, el sombrero se le va hacia delante y el martillo rebota un palmo sobre el suelo. Silueta compacta.",
   C: [1, -8], N: [4, -30], cab: [8, -35], inc: 4, ancho: 12, onda: 2.4,
-  cara: { boca: "temblona" },
+  cara: {},
   bD: { h: [6, -26], c: [11, -22], m: [15, -16], tipo: "agarre" },
   bL: { h: [3, -27], c: [10, -21], m: enMango([15, -16], ANG_REBOTE, 6), tipo: "agarre" },
   pL: [[4, -8], [9, -4], [9, 0], [15, 0]], pD: [[-3, -8], [-4, -4], [-5, 0], [1, 0]],

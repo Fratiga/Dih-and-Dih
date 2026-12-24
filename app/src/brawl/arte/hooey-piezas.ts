@@ -1,5 +1,5 @@
 /* Brawl: las piezas de dibujo de Hooey Magoo (docs/brawl/hooey-animacion.md). Son suyas: el cuerpo de slime (una masa
-   que se aplasta y se estira), los ojos de espiral, la boca ancha de rana, el sombrero de mago con la cinta y los
+   que se aplasta y se estira), los ojos de espiral (no tiene boca), el sombrero de mago con la cinta y los
    cristales, la capa negra con el broche, los brazos y las piernas de masa y el martillo de guerra. La técnica (puntos
    en píxeles del lienzo, mirando a la derecha; contorno al final) es la común de Brawl. Aspecto: assets/rosterimagenes
    (Hooey.png, Hooeypick.png) y assets/protagonistas/magoo.png. */
@@ -60,10 +60,8 @@ export function masa(g: CanvasRenderingContext2D, partes: Elipse[], burbujas: V[
 }
 
 /* ---------- La cara ----------
-   piv: centro de la cabeza. inc: inclinación (radianes, + mira abajo). Ojos de espiral siempre; la boca de rana es ancha
-   y llega casi hasta detrás del ojo. */
+   piv: centro de la cabeza. inc: inclinación (radianes, + mira abajo). Ojos de espiral siempre; no tiene boca. */
 export interface CaraHooey {
-  boca?: "sonrisa" | "dientes" | "grito" | "o" | "temblona";
   ceno?: boolean;          // cejas de esfuerzo (el retrato de elegirlo)
 }
 // espirales abiertas (como una @), sin anillo cerrado ni disco claro: con anillo parecían gafas
@@ -82,24 +80,8 @@ export function caraHooey(g: CanvasRenderingContext2D, piv: V, inc: number, cara
     linea(g, ...H(0.4, 6.2), ...H(5, 4.8), HOO.ojo, 2);
     linea(g, ...H(7, 6), ...H(10, 5.2), HOO.ojo, 1);
   }
-  const boca = cara.boca ?? "sonrisa";
-  if (boca === "sonrisa" || boca === "temblona") {
-    const w = boca === "temblona" ? 0.8 : 0;
-    const pts = [H(11.6, -2.6), H(9, -3.8 + w), H(6.5, -4 - w), H(4, -3.9 + w), H(1.6, -3.1), H(0.6, -1.8)];
-    for (let i = 0; i + 1 < pts.length; i++) linea(g, ...pts[i], ...pts[i + 1], HOO.boca, 1);
-  } else if (boca === "dientes") {
-    // los dientes apretados, sutiles (24-dic-2026, al usuario no le gustaban las dos filas de dientes en un bloque
-    // blanco): la línea de la boca, tensa y más recta, y solo asoman dos dientes sueltos de un píxel, separados y dentro del morro (juntos o en el borde parecían un palito)
-    const pts = [H(11.4, -2.6), H(8.6, -3.4), H(5.6, -3.6), H(2.8, -3), H(1.4, -2.4)];
-    for (let i = 0; i + 1 < pts.length; i++) linea(g, ...pts[i], ...pts[i + 1], HOO.boca, 1);
-    for (const a of [7.6, 5.4]) { const t = H(a, -4.1); rect(g, Math.round(t[0]), Math.round(t[1]), 1, 1, HOO.dientes); }
-  } else if (boca === "grito") {
-    poligono(g, [H(12, -2.2), H(8, -2.6), H(3, -3), H(1.2, -4), H(3, -8), H(8, -8.6), H(11.4, -6)], HOO.boca);
-    poligono(g, [H(9, -7.4), H(4.6, -7.6), H(6.4, -5.6)], HOO.lengua);
-    linea(g, ...H(11.2, -2.6), ...H(3.4, -3.3), HOO.dientes, 1);
-  } else if (boca === "o") {
-    poligono(g, puntosElipse({ c: H(9, -4.6), rx: 1.8, ry: 1.5, ang: inc }, 10), HOO.boca);
-  }
+  // sin boca (24-dic-2026, el usuario: «no tiene boca Hooey»): la cara son los ojos de espiral y, al hacer fuerza, el
+  // ceño; lo demás lo dice el cuerpo
   return { boca: H(9, -4) };
 }
 

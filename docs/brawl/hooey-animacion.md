@@ -9,7 +9,7 @@ Hooey es un slime verde, grande y pesado, con forma de rana o de perro sentado, 
 - **Peso:** mucho. Se hunde al aterrizar y al pisar, y tarda en arrancar y en frenar. Los golpes que recibe lo deforman más de lo que lo mueven.
 - **Aplastar y estirar:** es su forma de moverse y la regla de todas sus poses. La masa se conserva: si se estira hacia arriba, adelgaza; si se aplasta, se ensancha. Después de cada esfuerzo, el cuerpo tiembla y rebota un par de veces antes de quedarse quieto.
 - **Ritmo:** lento al prepararse y brutal al soltar. Entre medias no hay nada elegante: el martillo pesa y el cuerpo va detrás de él.
-- **Carácter:** contento de pegar. Sonríe al golpear, aprieta los dientes al cargar y abre la boca al gritar el golpe. Tiene gestos de perro en la espera y en la victoria (bio: «más de uno lo confunda con un perro»).
+- **Carácter:** contento de pegar. No tiene boca (lo dijiste tú el 24-dic-2026): la cara son los ojos de espiral, con el ceño fruncido cuando hace fuerza, y todo lo demás lo cuenta el cuerpo. Tiene gestos de perro en la espera y en la victoria (bio: «más de uno lo confunda con un perro»).
 - **Secundario:** la capa negra (con retraso, se abre al girar), la punta del sombrero (se dobla y rebota con el cuerpo) y la propia masa del slime (ondula al moverse).
 - **Siempre:**
   - los ojos de espiral;
@@ -36,7 +36,7 @@ Se revisan en la página local `concepto-hooey.html` (visor de Brawl). Las pieza
 
 Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×8:
 - **Carga:** el sombrero muy inclinado se confundía con el mango y el brazo cercano tapaba la cara. Ahora sigue mirando al rival y los brazos suben por detrás de la cabeza (la regla de la guía para un arma por encima de la cabeza), con las manos apartadas del cono.
-- **Dientes apretados:** una sola barra blanca en la boca parecía un puro (el rasgo de Torvrena y Cassius). Después probé dos filas de dientes en una boca alta, y no te gustaron. Ahora son sutiles: la línea de la boca, tensa, con dos dientes sueltos de un píxel dentro del morro.
+- **Boca:** la primera versión tenía boca de rana, con dientes apretados y una boca abierta al gritar. Hooey no tiene boca, así que se quitó (24-dic-2026).
 - **Ojos:** las espirales con su disco claro parecían gafas redondas. Ahora son espirales abiertas, como una @, sin anillo.
 
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego (intermedios, carga sostenida y recuperación) y, después, el repertorio por bloques.
