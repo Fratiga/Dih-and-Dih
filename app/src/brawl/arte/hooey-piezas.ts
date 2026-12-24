@@ -17,7 +17,7 @@ export const HOO = {
   ojo: "#16301a", boca: "#173019", lengua: "#d6607a", dientes: "#f4f0dc", dientesS: "#c6c0a6",
   sombrero: "#47306a", sombreroS: "#2e1f48", sombreroL: "#664a92", cinta: "#8a58c4", cintaS: "#5f3a8e",
   cristal: "#c4ecff", cristalS: "#6fa6cf",
-  capa: "#2a2432", capaS: "#19151f", capaL: "#3f3650", forro: "#5a2f6e",
+  capa: "#37313f", capaS: "#221d29", capaL: "#524a63", forro: "#6e3d88",
   broche: "#e2c25a", brocheS: "#a3842e",
   madera: "#8c5a30", maderaS: "#5b3a1c", maderaL: "#b47c48", cuero: "#6e3a22", cueroL: "#94553a",
   hierro: "#8f99aa", hierroS: "#596173", hierroL: "#cdd5e1",
@@ -121,13 +121,17 @@ export function sombreroHooey(g: CanvasRenderingContext2D, base: V, ang: number,
 export function capaHooey(g: CanvasRenderingContext2D, N: V, C: V, ancho: number, vuelo: V = [0, 0]): void {
   const ax = uni(res(C, N)), bk: V = [-ax[1], ax[0]], L = Math.hypot(C[0] - N[0], C[1] - N[1]);
   const P = (b: number, a: number, v = 0): V => sum(sum(sum(N, por(bk, b)), por(ax, a)), por(vuelo, v));
-  const borde = curvaSuave([P(-3, -1.5), P(4, -3), P(ancho * 0.9 + 2, L * 0.3, 0.2), P(ancho + 3.5, L * 0.75, 0.7), P(ancho + 5, L * 1.02, 1), P(ancho * 0.6, L * 0.98, 0.8), P(0, L * 0.7, 0.3)], 4);
+  // la capa sale por encima de los hombros y sobresale bastante por detrás del cuerpo: con el cuerpo aplastado (ancho)
+  // y la capa justa, la masa la tapaba entera (24-dic-2026)
+  const borde = curvaSuave([P(-3, -1.5), P(5, -4), P(ancho * 0.75 + 4, L * 0.04, 0.1), P(ancho + 5, L * 0.4, 0.35), P(ancho + 7, L * 0.8, 0.75), P(ancho + 8.5, L * 1.08, 1), P(ancho * 0.55, L * 1.02, 0.8), P(0, L * 0.7, 0.3)], 4);
   poligono(g, borde, HOO.capa);
+  // la cara de dentro, en sombra, junto al cuerpo
+  poligono(g, curvaSuave([P(2, -1), P(ancho * 0.6, L * 0.2, 0.15), P(ancho * 0.8, L * 0.95, 0.8), P(ancho * 0.55, L * 1.02, 0.8), P(0, L * 0.7, 0.3)], 4), HOO.capaS);
   // el forro morado asoma por el bajo, donde la capa se dobla
-  linea(g, ...P(ancho + 4.6, L * 1.0, 1), ...P(ancho * 0.6, L * 0.96, 0.8), HOO.forro, 1);
-  // pliegues
-  linea(g, ...P(ancho * 0.7, L * 0.25, 0.2), ...P(ancho + 1.5, L * 0.9, 0.85), HOO.capaS, 1);
-  linea(g, ...P(ancho * 0.9 + 1.4, L * 0.22, 0.15), ...P(ancho + 3.8, L * 0.6, 0.5), HOO.capaL, 1);
+  linea(g, ...P(ancho + 8, L * 1.06, 1), ...P(ancho * 0.6, L * 1.0, 0.8), HOO.forro, 2);
+  // pliegues que bajan del hombro
+  linea(g, ...P(ancho * 0.8 + 3, L * 0.12, 0.12), ...P(ancho + 4, L * 0.95, 0.9), HOO.capaS, 1);
+  linea(g, ...P(ancho * 0.75 + 4.5, L * 0.08, 0.1), ...P(ancho + 6.4, L * 0.72, 0.68), HOO.capaL, 1);
 }
 /* El cuello de la capa y el broche redondo, sobre el pecho, bajo la cabeza (con las dos puntas del lazo) */
 export function capaCuello(g: CanvasRenderingContext2D, garganta: V, nuca: V): void {

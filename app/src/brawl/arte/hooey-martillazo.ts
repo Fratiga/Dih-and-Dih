@@ -126,7 +126,7 @@ export const PREPARA: PoseH = {
   bD: { h: [-5, -20], c: [-10, -16], m: [-12, -11], tipo: "agarre" },
   bL: { h: [-2, -21], c: [-9, -15], m: enMango([-12, -11], ANG_PREPARA, 6), tipo: "agarre" },
   pL: [[4, -7], [11, -6], [11, 0], [17, 0]], pD: [[-5, -7], [-11, -5], [-11, 0], [-5, 0]],
-  capa: [-2, -1], sombrero: { ang: -14, punta: [-3, -2] },
+  capa: [-5, -3], sombrero: { ang: -14, punta: [-3, -2] },
   martillo: { ang: ANG_PREPARA, cara: -1, detras: true },
   fondo: (g, m) => polvo(g, sum(m.cabezaMartillo, [4, 5]), -1, 4),
 };
