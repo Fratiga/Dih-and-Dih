@@ -39,7 +39,10 @@ export function pintarPoseL(g: CanvasRenderingContext2D, p: PoseL, m: MarcasL): 
   const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
   // la melena nace en la nuca y cae por la espalda, por encima del abrigo (si va por detrás de él, no se ve y parece
   // que lleva el pelo corto)
-  const nuca: V = [cab[0] - d[0] * 6.4 - u[0] * 0.6, cab[1] - d[1] * 6.4 - u[1] * 0.6];
+  const nuca: V = [cab[0] - d[0] * 7.6 - u[0] * 0.4, cab[1] - d[1] * 7.6 - u[1] * 0.4];
+  // la melena cae por detrás de la espalda, apartada de ella para que asome entera (por encima tapaba el pecho y la
+  // figura se leía de perfil; pegada por detrás no se veía)
+  melenaLaia(g, nuca, 32, p.melena ?? [0, 0]);
   const arma = (b: BrazoL): V | null => {
     if (b.ang === undefined || !b.arma) return null;
     return b.arma === "estoque" ? estoque(g, Pq(b.m), gr(b.ang)) : daga(g, Pq(b.m), gr(b.ang), b.arma === "daga_reves");
@@ -54,9 +57,6 @@ export function pintarPoseL(g: CanvasRenderingContext2D, p: PoseL, m: MarcasL): 
   if (p.vaina) vainaLaia(g, Pq([p.C[0] + 2, p.C[1] - 1]), p.vaina === "llena");
   abrigoDelante(g, N, W, C, p.abrigo ?? [0, 0]);
   cuelloPiel(g, N, inc);
-  // la melena cae por la espalda, por encima del abrigo y del cuello de piel, rozando el borde de la espalda (como en
-  // las referencias): si va por detrás del torso, solo asoma una franja y parece pelo corto
-  melenaLaia(g, nuca, 31, p.melena ?? [0, 0]);
   cabezaLaia(g, cab, inc, p.cara);
   m.punta = arma(p.bD) ?? m.punta;
   brazoLaia(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo);

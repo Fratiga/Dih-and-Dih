@@ -51,5 +51,16 @@ Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×16:
 
 **La cara (24-dic-2026, tu comentario: «se ve rara en todos los frames»):** de perfil estricto, la cara era una tira pálida estrecha delante del pelo, con la barbilla y la nariz en pico, partida por el flequillo, y el ojo entornado parecía un tajo. Ahora la cabeza es de tres cuartos, como en tus referencias: un óvalo pálido con el ojo negro almendrado grande y su punto de luz, y el flequillo de lado sobre el otro ojo.
 
+**Tres cuartos, como el resto del elenco (24-dic-2026, tu comentario: «el resto no está tan de perfil»):** comparada a tamaño real con Torvrena, Cassius y Eledar, Laia estaba casi de perfil: el torso estrecho, la melena tapando la mitad del pecho y abrigo, mangas y pantalón fundidos en una sola mancha negra. Ahora:
+- el pecho va de tres cuartos, con los hombros más anchos;
+- el abrigo está abierto, con las dos solapas y su filo de luz, y en medio se ven el chaleco gris, la camisa y la gargantilla;
+- el cuello de piel va de hombro a hombro;
+- el faldón de delante cae por delante del muslo;
+- el pantalón es algo más claro que el abrigo;
+- la melena cae por detrás de la espalda;
+- la cara ocupa más de la cabeza, más de frente.
+
+De paso apareció un fallo: en el torso, lo que se llamaba «delante» apuntaba hacia atrás, y por eso la camisa, la gargantilla y el borde del abrigo salían en la espalda.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue el kit en la simulación y la secuencia completa del golpe en el juego.
 
