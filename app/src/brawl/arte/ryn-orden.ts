@@ -93,13 +93,14 @@ export function mezclaR(a: PoseR, b: PoseR, k: number, nombre = `${a.nombre} →
    mano lejana; la daga cuelga en la cercana, junto a la falda. Las piernas juntas, el peso en la de atrás. */
 export const APLOMO: PoseR = {
   nombre: "1. Aplomo",
-  texto: "Erguida, con la barbilla alta, se echa la melena atrás con una mano; la daga cuelga en la otra, junto a la falda. Las piernas juntas y el peso en la de atrás: se coloca para que la miren. Silueta alta y estrecha.",
-  C: [0, -24], W: [0.5, -31], N: [0, -40.5], cab: [1, -47], inc: -10, frente: 0.7,
+  texto: "Erguida y de tres cuartos de frente, con la barbilla alta, se echa la melena atrás con una mano; la daga cuelga en la otra, junto a la falda. Las piernas algo abiertas y el peso en la de atrás: se coloca para que la miren. Silueta alta y estrecha.",
+  C: [0, -24], W: [0.5, -31], N: [0, -40.5], cab: [1, -47], inc: -10, frente: 1,
   cara: { ojos: "entornados", boca: "seria" }, pelo: [-3, -1],
-  bL: { h: [-1.5, -39], c: [-6, -44], m: [-3.5, -50.5], tipo: "abierta", caida: [-1, 1] },
-  bD: { h: [1.5, -39], c: [3.5, -32], m: [5, -25.5], tipo: "agarre" },
-  pL: pz([1.5, -24], [2.5, -1], [7, 0]), pD: pz([-1.5, -24], [-2, -1], [2.5, 0]),
-  daga: { mano: "D", ang: 95 },
+  // de tres cuartos, el hombro cercano queda en el lado de atrás del torso y el lejano en el de delante
+  bD: { h: [-3.5, -39], c: [-7.5, -44], m: [-5, -50.5], tipo: "abierta", caida: [-1, 1] },
+  bL: { h: [3.5, -39], c: [5.5, -32], m: [6, -25.5], tipo: "agarre" },
+  pL: pz([2.5, -24], [4.5, -1], [8.5, 0]), pD: pz([-2, -24], [-3.5, -1], [1, 0]),
+  daga: { mano: "L", ang: 95 },
 };
 
 /* 2. Gesto: retorcida hacia atrás. El pecho se gira de frente y el brazo cercano sube arriba y atrás, con el índice
@@ -108,12 +109,12 @@ export const APLOMO: PoseR = {
 export const GESTO: PoseR = {
   nombre: "2. Gesto",
   texto: "El pecho de frente y el brazo cercano arriba y atrás con el índice en alto, como quien va a señalar desde un escenario; la daga se adelanta de contrapeso. Un pie avanza de puntillas y la barbilla sube: toma aire. Silueta retorcida hacia atrás.",
-  C: [-1, -24], W: [-1.5, -31], N: [-3, -40], cab: [-2, -46.5], inc: -16, frente: 1,
+  C: [-1, -24], W: [-1.5, -31], N: [-3, -40], cab: [-2, -46.5], inc: -16, frente: 1.2,
   cara: { ojos: "entornados", ceno: true, boca: "seria" }, pelo: [2, 0],
   // el brazo sube por detrás de la cabeza y la manga cae hacia la espalda: por delante tapaba la cara
-  bD: { h: [-3, -39], c: [-8.5, -45], m: [-10, -52.5], tipo: "senala", caida: [-1, 0.3] },
-  bL: { h: [-1, -39], c: [4, -35], m: [8, -31], tipo: "agarre" },
-  pL: pz([1, -24], [7, -1.5], [11, 0]), pD: pz([-2, -24], [-4, -1], [0.5, 0]),
+  bD: { h: [-6, -39], c: [-10.5, -45], m: [-11.5, -52.5], tipo: "senala", caida: [-1, 0.3] },
+  bL: { h: [1.5, -39], c: [6, -35], m: [10, -31], tipo: "agarre" },
+  pL: pz([1.5, -24], [7.5, -1.5], [11.5, 0]), pD: pz([-3, -24], [-5, -1], [-0.5, 0]),
   daga: { mano: "L", ang: 105 }, falda: { vuelo: [1, 0] },
 };
 
@@ -123,7 +124,7 @@ export const GESTO: PoseR = {
 export const ORDEN: PoseR = {
   nombre: "3. Orden",
   texto: "Se lanza hacia delante con el brazo estirado del todo, señalando al rival; la pierna de atrás se estira y la daga se va atrás de contrapeso. Abre la boca y la palabra sale con la magia: anillos que se abren desde el dedo y chispas del Glamour. Silueta en diagonal larga.",
-  C: [1, -23], W: [3, -30], N: [6, -39], cab: [9, -45], inc: 4, frente: 0.2,
+  C: [1, -23], W: [3, -30], N: [6, -39], cab: [9, -45], inc: 4, frente: 0.45,
   cara: { ojos: "abiertos", ceno: true, boca: "orden" }, pelo: [-6, -2],
   bD: { h: [4.5, -38.5], c: [12, -40.5], m: [19.5, -42.5], tipo: "senala", caida: [-1, 0.8] },
   bL: { h: [3.5, -38.5], c: [-2, -36], m: [-7.5, -33], tipo: "agarre" },
@@ -136,12 +137,12 @@ export const ORDEN: PoseR = {
    sonrisa: «obedece». La melena y la falda aún se asientan. */
 export const REMATE: PoseR = {
   nombre: "4. Remate",
-  texto: "Carga el peso en una cadera, con la mano en ella y el codo bien abierto; la daga baja y la cabeza ladeada, con una media sonrisa: «obedece». La melena y la falda aún se están asentando y quedan unas chispas. Silueta compacta y vertical.",
-  C: [1.5, -24], W: [0.5, -31], N: [-0.5, -40.5], cab: [0.5, -47], inc: -14, frente: 0.6,
+  texto: "De tres cuartos de frente, carga el peso en una cadera, con la mano en ella y el codo bien abierto; la daga baja y la cabeza ladeada, con una media sonrisa: «obedece». La melena y la falda aún se están asentando y quedan unas chispas. Silueta compacta y vertical.",
+  C: [1.5, -24], W: [0.5, -31], N: [-0.5, -40.5], cab: [0.5, -47], inc: -14, frente: 1,
   cara: { ojos: "entornados", boca: "sonrisa" }, pelo: [1, 1],
-  // el codo bien abierto hacia delante y la mano en la cadera
-  bD: { h: [0.5, -39], c: [8, -34.5], m: [4.5, -27], tipo: "puno" },
-  bL: { h: [-2.5, -39], c: [-5, -32.5], m: [-4.5, -26], tipo: "agarre" },
+  // la mano en la cadera de este lado (el de atrás, de tres cuartos) y el codo bien abierto
+  bD: { h: [-4, -39], c: [-10, -34.5], m: [-5, -27.5], tipo: "puno" },
+  bL: { h: [4, -39], c: [6, -32.5], m: [5.5, -26], tipo: "agarre" },
   // el peso en la pierna de delante, la otra suelta y un poco cruzada
   pL: pz([3, -24], [4, -1], [8.5, 0]), pD: pz([0, -24], [2, -1.5], [6, 0]),
   daga: { mano: "L", ang: 118 }, falda: { vuelo: [2, 0] },

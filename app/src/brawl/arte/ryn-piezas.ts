@@ -13,7 +13,8 @@ import type { V } from "./torvrena-fuerte.ts";
    La estación del Paso feérico es una por partida y se elige con la paleta (docs/brawl/ryn-kit.md). Otoño es la del
    fanart. Valores separados: piel clara, pelo bastante más oscuro, el corpiño cálido contra la falda fría. */
 const OTONO = {
-  piel: "#f1d0b9", pielS: "#d4a389", pielL: "#fbe4d5", rubor: "#e8a29a",
+  // morena cálida, como en los fanarts a color (24-dic-2026: «ryn es más morenita»)
+  piel: "#d39a6e", pielS: "#ad7550", pielL: "#e6b48a", rubor: "#c97866",
   pelo: "#6e4e3c", peloS: "#4a3127", peloL: "#a88e78",
   ojo: "#e69a2e", ojoS: "#9c6318", blanco: "#fbf5ea", ceja: "#3e2a20", labio: "#c98478",
   corpino: "#f5ae55", corpinoS: "#cf8634", corpinoL: "#ffd08c", banda: "#5c7a2c", bandaS: "#3f5720",
@@ -71,57 +72,60 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
 }
 export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraRyn = {}, pelo: V = [0, 0]): { boca: V } {
   const { H } = marco(piv, inc);
-  const oreja = () => {
-    // la oreja larga de eladrin: sale del lado de la cabeza hacia atrás y un poco arriba, por encima del pelo (como en
-    // los retratos), con sus dos pendientes; tapada por el pelo apenas se veía la punta
-    poligono(g, [H(-1, 2.4), H(-2.4, 3.6), H(-12.5, 5.6), H(-11.8, 4.6), H(-3.4, -0.2), H(-1.4, 0)], RYN.piel);
-    linea(g, ...H(-2.6, 1.6), ...H(-10.6, 4.6), RYN.pielS, 1);
-    for (const p of [H(-4.6, 1.6), H(-6.8, 2.6)]) rect(g, Math.round(p[0]), Math.round(p[1]), 1, 1, RYN.plata);
-  };
-  // la cara: frente, nariz pequeña, barbilla
-  poligono(g, [H(-3.6, 5), H(1, 6), H(4.4, 4.6), H(5.4, 1.6), H(6, -0.4), H(5.2, -1), H(5.2, -3), H(3.6, -4.8), H(1, -5.4), H(-2, -4), H(-3.8, -1)], RYN.piel);
-  poligono(g, [H(-3.8, -1), H(-2, -4), H(1, -5.4), H(-1, -2.4)], RYN.pielS);
-  rect(g, Math.round(H(6, -0.4)[0]), Math.round(H(6, -0.4)[1]), 1, 1, RYN.pielS);
-  if (cara.rubor !== false) rect(g, Math.round(H(1.6, -1.6)[0]), Math.round(H(1.6, -1.6)[1]), 1, 1, RYN.rubor);
-  // los ojos grandes de los fanarts: ámbar con brillo y la línea de las pestañas; el lejano asoma junto a la nariz
+  /* De tres cuartos de frente, como Torvrena y Cassius (24-dic-2026: de perfil puro desentonaba): la cara mira a la
+     cámara y un poco hacia delante, con los dos ojos enteros; la oreja de este lado sale hacia atrás y la del otro
+     asoma por delante, detrás de la cara, como en los retratos con las dos orejas abiertas */
+  const px = (p: V, c: string, w = 1, h = 1) => rect(g, Math.round(p[0]), Math.round(p[1]), w, h, c);
+  // la oreja del otro lado apunta hacia el fondo: se ve corta, en escorzo, una punta ancha que asoma por detrás del pelo
+  // (larga y fina parecía una antena)
+  poligono(g, [H(3.6, 5.2), H(9.2, 7.6), H(8.8, 8.4), H(5.4, 2.6)], RYN.piel);
+  linea(g, ...H(5, 4.4), ...H(8.4, 7.4), RYN.pielS, 1);
+  // la cara: frente, mejillas, barbilla; la mejilla de este lado, en sombra
+  poligono(g, [H(-3.4, 5), H(1.5, 6), H(4.8, 5), H(6, 2), H(6.2, -0.2), H(5.6, -2.6), H(3.8, -4.8), H(1.2, -5.6), H(-1.6, -4.4), H(-3.6, -1)], RYN.piel);
+  poligono(g, [H(-3.6, -1), H(-1.6, -4.4), H(1.2, -5.6), H(-1, -2.6), H(-2.4, 0.6)], RYN.pielS);
+  px(H(5.6, -0.4), RYN.pielS);
+  if (cara.rubor !== false) { px(H(-0.4, -1.6), RYN.rubor); px(H(4.4, -1.4), RYN.rubor); }
+  // los ojos grandes de los fanarts: ámbar con su brillo, cada uno con su pestaña
   const ojos = cara.ojos ?? "abiertos";
   const ojo = (c: V, ancho: number) => {
     const x = Math.round(c[0]), y = Math.round(c[1]);
     if (ojos === "cerrados") { linea(g, x - 1, y + 1, x + ancho - 2, y + 1, RYN.ceja, 1); return; }
-    // el blanco, el iris ámbar con su pupila y la pestaña de arriba (solo sobre el ojo: si cruzaba de un ojo al otro,
-    // los dos ojos se leían como unas gafas de sol)
     if (ojos === "abiertos") rect(g, x - 1, y, ancho, 2, RYN.blanco);
     rect(g, x, y + (ojos === "entornados" ? 1 : 0), Math.max(1, ancho - 1), ojos === "entornados" ? 1 : 2, RYN.ojo);
     if (ojos === "abiertos") rect(g, x, y + 1, 1, 1, RYN.ojoS);
     linea(g, x - (ojos === "entornados" ? 0 : 1), y - (ojos === "entornados" ? 0 : 1), x + ancho - 2, y - (ojos === "entornados" ? 0 : 1), RYN.ceja, 1);
   };
-  ojo(H(2.2, 1.6), 3);
-  ojo(H(4.8, 1.8), 2);
+  ojo(H(0.8, 1.6), 3);
+  ojo(H(4.3, 1.8), 3);
   // cejas: tranquilas o con el ceño (bajan hacia la nariz)
-  if (cara.ceno) { linea(g, ...H(0.8, 4.4), ...H(3, 3.6), RYN.peloS, 1); linea(g, ...H(4.8, 3.8), ...H(5.8, 4.2), RYN.peloS, 1); }
-  else { linea(g, ...H(0.8, 4.2), ...H(2.8, 4.4), RYN.peloS, 1); linea(g, ...H(4.8, 4.4), ...H(5.6, 4.2), RYN.peloS, 1); }
-  // los dos piercings de la ceja, por fuera
-  for (const p of [H(0.2, 4.6), H(-0.4, 3.4)]) rect(g, Math.round(p[0]), Math.round(p[1]), 1, 1, RYN.plata);
-  // la boca
+  if (cara.ceno) { linea(g, ...H(-0.6, 4.2), ...H(2, 3.4), RYN.peloS, 1); linea(g, ...H(3.6, 3.6), ...H(5.6, 4.4), RYN.peloS, 1); }
+  else { linea(g, ...H(-0.6, 4), ...H(1.8, 4.3), RYN.peloS, 1); linea(g, ...H(3.6, 4.3), ...H(5.6, 4.1), RYN.peloS, 1); }
+  // los dos piercings de la ceja, por fuera de la de este lado
+  px(H(-1.4, 4.8), RYN.plata); px(H(-1.8, 3.6), RYN.plata);
+  // la boca, entre los dos ojos
   const boca = cara.boca ?? "seria";
   if (boca === "orden") {
-    poligono(g, [H(3.2, -2.6), H(5.2, -2.4), H(5, -4.2), H(3.6, -4)], RYN.ceja);
-    rect(g, Math.round(H(4, -2.8)[0]), Math.round(H(4, -2.8)[1]), 1, 1, RYN.blanco);
-  } else if (boca === "o") rect(g, Math.round(H(4.2, -3.2)[0]), Math.round(H(4.2, -3.2)[1]), 2, 2, RYN.ceja);
-  else if (boca === "sonrisa") linea(g, ...H(2.6, -2.6), ...H(4.2, -3.2), RYN.labio, 1), linea(g, ...H(2.4, -2.2), ...H(2.6, -2.6), RYN.labio, 1);
-  else linea(g, ...H(3, -3), ...H(4.2, -3), RYN.labio, 1);
-  // el piercing del labio
-  const pl = H(3.8, -4.2); rect(g, Math.round(pl[0]), Math.round(pl[1]), 1, 1, RYN.plata);
-  // el pelo de delante: la coronilla con volumen, el flequillo en picos sobre la frente y un mechón ondulado que cae
-  // delante de la oreja
+    poligono(g, [H(1.8, -2.6), H(4, -2.6), H(3.8, -4.4), H(2.2, -4.2)], RYN.ceja);
+    px(H(2.6, -2.8), RYN.blanco);
+  } else if (boca === "o") px(H(2.6, -3.2), RYN.ceja, 2, 2);
+  else if (boca === "sonrisa") { linea(g, ...H(1.6, -2.8), ...H(3.8, -3.2), RYN.labio, 1); px(H(1.4, -2.4), RYN.labio); }
+  else linea(g, ...H(2, -3), ...H(3.6, -3), RYN.labio, 1);
+  px(H(2.8, -4.4), RYN.plata);
+  // el pelo de delante: la coronilla con volumen, el flequillo en picos sobre la frente
   const vp: V = [pelo[0] * 0.5, pelo[1] * 0.5];
-  poligono(g, curvaSuave([H(-6.5, 1), H(-7, 5.5), H(-4.5, 9.2), H(0, 10.2), H(4.2, 8.6), H(6.6, 5.4), H(6.2, 3.8), H(4.6, 4.8), H(3.6, 3.6), H(2.2, 5), H(1, 4), H(-0.4, 5.4), H(-2.2, 3.4)], 3), RYN.pelo);
+  poligono(g, curvaSuave([H(-6.5, 1), H(-7, 5.5), H(-4.5, 9.2), H(0, 10.2), H(4.2, 8.6), H(6.8, 5.4), H(6.4, 3.8), H(4.8, 4.8), H(3.6, 3.6), H(2.2, 5), H(1, 4), H(-0.4, 5.4), H(-2.2, 3.4)], 3), RYN.pelo);
   linea(g, ...H(-4, 8.4), ...H(2.4, 9.4), RYN.peloL, 1);
   linea(g, ...H(-5.6, 6), ...H(-1.4, 8.6), RYN.peloL, 1);
-  oreja();
-  poligono(g, curvaSuave([H(-2, 4), sum(H(-0.6, -1), vp), sum(H(-2.2, -6), vp), sum(H(-0.8, -10), vp), sum(H(-2.4, -10.6), vp), sum(H(-3.8, -6), vp), sum(H(-3.2, -1), vp), H(-3.8, 3)], 3), RYN.pelo);
-  linea(g, ...H(-2.4, 2), ...sum(H(-2, -7), vp), RYN.peloS, 1);
-  return { boca: H(5, -3) };
+  // la oreja de este lado: larga hacia atrás, por encima del pelo, con la fila de aritos del borde (los fanarts)
+  poligono(g, [H(-1.6, 2.4), H(-3, 3.6), H(-12.5, 5.6), H(-11.8, 4.6), H(-3.8, -0.2), H(-2, 0)], RYN.piel);
+  linea(g, ...H(-3.2, 1.6), ...H(-10.6, 4.6), RYN.pielS, 1);
+  for (const p of [H(-4.6, 0.6), H(-6.6, 1.6), H(-8.6, 2.6)]) px(p, RYN.plata);
+  // los dos mechones que enmarcan la cara: el de este lado cae delante de la oreja; el del otro, por el borde de la cara
+  poligono(g, curvaSuave([H(-2.4, 4), sum(H(-1.2, -1), vp), sum(H(-2.6, -6), vp), sum(H(-1.4, -10), vp), sum(H(-3, -10.6), vp), sum(H(-4.2, -6), vp), sum(H(-3.6, -1), vp), H(-4.2, 3)], 3), RYN.pelo);
+  linea(g, ...H(-2.8, 2), ...sum(H(-2.4, -7), vp), RYN.peloS, 1);
+  poligono(g, curvaSuave([H(5.4, 4), sum(H(6.6, -1), vp), sum(H(6, -6.5), vp), sum(H(7.2, -11), vp), sum(H(5.6, -11.4), vp), sum(H(4.8, -6), vp), sum(H(5.2, -1.4), vp), H(4.6, 3)], 3), RYN.pelo);
+  linea(g, ...H(5.8, 2), ...sum(H(5.8, -8), vp), RYN.peloL, 1);
+  return { boca: H(3, -3.4) };
 }
 
 /* ---------- Cuerpo ----------
@@ -139,16 +143,18 @@ export function torsoRyn(g: CanvasRenderingContext2D, N: V, W: V, frente = 0.4):
   // cuello
   poligono(g, [T(N, -1.6, 3.2), T(N, 1.8, 3.2), T(N, 2, -1), T(N, -1.6, -1)], RYN.pielS);
   // el corpiño: hombros, el pecho que se adelanta y el talle; la cara de atrás en sombra
-  const pecho = T(lerp(N, W, 0.45), 3.6 + frente, 0);
-  poligono(g, [T(N, -3.8, 0), T(N, 2.6 + frente, 0), pecho, T(W, 2.8, 0), T(W, -3, 0)], RYN.corpino);
-  poligono(g, [T(N, -3.8, 0), T(N, -1.2, 0), T(W, -0.8, 0), T(W, -3, 0)], RYN.corpinoS);
+  // de tres cuartos de frente se ve más ancho (los dos hombros); de perfil, estrecho y con el pecho adelantado
+  const ancho = 3.8 + frente * 1.4, pecho = T(lerp(N, W, 0.45), 3.6 + (1 - frente) * 0.8, 0);
+  poligono(g, [T(N, -ancho, 0), T(N, ancho - 0.6, 0), pecho, T(W, 2.8 + frente * 0.6, 0), T(W, -3 - frente * 0.6, 0)], RYN.corpino);
+  poligono(g, [T(N, -ancho, 0), T(N, -ancho + 2.2, 0), T(W, -1.6, 0), T(W, -3 - frente * 0.6, 0)], RYN.corpinoS);
   linea(g, ...T(N, 1.2, -1.5), ...T(lerp(N, W, 0.55), 2.2, 0), RYN.corpinoL, 1);
-  // el escote cuadrado con su ribete claro
-  poligono(g, [T(N, -0.6, -0.5), T(N, 2.8 + frente, -0.5), T(N, 3 + frente, -3.2), T(N, -0.4, -3.2)], RYN.piel);
-  linea(g, ...T(N, -0.6, -3.4), ...T(N, 3.1 + frente, -3.4), RYN.mangaL, 1);
+  // el escote cuadrado con su ribete claro, más centrado cuanto más de frente
+  const e0 = -1.4 - frente * 1.2, e1 = 2.4 + frente * 0.6;
+  poligono(g, [T(N, e0, -0.5), T(N, e1, -0.5), T(N, e1 + 0.2, -3.2), T(N, e0 + 0.2, -3.2)], RYN.piel);
+  linea(g, ...T(N, e0, -3.4), ...T(N, e1 + 0.3, -3.4), RYN.mangaL, 1);
   // la banda verde del talle
-  poligono(g, [T(W, -3.2, 0.8), T(W, 3, 0.8), T(W, 3, -1), T(W, -3.2, -1)], RYN.banda);
-  linea(g, ...T(W, -3.2, -1), ...T(W, 3, -1), RYN.bandaS, 1);
+  poligono(g, [T(W, -3.4 - frente * 0.6, 0.8), T(W, 3.2 + frente * 0.6, 0.8), T(W, 3.2 + frente * 0.6, -1), T(W, -3.4 - frente * 0.6, -1)], RYN.banda);
+  linea(g, ...T(W, -3.4 - frente * 0.6, -1), ...T(W, 3.2 + frente * 0.6, -1), RYN.bandaS, 1);
 }
 
 /* La falda larga: tela desde el talle hasta los tobillos, en forma de A. El bajo es una curva de cinco puntos que se
@@ -206,7 +212,7 @@ export function brazoRyn(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cer
   manoRyn(g, m, dc, cerca, tipo);
 }
 export function manoRyn(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolean, tipo: ManoRyn): void {
-  const k = cerca ? RYN.piel : RYN.pielS, ks = cerca ? RYN.pielS : "#b0826b";
+  const k = cerca ? RYN.piel : RYN.pielS, ks = cerca ? RYN.pielS : "#8c5c3e";
   const n: V = [-dir[1], dir[0]];
   if (tipo === "senala") {
     // el índice estirado que señala; los demás dedos recogidos
@@ -225,7 +231,7 @@ export function manoRyn(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolea
 }
 /* Pierna: bajo la falda solo asoman la pantorrilla y el zapato; con la falda levantada se ve la pierna entera */
 export function piernaRyn(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, cerca: boolean): void {
-  const k = cerca ? RYN.piel : RYN.pielS, ks = cerca ? RYN.pielS : "#b0826b";
+  const k = cerca ? RYN.piel : RYN.pielS, ks = cerca ? RYN.pielS : "#8c5c3e";
   miembro(g, cad, rod, 2.4, 1.8, k, ks, null, 0, -1);
   miembro(g, rod, tob, 1.8, 1.3, k, ks, null, 0, -1);
   const d = uni(res(punta, tob)), n: V = [-d[1], d[0]];

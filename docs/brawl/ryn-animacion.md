@@ -39,5 +39,17 @@ Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×8:
 - **Falda:** con poco vuelo se leía como un tubo. Ahora es en A, estrecha en el talle y con vuelo abajo.
 - **Remate:** se parecía al aplomo. Ahora carga el peso en una cadera, con el codo abierto y la cabeza ladeada.
 
+Tus correcciones del 24-dic-2026:
+- **«Demasiado de perfil» en comparación con los demás.** Ahora va de tres cuartos de frente, como Torvrena y Cassius:
+  - la cara mira a la cámara con los dos ojos enteros;
+  - la oreja de este lado sale hacia atrás y la del otro asoma en escorzo por detrás del pelo;
+  - un mechón enmarca la cara por cada lado;
+  - el corpiño se ve ancho, con el escote centrado;
+  - el hombro cercano queda en el lado de atrás del torso y el lejano en el de delante, así que cada brazo va a un lado;
+  - las piernas, separadas.
+  
+  En la orden se gira de perfil al soltarla, como manda la regla de giro de un golpe.
+- **«Ryn es más morenita».** La piel es ahora morena cálida, como en los fanarts a color. Además, la oreja lleva la fila de aritos del borde que se ve en los dibujos de cuerpo entero.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 

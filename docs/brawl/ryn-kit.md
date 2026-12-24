@@ -64,7 +64,8 @@ Ryn no es fuerte (Fuerza 10) ni dura (49 PV). Su arma es el Carisma (20). Pelea 
 Del fanart «la ryn y su nueva ropita» (`assets/fanarts/la_ryn_y_su_nueva_ropita.png`), que muestra su ropa, y de tus retratos:
 - **Pelo:** castaño, largo y muy ondulado, con mechas claras.
 - **Ojos:** ámbar.
-- **Orejas:** largas y puntiagudas de elfa, con pendientes.
+- **Piel:** morena cálida (te lo corregí al verlo: «ryn es más morenita»).
+- **Orejas:** largas y puntiagudas de elfa, con una fila de aritos a lo largo del borde.
 - **Piercings:** dos bolitas en la ceja y otra en el labio.
 - **Gargantilla:** verde, con una anilla.
 - **Vestido:** corpiño naranja con escote cuadrado y mangas abullonadas, falda larga verde y mangas largas sueltas de color verde salvia.
