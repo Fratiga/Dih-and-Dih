@@ -65,5 +65,10 @@ Quinta ronda (24-dic-2026):
 - **La boca del remate se veía enorme:** de tres cuartos usaba el ancho de perfil. Ahora se estrecha y se centra bajo la nariz.
 - **El pelo, como en la ilustración:** volumen arriba peinado hacia atrás, un remolino que sobresale sobre la frente, puntas sueltas en la nuca, una patilla corta, el mechón cayendo en dos puntas y luces y sombras siguiendo el peinado. Antes era un casco liso. La oreja va ahora por encima del pelo, para que el pelo nuevo no la tape.
 
+Sexta ronda (24-dic-2026): «se ve re deforme aún». El fallo era de construcción: la cabeza estaba hecha con polígonos que se estiraban según la vista, y salía ancha y plana, como un ladrillo, con los ojos pegados sobre un perfil y el pelo como una tapa. Ahora está dibujada a mano, píxel a píxel, en un lienzo pequeño y girada entera, con la misma técnica que la de Torvrena pero con su propio diseño:
+- **De tres cuartos:** la cara alargada, con la mandíbula estrecha y la barbilla en punta; los dos ojos oscuros con su brillo; las cejas, la de delante levantada; la nariz que asoma por delante y su sombra; y la sonrisa con los dientes, el colmillo y las comisuras hacia arriba.
+- **De perfil:** con su nariz, su barbilla y la nuca corta.
+- **En las dos:** el pelo con volumen, el remolino que sobresale y el mechón en dos puntas, y la oreja larga de elfo por encima del pelo.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego y, después, el repertorio por bloques.
 

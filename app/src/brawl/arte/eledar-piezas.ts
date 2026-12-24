@@ -32,83 +32,84 @@ export type Palo = "bastos" | "copas" | "oros" | "espadas";
 export const COLOR_PALO: Record<Palo, string> = { bastos: "#ff8a3d", copas: "#8fdcff", oros: "#ffd54a", espadas: "#c49bff" };
 
 /* ---------- Cabeza ----------
-   piv: centro de la cara. inc: inclinación (radianes, + mira abajo). La cara de perfil o tres cuartos mirando hacia
-   delante (+x): la oreja larga de elfo hacia atrás y arriba, el mechón cayendo sobre la frente y la sonrisa ancha. */
+   Dibujada a mano, píxel a píxel, en un lienzo pequeño (como la de Torvrena) y girada entera con la inclinación: una
+   versión de tres cuartos y otra de perfil, cada una con su diseño. Construida con polígonos que se estiraban según la
+   vista, salía deforme (24-dic-2026, el usuario: «se ve re deforme»): ancha y plana, con los ojos pegados sobre un perfil.
+   piv: centro de la cara. inc: inclinación (radianes, + mira abajo). vista: 0 de perfil, 1 de tres cuartos. */
 export interface CaraEledar {
   boca?: "sonrisa" | "abierta" | "seria";
   ojo?: "abierto" | "guino" | "cerrado";
 }
+let lienzoCabE: CanvasRenderingContext2D | null = null;
 export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraEledar = {}, vista = 0): { boca: V } {
-  // vista: 0 de perfil, 1 de tres cuartos de frente (los dos ojos, la cara más ancha hacia atrás y la sonrisa centrada)
-  const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]], k = Math.max(0, Math.min(1, vista));
-  const H = (a: number, b: number): V => sum(sum(piv, por(d, a)), por(u, b));
-  const atras = -4 - 1.4 * k;   // hasta dónde llega la cara por detrás (en tres cuartos se ve más mejilla)
-  // el pelo de atrás, por detrás de la cara (la nuca)
-  poligono(g, [H(-5.8, 5.4), H(-6.8, 1), H(-5.8, -3.4), H(-3, -4), H(-2.4, 2)], ELE.pelo);
-  // la cara: frente, nariz, labios, barbilla y mandíbula. Rasgos pocos y rotundos, como los de Torvrena y Cassius
-  // (24-dic-2026, el usuario: «la cara se ve rara»): ojos grandes y oscuros con su brillo, cejas, una sombrita bajo la
-  // nariz, la sonrisa con una sola fila de dientes, y la sombra solo como una línea en la mandíbula (antes era una mancha
-  // malva que parecía barba, con un píxel suelto que parecía un grano)
-  poligono(g, [H(-3.6, 5.2), H(2.6, 6.2), H(5.6, 3.6), H(7 - 0.6 * k, 0.6), H(5.8 - 0.4 * k, -0.4), H(6 - 0.4 * k, -2.4), H(5, -3.8), H(3, -5.8), H(0, -6), H(atras + 1.4, -3.6), H(atras, 0.4)], ELE.piel);
-  linea(g, ...H(atras + 0.6, -1.4), ...H(0, -5.4), ELE.pielS, 1);
-  // la nariz: la sombra de debajo y del lado de atrás
-  const na = 6.2 - 0.9 * k;
-  linea(g, ...H(na - 1.2, -0.6), ...H(na - 0.2, -0.6), ELE.pielS, 1);
-  // los ojos: pestañas oscuras encima, iris oscuro gris azulado con un brillo blanco; en tres cuartos, el lejano más
-  // pequeño junto a la nariz
-  const ojo = cara.ojo ?? "abierto";
-  const ojos: [number, number][] = k > 0.4 ? [[0.2, 2], [4.4, 1]] : [[2.6, 2]];   // con el puente de la nariz entre los dos
-  ojos.forEach(([a, w], i) => {
-    const o = H(a, 1), x = Math.round(o[0]), y = Math.round(o[1]);
-    const abierto = ojo === "abierto" || (ojo === "guino" && i === 1);
-    if (abierto) {
-      rect(g, x, y, w, 2, ELE.ojo);
-      rect(g, x, y, 1, 1, "#ffffff");
-      rect(g, x - (i === 0 ? 1 : 0), y - 1, w + (i === 0 ? 1 : 0), 1, ELE.ojoS);
-    } else if (ojo === "guino") {
-      rect(g, x - 1, y, 1, 1, ELE.ojoS); rect(g, x, y - 1, w, 1, ELE.ojoS); rect(g, x + w, y, 1, 1, ELE.ojoS);
-    } else rect(g, x - 1, y, w + 2, 1, ELE.ojoS);
-    // la ceja, gruesa y algo levantada (chulería), con una fila de piel entre ella y el ojo
-    // (cada una solo sobre su ojo, con hueco entre las dos: juntas, con el mechón, eran una barra de lado a lado)
-    rect(g, x, y - 3, w, 1, ELE.pelo);
-    if (i === 0) rect(g, x - 1, y - 2, 1, 1, ELE.pelo);
-  });
-  // la boca: la sonrisa ancha con una sola fila de dientes y el colmillo. De perfil llega hasta casi la mejilla; de
-  // tres cuartos se estrecha y se centra bajo la nariz (con el ancho de perfil, en el remate se veía enorme)
-  const m0 = 1 + 1.6 * k, m1 = 6.2 - 1.1 * k, mm = (m0 + m1) / 2;
-  const boca = cara.boca ?? "sonrisa";
-  if (boca === "sonrisa") {
-    poligono(g, [H(m1, -1.4), H(mm, -1.9), H(m0, -1.4), H(m0 + 0.6, -2.3), H(m0 + 1.2, -2.8), H(m1 - 1, -2.7), H(m1 - 0.4, -2.1)], ELE.boca);
-    linea(g, ...H(m1 - 0.6, -2), ...H(m0 + 0.8, -2.1), ELE.dientes, 1);
-    const cm = H(m1 - 1.4, -2.6); rect(g, Math.round(cm[0]), Math.round(cm[1]), 1, 1, ELE.dientes);
-  } else if (boca === "abierta") {
-    poligono(g, [H(m1, -1.4), H(mm, -1.9), H(m0 + 0.4, -1.6), H(m0 + 1, -4), H(m1 - 0.8, -4)], ELE.boca);
-    linea(g, ...H(m1 - 0.6, -2), ...H(m0 + 1.2, -2.1), ELE.dientes, 1);
-  } else linea(g, ...H(m1 - 0.4, -2.2), ...H(m0 + 1, -2.5), ELE.boca, 1);
-  // el pelo de arriba, como en la ilustración: volumen arriba peinado hacia atrás, un remolino que sobresale sobre la
-  // frente, puntas sueltas en la nuca, la patilla delante de la oreja y el mechón que cae en dos puntas. Las luces y
-  // las sombras siguen la dirección del peinado (antes era un casco liso con una sola raya de luz)
-  poligono(g, curvaSuave([H(-5.8, 5.2), H(-6.9, 6.4), H(-5.6, 8.4), H(-3, 10), H(0.6, 10.8), H(3.8, 10.4), H(6.2, 9), H(7.6, 7.2), H(6.4, 6.4), H(5, 6.2), H(2.6, 6.1), H(0, 6.2), H(-2.2, 5.2), H(-3.2, 3.4)], 3), ELE.pelo);
-  // las puntas de la nuca
-  poligono(g, [H(-5.2, 5.6), H(-7.2, 4.4), H(-5.8, 3.6)], ELE.pelo);
-  poligono(g, [H(-5.4, 3.8), H(-6.6, 2), H(-5, 1.8)], ELE.peloS);
-  // la patilla, corta y en el borde de la cara (larga y metida en la mejilla parecía una raya en la cara)
-  poligono(g, [H(atras + 0.4, 4.6), H(atras + 1.6, 4.4), H(atras + 1.4, 2.6), H(atras + 0.4, 2.8)], ELE.pelo);
-  // sombra bajo el remolino, sobre la frente
-  linea(g, ...H(0.2, 6.6), ...H(5.4, 6.8), ELE.peloS, 1);
-  // el mechón que cae sobre la frente, en dos puntas, sin llegar a los ojos
-  poligono(g, [H(3.8 - k, 7), H(6 - k, 6.6), H(5.6 - k, 4.6), H(4.9 - k, 5.6), H(4.2 - k, 4.3), H(3.4 - k, 5.8)], ELE.pelo);
-  linea(g, ...H(5.2 - k, 6.6), ...H(5.4 - k, 5), ELE.peloS, 1);
-  // las luces: mechones peinados hacia atrás
-  linea(g, ...H(-3.8, 8.8), ...H(0.4, 10.2), ELE.peloL, 1);
-  linea(g, ...H(1.4, 10), ...H(5.2, 9.2), ELE.peloL, 1);
-  linea(g, ...H(-1.6, 7.6), ...H(2.4, 8.6), ELE.peloL, 1);
-  // la oreja de elfo, por encima del pelo (como en la ilustración; debajo, el pelo nuevo la tapaba): larga, en punta
-  // hacia atrás y arriba, con su sombra malva
-  const oa = -1.6 - 1.4 * k;
-  poligono(g, [H(oa, 1.6), H(oa - 7.8, 6.6), H(oa - 5, 3), H(oa - 0.8, -1.2)], ELE.piel);
-  linea(g, ...H(oa - 0.6, 0.6), ...H(oa - 6, 4.8), ELE.pielS, 1);
-  return { boca: H(mm, -2.6) };
+  if (!lienzoCabE) { const c = document.createElement("canvas"); c.width = 48; c.height = 48; lienzoCabE = c.getContext("2d")!; }
+  const h = lienzoCabE, X = 24, Y = 24;
+  h.clearRect(0, 0, 48, 48);
+  const R = (x: number, y: number, w: number, hh: number, c: string) => rect(h, X + x, Y + y, w, hh, c);
+  const tres = vista >= 0.5;
+  const ojoAbierto = (x: number, i: number) => {
+    const guino = cara.ojo === "guino" && i === 0, cerrado = cara.ojo === "cerrado";
+    if (guino || cerrado) { R(x - 1, -1, 1, 1, ELE.ojoS); R(x, -2, 2, 1, ELE.ojoS); R(x + 2, -1, 1, 1, ELE.ojoS); return; }
+    R(x, -1, 2, 2, ELE.ojo); R(x, -1, 1, 1, "#ffffff");        // iris oscuro con su brillo
+    R(x - (i === 0 ? 1 : 0), -2, 3, 1, ELE.ojoS);               // pestañas
+  };
+  // la boca: la sonrisa ancha con los dientes de arriba y el colmillo
+  const boca = (x: number) => {
+    if (cara.boca === "abierta") { R(x, 4, 5, 3, ELE.boca); R(x, 4, 5, 1, ELE.dientes); return; }
+    if (cara.boca === "seria") { R(x + 1, 5, 3, 1, ELE.pielSS); return; }
+    R(x - 1, 3, 1, 1, ELE.boca); R(x + 5, 3, 1, 1, ELE.boca);    // las comisuras, hacia arriba
+    R(x, 4, 5, 2, ELE.boca); R(x, 4, 5, 1, ELE.dientes); R(x + 3, 5, 1, 1, ELE.dientes);
+  };
+  if (tres) {
+    // la cara: alargada, con la mandíbula estrecha y la barbilla en punta
+    R(-5, -6, 11, 11, ELE.piel); R(-4, 5, 9, 1, ELE.piel); R(-3, 6, 7, 1, ELE.piel); R(-1, 7, 4, 1, ELE.piel);
+    R(6, 0, 1, 2, ELE.piel);                                     // la nariz asoma por delante
+    R(-5, -3, 1, 8, ELE.pielS); R(-4, 5, 1, 1, ELE.pielS); R(-3, 6, 2, 1, ELE.pielS); R(-1, 7, 1, 1, ELE.pielS);
+    R(4, 2, 2, 1, ELE.pielS);                                    // la sombra bajo la nariz
+    R(-3, 2, 1, 1, ELE.pielL);
+    ojoAbierto(-2, 0); ojoAbierto(3, 1);
+    R(-3, -4, 3, 1, ELE.pelo); R(3, -4, 3, 1, ELE.pelo); R(5, -5, 1, 1, ELE.pelo);   // cejas, la de delante levantada
+    boca(0);
+    // el pelo: volumen arriba peinado hacia atrás, remolino sobre la frente, la nuca corta con puntas
+    R(-4, -12, 8, 1, ELE.pelo); R(-6, -11, 12, 1, ELE.pelo); R(-7, -10, 15, 3, ELE.pelo); R(-7, -7, 16, 1, ELE.pelo);
+    R(-8, -9, 2, 9, ELE.pelo); R(-9, -6, 1, 5, ELE.pelo); R(-8, 0, 1, 2, ELE.pelo);
+    R(-6, -6, 4, 1, ELE.pelo); R(-6, -5, 2, 2, ELE.pelo);        // el pelo sobre la sien
+    R(1, -6, 4, 1, ELE.pelo); R(2, -5, 2, 1, ELE.pelo); R(3, -4, 1, 1, ELE.peloS);   // el mechón, en dos puntas
+    R(0, -5, 1, 1, ELE.pelo);
+    R(8, -9, 1, 2, ELE.pelo);                                    // el remolino sobresale por delante
+    R(-3, -11, 5, 1, ELE.peloL); R(-6, -9, 4, 1, ELE.peloL); R(1, -9, 4, 1, ELE.peloL);
+    R(-1, -7, 6, 1, ELE.peloS);
+    // la oreja de elfo, larga y en punta hacia atrás y arriba, por encima del pelo
+    poligono(h, [[X - 5, Y - 2], [X - 5, Y + 2], [X - 8, Y + 1], [X - 14, Y - 7], [X - 9, Y - 3]], ELE.piel);
+    linea(h, X - 6, Y, X - 11, Y - 5, ELE.pielS, 1);
+  } else {
+    // de perfil: la cara es la parte de delante, con la nariz y la barbilla; el pelo cubre la nuca
+    R(-2, -6, 9, 11, ELE.piel); R(-1, 5, 7, 1, ELE.piel); R(1, 6, 5, 1, ELE.piel); R(3, 7, 2, 1, ELE.piel);
+    R(7, -1, 1, 3, ELE.piel);                                    // la nariz
+    R(-2, -3, 1, 8, ELE.pielS); R(1, 6, 1, 1, ELE.pielS);
+    R(6, 2, 1, 1, ELE.pielS);
+    ojoAbierto(3, 0);
+    R(2, -4, 3, 1, ELE.pelo);
+    boca(3);
+    R(-5, -12, 10, 1, ELE.pelo); R(-7, -11, 13, 1, ELE.pelo); R(-8, -10, 15, 3, ELE.pelo); R(-8, -7, 14, 1, ELE.pelo);
+    // la nuca, corta (con más pelo, de perfil hacía casco)
+    R(-8, -9, 6, 9, ELE.pelo); R(-9, -6, 1, 4, ELE.pelo); R(-8, 0, 2, 1, ELE.pelo);
+    R(3, -6, 4, 1, ELE.pelo); R(4, -5, 2, 1, ELE.pelo); R(5, -4, 1, 1, ELE.peloS);    // el mechón
+    R(7, -9, 1, 2, ELE.pelo);
+    R(-5, -11, 6, 1, ELE.peloL); R(-8, -9, 5, 1, ELE.peloL); R(1, -9, 4, 1, ELE.peloL);
+    R(-6, -4, 1, 4, ELE.peloL);
+    R(0, -7, 6, 1, ELE.peloS);
+    poligono(h, [[X - 3, Y - 2], [X - 3, Y + 2], [X - 6, Y + 1], [X - 12, Y - 7], [X - 7, Y - 3]], ELE.piel);
+    linea(h, X - 4, Y, X - 9, Y - 5, ELE.pielS, 1);
+  }
+  piv = [Math.round(piv[0]), Math.round(piv[1])];
+  g.save();
+  g.imageSmoothingEnabled = false;
+  g.translate(piv[0], piv[1]); g.rotate(inc); g.translate(-X, -Y);
+  g.drawImage(h.canvas, 0, 0);
+  g.restore();
+  const bx = tres ? 2 : 5, by = 4.5;
+  return { boca: [piv[0] + Math.cos(inc) * bx - Math.sin(inc) * by, piv[1] + Math.sin(inc) * bx + Math.cos(inc) * by] };
 }
 
 /* ---------- Torso, abrigo y camisa ----------
