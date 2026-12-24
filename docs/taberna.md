@@ -21,6 +21,8 @@ objeto en la maqueta):
 | `#establos` | El portón al Hipódromo (con la pista en directo), el espejo del Hipódromo en vivo y los Corrales con criaturas. Es la única entrada a los Corrales: la puerta del patio de Mi habitación baja aquí. |
 | `#despacho` | Solo admin: el panel, los editores de ritmo y el Concurso (cerrado al público). |
 
+**Mi habitación y los Corrales** usan el mismo motor con sus propias salas: `js/salas3d/habitacion.js` (la cama, la estantería que se llena con la colección, mazos, forja, patio con la lámpara de las crías) y `js/salas3d/corrales.js` (los seis biomas, con las criaturas en sus sitios y las fases de la cría). La página les pasa datos con `api.datos({...})` y la sala los escucha con `ctx.alDatos(fn)`; `montarSalas3D(caja, { salas, inicial, hash: false })`.
+
 Para añadir una página: ponla en `MAPA` (`js/lobby-salas.js`) en su sala y dale un objeto en `js/salas3d/salas.js` con `c.zona(grupo, "pagina.html", "Nombre")`.
 Pruebas a mano: `?hora=21&cielo=lluvia`, `?paseo=rapido`. Rendimiento: tope de píxeles, sin MSAA, 20 a 30 fps y parado fuera de pantalla.
 

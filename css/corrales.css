@@ -28,6 +28,8 @@ body.co .lb-pagina { padding-bottom: 60px; }
 .hb-e-descanso .co-hilo > i { background: #a384e6; }
 
 /* El escenario: solo dibujo */
+/* Con los corrales en 2.5D (js/salas3d/corrales.js) el dibujo plano no se ve */
+body.co-3d #coEscena { display: none; }
 .co-vista { position: relative; border: 4px ridge var(--lb-borde); background: #000; box-shadow: 6px 6px 0 #000; overflow: hidden; }
 .co-escena { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; image-rendering: pixelated; }
 .co-escena.co-entra { animation: coEntra .45s steps(4) both; }

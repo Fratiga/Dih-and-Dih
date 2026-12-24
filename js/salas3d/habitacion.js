@@ -6,7 +6,7 @@
    Datos que le pasa js/habitacion.js con api.datos(): { pct } (0 a 1, cuánto del álbum tienes) y { lampara } ("listo", "cria",
    "disponible" o "").
 ============================================================================= */
-import { PIEZAS } from "./salas.js?v=20271371";
+import { PIEZAS } from "./salas.js?v=20271373";
 
 const { estanteria, planta, silla, farol } = PIEZAS;
 

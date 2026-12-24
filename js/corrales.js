@@ -60,7 +60,22 @@
       <g class="co-bicho-in"><g transform="scale(${volteo ? -1 : 1} 1)"><image href="${sprite(carta)}" x="${-w / 2}" y="${-h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet" onerror="coFallo(this)"/></g></g></g>`;
   }
 
+  // Los mismos datos para los corrales en 2.5D (js/salas3d/corrales.js), si están montados
+  function enviar3d(c, est) {
+    const s3 = window.Corral3DActiva;
+    if (!s3 || !c) return;
+    const f = faseDe(c, est);
+    const especies = ver().especies.filter(e => e.habitat === c.habitat).sort((a, b) => (a.carta < b.carta ? -1 : 1)).map(e => {
+      const lib = e.libres.length, nombre = nombreCarta(e.carta);
+      return { carta: e.carta, estado: lib >= 2 && !e.sobrepoblada && e.en_circulacion ? "lista" : lib >= 1 ? "tengo" : "no", titulo: lib ? `${nombre}: ${lib} ${lib === 1 ? "copia libre" : "copias libres"}` : `${nombre}: aún no la tienes` };
+    });
+    const cria = c.cria ? { carta: c.cria.carta_id, fase: f, titulo: `${nombreCarta(c.cria.carta_id)} (n.º ${c.cria.numero_a} y n.º ${c.cria.numero_b})` } : null;
+    s3.datos({ habitat: c.habitat, especies, cria, descanso: est.tipo === "descanso" });
+    if (s3.sala() !== c.habitat) s3.ir(c.habitat);
+  }
+
   function colocar(c, est) {
+    enviar3d(c, est);
     const capa = $("coEscena").querySelector(".co-capa");
     if (!capa) return;
     const sitios = A.SITIOS[c.habitat] || [], pareja = A.PAREJA[c.habitat] || [];
@@ -282,6 +297,8 @@
     pintarTabs(); pintarBarra(); pintarPanel(); pintarHistorial();
     mensaje(m, err);
   }
+  // Si la maqueta 2.5D se monta después de la primera carga, pide los datos del corral que se está viendo
+  window.CorralesDatos3d = () => { if (!ver()) return; const c = actual && corral(actual); if (c) enviar3d(c, C.estado(c)); };
   async function cargar() {
     await C.cargar();
     const r = await supa.from("cartas_crias").select("carta_id, estado, cerrada, habitat").in("estado", ["nacida", "sin_cupo"]).order("cerrada", { ascending: false }).limit(6);

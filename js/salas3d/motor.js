@@ -10,8 +10,8 @@
    Rendimiento (gráfica integrada): tope de píxeles, sin MSAA, 30 fps con algo moviéndose y 20 en reposo, y se para fuera de pantalla.
 ============================================================================= */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
-import { crearTexturas } from "./texturas.js?v=20271371";
-import { SALAS } from "./salas.js?v=20271371";
+import { crearTexturas } from "./texturas.js?v=20271373";
+import { SALAS } from "./salas.js?v=20271373";
 
 export function montarSalas3D(caja, opciones = {}) {
   const base = opciones.base || "";
@@ -133,6 +133,13 @@ export function montarSalas3D(caja, opciones = {}) {
       luzAmbiente(intensidad, cielo = 0x7a6a9a, suelo = 0x3a2414) { estado.ambiente = { intensidad, cielo, suelo }; },
       puestos(lista) { estado.puestos = lista; },
       fondo(col) { estado.fondo = col; },
+      // Quita un objeto (y su zona) que la sala ya no necesita, por ejemplo las criaturas cuando cambian los datos
+      soltar(g) {
+        const i = estado.zonas.indexOf(g); if (i >= 0) estado.zonas.splice(i, 1);
+        g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.userData.compartido) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); });
+        if (g.parent) g.parent.remove(g);
+        if (encima === g) { encima = null; etiqueta.hidden = true; }
+      },
       alDatos(fn) { estado.oyentes.push(fn); try { fn(datos); } catch (e) { console.warn(e); } }
     };
     const { caja3, plano } = ctx;
@@ -527,7 +534,7 @@ export function montarSalas3D(caja, opciones = {}) {
       const h = rayo.intersectObjects([...gente.values()].map(pj => pj.malla), false)[0];
       if (h) { const p = h.object.userData.personaje, info = (window.PROTAGONISTAS || {})[clave(p.nombre)]; texto = p.nombre + (info && info.personaje ? " · " + info.personaje : ""); }
     }
-    renderer.domElement.style.cursor = z ? "pointer" : "";
+    renderer.domElement.style.cursor = z && z.userData.zona.href ? "pointer" : "";
     etiqueta.hidden = !texto;
     if (texto) {
       etiqueta.textContent = texto;
@@ -540,6 +547,7 @@ export function montarSalas3D(caja, opciones = {}) {
     const { zona: z } = bajoPuntero(ev);
     if (!z) return;
     const href = z.userData.zona.href;
+    if (!href) return;              // solo enseña su nombre (las criaturas de los corrales)
     if (href.startsWith("#")) { if (CON_HASH && location.hash !== href) location.hash = href; else construir(href.slice(1)); }
     else location.href = base + href;
   }
