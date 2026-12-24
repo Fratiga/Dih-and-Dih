@@ -1,0 +1,152 @@
+/* Brawl: la estocada a fondo de Laia (el Fuerte), su animación de referencia (docs/brawl/laia-animacion.md, §2).
+   Cada pose es un cuerpo entero descrito por sus puntos, como en Torvrena y Cassius. Coordenadas en píxeles desde los
+   pies, mirando a la derecha. D: brazo y pierna cercanos a la cámara (el estoque principal); L: lejanos (el segundo
+   estoque). Medidas: cadera a 26 px del suelo, cuello a 46, cabeza a 52; muslo 13,5 y pierna 13; brazo y antebrazo 9.
+   Orden de capas: melena, segundo estoque y brazo lejano, abrigo (espalda y faldones), piernas, torso, borde delantero
+   del abrigo, cuello de piel, cabeza, estoque principal y brazo cercano. */
+import { polvo, q, rayas } from "./torvrena-fuerte.ts";
+import type { Concepto, V } from "./torvrena-fuerte.ts";
+import { lerp } from "./torvrena-fuerte.ts";
+import { ik } from "./pixel.ts";
+import { abrigoDelante, abrigoLaia, brazoLaia, cabezaLaia, cuelloPiel, estoque, melenaLaia, piernaLaia, torsoLaia } from "./laia-piezas.ts";
+import type { CaraLaia, ManoLaia } from "./laia-piezas.ts";
+
+const gr = (x: number) => (x * Math.PI) / 180;
+
+/* ---------- La pose ---------- */
+
+export interface BrazoL { h: V; c: V; m: V; tipo: ManoLaia; ang?: number }   // ang: hacia dónde apunta su estoque (grados)
+export interface PoseL {
+  nombre: string; texto: string;
+  C: V; W: V; N: V; cab: V; inc: number;                  // inc en grados (+ mira abajo)
+  cara: CaraLaia;
+  bL: BrazoL; bD: BrazoL;
+  pL: [V, V, V, V]; pD: [V, V, V, V];                     // cadera, rodilla, tobillo, punta
+  abrigo?: V;                                             // vuelo de los faldones
+  melena?: V;                                             // vuelo de la melena
+  sinEstoqueL?: boolean; sinEstoqueD?: boolean;
+  efectos?: (g: CanvasRenderingContext2D, m: MarcasL) => void;
+  fondo?: (g: CanvasRenderingContext2D, m: MarcasL) => void;
+}
+export type MarcasL = { punta: V; puntaL: V };
+
+const Pq = (p: V): V => q(p[0], p[1]);
+
+export function pintarPoseL(g: CanvasRenderingContext2D, p: PoseL, m: MarcasL): void {
+  const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N), cab = Pq(p.cab), inc = gr(p.inc);
+  const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
+  // la melena nace en la nuca y cae por la espalda, por encima del abrigo (si va por detrás de él, no se ve y parece
+  // que lleva el pelo corto)
+  const nuca: V = [cab[0] - d[0] * 6.4 - u[0] * 0.6, cab[1] - d[1] * 6.4 - u[1] * 0.6];
+  // el segundo estoque y el brazo lejano, por detrás del cuerpo
+  if (!p.sinEstoqueL && p.bL.ang !== undefined) m.puntaL = estoque(g, Pq(p.bL.m), gr(p.bL.ang));
+  brazoLaia(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo);
+  abrigoLaia(g, N, W, C, p.abrigo ?? [0, 0]);
+  piernaLaia(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
+  piernaLaia(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
+  torsoLaia(g, N, W, C);
+  abrigoDelante(g, N, W, C, p.abrigo ?? [0, 0]);
+  cuelloPiel(g, N, inc);
+  // la melena cae por la espalda, por encima del abrigo y del cuello de piel, rozando el borde de la espalda (como en
+  // las referencias): si va por detrás del torso, solo asoma una franja y parece pelo corto
+  melenaLaia(g, nuca, 31, p.melena ?? [0, 0]);
+  cabezaLaia(g, cab, inc, p.cara);
+  if (!p.sinEstoqueD && p.bD.ang !== undefined) m.punta = estoque(g, Pq(p.bD.m), gr(p.bD.ang));
+  brazoLaia(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo);
+}
+
+export function conceptoL(p: PoseL): Concepto {
+  const m: MarcasL = { punta: [0, 0], puntaL: [0, 0] };
+  return { nombre: p.nombre, texto: p.texto, cuerpo: (g) => pintarPoseL(g, p, m), fondo: p.fondo && ((g) => p.fondo!(g, m)), efectos: p.efectos && ((g) => p.efectos!(g, m)) };
+}
+
+/* Mezcla de dos poses: puntos y ángulos se interpolan; lo que no se mezcla (la cara, la mano) lo da la más cercana */
+const mv = (a: V, b: V, k: number): V => lerp(a, b, k);
+const mn = (a: number, b: number, k: number) => a + (b - a) * k;
+const mb = (a: BrazoL, b: BrazoL, k: number): BrazoL => ({ h: mv(a.h, b.h, k), c: mv(a.c, b.c, k), m: mv(a.m, b.m, k), tipo: k < 0.5 ? a.tipo : b.tipo, ang: a.ang !== undefined && b.ang !== undefined ? mn(a.ang, b.ang, k) : (k < 0.5 ? a : b).ang });
+const mp = (a: [V, V, V, V], b: [V, V, V, V], k: number): [V, V, V, V] => [mv(a[0], b[0], k), mv(a[1], b[1], k), mv(a[2], b[2], k), mv(a[3], b[3], k)];
+export function mezclaL(a: PoseL, b: PoseL, k: number, nombre = `${a.nombre} → ${b.nombre}`): PoseL {
+  const c = k < 0.5 ? a : b;
+  return {
+    ...c, nombre, efectos: undefined, fondo: undefined,
+    C: mv(a.C, b.C, k), W: mv(a.W, b.W, k), N: mv(a.N, b.N, k), cab: mv(a.cab, b.cab, k), inc: mn(a.inc, b.inc, k),
+    bL: mb(a.bL, b.bL, k), bD: mb(a.bD, b.bD, k), pL: mp(a.pL, b.pL, k), pD: mp(a.pD, b.pD, k),
+    abrigo: mv(a.abrigo ?? [0, 0], b.abrigo ?? [0, 0], k), melena: mv(a.melena ?? [0, 0], b.melena ?? [0, 0], k),
+  };
+}
+
+/* Una pierna con la rodilla resuelta (cinemática inversa), doblada hacia delante (adelante 1) o hacia atrás (-1) */
+export function pz(cad: V, tob: V, punta: V, adelante = 1): [V, V, V, V] {
+  const a = ik(cad, tob, 13.5, 13, 1), b = ik(cad, tob, 13.5, 13, -1);
+  const rod = (a[0] - b[0]) * adelante >= 0 ? a : b;
+  return [cad, [Math.round(rod[0] * 2) / 2, Math.round(rod[1] * 2) / 2], tob, punta];
+}
+
+/* ---------- Las cuatro poses clave ---------- */
+
+/* 1. Recoge: compacta. En guardia de esgrima, de perfil, recoge el peso en la pierna de atrás y trae el estoque junto al
+   pecho, la punta hacia el rival; el segundo estoque, alzado detrás como contrapeso. Lo mira de reojo bajo el flequillo. */
+export const RECOGE: PoseL = {
+  nombre: "1. Recoge",
+  texto: "En guardia, de perfil: recoge el peso en la pierna de atrás y trae el estoque junto al pecho con la punta hacia el rival; el otro, alzado detrás. Silueta compacta, el muelle cargado.",
+  C: [-4, -24], W: [-3, -33], N: [-2, -44], cab: [0, -50], inc: 6,
+  cara: { ojo: "entorna" },
+  bD: { h: [0, -42], c: [5, -36], m: [9, -38], tipo: "agarre", ang: -8 },
+  bL: { h: [-4, -43], c: [-10, -48], m: [-12, -55], tipo: "agarre", ang: -58 },
+  pD: pz([-3, -24], [9, -1], [15, 0]), pL: pz([-5, -24], [-13, -1], [-8, 0], -1),
+  abrigo: [0, 1], melena: [1, 0],
+};
+
+/* 2. Impulso: diagonal hacia delante. La pierna de atrás lo dispara; la rodilla de delante sube y el estoque empieza a
+   salir recto. El brazo libre se va atrás. */
+export const IMPULSO: PoseL = {
+  nombre: "2. Impulso",
+  texto: "La pierna de atrás lo dispara: el cuerpo se va en diagonal hacia delante, la rodilla de delante sube y el estoque sale recto; el brazo libre se va atrás. Silueta en diagonal.",
+  C: [2, -25], W: [5, -33], N: [9, -43], cab: [12, -49], inc: 12,
+  cara: { ojo: "abierto" },
+  bD: { h: [10, -41], c: [17, -41], m: [24, -42], tipo: "agarre", ang: -4 },
+  bL: { h: [6, -42], c: [0, -45], m: [-7, -47], tipo: "agarre", ang: -165 },
+  pD: pz([3, -25], [14, -12], [19, -11]), pL: pz([1, -25], [-14, -2], [-10, 0], -1),
+  abrigo: [-6, -3], melena: [-12, -9],
+  efectos: (g) => polvo(g, q(-12, 0), -1, 3),
+};
+
+/* 3. A fondo: larga y baja. La pierna de delante doblada sobre el pie, la de atrás estirada del todo; el tronco se vuelca
+   detrás de la punta y el brazo del estoque queda en línea con ella. El brazo libre, estirado atrás y arriba de
+   contrapeso. Los faldones y la melena se van atrás. */
+export const A_FONDO: PoseL = {
+  nombre: "3. A fondo",
+  texto: "A fondo: la pierna de delante doblada sobre el pie y la de atrás estirada; el tronco y el brazo en línea con la punta del estoque, el brazo libre estirado atrás de contrapeso. Silueta larga y baja, del pie de atrás a la punta.",
+  C: [1, -19], W: [5, -27], N: [10, -37], cab: [13, -43], inc: 10,
+  cara: { ojo: "abierto", boca: "dientes" },
+  bD: { h: [12, -36], c: [21, -37], m: [30, -38], tipo: "agarre", ang: -2 },
+  bL: { h: [8, -37], c: [0, -41], m: [-7, -46], tipo: "agarre", ang: -150 },
+  pD: pz([3, -19], [20, -1], [26, 0]), pL: pz([-1, -19], [-22, -1], [-18, 0], -1),
+  abrigo: [-9, -5], melena: [-19, -15],
+  efectos: (g, m) => {
+    // la estela de la estocada, recta detrás de la punta, y un destello en ella
+    // (por encima y por debajo de la hoja, sin taparla ni tapar la mano)
+    const p = m.punta;
+    rayas(g, [[[p[0] - 18, p[1] - 3], [p[0] - 4, p[1] - 3]], [[p[0] - 16, p[1] + 3], [p[0] - 5, p[1] + 3]]]);
+    g.fillStyle = "#fff6e0"; g.fillRect(Math.round(p[0]), Math.round(p[1]) - 2, 1, 5); g.fillRect(Math.round(p[0]) - 2, Math.round(p[1]), 5, 1);
+  },
+  fondo: (g) => polvo(g, q(-20, 0), -1, 4),
+};
+
+/* 4. Vuelve: erguida. Recoge la pierna de delante, vuelve a la guardia y sacude el estoque hacia abajo; los faldones y
+   la melena se le vienen hacia delante por la inercia. */
+export const VUELVE: PoseL = {
+  nombre: "4. Vuelve",
+  texto: "Recoge la pierna de delante y vuelve a la guardia, sacudiendo el estoque hacia abajo; los faldones y la melena se le vienen hacia delante. Silueta erguida.",
+  C: [-1, -26], W: [0, -35], N: [1, -46], cab: [3, -52], inc: 2,
+  cara: { ojo: "entorna" },
+  bD: { h: [2, -44], c: [7, -38], m: [10, -34], tipo: "agarre", ang: 32 },
+  bL: { h: [-1, -44], c: [-6, -38], m: [-8, -31], tipo: "agarre", ang: 118 },
+  pD: pz([0, -26], [8, -1], [13, 0]), pL: pz([-2, -26], [-9, -1], [-4, 0], -1),
+  abrigo: [3, 1], melena: [4, 1],
+  // la sacudida: dos rayitas cortas junto a la punta, en el sentido del golpe (un arco ahí parecía una guadaña)
+  efectos: (g, m) => rayas(g, [[[m.punta[0] - 1, m.punta[1] - 7], [m.punta[0] + 2, m.punta[1] - 3]], [[m.punta[0] + 3, m.punta[1] - 8], [m.punta[0] + 5, m.punta[1] - 5]]]),
+};
+
+export const CLAVES_LAIA: PoseL[] = [RECOGE, IMPULSO, A_FONDO, VUELVE];
+export const CONCEPTOS_LAIA: Concepto[] = CLAVES_LAIA.map(conceptoL);
