@@ -14,10 +14,13 @@ export interface Reliquia { id: string; nombre: string; texto: string }
 export interface Zona { id: string; nombre: string; lugar: string; texto: string; jefe: string; requiere: string | null }
 export interface CartaLibre { ejemplar: string; carta: string; numero: number; rareza: string; afinidad: string[]; puntos: number }
 
-export interface Nodo { tipo: "combate" | "elite" | "hoguera" | "jefe"; enemigos: { u: string }[]; opcion?: number }
+export type Condicion = "tormenta" | "emboscada" | "santuario";
+export type Suceso = "buhonero" | "tallador" | "santuario" | "restos";
+export interface Nodo { tipo: "combate" | "elite" | "hoguera" | "jefe" | "misterio"; enemigos: { u: string }[]; opcion?: number; condicion?: Condicion; suceso?: Suceso; resultado?: string; reliquia?: string }
+export interface Formacion { campo: { i: number; f: "V" | "R"; c: number }[]; reserva: number[] }
 export interface Soldado { u: string; atq: number; vida: number; dado: number; cara: number }
-export interface Tirada { caras: number[]; relanzar: number; suerte: number[]; ejercito: Soldado[]; relanzado?: number }
-export interface Opcion { tipo: "estandarte" | "filo" | "escudo" | "copia" | "reliquia"; id?: string }
+export interface Tirada { caras: number[]; relanzar: number; suerte: number[]; ejercito: Soldado[]; relanzados?: number[] }
+export interface Opcion { tipo: "estandarte" | "filo" | "escudo" | "copia" | "reliquia" | "comprar" | "vender" | "ofrenda" | "rebuscar"; id?: string }
 export type Evento = (string | number | null)[];
 export interface UnidadCombate { k: number; lado: number; u: string; nombre: string; atq: number; vida: number; vmax: number; fila: "V" | "R"; col: number; estado: string; barrera: boolean; vuela: boolean }
 export interface Combate {
@@ -31,7 +34,7 @@ export interface Premio {
   carta?: { resultado: string; carta?: string; numero?: number; nombre?: string; motivo?: string };
 }
 export interface Expedicion {
-  id: string; zona: string; grado: number; estado: "ruta" | "despliegue" | "botin" | "hoguera" | "victoria" | "derrota" | "abandonada";
+  id: string; zona: string; grado: number; estado: "ruta" | "despliegue" | "botin" | "hoguera" | "evento" | "victoria" | "derrota" | "abandonada";
   paso: number; nodo: number; banderas: number; max_banderas: number; dados: string[];
   tallas: Record<string, Record<string, { copia?: number; atq?: number; vida?: number }>>; reliquias: string[];
   ruta: Nodo[][]; actual: Nodo | null; tirada: Tirada | null; opciones: Opcion[] | null; ultimo: Combate | null;

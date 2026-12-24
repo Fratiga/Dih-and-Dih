@@ -10,7 +10,7 @@ limpiar
 
 echo "== Permisos y oculto"
 for f in "hueste_estado()" "hueste_fabricar('sombra', '{}')" "hueste_empezar(gen_random_uuid(), 'mravec', 1, '{juramento}')" "hueste_ir(gen_random_uuid(), 0, 0)" \
-         "hueste_relanzar(gen_random_uuid(), 0, 0)" "hueste_combatir(gen_random_uuid(), 0)" "hueste_elegir(gen_random_uuid(), 0, 0, null)" "hueste_abandonar(gen_random_uuid())" "hueste_cronica(5)"; do
+         "hueste_relanzar(gen_random_uuid(), 0, '{0}')" "hueste_combatir(gen_random_uuid(), 0, null)" "hueste_elegir(gen_random_uuid(), 0, 0, null)" "hueste_abandonar(gen_random_uuid())" "hueste_cronica(5)"; do
   contiene "sin sesión no se puede llamar a $(printf '%s' "$f" | cut -d'(' -f1)" "$(anonimo "select $f;")" "permission denied"
 done
 for f in "hueste_i_combate('[]', '[]')" "hueste_i_ruta('mravec', 1)" "hueste_i_terminar(null::hueste_expediciones, true)" "hueste_i_cartas_libres('$U1')" "hueste_i_encuentro('mravec', 1, 1, 'combate')"; do
@@ -65,12 +65,47 @@ como $U1 "select hueste_ir('$E', 0, 0);" >/dev/null
 contiene "repetir la misma acción con el paso viejo se rechaza sin aplicar nada" "$(como $U1 "select hueste_ir('$E', 0, 0);")" "ya avanzó"
 comprobar "tras elegir camino hay tirada con un resultado por dado y su ejército" "despliegue|4|t" "$(sql "select estado, jsonb_array_length(tirada -> 'caras'), jsonb_array_length(tirada -> 'ejercito') between 1 and 12 from hueste_expediciones where id = '$E'")"
 P=$(sql "select paso from hueste_expediciones where id = '$E'")
-como $U1 "select hueste_relanzar('$E', $P, 0);" >/dev/null
+contiene "relanzar sin ningún dado suelto no vale" "$(como $U1 "select hueste_relanzar('$E', $P, '{}');")" "Deja algún dado"
+contiene "ni un dado que no existe" "$(como $U1 "select hueste_relanzar('$E', $P, '{7}');")" "no existe"
+FIJO=$(sql "select tirada -> 'caras' ->> 0 from hueste_expediciones where id = '$E'")
+como $U1 "select hueste_relanzar('$E', $P, '{1,2,3}');" >/dev/null
+comprobar "relanzar los sueltos deja el dado fijado como estaba" "$FIJO" "$(sql "select tirada -> 'caras' ->> 0 from hueste_expediciones where id = '$E'")"
 P=$(sql "select paso from hueste_expediciones where id = '$E'")
-contiene "solo hay un relanzamiento por encuentro" "$(como $U1 "select hueste_relanzar('$E', $P, 1);")" "Ya no te quedan"
+como $U1 "select hueste_relanzar('$E', $P, '{0}');" >/dev/null
+P=$(sql "select paso from hueste_expediciones where id = '$E'")
+contiene "hay dos relanzamientos por encuentro" "$(como $U1 "select hueste_relanzar('$E', $P, '{1}');")" "Ya no te quedan"
 contiene "no se puede elegir botín antes de combatir" "$(como $U1 "select hueste_elegir('$E', $P, 0, null);")" "Ahora no se puede"
+# Formación
+sql "update hueste_expediciones set tirada = jsonb_set(tirada, '{ejercito}', '[{\"u\":\"legionario\",\"atq\":0,\"vida\":0},{\"u\":\"peregrino\",\"atq\":0,\"vida\":0},{\"u\":\"lobo\",\"atq\":0,\"vida\":0}]') where id = '$E'" >/dev/null
+contiene "una formación con dos en la misma casilla se rechaza" "$(como $U1 "select hueste_combatir('$E', $P, '{\"campo\":[{\"i\":0,\"f\":\"V\",\"c\":0},{\"i\":1,\"f\":\"V\",\"c\":0},{\"i\":2,\"f\":\"R\",\"c\":1}]}');")" "misma casilla"
+contiene "una formación con unidades de menos se rechaza" "$(como $U1 "select hueste_combatir('$E', $P, '{\"campo\":[{\"i\":0,\"f\":\"V\",\"c\":0}]}');")" "En el campo van 3"
+contiene "una unidad repetida se rechaza" "$(como $U1 "select hueste_combatir('$E', $P, '{\"campo\":[{\"i\":0,\"f\":\"V\",\"c\":0},{\"i\":0,\"f\":\"V\",\"c\":1},{\"i\":2,\"f\":\"R\",\"c\":1}]}');")" "no es válida"
+comprobar "y nada de eso gastó el paso" "$P" "$(sql "select paso from hueste_expediciones where id = '$E'")"
+como $U1 "select hueste_combatir('$E', $P, '{\"campo\":[{\"i\":1,\"f\":\"V\",\"c\":3},{\"i\":0,\"f\":\"R\",\"c\":2},{\"i\":2,\"f\":\"V\",\"c\":0}]}');" >/dev/null
+comprobar "la formación elegida es la que entra en combate (Peregrino delante, Legionario detrás)" "V3|R2|V0" "$(sql "select string_agg((u ->> 'fila') || (u ->> 'col'), '|' order by (u ->> 'k')::int) from hueste_expediciones x, jsonb_array_elements(x.ultimo -> 'unidades') u where x.id = '$E' and u ->> 'lado' = '0'")"
 como $U1 "select hueste_combatir('$E', $P);" >/dev/null
 comprobar "tras combatir hay registro y el estado es botín o ruta (o derrota)" "t" "$(sql "select ultimo ? 'eventos' and estado in ('botin', 'ruta', 'derrota') from hueste_expediciones where id = '$E'")"
+# Sucesos
+sql "update hueste_expediciones set estado = 'ruta', banderas = 3, reliquias = '{}', ruta = jsonb_set(ruta, array[nodo::text], '[{\"tipo\":\"misterio\",\"enemigos\":[],\"suceso\":\"buhonero\"}]') where id = '$E'" >/dev/null
+P=$(sql "select paso from hueste_expediciones where id = '$E'"); N0=$(sql "select nodo from hueste_expediciones where id = '$E'")
+como $U1 "select hueste_ir('$E', $P, 0);" >/dev/null
+comprobar "el buhonero abre un suceso y ofrece comprar una reliquia" "evento|comprar" "$(sql "select estado, opciones -> 0 ->> 'tipo' from hueste_expediciones where id = '$E'")"
+P=$(sql "select paso from hueste_expediciones where id = '$E'")
+como $U1 "select hueste_elegir('$E', $P, 0, null);" >/dev/null
+comprobar "comprar cuesta un estandarte, da la reliquia y avanza un paso" "2|1|ruta|$((N0 + 1))" "$(sql "select banderas, coalesce(array_length(reliquias, 1), 0), estado, nodo from hueste_expediciones where id = '$E'")"
+sql "update hueste_expediciones set ruta = jsonb_set(ruta, array[nodo::text], '[{\"tipo\":\"misterio\",\"enemigos\":[],\"suceso\":\"santuario\"}]') where id = '$E'" >/dev/null
+P=$(sql "select paso from hueste_expediciones where id = '$E'")
+como $U1 "select hueste_ir('$E', $P, 0);" >/dev/null
+P=$(sql "select paso from hueste_expediciones where id = '$E'")
+contiene "la ofrenda del santuario pide un dado" "$(como $U1 "select hueste_elegir('$E', $P, 0, null);")" "Elige un dado"
+como $U1 "select hueste_elegir('$E', $P, 0, '{\"dado\":1}');" >/dev/null
+comprobar "y da +1 de vida a todas las caras de ese dado (Cacería, 6 caras) a cambio de un estandarte" "6|1" "$(sql "select (select count(*) from jsonb_each(tallas -> 'caceria') c where (c.value ->> 'vida')::int >= 1), banderas from hueste_expediciones where id = '$E'")"
+sql "update hueste_expediciones set ruta = jsonb_set(ruta, array[nodo::text], '[{\"tipo\":\"misterio\",\"enemigos\":[],\"suceso\":\"restos\"}]') where id = '$E'" >/dev/null
+P=$(sql "select paso from hueste_expediciones where id = '$E'")
+como $U1 "select hueste_ir('$E', $P, 0);" >/dev/null
+P=$(sql "select paso from hueste_expediciones where id = '$E'")
+como $U1 "select hueste_elegir('$E', $P, 0, null);" >/dev/null
+comprobar "rebuscar en los restos da una reliquia o una emboscada de élite" "t" "$(sql "select (estado = 'ruta' and actual ->> 'resultado' = 'hallazgo') or (estado = 'despliegue' and actual ->> 'condicion' = 'emboscada' and actual ->> 'tipo' = 'elite') from hueste_expediciones where id = '$E'")"
 # Botín: una talla mal formada se rechaza
 sql "update hueste_expediciones set estado = 'botin', opciones = '[{\"tipo\":\"filo\"},{\"tipo\":\"copia\"},{\"tipo\":\"reliquia\",\"id\":\"cuerno-de-guerra\"}]', banderas = 3 where id = '$E'" >/dev/null
 P=$(sql "select paso from hueste_expediciones where id = '$E'")
@@ -90,6 +125,10 @@ comprobar "doce legionarios contra un carapek ganan y solo 8 empiezan en el camp
 comprobar "el Fénix renace una vez" "t" "$(sql "select exists (select 1 from jsonb_array_elements(hueste_i_combate('[{\"u\":\"fenix\"}]', '[{\"u\":\"quelarion\"},{\"u\":\"quelarion\"}]') -> 'eventos') e where e ->> 0 = 'N')")"
 comprobar "el agotamiento acaba con los combates eternos (siempre termina)" "t" "$(sql "select (hueste_i_combate('[{\"u\":\"vigia\"},{\"u\":\"peregrino\"}]', '[{\"u\":\"hipocampo\"},{\"u\":\"tenazur\"}]') ->> 'rondas')::int <= 30")"
 comprobar "la reliquia del Antídoto quita el veneno" "f" "$(sql "select exists (select 1 from jsonb_array_elements(hueste_i_combate('[{\"u\":\"legionario\"}]', '[{\"u\":\"segantula\"}]', '{\"sin_veneno\":1}') -> 'eventos') e where e ->> 0 = 'D' and e ->> 3 = 'veneno')")"
+
+comprobar "con tormenta, lo que vuela recibe daño cada ronda" "t" "$(sql "select exists (select 1 from jsonb_array_elements(hueste_i_combate('[{\"u\":\"halcon\"},{\"u\":\"vigia\"}]', '[{\"u\":\"carapek\"}]', '{}', '{}', '{\"tormenta\":1}') -> 'eventos') e where e ->> 0 = 'D' and e ->> 3 = 'tormenta')")"
+comprobar "en un santuario todos se curan desde la segunda ronda" "t" "$(sql "select exists (select 1 from jsonb_array_elements(hueste_i_combate('[{\"u\":\"legionario\"}]', '[{\"u\":\"carapek\"}]', '{}', '{}', '{\"santuario\":1}') -> 'eventos') e where e ->> 0 = 'C')")"
+comprobar "en una emboscada el enemigo golpea primero" "1" "$(sql "select (select (u ->> 'lado') from jsonb_array_elements(r -> 'unidades') u where (u ->> 'k')::int = (select (e ->> 1)::int from jsonb_array_elements(r -> 'eventos') e where e ->> 0 = 'A' limit 1)) from (select hueste_i_combate('[{\"u\":\"legionario\"}]', '[{\"u\":\"carapek\"}]', '{}', '{}', '{\"emboscada\":1}') r) q")"
 
 echo "== Final y recompensas"
 sql "update hueste_expediciones set estado = 'despliegue', nodo = 9, actual = '{\"tipo\":\"jefe\",\"enemigos\":[{\"u\":\"gusano\"}]}', tirada = jsonb_build_object('caras', '[0,0,0,0]', 'relanzar', 0, 'ejercito', (select jsonb_agg(jsonb_build_object('u', 'dmagma')) from generate_series(1, 8))) where id = '$E'" >/dev/null

@@ -10,6 +10,7 @@ const CARRIL_Y = [176, 198, 220, 242];
 const relleno = (o: Phaser.GameObjects.Image, c: number) => o.setTint(c).setTintMode(Phaser.TintModes.FILL);
 const sinRelleno = (o: Phaser.GameObjects.Image) => o.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
 export function casilla(lado: number, fila: string, col: number): { x: number; y: number } {
+  if (fila === "X") return { x: lado === 0 ? 34 + (col % 2) * 20 : ANCHO - 34 - (col % 2) * 20, y: 186 + Math.floor(col / 2) * 30 + (col % 2) * 8 };
   const y = CARRIL_Y[col] ?? 236;
   const dx = col * 13;
   if (lado === 0) return { x: (fila === "V" ? 214 : 138) - dx, y };
@@ -30,6 +31,8 @@ interface Figura {
   barra: Phaser.GameObjects.Graphics; iconos: Phaser.GameObjects.Container;
   vida: number; vmax: number; atq: number; fila: string; col: number; vivo: boolean; alto: number;
   barrera: boolean; vuela: boolean; veneno: boolean; aturdido: boolean;
+  /** índice en el ejército (para la formación) */
+  i?: number;
   /* movimiento libre: a dónde quiere ir (casa), con quién está trabado y su deriva */
   ancho: number; hx: number; hy: number; trabado: number; dx: number; dy: number; proxDeriva: number; velPaso: number; mira: number;
 }
@@ -44,6 +47,9 @@ export class Batalla extends Phaser.Scene {
   /** Durante el combate las tropas se mueven por el campo (solo es presentación: el resultado lo decidió el servidor) */
   libre = false;
   private reloj = 0;
+  /** Modo formación: las figuras de la hueste se arrastran a otra casilla */
+  private marcas: Phaser.GameObjects.GameObject[] = [];
+  private arrastre: { f: Figura; x: number; y: number } | null = null;
 
   constructor() { super("Batalla"); }
 
@@ -148,6 +154,81 @@ export class Batalla extends Phaser.Scene {
     });
   }
 
+  /** Activa o quita el modo formación: casillas marcadas y figuras de la hueste que se arrastran */
+  modoFormacion(si: boolean): void {
+    for (const m of this.marcas) m.destroy();
+    this.marcas = [];
+    const propias = [...this.figuras.values()].filter((f) => f.lado === 0);
+    if (!si) { for (const f of propias) this.input.setDraggable(f.spr, false); return; }
+    for (const fila of ["V", "R"]) for (let c = 0; c < 4; c++) {
+      const p = casilla(0, fila, c);
+      this.marcas.push(this.add.rectangle(p.x, p.y + 1, 22, 6).setStrokeStyle(1, 0xdccba0, 0.45).setDepth(p.y - 1));
+    }
+    const nres = propias.filter((f) => f.fila === "X").length;
+    for (let c = 0; c < nres; c++) {
+      const p = casilla(0, "X", c);
+      this.marcas.push(this.add.rectangle(p.x, p.y + 1, 18, 5, 0x140f14, 0.35).setStrokeStyle(1, 0x8c7b55, 0.6).setDepth(p.y - 1));
+    }
+    for (const f of propias) this.input.setDraggable(f.spr, true);
+    this.input.off("dragstart").off("drag").off("dragend");
+    this.input.on("dragstart", (_p: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image) => {
+      const f = propias.find((x) => x.spr === obj);
+      if (!f) return;
+      this.arrastre = { f, x: f.cont.x, y: f.cont.y };
+      f.cont.setDepth(999);
+      this.events.emit("ficha", null);
+    });
+    this.input.on("drag", (p: Phaser.Input.Pointer) => {
+      if (!this.arrastre) return;
+      this.arrastre.f.cont.setPosition(p.worldX, p.worldY + this.arrastre.f.alto * 0.4);
+    });
+    this.input.on("dragend", () => {
+      const a = this.arrastre;
+      this.arrastre = null;
+      if (!a) return;
+      const f = a.f;
+      // la casilla más cercana (del campo o de la reserva)
+      let mejor: { fila: string; col: number; d: number } | null = null;
+      const candidatas: { fila: string; col: number }[] = [];
+      for (const fila of ["V", "R"]) for (let c = 0; c < 4; c++) candidatas.push({ fila, col: c });
+      for (let c = 0; c < nres; c++) candidatas.push({ fila: "X", col: c });
+      for (const cd of candidatas) {
+        const p = casilla(0, cd.fila, cd.col);
+        const d = Math.hypot(p.x - f.cont.x, (p.y - f.cont.y) * 1.4);
+        if (d < 30 && (!mejor || d < mejor.d)) mejor = { ...cd, d };
+      }
+      const otro = mejor ? propias.find((o) => o !== f && o.fila === mejor!.fila && o.col === mejor!.col) : undefined;
+      // a una casilla vacía de la reserva no se va (la reserva solo cambia por intercambio)
+      if (!mejor || (mejor.fila === "X" && !otro)) {
+        this.tweens.add({ targets: f.cont, x: a.x, y: a.y, duration: 140, ease: "Quad.out" });
+        sonido.tocar("error");
+        return;
+      }
+      if (otro) {
+        otro.fila = f.fila; otro.col = f.col;
+        const po = casilla(0, otro.fila, otro.col);
+        this.tweens.add({ targets: otro.cont, x: po.x, y: po.y, alpha: otro.fila === "X" ? 0.75 : 1, duration: 160, ease: "Quad.out" });
+        otro.hx = po.x; otro.hy = po.y;
+      }
+      f.fila = mejor.fila; f.col = mejor.col;
+      const pf = casilla(0, f.fila, f.col);
+      this.tweens.add({ targets: f.cont, x: pf.x, y: pf.y, alpha: f.fila === "X" ? 0.75 : 1, duration: 120, ease: "Quad.out" });
+      f.hx = pf.x; f.hy = pf.y;
+      f.cont.setDepth(pf.y);
+      sonido.tocar("dadoCae");
+      this.events.emit("formacion");
+    });
+  }
+
+  /** La formación tal como está en el campo, para mandarla al servidor */
+  formacion(): { campo: { i: number; f: "V" | "R"; c: number }[]; reserva: number[] } {
+    const propias = [...this.figuras.values()].filter((f) => f.lado === 0 && f.i !== undefined);
+    return {
+      campo: propias.filter((f) => f.fila !== "X").map((f) => ({ i: f.i!, f: f.fila as "V" | "R", c: f.col })),
+      reserva: propias.filter((f) => f.fila === "X").sort((a, b) => a.col - b.col).map((f) => f.i!),
+    };
+  }
+
   /** La carga: al empezar el combate, las dos huestes avanzan hacia el centro */
   cargar(): void {
     this.libre = true;
@@ -227,7 +308,7 @@ export class Batalla extends Phaser.Scene {
 
   /* --- montar figuras --- */
   crear(u: UnidadCombate | { k: number; lado: number; u: string; nombre: string; atq: number; vida: number; vmax: number; fila: string; col: number; barrera?: boolean; vuela?: boolean },
-    entra: "aparece" | "anda" | "cae" = "aparece"): Figura {
+    entra: "aparece" | "anda" | "cae" = "aparece", retraso = 0): Figura {
     const vieja = this.figuras.get(u.k);
     if (vieja) vieja.cont.destroy();
     const pos = casilla(u.lado, u.fila, u.col);
@@ -251,13 +332,13 @@ export class Batalla extends Phaser.Scene {
     spr.on("pointerout", () => this.events.emit("ficha", null));
     if (entra === "anda") {
       cont.x = u.lado === 0 ? -30 : ANCHO + 30;
-      if (!this.libre) this.tweens.add({ targets: cont, x: pos.x, duration: 450 / this.velocidad, ease: "Quad.out" });
+      if (!this.libre) this.tweens.add({ targets: cont, x: pos.x, duration: 450 / this.velocidad, ease: "Quad.out", delay: retraso });
     } else if (entra === "cae") {
       cont.y = pos.y - 60; cont.alpha = 0;
-      this.tweens.add({ targets: cont, y: pos.y, alpha: 1, duration: 320, ease: "Bounce.out" });
+      this.tweens.add({ targets: cont, y: pos.y, alpha: 1, duration: 320, ease: "Bounce.out", delay: retraso });
     } else {
       cont.alpha = 0;
-      this.tweens.add({ targets: cont, alpha: 1, duration: 200 });
+      this.tweens.add({ targets: cont, alpha: 1, duration: 200, delay: retraso });
     }
     return f;
   }
@@ -283,22 +364,27 @@ export class Batalla extends Phaser.Scene {
         if (sitio) break;
       }
       const k = desdeK + i;
-      if (!sitio) { res.push({ k, u: s.u, reserva: true }); return; }
-      ocupadas.add(sitio.fila + sitio.col);
-      this.time.delayedCall(i * 70, () => this.crear({ k, lado, u: s.u, nombre: d.nombre, atq: d.atq + (s.atq ?? 0), vida: d.vida + (s.vida ?? 0), vmax: d.vida + (s.vida ?? 0),
-        fila: sitio!.fila, col: sitio!.col, barrera: !!d.rasgos.barrera, vuela: !!d.rasgos.vuela }, entra));
-      res.push({ k, u: s.u, reserva: false });
+      const reserva = !sitio;
+      if (!sitio) sitio = { fila: "X", col: res.filter((x) => x.reserva).length };
+      else ocupadas.add(sitio.fila + sitio.col);
+      const sit = sitio;
+      // todas se crean ya (la formación tiene que estar completa desde el principio); solo la entrada va escalonada
+      const f = this.crear({ k, lado, u: s.u, nombre: d.nombre, atq: d.atq + (s.atq ?? 0), vida: d.vida + (s.vida ?? 0), vmax: d.vida + (s.vida ?? 0),
+        fila: sit.fila, col: sit.col, barrera: !!d.rasgos.barrera, vuela: !!d.rasgos.vuela }, entra, i * 70);
+      f.i = i;
+      if (reserva) this.time.delayedCall(i * 70 + 340, () => f.cont.setAlpha(0.75));
+      res.push({ k, u: s.u, reserva });
     });
     return res;
   }
 
   /* --- los dados --- */
-  async lanzarDados(lista: { def: DadoDef; valor: number }[], solo: number | null = null): Promise<void> {
+  async lanzarDados(lista: { def: DadoDef; valor: number }[], solo: number[] | null = null): Promise<void> {
     if (solo === null) { for (const d of this.dados) d.destroy(); this.dados = []; }
     const n = lista.length;
     const base = ANCHO / 2 - (n - 1) * 22;
     const promesas = lista.map((d, i) => new Promise<void>((res) => {
-      if (solo !== null && i !== solo) return res();
+      if (solo !== null && !solo.includes(i)) return res();
       const clave = (v: number, gi: number) => {
         const c = `d_${d.def.id}_${v}_${gi}`;
         if (!this.textures.exists(c)) this.textures.addCanvas(c, dibujarDado(d.def.id, d.def.caras, v, gi));
@@ -330,10 +416,17 @@ export class Batalla extends Phaser.Scene {
             res();
           } },
         ],
-        delay: i * 90,
+        delay: (solo ? solo.indexOf(i) : i) * 90,
       });
     }));
     await Promise.all(promesas);
+  }
+
+  fijarDado(i: number, fijo: boolean): void {
+    const d = this.dados[i];
+    if (!d) return;
+    d.setTint(fijo ? 0xdccba0 : 0xffffff);
+    this.tweens.add({ targets: d, y: fijo ? 246 : 252, duration: 120, ease: "Quad.out" });
   }
 
   posDado(i: number): { x: number; y: number } | null {

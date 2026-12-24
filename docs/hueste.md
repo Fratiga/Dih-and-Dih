@@ -44,9 +44,12 @@ Y abrir `http://localhost:8870/app/dist-hueste/hueste.html?local`. El puente jue
 
 - Tres zonas en orden: Las dunas de Mravec (Madre del Desierto), La costa de Genevia (Kraken) y El osario de Osses (Dragón de la Podredumbre).
 - Cinco grados por zona. Vencer al jefe abre el siguiente. Grado III: enemigos +1 de vida. IV: dos estandartes y jefe +30 % de vida. V: élites con Barrera.
-- **Ruta:** 9 pasos con 2 o 3 caminos (escaramuza, élite u hoguera) y el jefe en el 10. Se ven los enemigos de cada camino antes de elegir.
+- **Ruta:** 9 pasos con 2 o 3 caminos (escaramuza, élite, hoguera o misterio) y el jefe en el 10. Se ven los enemigos de cada camino antes de elegir.
+- **Condiciones:** desde el paso 4, una de cada cuatro escaramuzas o élites trae una. Tormenta: lo que vuela recibe 1 de daño cada ronda. Emboscada: el enemigo gana +3 de velocidad. Suelo sagrado: todos se curan 1 al empezar cada ronda desde la segunda.
+- **Misterio:** un suceso que se ve al llegar. Buhonero (comprar una reliquia por un estandarte o vender una por un estandarte), tallador (copiar una cara), santuario (dejar un estandarte y todas las caras de un dado dan +1 de vida) o restos de una batalla (rebuscar: mitad de las veces una reliquia, la otra mitad una emboscada de élite). Siempre se puede seguir sin hacer nada.
 - **Estandartes:** tres. Perder un encuentro normal cuesta uno y se sigue adelante sin botín. Sin estandartes, o perdiendo contra el jefe, se acaba.
-- **Tirada:** al elegir camino el servidor lanza los dados. Hay un relanzamiento por encuentro (dos con la Brújula).
+- **Tirada:** al elegir camino el servidor lanza los dados. Se fijan los que gustan y se relanzan los demás a la vez. Dos relanzamientos por encuentro (tres con la Brújula).
+- **Formación:** antes de cargar se arrastra a cada unidad a la casilla que se quiera, y se cambia con las de la reserva soltándola encima. El servidor comprueba que la formación cubre a todos y no repite casillas; si no se toca, coloca él como siempre.
 - **Botín:** tres opciones (cuatro con el Mapa del tesoro o si el Dragón Dorado sobrevive): estandarte, piedra de afilar (+1 de ataque a una cara), remaches (+2 de vida a una cara), cincel (copiar una cara sobre otra) o una reliquia. Las élites ofrecen reliquias. Las tallas duran la expedición.
 - **Hoguera:** recuperar un estandarte o tallar.
 - **Reliquias:** doce, cada una con el nombre de una carta de Triunfos (Cuerno de guerra, Estandarte de Brurland, Antídoto...).

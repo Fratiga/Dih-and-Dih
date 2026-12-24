@@ -488,3 +488,25 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .hu-raiz *::-webkit-scrollbar { width: 8px; height: 8px; }
 .hu-raiz *::-webkit-scrollbar-thumb { background: var(--perg3); }
 .hu-raiz *::-webkit-scrollbar-track { background: transparent; }
+
+/* --- decisiones del encuentro: dados fijados, formación, condiciones y sucesos --- */
+.hu-desp-dado { border: 0; cursor: pointer; text-align: left; position: relative; font: inherit; }
+.hu-desp-dado kbd { position: absolute; right: 6px; top: 6px; margin: 0; }
+.hu-desp-dado:hover:not(:disabled) { background: #e8d8b0; }
+.hu-desp-dado:disabled { cursor: default; }
+.hu-desp-dado.fijo { background: var(--perg2); box-shadow: inset 0 0 0 2px var(--laton2); }
+.hu-candado-dado { display: none; position: absolute; right: 8px; bottom: 8px; width: 10px; height: 8px; background: var(--laton2); box-shadow: 0 0 0 2px var(--contorno); }
+.hu-candado-dado::before { content: ""; position: absolute; left: 2px; top: -6px; width: 6px; height: 6px; border: 2px solid var(--laton2); border-bottom: 0; }
+.hu-desp-dado.fijo .hu-candado-dado { display: block; }
+.hu-btn-relanzar { align-self: stretch; }
+.hu-desp-ayuda { display: block; font-size: 0.8rem; color: var(--perg2); line-height: 1.35; }
+.hu-condicion { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; padding: 4px 10px; background: var(--tinta); color: var(--perg); font-size: 0.85rem; }
+.hu-ruta-ficha .hu-condicion { margin: 0; }
+.hu-icono-cond { width: 18px; height: 18px; flex: none; background-size: contain; background-repeat: no-repeat; image-rendering: pixelated; display: inline-block; }
+.hu-icono-cond.mini { position: absolute; right: 4px; top: 4px; width: 14px; height: 14px; }
+.ic-misterio { background-image: var(--ic-misterio); } .ic-tormenta { background-image: var(--ic-tormenta); }
+.ic-emboscada { background-image: var(--ic-emboscada); } .ic-santuario { background-image: var(--ic-santuario); }
+.hu-suceso > p { max-width: 520px; text-align: center; }
+.hu-aviso-grande { top: 40%; }
+.hu-tallar-dado.hu-con-nombre { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hu-tallar-dado.hu-con-nombre small { font-size: 0.75rem; color: var(--perg); }

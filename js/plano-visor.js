@@ -117,7 +117,6 @@
   // lo que depende del Side son los pines y sus textos, que filtra infoLugar
   const planVisible = () => plan;
   const esBosque = () => plan && plan.tipo === "bosque";
-  const generadorPropio = () => plan && (plan.tipo === "bosque" || plan.tipo === "fosa");   // sin tamaño, densidad ni costa: solo cuenta la semilla
 
   /* ---------- Utilidades ---------- */
   function el(tag, attrs, padre) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (padre) padre.appendChild(n); return n; }
@@ -425,7 +424,7 @@
     taller.hidden = !admin; if (!admin) return;
     const semilla = $("plSemilla"), tam = $("plTam"), dens = $("plDens"), rug = $("plRug");
     semilla.value = plan.semilla;
-    if (generadorPropio()) for (const i of [tam, dens, rug]) { const lab = i.closest("label"); if (lab) lab.hidden = true; }   // en un bosque solo cuenta la semilla
+    if (esBosque()) for (const i of [tam, dens, rug]) { const lab = i.closest("label"); if (lab) lab.hidden = true; }   // en un bosque solo cuenta la semilla
     else { tam.value = plan.intramuros; dens.value = plan.separacionCiudad; rug.value = plan.costa.rugosidad; }
     let espera = null;
     const regenerar = () => { clearTimeout(espera); espera = setTimeout(() => { dibujar(true); avisoTaller("Cambios sin guardar. Copia los datos para guardarlos."); }, 120); };
@@ -454,7 +453,7 @@
       try { await navigator.clipboard.writeText(texto); avisoTaller("Datos copiados. Pégalos en data/planos/" + plan.id + ".js."); }
       catch (_) { avisoTaller("No se pudo copiar al portapapeles."); }
     });
-    $("plDeshacer").addEventListener("click", () => { plan = JSON.parse(JSON.stringify(original)); semilla.value = plan.semilla; if (!generadorPropio()) { tam.value = plan.intramuros; dens.value = plan.separacionCiudad; rug.value = plan.costa.rugosidad; } dibujar(true); avisoTaller("Vuelto a los datos guardados."); });
+    $("plDeshacer").addEventListener("click", () => { plan = JSON.parse(JSON.stringify(original)); semilla.value = plan.semilla; if (!esBosque()) { tam.value = plan.intramuros; dens.value = plan.separacionCiudad; rug.value = plan.costa.rugosidad; } dibujar(true); avisoTaller("Vuelto a los datos guardados."); });
   }
 
   /* ---------- Arranque ---------- */

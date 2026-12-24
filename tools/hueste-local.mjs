@@ -19,8 +19,8 @@ const FIRMAS = {
   hueste_fabricar: [["p_dado", "text"], ["p_ejemplares", "uuid[]"]],
   hueste_empezar: [["p_cliente", "uuid"], ["p_zona", "text"], ["p_grado", "int"], ["p_dados", "text[]"]],
   hueste_ir: [["p_exp", "uuid"], ["p_paso", "int"], ["p_opcion", "int"]],
-  hueste_relanzar: [["p_exp", "uuid"], ["p_paso", "int"], ["p_indice", "int"]],
-  hueste_combatir: [["p_exp", "uuid"], ["p_paso", "int"]],
+  hueste_relanzar: [["p_exp", "uuid"], ["p_paso", "int"], ["p_indices", "int[]"]],
+  hueste_combatir: [["p_exp", "uuid"], ["p_paso", "int"], ["p_formacion", "jsonb"]],
   hueste_elegir: [["p_exp", "uuid"], ["p_paso", "int"], ["p_opcion", "int"], ["p_objetivo", "jsonb"]],
   hueste_abandonar: [["p_exp", "uuid"]],
 };
@@ -32,6 +32,7 @@ const literal = (v) => {
 };
 function valor(v, tipo) {
   if (v === null || v === undefined) return `null::${tipo}`;
+  if (tipo === "int[]") return `array[${(v || []).map((x) => String(Math.trunc(Number(x)))).join(",")}]::int[]`;
   if (tipo === "text[]" || tipo === "uuid[]") return `array[${(v || []).map((x) => literal(String(x))).join(",")}]::${tipo}`;
   if (tipo === "jsonb") return `${literal(v)}::jsonb`;
   if (tipo === "int") return `${Math.trunc(Number(v))}::int`;

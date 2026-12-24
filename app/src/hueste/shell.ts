@@ -109,10 +109,16 @@ export class Shell {
         });
       }
       this.actual = reg.f(this, datos);
+      // Tope de fotogramas (gráfica integrada): el campamento y los paneles se mueven poco; el combate sube él solo a 60
+      this.fps(reg.escena === "Batalla" ? 30 : 24);
       if (telon) { this.velo.classList.remove("cierra"); this.velo.classList.add("abre"); }
     } finally {
       this.ocupado = false;
     }
+  }
+
+  fps(n: number): void {
+    try { this.juego?.loop.setFPSLimit(n); } catch { /* sin tope */ }
   }
 
   private tecla(e: KeyboardEvent): void {
@@ -158,7 +164,7 @@ export class Shell {
   async continuar(): Promise<void> {
     const e = this.exp;
     if (!e) return this.ir("campamento");
-    if (e.estado === "despliegue" || e.estado === "botin" || e.estado === "hoguera") return this.ir("batalla", { reanudar: true });
+    if (e.estado === "despliegue" || e.estado === "botin" || e.estado === "hoguera" || e.estado === "evento") return this.ir("batalla", { reanudar: true });
     return this.ir("ruta");
   }
 

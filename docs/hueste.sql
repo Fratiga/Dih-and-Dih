@@ -96,7 +96,7 @@ create table if not exists hueste_expediciones (
   cliente uuid not null,
   zona text not null references hueste_zonas(id),
   grado int not null default 1,
-  estado text not null check (estado in ('ruta', 'despliegue', 'botin', 'hoguera', 'victoria', 'derrota', 'abandonada')),
+  estado text not null,
   paso int not null default 0,                          -- cuenta de acciones (las peticiones llevan el paso que veían: repetir es seguro)
   nodo int not null default 0,                          -- encuentros superados (0 a 10; el 10 es el jefe)
   banderas int not null default 3,
@@ -116,7 +116,11 @@ create table if not exists hueste_expediciones (
   terminada timestamptz,
   unique (user_id, cliente)
 );
-create unique index if not exists hueste_expediciones_activa on hueste_expediciones (user_id) where estado in ('ruta', 'despliegue', 'botin', 'hoguera');
+alter table hueste_expediciones drop constraint if exists hueste_expediciones_estado_check;
+alter table hueste_expediciones add constraint hueste_expediciones_estado_check
+  check (estado in ('ruta', 'despliegue', 'botin', 'hoguera', 'evento', 'victoria', 'derrota', 'abandonada'));
+drop index if exists hueste_expediciones_activa;
+create unique index if not exists hueste_expediciones_activa on hueste_expediciones (user_id) where estado in ('ruta', 'despliegue', 'botin', 'hoguera', 'evento');
 
 revoke all on hueste_unidades, hueste_dados, hueste_reliquias, hueste_zonas, hueste_coleccion, hueste_fabricaciones, hueste_progreso, hueste_expediciones from anon, authenticated;
 alter table hueste_coleccion enable row level security;
@@ -689,7 +693,11 @@ $$;
 
 -- El combate entero. p_hueste / p_enemigos: [{"u":id, "atq":+n, "vida":+n}] en orden de entrada.
 -- p_mods: los efectos de las reliquias del jugador; p_mods_enemigo: los del grado (vida extra, barrera de élites...).
-create or replace function hueste_i_combate(p_hueste jsonb, p_enemigos jsonb, p_mods jsonb default '{}'::jsonb, p_mods_enemigo jsonb default '{}'::jsonb)
+drop function if exists hueste_i_combate(jsonb, jsonb, jsonb, jsonb);
+-- p_campo: la condición del encuentro, si la hay: {"tormenta":1} (lo que vuela recibe 1 de daño cada ronda), {"emboscada":1} (los enemigos
+-- tienen +3 de velocidad) o {"santuario":1} (al empezar cada ronda todos se curan 1). En p_hueste cada unidad puede traer "fila" y "col":
+-- la formación que eligió el jugador (ya validada en hueste_combatir); las demás entran por orden.
+create or replace function hueste_i_combate(p_hueste jsonb, p_enemigos jsonb, p_mods jsonb default '{}'::jsonb, p_mods_enemigo jsonb default '{}'::jsonb, p_campo jsonb default '{}'::jsonb)
 returns jsonb
 language plpgsql
 security definer
@@ -722,6 +730,7 @@ declare
   falta int;
   mejor int;
   colocados int[];
+  fijos int[] := '{}';
 begin
   -- Montar los dos ejércitos
   for lado in 0 .. 1 loop
@@ -735,6 +744,12 @@ begin
       us := us || row(n, lado, d.id, d.nombre, d.afinidad,
         d.atq + coalesce((e ->> 'atq')::int, 0), d.vida + coalesce((e ->> 'vida')::int, 0), d.vida + coalesce((e ->> 'vida')::int, 0),
         d.vel, d.fila, -1, 'reserva', d.rasgos, 0, 0, hueste_i_r(d.rasgos, 'barrera') > 0, false, hueste_i_r(d.rasgos, 'vuela') > 0, 0, 0, 0, ent)::hueste_u;
+      -- La formación elegida: va directa a su casilla
+      if lado = 0 and e ? 'fila' and e ? 'col' then
+        us[n].fila := e ->> 'fila'; us[n].col := (e ->> 'col')::int; us[n].estado := 'campo';
+        fijos := fijos || n;
+      end if;
+      if lado = 1 and (p_campo ->> 'emboscada') is not null then us[n].vel := us[n].vel + 3; end if;
       -- Reliquias del jugador
       if lado = 0 then
         us[n].vel := us[n].vel + coalesce((p_mods ->> 'vel')::int, 0);
@@ -766,6 +781,7 @@ begin
 
   -- Despliegue
   select x.us, x.nuevos into us, colocados from hueste_i_llenar(us, '[]'::jsonb, 1, p_mods, false) x;
+  colocados := fijos || colocados;
   ev := '[]'::jsonb;
   inicial := (select coalesce(jsonb_agg(jsonb_build_object('k', x.k, 'lado', x.lado, 'u', x.uid, 'nombre', x.nombre, 'atq', x.atq, 'vida', x.vida, 'vmax', x.vmax,
     'fila', x.fila, 'col', x.col, 'estado', x.estado, 'barrera', x.barrera, 'vuela', x.vuela) order by x.k), '[]'::jsonb) from unnest(us) x);
@@ -797,6 +813,18 @@ begin
         if us[i].estado = 'campo' then
           select x.us, x.ev into us, ev from hueste_i_danar(us, ev, 0, i, ronda - 12, 'agotamiento', ronda, p_mods) x;
         end if;
+      end loop;
+    end if;
+    -- Condición del campo
+    if (p_campo ->> 'tormenta') is not null then
+      for i in 1 .. coalesce(array_length(us, 1), 0) loop
+        if us[i].estado = 'campo' and us[i].vuela then
+          select x.us, x.ev into us, ev from hueste_i_danar(us, ev, 0, i, 1, 'tormenta', ronda, p_mods) x;
+        end if;
+      end loop;
+    elsif (p_campo ->> 'santuario') is not null and ronda > 1 then
+      for i in 1 .. coalesce(array_length(us, 1), 0) loop
+        if us[i].estado = 'campo' then select x.us, x.ev into us, ev from hueste_i_curar(us, ev, i, 1) x; end if;
       end loop;
     end if;
     -- Veneno
@@ -1030,13 +1058,16 @@ begin
         when paso = 5 and k = 1 then 'elite'
         when paso = 9 and k = n then 'hoguera'
         when paso in (3, 7) and k = n and not hay_hoguera then 'hoguera'
-        else (array['combate', 'combate', 'combate', 'elite', 'hoguera'])[1 + hueste_i_azar(case when paso < 3 then 3 else 5 end)] end;
+        else (array['combate', 'combate', 'misterio', 'elite', 'hoguera', 'combate'])[1 + hueste_i_azar(case when paso < 3 then 3 else 6 end)] end;
       if tipo = 'hoguera' then
         if hay_hoguera then tipo := 'combate'; end if;
         hay_hoguera := true;
       end if;
-      opciones := opciones || jsonb_build_array(jsonb_build_object('tipo', tipo,
-        'enemigos', case when tipo = 'hoguera' then '[]'::jsonb else hueste_i_encuentro(p_zona, paso, p_grado, tipo) end));
+      opciones := opciones || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('tipo', tipo,
+        'enemigos', case when tipo in ('hoguera', 'misterio') then '[]'::jsonb else hueste_i_encuentro(p_zona, paso, p_grado, tipo) end,
+        -- desde el paso 3, uno de cada cuatro encuentros tiene una condición
+        'condicion', case when tipo in ('combate', 'elite') and paso >= 3 and hueste_i_azar(4) = 0 then (array['tormenta', 'emboscada', 'santuario'])[1 + hueste_i_azar(3)] end,
+        'suceso', case when tipo = 'misterio' then (array['buhonero', 'tallador', 'santuario', 'restos'])[1 + hueste_i_azar(4)] end)));
     end loop;
     ruta := ruta || jsonb_build_array(opciones);
   end loop;
@@ -1046,7 +1077,8 @@ end;
 $$;
 
 -- Lanza los dados equipados (o solo uno, si p_indice no es null). Moneda de la suerte: la cara más baja se relanza sola una vez.
-create or replace function hueste_i_lanzar(x hueste_expediciones, p_indice int default null)
+drop function if exists hueste_i_lanzar(hueste_expediciones, int);
+create or replace function hueste_i_lanzar(x hueste_expediciones, p_indices int[] default null)
 returns jsonb
 language plpgsql
 volatile
@@ -1062,7 +1094,7 @@ declare
   suerte jsonb := coalesce(x.tirada -> 'suerte', '[]'::jsonb);
 begin
   for i in 1 .. array_length(x.dados, 1) loop
-    if p_indice is not null and i <> p_indice then continue; end if;
+    if p_indices is not null and not (i = any(p_indices)) then continue; end if;
     select * into d from hueste_dados where id = x.dados[i];
     c := hueste_i_azar(d.caras);
     if moneda and c = 0 then
@@ -1072,7 +1104,7 @@ begin
     if jsonb_array_length(caras) >= i then caras := jsonb_set(caras, array[(i - 1)::text], to_jsonb(c));
     else caras := caras || to_jsonb(c); end if;
   end loop;
-  return jsonb_build_object('caras', caras, 'relanzar', coalesce((x.tirada ->> 'relanzar')::int, 1 + coalesce((hueste_i_mods(x.reliquias) ->> 'relanzar')::int, 0)), 'suerte', suerte);
+  return jsonb_build_object('caras', caras, 'relanzar', coalesce((x.tirada ->> 'relanzar')::int, 2 + coalesce((hueste_i_mods(x.reliquias) ->> 'relanzar')::int, 0)), 'suerte', suerte);
 end;
 $$;
 
@@ -1235,8 +1267,8 @@ begin
   insert into hueste_coleccion (user_id, dado) select uid, id from hueste_dados where (receta ->> 'puntos')::int = 0 on conflict do nothing;
   -- Una expedición olvidada más de 14 días se da por abandonada
   update hueste_expediciones set estado = 'abandonada', terminada = now(), actualizada = now()
-  where user_id = uid and estado in ('ruta', 'despliegue', 'botin', 'hoguera') and actualizada < now() - interval '14 days';
-  select * into x from hueste_expediciones where user_id = uid and estado in ('ruta', 'despliegue', 'botin', 'hoguera');
+  where user_id = uid and estado in ('ruta', 'despliegue', 'botin', 'hoguera', 'evento') and actualizada < now() - interval '14 days';
+  select * into x from hueste_expediciones where user_id = uid and estado in ('ruta', 'despliegue', 'botin', 'hoguera', 'evento');
   return jsonb_build_object(
     'catalogo', jsonb_build_object(
       'unidades', (select jsonb_object_agg(u.id, jsonb_build_object('nombre', u.nombre, 'afinidad', u.afinidad, 'atq', u.atq, 'vida', u.vida, 'fila', u.fila, 'vel', u.vel,
@@ -1333,7 +1365,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('hueste_u_' || uid::text, 0));
   select * into x from hueste_expediciones where user_id = uid and cliente = p_cliente;
   if found then return hueste_i_json(x); end if;
-  if exists (select 1 from hueste_expediciones where user_id = uid and estado in ('ruta', 'despliegue', 'botin', 'hoguera')) then
+  if exists (select 1 from hueste_expediciones where user_id = uid and estado in ('ruta', 'despliegue', 'botin', 'hoguera', 'evento')) then
     perform hueste_i_error('Ya tienes una expedición en marcha.', 'en_curso');
   end if;
   select * into z from hueste_zonas where id = p_zona;
@@ -1377,6 +1409,101 @@ begin
 end;
 $$;
 
+/* Sucesos de la ruta (camino «Misterio»). Cada uno ofrece opciones; «seguir» siempre está (p_opcion null).
+   buhonero: comprar una reliquia por un estandarte, o vender la reliquia más antigua por un estandarte.
+   tallador: una copia de cara gratis.
+   santuario: ofrecer un estandarte y todas las caras de un dado dan +1 de vida.
+   restos: rebuscar entre los restos de una batalla. Mitad de las veces sale una reliquia; la otra, una emboscada (combate de élite). */
+create or replace function hueste_i_suceso(x hueste_expediciones, p_suceso text)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+  ops jsonb := '[]'::jsonb;
+  rel text;
+begin
+  if p_suceso = 'buhonero' then
+    select id into rel from hueste_reliquias where not (id = any(x.reliquias)) order by hueste_i_azar(1000) limit 1;
+    if rel is not null and x.banderas > 1 then ops := ops || jsonb_build_array(jsonb_build_object('tipo', 'comprar', 'id', rel)); end if;
+    if coalesce(array_length(x.reliquias, 1), 0) > 0 and x.banderas < x.max_banderas then ops := ops || jsonb_build_array(jsonb_build_object('tipo', 'vender', 'id', x.reliquias[1])); end if;
+  elsif p_suceso = 'tallador' then
+    ops := ops || '[{"tipo":"copia"}]'::jsonb;
+  elsif p_suceso = 'santuario' then
+    if x.banderas > 1 then ops := ops || '[{"tipo":"ofrenda"}]'::jsonb; end if;
+  elsif p_suceso = 'restos' then
+    ops := ops || '[{"tipo":"rebuscar"}]'::jsonb;
+  end if;
+  return ops;
+end;
+$$;
+
+create or replace function hueste_i_suceso_elegir(x hueste_expediciones, o jsonb, p_objetivo jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  d hueste_dados%rowtype;
+  i int;
+  cara int;
+  t jsonb;
+  rel text;
+  nota text;
+begin
+  if o ->> 'tipo' = 'comprar' then
+    x.banderas := x.banderas - 1;
+    x.reliquias := x.reliquias || (o ->> 'id');
+    nota := 'compra';
+  elsif o ->> 'tipo' = 'vender' then
+    x.reliquias := array_remove(x.reliquias, o ->> 'id');
+    x.banderas := least(x.max_banderas, x.banderas + 1);
+    nota := 'venta';
+  elsif o ->> 'tipo' = 'ofrenda' then
+    i := (p_objetivo ->> 'dado')::int;
+    if i is null or i < 0 or i >= array_length(x.dados, 1) then perform hueste_i_error('Elige un dado.', 'objetivo'); end if;
+    select * into d from hueste_dados where id = x.dados[i + 1];
+    x.banderas := x.banderas - 1;
+    if not (x.tallas ? d.id) then x.tallas := x.tallas || jsonb_build_object(d.id, '{}'::jsonb); end if;
+    for cara in 0 .. d.caras - 1 loop
+      t := coalesce(x.tallas -> d.id -> cara::text, '{}'::jsonb);
+      t := t || jsonb_build_object('vida', coalesce((t ->> 'vida')::int, 0) + 1);
+      x.tallas := jsonb_set(x.tallas, array[d.id, cara::text], t);
+    end loop;
+    nota := 'ofrenda';
+  elsif o ->> 'tipo' = 'rebuscar' then
+    if hueste_i_azar(2) = 0 then
+      select id into rel from hueste_reliquias where not (id = any(x.reliquias)) order by hueste_i_azar(1000) limit 1;
+      if rel is not null then x.reliquias := x.reliquias || rel; end if;
+      nota := 'hallazgo';
+      x.actual := x.actual || jsonb_build_object('resultado', 'hallazgo', 'reliquia', rel);
+    else
+      -- emboscada: un combate de élite con los enemigos de la zona, y ellos actúan antes
+      x.actual := jsonb_build_object('tipo', 'elite', 'condicion', 'emboscada', 'suceso', 'restos', 'opcion', x.actual -> 'opcion',
+        'enemigos', hueste_i_encuentro(x.zona, x.nodo + 1, x.grado, 'elite'));
+      x.estado := 'despliegue';
+      x.tirada := null;
+      x.tirada := hueste_i_lanzar(x);
+      x.tirada := x.tirada || jsonb_build_object('ejercito', hueste_i_ejercito(x.dados, x.tirada -> 'caras', x.tallas));
+      x.opciones := null;
+      update hueste_expediciones set estado = x.estado, actual = x.actual, tirada = x.tirada, opciones = null, paso = paso + 1, actualizada = now()
+      where id = x.id returning * into x;
+      return hueste_i_json(x) || jsonb_build_object('suceso', 'emboscada');
+    end if;
+  end if;
+  x.nodo := x.nodo + 1;
+  x.historial := x.historial || jsonb_build_array(jsonb_build_object('nodo', x.nodo, 'tipo', 'misterio', 'opcion', x.actual -> 'opcion', 'gana', true, 'rondas', 0, 'bajas', 0, 'derrotados', 0, 'nota', nota));
+  x.estado := 'ruta';
+  update hueste_expediciones set estado = x.estado, actual = x.actual, opciones = null, tallas = x.tallas, reliquias = x.reliquias, banderas = x.banderas, nodo = x.nodo,
+    historial = x.historial, paso = paso + 1, actualizada = now()
+  where id = x.id returning * into x;
+  return hueste_i_json(x) || jsonb_build_object('suceso', nota);
+end;
+$$;
+
 -- Elegir camino en el mapa
 create or replace function hueste_ir(p_exp uuid, p_paso int, p_opcion int)
 returns jsonb
@@ -1396,6 +1523,10 @@ begin
     x.estado := 'hoguera';
     x.opciones := hueste_i_opciones(x, 'hoguera', false);
     x.tirada := null;
+  elsif nodo ->> 'tipo' = 'misterio' then
+    x.estado := 'evento';
+    x.opciones := hueste_i_suceso(x, nodo ->> 'suceso');
+    x.tirada := null;
   else
     x.estado := 'despliegue';
     x.tirada := null;
@@ -1409,7 +1540,9 @@ end;
 $$;
 
 -- Relanzar uno de los dados antes de combatir
-create or replace function hueste_relanzar(p_exp uuid, p_paso int, p_indice int)
+drop function if exists hueste_relanzar(uuid, int, int);
+-- Relanzar los dados que no se fijaron (p_indices: los que se relanzan, empezando en 0)
+create or replace function hueste_relanzar(p_exp uuid, p_paso int, p_indices int[])
 returns jsonb
 language plpgsql
 security definer
@@ -1420,11 +1553,13 @@ declare
   t jsonb;
 begin
   x := hueste_i_cargar(p_exp, p_paso, array['despliegue']);
-  if p_indice is null or p_indice < 0 or p_indice >= array_length(x.dados, 1) then perform hueste_i_error('Ese dado no existe.', 'opcion'); end if;
+  if coalesce(array_length(p_indices, 1), 0) = 0 then perform hueste_i_error('Deja algún dado sin fijar para relanzarlo.', 'opcion'); end if;
+  if exists (select 1 from unnest(p_indices) v where v is null or v < 0 or v >= array_length(x.dados, 1)) then perform hueste_i_error('Ese dado no existe.', 'opcion'); end if;
+  if (select count(distinct v) from unnest(p_indices) v) <> array_length(p_indices, 1) then perform hueste_i_error('Un dado repetido.', 'opcion'); end if;
   if coalesce((x.tirada ->> 'relanzar')::int, 0) <= 0 then perform hueste_i_error('Ya no te quedan relanzamientos en este encuentro.', 'sin_relanzar'); end if;
-  t := hueste_i_lanzar(x, p_indice + 1);
+  t := hueste_i_lanzar(x, (select array_agg(v + 1) from unnest(p_indices) v));
   t := jsonb_set(t, '{relanzar}', to_jsonb((x.tirada ->> 'relanzar')::int - 1));
-  t := t || jsonb_build_object('ejercito', hueste_i_ejercito(x.dados, t -> 'caras', x.tallas), 'relanzado', p_indice);
+  t := t || jsonb_build_object('ejercito', hueste_i_ejercito(x.dados, t -> 'caras', x.tallas), 'relanzados', to_jsonb(p_indices));
   update hueste_expediciones set tirada = t, paso = paso + 1, actualizada = now() where id = x.id returning * into x;
   return hueste_i_json(x);
 end;
@@ -1493,7 +1628,10 @@ end;
 $$;
 
 -- El combate del encuentro actual
-create or replace function hueste_combatir(p_exp uuid, p_paso int)
+drop function if exists hueste_combatir(uuid, int);
+-- p_formacion (opcional): {"campo": [{"i": índice del ejército, "f": "V" | "R", "c": 0..3}, ...], "reserva": [índices en orden]}.
+-- Cada unidad una vez; en el campo, hasta 8 y en casillas distintas; si hay reserva, el campo va lleno.
+create or replace function hueste_combatir(p_exp uuid, p_paso int, p_formacion jsonb default null)
 returns jsonb
 language plpgsql
 security definer
@@ -1507,10 +1645,42 @@ declare
   vistos jsonb;
   e jsonb;
   taberna boolean;
+  ej jsonb;
+  lista jsonb := '[]'::jsonb;
+  n int;
+  vistos_i int[] := '{}';
+  casillas text[] := '{}';
+  c jsonb;
+  k int;
 begin
   x := hueste_i_cargar(p_exp, p_paso, array['despliegue']);
   tipo := x.actual ->> 'tipo';
-  res := hueste_i_combate(x.tirada -> 'ejercito', x.actual -> 'enemigos', hueste_i_mods(x.reliquias), hueste_i_mods_enemigo(x.grado));
+  ej := x.tirada -> 'ejercito';
+  n := jsonb_array_length(ej);
+  if p_formacion is null then
+    lista := ej;
+  else
+    if jsonb_typeof(p_formacion -> 'campo') <> 'array' then perform hueste_i_error('La formación no es válida.', 'formacion'); end if;
+    if jsonb_array_length(p_formacion -> 'campo') <> least(n, 8) then perform hueste_i_error('En el campo van ' || least(n, 8) || ' unidades.', 'formacion'); end if;
+    for c in select value from jsonb_array_elements(p_formacion -> 'campo') loop
+      k := (c ->> 'i')::int;
+      if k is null or k < 0 or k >= n or k = any(vistos_i) then perform hueste_i_error('La formación no es válida.', 'formacion'); end if;
+      if c ->> 'f' not in ('V', 'R') or (c ->> 'c')::int not between 0 and 3 then perform hueste_i_error('Esa casilla no existe.', 'formacion'); end if;
+      if (c ->> 'f') || (c ->> 'c') = any(casillas) then perform hueste_i_error('Dos unidades en la misma casilla.', 'formacion'); end if;
+      vistos_i := vistos_i || k;
+      casillas := casillas || ((c ->> 'f') || (c ->> 'c'));
+      lista := lista || jsonb_build_array((ej -> k) || jsonb_build_object('fila', c ->> 'f', 'col', (c ->> 'c')::int));
+    end loop;
+    for c in select value from jsonb_array_elements(coalesce(p_formacion -> 'reserva', '[]'::jsonb)) loop
+      k := (c #>> '{}')::int;
+      if k is null or k < 0 or k >= n or k = any(vistos_i) then perform hueste_i_error('La formación no es válida.', 'formacion'); end if;
+      vistos_i := vistos_i || k;
+      lista := lista || jsonb_build_array(ej -> k);
+    end loop;
+    if coalesce(array_length(vistos_i, 1), 0) <> n then perform hueste_i_error('Falta alguna unidad en la formación.', 'formacion'); end if;
+  end if;
+  res := hueste_i_combate(lista, x.actual -> 'enemigos', hueste_i_mods(x.reliquias), hueste_i_mods_enemigo(x.grado),
+    case when x.actual ? 'condicion' then jsonb_build_object(x.actual ->> 'condicion', 1) else '{}'::jsonb end);
   gana := (res ->> 'gana')::boolean;
   -- Bestiario
   vistos := (select bestiario from hueste_progreso where user_id = x.user_id);
@@ -1572,10 +1742,13 @@ declare
   de int;
   t jsonb;
 begin
-  x := hueste_i_cargar(p_exp, p_paso, array['botin', 'hoguera']);
+  x := hueste_i_cargar(p_exp, p_paso, array['botin', 'hoguera', 'evento']);
   if p_opcion is not null then
     o := x.opciones -> p_opcion;
     if o is null then perform hueste_i_error('Esa opción no existe.', 'opcion'); end if;
+    if o ->> 'tipo' in ('comprar', 'vender', 'ofrenda', 'rebuscar') then
+      return hueste_i_suceso_elegir(x, o, p_objetivo);
+    end if;
     if o ->> 'tipo' in ('filo', 'escudo', 'copia') then
       i := (p_objetivo ->> 'dado')::int;
       cara := (p_objetivo ->> 'cara')::int;
@@ -1597,11 +1770,18 @@ begin
     elsif o ->> 'tipo' = 'estandarte' then
       x.banderas := least(x.max_banderas, x.banderas + 1);
     end if;
+    if x.estado = 'evento' then
+      x.nodo := x.nodo + 1;
+      x.historial := x.historial || jsonb_build_array(jsonb_build_object('nodo', x.nodo, 'tipo', 'misterio', 'opcion', x.actual -> 'opcion', 'gana', true, 'rondas', 0, 'bajas', 0, 'derrotados', 0, 'nota', 'tallador'));
+      x.estado := 'ruta';
+    end if;
   end if;
-  -- p_opcion null: renunciar al botín
+  -- p_opcion null (o «seguir»): renunciar al botín o al suceso. Tras un suceso se avanza un paso.
+  if x.estado = 'evento' then x.nodo := x.nodo + 1; x.historial := x.historial || jsonb_build_array(jsonb_build_object('nodo', x.nodo, 'tipo', 'misterio', 'opcion', x.actual -> 'opcion', 'gana', true, 'rondas', 0, 'bajas', 0, 'derrotados', 0)); end if;
   x.estado := 'ruta';
   x.opciones := null;
-  update hueste_expediciones set estado = x.estado, opciones = null, tallas = x.tallas, reliquias = x.reliquias, banderas = x.banderas, paso = paso + 1, actualizada = now()
+  update hueste_expediciones set estado = x.estado, opciones = null, tallas = x.tallas, reliquias = x.reliquias, banderas = x.banderas, nodo = x.nodo, historial = x.historial,
+    paso = paso + 1, actualizada = now()
   where id = x.id returning * into x;
   return hueste_i_json(x);
 end;
@@ -1618,7 +1798,7 @@ declare
 begin
   perform hueste_i_acceso();
   update hueste_expediciones set estado = 'abandonada', terminada = now(), actualizada = now(), paso = paso + 1
-  where id = p_exp and user_id = auth.uid() and estado in ('ruta', 'despliegue', 'botin', 'hoguera') returning * into x;
+  where id = p_exp and user_id = auth.uid() and estado in ('ruta', 'despliegue', 'botin', 'hoguera', 'evento') returning * into x;
   if not found then perform hueste_i_error('No hay ninguna expedición en marcha con ese identificador.', 'no_encontrado'); end if;
   update hueste_progreso set mejor_paso = greatest(mejor_paso, x.nodo), actualizado = now() where user_id = x.user_id;
   return hueste_i_json(x);
@@ -1667,12 +1847,12 @@ end $$;
 revoke all on function hueste_i_error(text, text), hueste_i_azar(int), hueste_i_acceso(), hueste_i_r(jsonb, text), hueste_i_coste(int, int, jsonb),
   hueste_i_atq(hueste_u[], int, int, int, jsonb), hueste_i_objetivo(hueste_u[], int, int, int), hueste_i_casilla(hueste_u[], int),
   hueste_i_nueva(hueste_u[], int, text, boolean), hueste_i_danar(hueste_u[], jsonb, int, int, int, text, int, jsonb), hueste_i_curar(hueste_u[], jsonb, int, int),
-  hueste_i_al_entrar(hueste_u[], jsonb, int, int, jsonb), hueste_i_llenar(hueste_u[], jsonb, int, jsonb, boolean), hueste_i_combate(jsonb, jsonb, jsonb, jsonb),
-  hueste_i_mods(text[]), hueste_i_mods_enemigo(int), hueste_i_encuentro(text, int, int, text), hueste_i_ruta(text, int), hueste_i_lanzar(hueste_expediciones, int),
+  hueste_i_al_entrar(hueste_u[], jsonb, int, int, jsonb), hueste_i_llenar(hueste_u[], jsonb, int, jsonb, boolean), hueste_i_combate(jsonb, jsonb, jsonb, jsonb, jsonb),
+  hueste_i_mods(text[]), hueste_i_mods_enemigo(int), hueste_i_encuentro(text, int, int, text), hueste_i_ruta(text, int), hueste_i_lanzar(hueste_expediciones, int[]), hueste_i_suceso(hueste_expediciones, text), hueste_i_suceso_elegir(hueste_expediciones, jsonb, jsonb),
   hueste_i_ejercito(text[], jsonb, jsonb), hueste_i_opciones(hueste_expediciones, text, boolean), hueste_i_json(hueste_expediciones), hueste_i_progreso(uuid),
   hueste_i_puntos(text), hueste_i_cartas_libres(uuid), hueste_i_cargar(uuid, int, text[]), hueste_i_terminar(hueste_expediciones, boolean)
   from public, anon, authenticated;
-revoke all on function hueste_estado(), hueste_fabricar(text, uuid[]), hueste_empezar(uuid, text, int, text[]), hueste_ir(uuid, int, int), hueste_relanzar(uuid, int, int),
-  hueste_combatir(uuid, int), hueste_elegir(uuid, int, int, jsonb), hueste_abandonar(uuid), hueste_cronica(int) from public, anon;
-grant execute on function hueste_estado(), hueste_fabricar(text, uuid[]), hueste_empezar(uuid, text, int, text[]), hueste_ir(uuid, int, int), hueste_relanzar(uuid, int, int),
-  hueste_combatir(uuid, int), hueste_elegir(uuid, int, int, jsonb), hueste_abandonar(uuid), hueste_cronica(int) to authenticated;
+revoke all on function hueste_estado(), hueste_fabricar(text, uuid[]), hueste_empezar(uuid, text, int, text[]), hueste_ir(uuid, int, int), hueste_relanzar(uuid, int, int[]),
+  hueste_combatir(uuid, int, jsonb), hueste_elegir(uuid, int, int, jsonb), hueste_abandonar(uuid), hueste_cronica(int) from public, anon;
+grant execute on function hueste_estado(), hueste_fabricar(text, uuid[]), hueste_empezar(uuid, text, int, text[]), hueste_ir(uuid, int, int), hueste_relanzar(uuid, int, int[]),
+  hueste_combatir(uuid, int, jsonb), hueste_elegir(uuid, int, int, jsonb), hueste_abandonar(uuid), hueste_cronica(int) to authenticated;

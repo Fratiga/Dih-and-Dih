@@ -22,6 +22,17 @@ const MOTIVO: Record<string, string> = {
   tiempo: "Treinta rondas y nadie cedió: quien defiende se queda el campo.",
   mutua: "Cayeron todos a la vez. Sin vencedor, el campo es de quien lo defendía.",
 };
+export const CONDICION: Record<string, string> = {
+  tormenta: "Tormenta: lo que vuela recibe 1 de daño cada ronda.",
+  emboscada: "Emboscada: el enemigo actúa antes.",
+  santuario: "Suelo sagrado: todos se curan 1 al empezar cada ronda.",
+};
+const SUCESO: Record<string, { titulo: string; texto: string }> = {
+  buhonero: { titulo: "Un buhonero", texto: "Un buhonero con una mula cargada de trastos. Compra y vende lo que sea." },
+  tallador: { titulo: "Un tallador", texto: "Un tallador de huesos junto al camino. Por una noche de conversación te talla una cara." },
+  santuario: { titulo: "Un santuario abandonado", texto: "Ofrendas viejas al pie de un altar. Dicen que quien deja algo aquí sale con más fuerzas." },
+  restos: { titulo: "Restos de una batalla", texto: "Escudos rotos, carros volcados y algo que se mueve debajo." },
+};
 const OPCION: Record<string, { nombre: string; texto: string; icono: string }> = {
   estandarte: { nombre: "Estandarte", texto: "Recuperas un estandarte.", icono: "estandarte" },
   filo: { nombre: "Piedra de afilar", texto: "Una cara de un dado da unidades con +1 de ataque.", icono: "piedra" },
@@ -68,25 +79,32 @@ export function pantallaBatalla(s: Shell, datos?: unknown): Pantalla {
   };
 
   /* ---------------- despliegue ---------------- */
-  const despliegue = async (relanzado: number | null = null) => {
+  // dados fijados (no se relanzan) en este encuentro
+  let fijos = new Set<number>();
+  // una sola petición a la vez (doble clic, tecla repetida)
+  let ocupado = false;
+  const despliegue = async (relanzados: number[] | null = null) => {
     const e = s.exp!;
     const t = e.tirada!;
     capa.replaceChildren();
-    if (relanzado === null) esc.limpiar();
+    if (relanzados === null) { esc.limpiar(); fijos = new Set(); }
+    esc.modoFormacion(false);
     const cat = s.estado!.catalogo.unidades;
-    await esc.lanzarDados(e.dados.map((id, i) => ({ def: s.dado(id), valor: (t.caras[i] ?? 0) + 1 })), relanzado);
+    await esc.lanzarDados(e.dados.map((id, i) => ({ def: s.dado(id), valor: (t.caras[i] ?? 0) + 1 })), relanzados);
     if (!vivo) return;
+    for (const i of fijos) esc.fijarDado(i, true);
     // retirar a los de la hueste y volver a colocarlos con la tirada nueva
     for (const [k, f] of esc.figuras) if (f.lado === 0) { f.cont.destroy(); esc.figuras.delete(k); }
     const propios = esc.colocar(0, t.ejercito, cat, 1, "cae");
-    if (relanzado === null) esc.colocar(1, e.actual!.enemigos, cat, 100, "anda");
+    if (relanzados === null) esc.colocar(1, e.actual!.enemigos, cat, 100, "anda");
     sonido.tocar("entra");
-    await esperar(400);
+    await esperar(150 + t.ejercito.length * 70);
     if (!vivo) return;
-    pintarDespliegue(propios.filter((x) => x.reserva).map((x) => x.u));
+    esc.modoFormacion(true);
+    pintarDespliegue(propios.filter((x) => x.reserva).length);
   };
 
-  const pintarDespliegue = (reserva: string[]) => {
+  const pintarDespliegue = (nReserva: number) => {
     const e = s.exp!;
     const t = e.tirada!;
     const tipo = e.actual!.tipo;
@@ -95,50 +113,79 @@ export function pantallaBatalla(s: Shell, datos?: unknown): Pantalla {
     const lista = h("div", { clase: "hu-desp-enemigos" });
     for (const [u, n] of enemigos) lista.append(fichaUnidad(s, u, n, undefined, true));
     const dados = h("div", { clase: "hu-desp-dados" });
-    e.dados.forEach((id, i) => {
-      const d = s.dado(id);
-      const cara = t.caras[i];
-      const fuente = e.tallas[id]?.[String(cara)]?.copia ?? cara;
-      const res = d.resultados[fuente].map((r) => `${r.n > 1 ? r.n + "× " : ""}${s.unidad(r.u)?.nombre ?? r.u}`).join(" y ");
-      const b = boton(h("span", { clase: "hu-btn-txt" }, h("kbd", {}, String(i + 1)), "Relanzar"), async () => {
-        try {
-          const nuevo = await api.relanzar(s.exp!, i);
-          s.ponerExp(nuevo);
-          await despliegue(i);
-        } catch (err) { await s.fallo(err); }
-      }, "hu-btn-chico");
-      b.disabled = t.relanzar <= 0;
-      dados.append(h("div", { clase: `hu-desp-dado ${t.relanzado === i ? "nuevo" : ""} ${t.suerte?.includes(i + 1) ? "suerte" : ""}` },
-        h("b", {}, `${d.nombre.replace(/^Dado (de la|del|de) /, "")} · ${cara + 1}`), h("small", {}, res), b));
-    });
+    const relanzar = boton(h("span", { clase: "hu-btn-txt" }, h("kbd", {}, "R"), "Relanzar los sueltos"), async () => {
+      const sueltos = e.dados.map((_, i) => i).filter((i) => !fijos.has(i));
+      if (!sueltos.length) { s.avisar("Todos los dados están fijados. Suelta alguno para relanzarlo."); sonido.tocar("error"); return; }
+      if (ocupado) return;
+      ocupado = true;
+      try {
+        const nuevo = await api.relanzar(s.exp!, sueltos);
+        s.ponerExp(nuevo);
+        await despliegue(sueltos);
+      } catch (err) { await s.fallo(err); } finally { ocupado = false; }
+    }, "hu-btn-chico hu-btn-relanzar");
+    relanzar.disabled = t.relanzar <= 0;
+    const pintarDados = () => {
+      dados.replaceChildren();
+      e.dados.forEach((id, i) => {
+        const d = s.dado(id);
+        const cara = t.caras[i];
+        const fuente = e.tallas[id]?.[String(cara)]?.copia ?? cara;
+        const res = d.resultados[fuente].map((x) => `${x.n > 1 ? x.n + "× " : ""}${s.unidad(x.u)?.nombre ?? x.u}`).join(" y ");
+        const fijo = fijos.has(i);
+        const tarjeta = h("button", { type: "button", clase: `hu-desp-dado ${fijo ? "fijo" : ""} ${t.relanzados?.includes(i) ? "nuevo" : ""} ${t.suerte?.includes(i + 1) ? "suerte" : ""}`,
+          title: fijo ? "Fijado: no se relanza. Pulsa para soltarlo." : "Pulsa para fijarlo (no se relanzará)", disabled: t.relanzar <= 0 },
+          h("kbd", {}, String(i + 1)), h("b", {}, `${d.nombre.replace(/^Dado (de la|del|de) /, "")} · ${cara + 1}`), h("small", {}, res),
+          h("i", { clase: "hu-candado-dado", "aria-hidden": "true" }));
+        tarjeta.addEventListener("click", () => {
+          if (fijos.has(i)) fijos.delete(i); else fijos.add(i);
+          esc.fijarDado(i, fijos.has(i));
+          sonido.tocar(fijos.has(i) ? "dadoCae" : "clic");
+          pintarDados();
+        });
+        dados.append(tarjeta);
+      });
+      dados.append(relanzar);
+    };
+    pintarDados();
+    const cond = e.actual!.condicion;
     capa.replaceChildren(
-      h("div", { clase: "hu-desp-cab" }, h("h2", { clase: "hu-titulo" }, tipo === "jefe" ? s.unidad(e.actual!.enemigos[0].u).nombre : tipo === "elite" ? "Una élite cierra el paso" : "Escaramuza"),
-        h("p", {}, t.relanzar > 0 ? `Te ${t.relanzar === 1 ? "queda 1 relanzamiento" : `quedan ${t.relanzar} relanzamientos`} en este encuentro.` : "Ya no quedan relanzamientos.")),
+      h("div", { clase: "hu-desp-cab" }, h("h2", { clase: "hu-titulo" }, tipo === "jefe" ? s.unidad(e.actual!.enemigos[0].u).nombre : tipo === "elite" ? (e.actual!.suceso === "restos" ? "¡Emboscada!" : "Una élite cierra el paso") : "Escaramuza"),
+        h("p", {}, t.relanzar > 0 ? `Fija los dados que te gustan y relanza el resto. Te ${t.relanzar === 1 ? "queda 1 relanzamiento" : `quedan ${t.relanzar} relanzamientos`}.` : "Ya no quedan relanzamientos."),
+        cond ? h("p", { clase: `hu-condicion c-${cond}` }, h("i", { clase: `hu-icono-cond ic-${cond}` }), CONDICION[cond]) : null),
       h("div", { clase: "hu-desp-pie" },
         dados,
-        reserva.length ? h("div", { clase: "hu-desp-reserva" }, h("small", {}, "En la reserva (entran cuando cae alguien)"), h("span", {}, ...reserva.map((u) => figura(u, 1)))) : null,
+        h("div", { clase: "hu-desp-reserva" }, h("small", {}, "Formación"), h("span", { clase: "hu-desp-ayuda" },
+          "Arrastra a los tuyos para cambiarlos de casilla. Delante reciben los golpes primero.", nReserva ? " Los de la izquierda esperan en la reserva: suelta uno encima para cambiarlo." : "")),
         h("div", { clase: "hu-desp-lado" }, h("small", {}, "Enfrente"), lista),
         boton(h("span", { clase: "hu-btn-txt" }, h("kbd", {}, "Intro"), "¡A la carga!"), () => combatir(), "hu-btn-grande hu-btn-carga")));
     teclaActiva = (ev) => {
       if (ev.key === "Enter") { void combatir(); return true; }
+      if (ev.key === "r" || ev.key === "R") { relanzar.click(); return true; }
       const n = Number(ev.key);
-      if (n >= 1 && n <= e.dados.length) { (dados.children[n - 1]?.querySelector("button") as HTMLButtonElement | null)?.click(); return true; }
+      if (n >= 1 && n <= e.dados.length) { (dados.children[n - 1] as HTMLButtonElement | undefined)?.click(); return true; }
       return false;
     };
   };
 
   /* ---------------- combate ---------------- */
   const combatir = async () => {
+    if (ocupado) return;
+    ocupado = true;
     teclaActiva = null;
     let r: Combate;
     try {
-      const nuevo = await api.combatir(s.exp!);
+      const formacion = esc.formacion();
+      esc.modoFormacion(false);
+      const n = s.exp!.tirada!.ejercito.length;
+      const completa = formacion.campo.length === Math.min(n, 8) && formacion.campo.length + formacion.reserva.length === n;
+      const nuevo = await api.combatir(s.exp!, completa ? formacion : null);
       s.ponerExp(nuevo);
       r = nuevo.ultimo!;
       // si la expedición terminó, la guardamos para la pantalla final
       if (["victoria", "derrota"].includes(nuevo.estado)) (s as unknown as { ultimaExp: unknown }).ultimaExp = nuevo;
       (s as unknown as { expCombate: unknown }).expCombate = nuevo;
-    } catch (err) { await s.fallo(err); return; }
+    } catch (err) { ocupado = false; await s.fallo(err); return; }
     sonido.tocar("cuerno");
     const ronda = h("div", { clase: "hu-ronda" }, "Ronda 1");
     const registro = h("ol", { clase: "hu-registro" });
@@ -172,13 +219,15 @@ export function pantallaBatalla(s: Shell, datos?: unknown): Pantalla {
         case "M": linea(`Cae ${quien(ev[1])}`, "baja"); break;
         case "N": linea(`${quien(ev[1])} se levanta`, "cura"); etiqueta(Number(ev[1]), "¡Renace!", "bueno"); break;
         case "C": linea(`${quien(ev[1])} +${ev[2]}`, "cura"); break;
-        case "D": if (ev[3] === "veneno") linea(`${quien(ev[1])} sufre el veneno`, "veneno"); else if (ev[3] === "agotamiento") linea(`Agotamiento: ${quien(ev[1])}`, "baja"); break;
+        case "D": if (ev[3] === "veneno") linea(`${quien(ev[1])} sufre el veneno`, "veneno"); else if (ev[3] === "agotamiento") linea(`Agotamiento: ${quien(ev[1])}`, "baja"); else if (ev[3] === "tormenta") linea(`La tormenta golpea a ${quien(ev[1])}`, "habilidad"); break;
         case "S": if (ev[2] === "pierde_turno") etiqueta(Number(ev[1]), "Pierde el turno", "malo"); else if (ev[2] === "barrera_rota") etiqueta(Number(ev[1]), "Barrera", "escudo"); break;
         case "H": if (HABILIDAD[String(ev[2])]) { if (Number(ev[1]) > 0) etiqueta(Number(ev[1]), HABILIDAD[String(ev[2])], "habilidad"); linea(`${Number(ev[1]) > 0 ? quien(ev[1]) + ": " : ""}${HABILIDAD[String(ev[2])]}`, "habilidad"); } break;
         case "X": linea(`${quien(ev[1])} sale de la reserva enemiga`, "habilidad"); break;
       }
     };
+    s.fps(60);
     await esc.reproducir(r.unidades, r.eventos, alEvento, r.todas);
+    s.fps(30);
     if (!vivo) return;
     await esperar(500);
     resultado(r);
@@ -214,6 +263,83 @@ export function pantallaBatalla(s: Shell, datos?: unknown): Pantalla {
     capa.replaceChildren(cartel);
     cabeza.replaceWith(e ? hud(s) : cabeza);
     teclaActiva = (ev) => { if (ev.key === "Enter") { void sigue(); return true; } return false; };
+  };
+
+  /* ---------------- sucesos (camino «Misterio») ---------------- */
+  const suceso = () => {
+    const e = s.exp!;
+    const tipo = e.actual!.suceso ?? "buhonero";
+    const def = SUCESO[tipo];
+    const ops = e.opciones ?? [];
+    const mesa = h("div", { clase: "hu-botin-mesa" });
+    ops.forEach((o, i) => {
+      const rel = o.id ? s.estado!.catalogo.reliquias.find((x) => x.id === o.id) : null;
+      const txt = o.tipo === "comprar" ? { b: `Comprar: ${rel?.nombre}`, t: `${rel?.texto} Cuesta un estandarte.`, ic: `rl-${o.id}` }
+        : o.tipo === "vender" ? { b: `Vender: ${rel?.nombre}`, t: "Te da un estandarte.", ic: `rl-${o.id}` }
+        : o.tipo === "copia" ? { b: "Que te talle una cara", t: "Copia una cara de un dado sobre otra del mismo dado.", ic: "ob-cincel" }
+        : o.tipo === "ofrenda" ? { b: "Dejar un estandarte", t: "Todas las caras de un dado dan +1 de vida.", ic: "ob-estandarte" }
+        : { b: "Rebuscar", t: "Puede que haya algo útil. Puede que no estés solo.", ic: "ob-reliquia" };
+      const obj = h("button", { type: "button", clase: "hu-botin-obj", estilo: `--i:${i}` }, h("i", { clase: `hu-objeto ${txt.ic}` }), h("b", {}, txt.b), h("small", {}, txt.t), h("kbd", {}, String(i + 1)));
+      obj.addEventListener("click", () => elegirSuceso(o, i));
+      mesa.append(obj);
+    });
+    sonido.tocar("pagina");
+    capa.replaceChildren(h("div", { clase: "hu-botin hu-suceso" },
+      h("h2", { clase: "hu-titulo" }, def.titulo), h("p", {}, def.texto),
+      ops.length ? mesa : h("p", { clase: "hu-vacio" }, "Ahora mismo no hay nada que hacer aquí."),
+      boton(h("span", { clase: "hu-btn-txt" }, h("kbd", {}, "Esc"), "Seguir el camino"), async () => {
+        try { s.ponerExp(await api.elegir(s.exp!, null, null)); await s.ir("ruta"); } catch (err) { await s.fallo(err); }
+      }, "hu-btn-plano")));
+    teclaActiva = (ev) => {
+      const n = Number(ev.key);
+      if (n >= 1 && n <= ops.length) { elegirSuceso(ops[n - 1], n - 1); return true; }
+      if (ev.key === "Escape") { (capa.querySelector(".hu-btn-plano") as HTMLButtonElement | null)?.click(); return true; }
+      return false;
+    };
+  };
+
+  const elegirSuceso = async (o: Opcion, i: number) => {
+    if (o.tipo === "copia") return tallar(o, i);
+    if (o.tipo === "ofrenda") return elegirDado(i);
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      sonido.tocar("elige");
+      const r = await api.elegir(s.exp!, i, null);
+      s.ponerExp(r);
+      if (r.suceso === "emboscada") {
+        sonido.tocar("cuerno");
+        capa.replaceChildren(h("div", { clase: "hu-resultado pierde hu-aviso-grande" }, h("div", { clase: "hu-resultado-banda" }, h("h2", { clase: "hu-titulo" }, "¡Emboscada!")),
+          h("p", { clase: "hu-resultado-motivo" }, "Lo que se movía bajo los restos no estaba muerto. Te atacan antes de que formes.")));
+        await esperar(1600);
+        await s.ir("batalla");
+        return;
+      }
+      if (r.suceso === "hallazgo") {
+        const rel = s.estado!.catalogo.reliquias.find((x) => x.id === r.actual?.reliquia);
+        sonido.tocar("botin");
+        s.avisar(rel ? `Encuentras ${rel.nombre}.` : "No queda nada que encontrar.", 2400, "bien");
+      }
+      await s.ir("ruta");
+    } catch (err) { ocupado = false; await s.fallo(err); }
+  };
+
+  /** La ofrenda del santuario: elegir el dado */
+  const elegirDado = (i: number) => {
+    const e = s.exp!;
+    const fila = h("div", { clase: "hu-tallar-dados" });
+    e.dados.forEach((id, k) => {
+      const b = h("button", { type: "button", clase: "hu-tallar-dado hu-con-nombre" }, dadoObjeto(s.dado(id), s.dado(id).caras, { escala: 2 }),
+        h("small", {}, s.dado(id).nombre.replace(/^Dado (de la|del|de) /, "")));
+      b.addEventListener("click", async () => {
+        try { sonido.tocar("cura"); s.ponerExp(await api.elegir(s.exp!, i, { dado: k })); s.avisar("Todas sus caras dan +1 de vida.", 2000, "bien"); await s.ir("ruta"); }
+        catch (err) { await s.fallo(err); }
+      });
+      fila.append(b);
+    });
+    capa.replaceChildren(h("div", { clase: "hu-botin" }, h("div", { clase: "hu-tallar" }, h("h3", { clase: "hu-titulo" }, "¿Qué dado recibe la bendición?"), fila,
+      boton("Volver", () => suceso(), "hu-btn-plano"))));
+    teclaActiva = (ev) => { if (ev.key === "Escape") { suceso(); return true; } return false; };
   };
 
   /* ---------------- botín y hoguera ---------------- */
@@ -283,17 +409,18 @@ export function pantallaBatalla(s: Shell, datos?: unknown): Pantalla {
             await s.ir("ruta");
           } catch (err) { await s.fallo(err); }
         }, de ?? undefined),
-        boton("Volver al botín", () => botin(), "hu-btn-plano"));
+        boton(s.exp?.estado === "evento" ? "Volver" : "Volver al botín", () => (s.exp?.estado === "evento" ? suceso() : botin()), "hu-btn-plano"));
     };
     pintar();
     capa.replaceChildren(h("div", { clase: "hu-botin" }, zona));
-    teclaActiva = (ev) => { if (ev.key === "Escape") { botin(); return true; } return false; };
+    teclaActiva = (ev) => { if (ev.key === "Escape") { if (s.exp?.estado === "evento") suceso(); else botin(); return true; } return false; };
   };
 
   // arranque
   const e = s.exp!;
   if (e.estado === "despliegue") void despliegue();
   else if (e.estado === "botin" || e.estado === "hoguera") botin();
+  else if (e.estado === "evento") suceso();
   void datos;
 
   return {

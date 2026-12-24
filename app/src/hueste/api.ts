@@ -1,6 +1,6 @@
 /* La conversación con el servidor (docs/hueste.sql). Nada de aquí decide un resultado: el navegador pide y muestra.
    Con ?local las llamadas van al puente de pruebas (tools/hueste-local.mjs), que las ejecuta en la base de Docker. */
-import type { Estado, Expedicion } from "./tipos.ts";
+import type { Estado, Expedicion, Formacion } from "./tipos.ts";
 
 export class ErrorHueste extends Error {
   constructor(public tipo: "red" | "servidor", mensaje: string, public codigo = "") {
@@ -64,8 +64,8 @@ export const api = {
   fabricar: (dado: string, ejemplares: string[]) => llamar<{ dado: string; nombre: string; puntos: number; cartas: number }>("hueste_fabricar", { p_dado: dado, p_ejemplares: ejemplares }),
   empezar: (cliente: string, zona: string, grado: number, dados: string[]) => llamar<Expedicion>("hueste_empezar", { p_cliente: cliente, p_zona: zona, p_grado: grado, p_dados: dados }),
   ir: (e: Expedicion, opcion: number) => llamar<Expedicion>("hueste_ir", { p_exp: e.id, p_paso: e.paso, p_opcion: opcion }),
-  relanzar: (e: Expedicion, indice: number) => llamar<Expedicion>("hueste_relanzar", { p_exp: e.id, p_paso: e.paso, p_indice: indice }),
-  combatir: (e: Expedicion) => llamar<Expedicion>("hueste_combatir", { p_exp: e.id, p_paso: e.paso }),
-  elegir: (e: Expedicion, opcion: number | null, objetivo: object | null) => llamar<Expedicion>("hueste_elegir", { p_exp: e.id, p_paso: e.paso, p_opcion: opcion, p_objetivo: objetivo }),
+  relanzar: (e: Expedicion, indices: number[]) => llamar<Expedicion>("hueste_relanzar", { p_exp: e.id, p_paso: e.paso, p_indices: indices }),
+  combatir: (e: Expedicion, formacion: Formacion | null) => llamar<Expedicion>("hueste_combatir", { p_exp: e.id, p_paso: e.paso, p_formacion: formacion }),
+  elegir: (e: Expedicion, opcion: number | null, objetivo: object | null) => llamar<Expedicion & { suceso?: string }>("hueste_elegir", { p_exp: e.id, p_paso: e.paso, p_opcion: opcion, p_objetivo: objetivo }),
   abandonar: (e: Expedicion) => llamar<Expedicion>("hueste_abandonar", { p_exp: e.id }),
 };

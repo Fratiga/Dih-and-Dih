@@ -183,6 +183,11 @@ export const ICONOS: Record<string, string[]> = {
   "rl-taberna-del-camino": ["..PPPP...", ".PFFFFP..", ".WWWWWWW.", ".WwwwwW.W", ".WwwwwW.W", ".WwwwwWW.", ".WWWWWW..", "........."],
 };
 
+ICONOS.misterio = ["..aaaaa..", ".aAAAAAa.", ".aAa.aAa.", ".....aAa.", "....aAa..", "....aA...", ".........", "....aA..."];
+ICONOS.tormenta = [".hhhhhh..", "hHHHHHHh.", "hHHHHHHhh", ".hhhhhhh.", "...FF....", "..FF.....", "...FF....", "....F....", "........."];
+ICONOS.emboscada = ["...gg....", "..gGGg.g.", ".gGgGGgGg", "gGGgggGGg", "gGkFkkFkg", "ggkkkkkgg", ".gggGggg.", "..g.g.g.."];
+ICONOS.santuario = ["....P....", "...PFP...", "....P....", "...WWW...", "..WPPPW..", "..WPpPW..", "..WPPPW..", ".WWWWWWW."];
+
 export function registrarIconos(): void {
   const raiz = document.documentElement;
   for (const [nombre, filas] of Object.entries(ICONOS)) {

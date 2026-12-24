@@ -6,14 +6,16 @@ import { api } from "../api.ts";
 import { figura } from "../arte.ts";
 import { dadoObjeto } from "./piezas.ts";
 import type { Nodo } from "../tipos.ts";
+import { CONDICION } from "./batalla.ts";
 
-const ICONO: Record<string, string> = { combate: "espadas", elite: "calavera", hoguera: "hoguera", jefe: "corona" };
-const NOMBRE: Record<string, string> = { combate: "Escaramuza", elite: "Élite", hoguera: "Hoguera", jefe: "Jefe" };
+const ICONO: Record<string, string> = { combate: "espadas", elite: "calavera", hoguera: "hoguera", jefe: "corona", misterio: "misterio" };
+const NOMBRE: Record<string, string> = { combate: "Escaramuza", elite: "Élite", hoguera: "Hoguera", jefe: "Jefe", misterio: "Misterio" };
 const DICE: Record<string, string> = {
   combate: "Un encuentro. Si ganas, eliges botín.",
   elite: "Más duro. El botín ofrece reliquias.",
   hoguera: "Descanso: recupera un estandarte o talla un dado.",
   jefe: "El final. Si pierdes aquí, se acaba la expedición.",
+  misterio: "No se sabe qué hay. Puede ser un buhonero, un tallador, un santuario o los restos de una batalla.",
 };
 
 export function hud(s: Shell): HTMLElement {
@@ -48,9 +50,10 @@ export function pantallaRuta(s: Shell): Pantalla {
   let elegido = 0;
 
   const verNodo = (n: Nodo, actual: boolean, idx: number) => {
-    ficha.replaceChildren(
+    ficha.replaceChildren(...[
       h("h3", { clase: "hu-titulo" }, NOMBRE[n.tipo]),
-      h("p", {}, DICE[n.tipo]));
+      h("p", {}, DICE[n.tipo]),
+      n.condicion ? h("p", { clase: `hu-condicion c-${n.condicion}` }, h("i", { clase: `hu-icono-cond ic-${n.condicion}` }), CONDICION[n.condicion]) : null].filter((x) => !!x) as HTMLElement[]);
     if (n.enemigos.length) {
       const fila = h("div", { clase: "hu-ruta-enemigos" });
       const cuenta = new Map<string, number>();
@@ -64,13 +67,16 @@ export function pantallaRuta(s: Shell): Pantalla {
     if (actual) ficha.append(boton(h("span", { clase: "hu-btn-txt" }, h("kbd", {}, "Intro"), n.tipo === "hoguera" ? "Acampar" : n.tipo === "jefe" ? "Enfrentar al jefe" : "Ir por aquí"), () => ir(idx), "hu-btn-grande"));
   };
 
+  let yendo = false;
   const ir = async (opcion: number) => {
+    if (yendo) return;
+    yendo = true;
     try {
       sonido.tocar("paso");
       const ex = await api.ir(e, opcion);
       s.ponerExp(ex);
       await s.ir("batalla");
-    } catch (err) { await s.fallo(err); }
+    } catch (err) { yendo = false; await s.fallo(err); }
   };
 
   // de arriba (jefe) a abajo (paso 1)
@@ -81,7 +87,8 @@ export function pantallaRuta(s: Shell): Pantalla {
     const fila = h("li", { clase: `hu-ruta-paso ${estado}`, "data-paso": paso + 1 }, h("span", { clase: "hu-ruta-num" }, String(paso + 1)));
     opciones.forEach((n, i) => {
       const b = h("button", { type: "button", clase: `hu-nodo n-${n.tipo} ${estado}`, disabled: estado !== "actual" && estado !== "futuro" && !hist },
-        h("i", { clase: `hu-icono ic-${ICONO[n.tipo]}` }), h("span", {}, NOMBRE[n.tipo]));
+        h("i", { clase: `hu-icono ic-${ICONO[n.tipo]}` }), h("span", {}, NOMBRE[n.tipo]),
+        n.condicion ? h("i", { clase: `hu-icono-cond mini ic-${n.condicion}`, title: CONDICION[n.condicion] }) : null);
       if (estado === "hecho" && hist) {
         // se marca el camino que se tomó (el que coincide con el tipo del historial)
         if ((hist as { opcion?: number }).opcion === undefined ? hist.tipo === n.tipo : (hist as { opcion?: number }).opcion === i) b.classList.add(hist.gana ? "ganado" : "perdido");
