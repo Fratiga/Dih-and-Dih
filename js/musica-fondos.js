@@ -88,7 +88,10 @@ window.MusicaFondos = (function () {
     const sb = await cliente();
     const { error } = await sb.from("musica_fondos").delete().eq("id", fila.id);
     if (error) throw error;
-    try { await sb.storage.from(BUCKET).remove([fila.archivo]); } catch (e) { /* queda huérfano, no pasa nada */ }
+    // Las que viven en el repositorio (assets/musica-fondos/) no están en Storage: ahí solo se quita de la lista
+    if (String(fila.ruta || "").includes("/storage/v1/object/public/")) {
+      try { await sb.storage.from(BUCKET).remove([fila.archivo]); } catch (e) { /* queda huérfano, no pasa nada */ }
+    }
     filas = filas.filter(x => x.id !== fila.id);
   }
 
@@ -129,7 +132,8 @@ window.MusicaFondos = (function () {
     }
 
     function pintar() {
-      const total = filas.reduce((a, f) => a + (Number(f.bytes) || 0), 0);
+      // Solo cuenta lo que sigue en Supabase: lo que ya pasó al repositorio no ocupa su espacio
+      const total = filas.filter(f => String(f.ruta || "").includes("/storage/v1/object/public/")).reduce((a, f) => a + (Number(f.bytes) || 0), 0);
       el.classList.add("mf");
       el.innerHTML = `
         <div class="mf-barra">

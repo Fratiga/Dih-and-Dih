@@ -16,7 +16,8 @@ window.AudioCache = window.AudioCache || (function () {
   const vivos = new Map();                     // url -> blob:
   const enCurso = new Map();                   // url -> promesa
 
-  const apta = u => typeof u === "string" && u.includes("/storage/v1/object/public/") && "caches" in window && window.isSecureContext;
+  // Supabase Storage, o la música de fondo que ya vive en el repositorio (assets/musica-fondos/, docs/ancho-de-banda.md)
+  const apta = u => typeof u === "string" && (u.includes("/storage/v1/object/public/") || /(^|\/)assets\/musica-fondos\//.test(u)) && "caches" in window && window.isSecureContext;
 
   function leerIndice() { try { return JSON.parse(localStorage.getItem(INDICE) || "{}") || {}; } catch (e) { return {}; } }
   function escribirIndice(i) { try { localStorage.setItem(INDICE, JSON.stringify(i)); } catch (e) { /* sin almacenamiento */ } }
