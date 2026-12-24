@@ -29,6 +29,10 @@ export interface CajaGolpe extends Caja {
   pausaExtra?: number;             // pausa de impacto añadida (remates)
 }
 
+/* Tipo de daño (24-dic-2026, para Hooey: el slime resiste filos y puntas). Sin tipo, un golpe es contundente; un virote
+   es perforante */
+export type TipoDano = "contundente" | "cortante" | "perforante" | "agua" | "calor";
+
 export interface DefProyectil {
   w: number; h: number;            // píxeles
   vx: number; vy?: number;         // píxeles por tick (vx hacia delante)
@@ -41,6 +45,8 @@ export interface DefProyectil {
   recogible?: boolean;             // si no acierta, queda en el escenario y su dueño lo puede recoger
   virote?: boolean;                // es un virote de ballesta (los kits lo distinguen de los golpes)
   perfora?: boolean;               // atraviesa al primer rival y sigue
+  tipo?: TipoDano;
+  tag?: string;                    // qué es, para los kits y el dibujo (el espíritu, el martillo, el rayo de Hooey)
 }
 
 export interface Golpe {
@@ -59,6 +65,7 @@ export interface Golpe {
   lanzamiento?: { t: number; dano: number; angulo: number; base: number; escala: number; tumbar?: boolean }; // golpe al agarrado en el tick t; tumbar: lo deja en el suelo
   cancelar?: VentanaCancelacion[]; // desde qué fotogramas se puede salir de este golpe y hacia qué (docs/brawl/cancelaciones.md)
   soloNeutral?: boolean;           // no puede empezar cancelando otro golpe, solo desde una postura neutral
+  tipo?: TipoDano;                 // el tipo de daño de sus cajas (contundente si no se dice)
 }
 
 /* Cancelaciones (docs/brawl/cancelaciones.md). Una ventana abre unas salidas entre dos fotogramas del golpe (golpeT),
@@ -134,7 +141,7 @@ export interface DefPersonaje {
 }
 
 /* Marcas que un kit deja sobre un rival */
-export interface Marca { tipo: "enganchado" | "estudiado" | "atrapado" | "cazado" | "cegado" | "cubierto"; de: number; t: number }
+export interface Marca { tipo: "enganchado" | "estudiado" | "atrapado" | "cazado" | "cegado" | "cubierto" | "tragado" | "protegido" | "enredado"; de: number; t: number }
 
 /* Objetos que un kit deja en el escenario (trampas, arpones clavados) */
 export interface Construccion {
@@ -255,10 +262,12 @@ export interface Proyectil {
   virote?: boolean;
   perfora?: boolean;
   alcanzados?: number[];           // rivales ya atravesados (los que perforan no los vuelven a tocar)
+  tipo?: TipoDano;
+  tag?: string;
   origen: number;                  // quien lo lanzó primero (a quien vuelve el arpón)
 }
 
-export type TipoEvento = "virote" | "clic" | "señuelo" | "marcado" | "panico" | "enganche" | "tirar" | "trampa" | "armadura" | "estudio" | "recoger" | "golpe" | "parada" | "bloqueo" | "agarre" | "guardiaRota" | "choque" | "ko" | "tech" | "salto" | "aterrizaje" | "esquiva" | "definitiva" | "cancelacion" | "reaparicion" | "muerteSubita" | "fin";
+export type TipoEvento = "magia" | "furia" | "traga" | "virote" | "clic" | "señuelo" | "marcado" | "panico" | "enganche" | "tirar" | "trampa" | "armadura" | "estudio" | "recoger" | "golpe" | "parada" | "bloqueo" | "agarre" | "guardiaRota" | "choque" | "ko" | "tech" | "salto" | "aterrizaje" | "esquiva" | "definitiva" | "cancelacion" | "reaparicion" | "muerteSubita" | "fin";
 export interface Evento { tipo: TipoEvento; x: number; y: number; idx: number; fuerza?: number; otro?: number }
 
 export interface ConfigJugador { pj: DefPersonaje; equipo: number }

@@ -1143,7 +1143,16 @@ export class Partida {
       w: aU(d.w), h: aU(d.h), vida: d.vida,
       dano: Math.round(d.dano * mult), angulo: d.angulo, base: d.base * (l.ex ? CFG.EX_RETROCESO : 1), escala: d.escala, fuerza: d.fuerza + (l.ex ? 2 : 0),
       dir: l.dir, efecto: d.efecto, recogible: d.recogible, virote: d.virote, perfora: d.perfora, origen: l.idx,
+      tipo: d.tipo ?? (d.virote || d.efecto === "enganchar" ? "perforante" : undefined), tag: d.tag,
     });
+  }
+  /* Para los kits: lanzar un proyectil propio (coordenadas de la definición relativas a los pies, mirando adelante) */
+  lanzarDesde(l: Luchador, d: DefProyectil): void { this.lanzarProyectil(l, d); }
+  /* Para los kits: un golpe que no sale de una caja (una onda, un estallido, las espinas): se aplica ya al rival d */
+  golpear(a: Luchador, d: Luchador, o: { dano: number; angulo: number; base: number; escala: number }): void {
+    if (FUERA_DE_JUEGO.has(d.estado) || this.invulnerable(d)) return;
+    const dir: 1 | -1 = d.x >= a.x ? 1 : -1;
+    this.recibir(d, [{ a: null, p: null, d, dano: o.dano, c: o, dir, mult: 1, clave: 0, autor: a.idx }]);
   }
   /* Un virote apuntado (kits de tirador): sale de (x, y) relativos a los pies hacia el ángulo ang (grados: 0 delante,
      + arriba), a vel píxeles por tick */
@@ -1368,7 +1377,7 @@ export class Partida {
         this.evento("señuelo", d.x + d.dir * 14 * U, d.y - (this.pj(d).h >> 1), d.idx);
         continue;
       }
-      if (this.kit(d)?.armadura?.(this, d)) { this.aguantar(d, suyos); continue; }
+      if (this.kit(d)?.armadura?.(this, d, suyos.reduce((s, im) => s + im.dano, 0))) { this.aguantar(d, suyos); continue; }
       this.recibir(d, suyos);
       for (const im of suyos) if (im.p && im.p.efecto === "marcar") {
         this.ponerMarca(d, "cazado", im.p.origen, 300);
@@ -1452,6 +1461,15 @@ export class Partida {
     const autorRec = suyos[0].a ?? (suyos[0].p ? this.luchadores[suyos[0].p.origen] : null);
     const rec = this.kit(d)?.modRecibido?.(this, d, autorRec) ?? {};
     if (rec.dano !== undefined) for (const im of suyos) im.dano = Math.round(im.dano * rec.dano);
+    // el tipo de daño (filos, puntas...) contra quien lo resiste, y las luces que protegen (Magia salvaje de Hooey)
+    const res = this.kit(d)?.resistencia;
+    const protegido = !!this.marca(d, "protegido");
+    for (const im of suyos) {
+      const tipo = im.p ? im.p.tipo ?? "contundente" : im.a ? this.golpeDe(im.a)?.tipo ?? "contundente" : "contundente";
+      let m = res ? res(this, d, tipo) : 1;
+      if (protegido) m *= 0.75;
+      if (m !== 1) im.dano = Math.round(im.dano * m);
+    }
     let total = suyos.reduce((s, im) => s + im.dano, 0);
     const autorPrevio = suyos[0].a?.idx ?? suyos[0].p?.dueno ?? suyos[0].autor ?? -1;
     const estudio = autorPrevio >= 0 ? this.marca(d, "estudiado", autorPrevio) : null;

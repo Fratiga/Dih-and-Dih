@@ -2,8 +2,8 @@
    Un kit no cambia las reglas comunes: decide si un especial puede salir, qué pasa en ciertos
    ticks de sus golpes, cuánto daño hace contra quién y si aguanta un golpe. Todo determinista. */
 import type { Partida } from "./partida.ts";
-import type { Golpe, IdGolpe, Luchador, Proyectil } from "./tipos.ts";
-import { U } from "./cfg.ts";
+import type { Golpe, IdGolpe, Luchador, Proyectil, TipoDano } from "./tipos.ts";
+import { CFG, U } from "./cfg.ts";
 import { cos1024, sin1024, siguienteAzar } from "./mates.ts";
 import { B } from "./tipos.ts";
 
@@ -14,8 +14,10 @@ export interface Kit {
   tick?(p: Partida, l: Luchador, id: IdGolpe, g: Golpe, t: number): void;
   /* Daño de un golpe propio contra un rival concreto (pr: el proyectil, si lo fue) */
   modDano?(p: Partida, a: Luchador, d: Luchador, dano: number, pr: Proyectil | null): number;
-  /* Al recibir un golpe: true si lo aguanta sin ser interrumpido */
-  armadura?(p: Partida, d: Luchador): boolean;
+  /* Al recibir un golpe (total: su daño): true si lo aguanta sin ser interrumpido */
+  armadura?(p: Partida, d: Luchador, total: number): boolean;
+  /* Multiplicador del daño recibido según el tipo del golpe (el slime de Hooey resiste filos y puntas) */
+  resistencia?(p: Partida, d: Luchador, tipo: TipoDano): number;
   /* Al recibir un golpe: true si algo se lo come entero (un señuelo); no hay daño ni interrupción */
   esquivaGolpe?(p: Partida, d: Luchador): boolean;
   /* Golpe recibido por este luchador: multiplicadores de daño y de retroceso */
@@ -316,3 +318,261 @@ const CASSIUS: Kit = {
 };
 
 KITS.cassius = CASSIUS;
+
+/* ---------- Hooey: furia, Magia salvaje, tragar y el cuerpo de slime ----------
+   docs/juego-de-pelea.md, «Hooey Magoo» (aprobado el 24-dic-2026). Recursos (datos/personajes/hooey.ts): furia (barra,
+   0-1000), enFuria (ticks), magia (efecto 1-8; 0, ninguno), magiaT (ticks de una tirada suelta), fuerte (tirada
+   reforzada, la de la definitiva), escudo (porcentaje que aún absorbe el estallido necrótico), telT/espT/rayoT
+   (esperas de cada efecto), martillo (1: lo ha lanzado), traga (1: el Tragar en curso), ult (porcentaje del tick
+   anterior, para la furia), onda (la definitiva ya cayó), trEx (el Tragar fue potenciado).
+
+   LA FURIA. Se llena al recibir daño (30 por cada punto de porcentaje: un tercio de 100 % la llena). Con ↓·↓ entra
+   en furia: gratis con la barra llena; si no, por un segmento de medidor. Dura 8 s: pega un 20 % más, recibe un 20 %
+   menos de retroceso y sale un efecto de Magia salvaje al azar (el azar de la partida, con semilla: justo y repetible).
+   LOS OCHO EFECTOS (su ficha, camino de la Magia salvaje):
+   1. Estallido necrótico al entrar (golpea alrededor) y absorbe los siguientes 15 puntos de daño.
+   2. Teletransporte: ↓·↓ otra vez lo lleva detrás del rival más cercano (cada 2,5 s).
+   3. Un espíritu sale cada 3 s, persigue al rival más cercano y explota.
+   4. El martillo arrojadizo: Medio en el suelo lo lanza y vuelve a su mano.
+   5. Espinas: quien le pega cuerpo a cuerpo recibe daño.
+   6. Luces: él y sus compañeros cerca reciben un 25 % menos de daño.
+   7. Flores y enredaderas: los rivales cerca, en el suelo, se mueven más despacio.
+   8. Un rayo de luz le sale del pecho cada 2 s hacia el rival más cercano.
+   La definitiva (Furia total) la dobla y refuerza la tirada (efectos más fuertes y más frecuentes).
+
+   EL CUERPO DE SLIME. Los golpes cortantes y perforantes le hacen un 25 % menos (la ficha dice inmune; tu decisión del
+   24-dic-2026: resistencia leve, para que Cassius y Torvrena puedan con él); el agua y el calor, un 25 % más.
+   ATAQUE TEMERARIO. Durante el martillazo Fuerte no lo interrumpen los golpes de 6 o menos, pero recibe un 30 % más de
+   retroceso. */
+export const FURIA = { max: 1000, porPunto: 30, dura: 480, definitiva: 960, dano: 1.2, retroceso: 0.8 } as const;
+const EFECTOS_MAGIA = 8;
+const lejosDe = (a: Luchador, b: Luchador) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+let espinasEnCurso = false;   // las espinas no se responden entre sí (dos Hooey en espejo)
+
+function magiaActiva(l: Luchador): number {
+  const R = l.recursos;
+  return (R.enFuria ?? 0) > 0 || (R.magiaT ?? 0) > 0 ? R.magia ?? 0 : 0;
+}
+/* Una tirada de Magia salvaje: el efecto y lo que hace al instante */
+function tirarMagia(p: Partida, l: Luchador): void {
+  const R = l.recursos, fuerte = !!R.fuerte;
+  R.magia = 1 + Math.floor(siguienteAzar(p.azar) * EFECTOS_MAGIA);
+  p.emitirEvento("magia", l.x, l.y - 50 * U, l.idx, R.magia);
+  if (R.magia === 1) {
+    // estallido necrótico: golpea a todos alrededor y le deja una reserva que absorbe daño
+    for (const o of p.luchadores) if (o !== l && o.equipo !== l.equipo && Math.abs(o.x - l.x) < 56 * U && Math.abs(o.y - l.y) < 56 * U) {
+      p.golpear(l, o, { dano: fuerte ? 9 : 6, angulo: 60, base: fuerte ? 6.5 : 5, escala: 0.35 });
+    }
+    R.escudo = fuerte ? 22 : 15;
+  }
+  if (R.magia === 2) R.telT = 0;
+  if (R.magia === 3) R.espT = 20;
+  if (R.magia === 8) R.rayoT = 10;
+}
+function entrarFuria(p: Partida, l: Luchador, dura: number, fuerte: boolean): void {
+  const R = l.recursos;
+  R.furia = 0; R.enFuria = dura; R.fuerte = fuerte ? 1 : 0; R.magiaT = 0;
+  p.emitirEvento("furia", l.x, l.y - 30 * U, l.idx, 1);
+  tirarMagia(p, l);
+}
+/* Un proyectil de Hooey hacia el rival más cercano (o hacia delante): espíritu y rayo */
+function hacia(p: Partida, l: Luchador, vel: number, desde: [number, number]): [number, number] {
+  const r = p.rivalMasCercano(l);
+  if (!r) return [vel, 0];
+  const mx = l.x + l.dir * desde[0] * U, my = l.y + desde[1] * U;
+  const dx = (r.x - mx) * l.dir, dy = r.y - Math.round(p.pj(r).h * 0.5) - my, d = Math.hypot(dx, dy) || 1;
+  return [(dx / d) * vel, (dy / d) * vel];
+}
+
+const HOOEY: Kit = {
+  normal(_p, l, boton) {
+    const R = l.recursos;
+    // Pulso: Fuerte corriendo
+    if (boton === B.FUE && l.estado === "correr") return "esp_k_pulso";
+    // Magia salvaje 4: el martillo arrojadizo (Medio en el suelo, si lo tiene en la mano)
+    if (boton === B.MED && magiaActiva(l) === 4 && !R.martillo) return "esp_k_lanza";
+    return undefined;
+  },
+  puedeDefinitiva: () => true,
+
+  especial(_p, l, id) {
+    const R = l.recursos;
+    if (id === "esp_neutral") { R.traga = 1; R.trEx = 0; return id; }
+    if (id === "esp_abajo") {
+      if ((R.enFuria ?? 0) > 0) {
+        // en furia, ↓·↓ solo hace algo con el teletransporte
+        if (magiaActiva(l) === 2 && (R.telT ?? 0) <= 0) return "esp_k_tele";
+        return null;
+      }
+      if ((R.furia ?? 0) >= FURIA.max) return id;
+      if (l.medidor < CFG.SEGMENTO) return null;
+      l.medidor -= CFG.SEGMENTO;
+      return id;
+    }
+    return id;
+  },
+
+  cadaTick(p, l) {
+    const R = l.recursos;
+    // la furia se llena con el daño recibido; antes, el escudo necrótico se come lo que pueda
+    const pct = l.porcentaje, sube = pct - (R.ult ?? 0);
+    if (sube > 0) {
+      let neto = sube;
+      if ((R.escudo ?? 0) > 0) { const a = Math.min(neto, R.escudo); l.porcentaje -= a; R.escudo -= a; neto -= a; }
+      if (!(R.enFuria > 0)) R.furia = Math.min(FURIA.max, (R.furia ?? 0) + neto * FURIA.porPunto);
+    }
+    R.ult = l.porcentaje;
+    // el Tragar: si no agarró, se acaba; si agarró, se lo traga
+    if (R.traga && l.estado === "agarrando") {
+      R.traga = 0;
+      R.trEx = l.ex ? 1 : 0;
+      const v = p.luchadores[l.agarrado];
+      p.forzarGolpe(l, "esp_k_traga");
+      if (v) { p.ponerMarca(v, "tragado", l.idx, 80); p.emitirEvento("traga", v.x, v.y - 20 * U, l.idx, 0, v.idx); }
+    } else if (R.traga && !(l.estado === "ataque" && l.golpe === "esp_neutral")) R.traga = 0;
+    // dentro de él: el tragado va donde va su barriga
+    if (l.estado === "ataque" && l.golpe === "esp_k_traga" && l.agarrado >= 0) {
+      const v = p.luchadores[l.agarrado];
+      if (v && v.estado === "agarrado") { v.x = l.x + l.dir * 3 * U; v.y = l.y; v.suelo = l.suelo; }
+    }
+    // la furia y la Magia salvaje
+    if (R.enFuria > 0 && --R.enFuria === 0) { R.fuerte = 0; if (!(R.magiaT > 0)) R.magia = 0; p.emitirEvento("furia", l.x, l.y - 30 * U, l.idx, 0); }
+    if (R.magiaT > 0 && --R.magiaT === 0 && !(R.enFuria > 0)) R.magia = 0;
+    const m = magiaActiva(l), fuerte = !!R.fuerte;
+    if (R.telT > 0) R.telT--;
+    if (m === 3 && --R.espT <= 0) {
+      R.espT = fuerte ? 120 : 180;
+      const [vx, vy] = hacia(p, l, 2.2, [6, -40]);
+      p.lanzarDesde(l, { w: 12, h: 12, vx, vy, vida: 150, x: 6, y: -40, dano: fuerte ? 10 : 7, angulo: 70, base: 5, escala: 0.45, fuerza: 3, tag: "espiritu" });
+    }
+    if (m === 8 && --R.rayoT <= 0) {
+      R.rayoT = fuerte ? 80 : 120;
+      const [vx, vy] = hacia(p, l, 10, [10, -26]);
+      p.lanzarDesde(l, { w: 14, h: 5, vx, vy, vida: 50, x: 10, y: -26, dano: fuerte ? 7 : 5, angulo: 30, base: 4.5, escala: 0.3, fuerza: 4, tag: "rayo", perfora: true });
+    }
+    // el espíritu persigue a su presa (gira poco a poco hacia ella)
+    for (const pr of p.proyectiles) {
+      if (pr.dueno !== l.idx) continue;
+      if (pr.tag === "espiritu") {
+        const r = p.rivalMasCercano(l);
+        if (r) {
+          const dx = r.x - pr.x, dy = r.y - Math.round(p.pj(r).h * 0.5) - pr.y, d = Math.hypot(dx, dy) || 1, v = 2.4 * U;
+          pr.vx = Math.round(pr.vx * 0.9 + (dx / d) * v * 0.1); pr.vy = Math.round(pr.vy * 0.9 + (dy / d) * v * 0.1);
+        }
+      }
+      if (pr.tag === "martillo") {
+        // a los 16 ticks empieza a volver hacia su mano y, al llegar, la coge
+        if (pr.vida < 44) {
+          const dx = l.x - pr.x, dy = l.y - 30 * U - pr.y, d = Math.hypot(dx, dy) || 1, v = 7 * U;
+          pr.vx = Math.round(pr.vx * 0.8 + (dx / d) * v * 0.2); pr.vy = Math.round(pr.vy * 0.8 + (dy / d) * v * 0.2);
+          if (d < 18 * U) { pr.vida = 0; R.martillo = 0; if (l.estado === "ataque" && l.golpe === "esp_k_lanza") p.acabarGolpe(l); }
+        }
+      }
+    }
+    if (R.martillo && !p.proyectiles.some((pr) => pr.dueno === l.idx && pr.tag === "martillo" && pr.vida > 0)) {
+      R.martillo = 0;
+      if (l.estado === "ataque" && l.golpe === "esp_k_lanza") p.acabarGolpe(l);
+    }
+    // luces y enredaderas
+    if (m === 6) for (const o of p.luchadores) if (o.equipo === l.equipo && lejosDe(o, l) < 90 * U) p.ponerMarca(o, "protegido", l.idx, 2);
+    if (m === 7) for (const o of p.luchadores) {
+      if (o.equipo === l.equipo || o.suelo < 0 || Math.abs(o.x - l.x) > (fuerte ? 96 : 72) * U || Math.abs(o.y - l.y) > 40 * U) continue;
+      o.vx = Math.round(o.vx * 0.82);
+      p.ponerMarca(o, "enredado", l.idx, 2);
+    }
+    // la definitiva: al caer, la onda y la furia
+    if (l.estado === "ataque" && l.golpe === "definitiva" && !R.onda && l.golpeT > 14 && (l.suelo >= 0 || l.golpeT >= 60)) {
+      R.onda = 1;
+      for (const o of p.luchadores) {
+        if (o.equipo === l.equipo) continue;
+        const mismaPlataforma = o.suelo >= 0 && o.suelo === l.suelo, pegado = lejosDe(o, l) < 60 * U;
+        if (mismaPlataforma || pegado) p.golpear(l, o, { dano: 14, angulo: 80, base: 9, escala: 0.9 });
+      }
+      p.emitirEvento("furia", l.x, l.y, l.idx, 2);
+      entrarFuria(p, l, FURIA.definitiva, true);
+    }
+    if (!(l.estado === "ataque" && l.golpe === "definitiva")) R.onda = 0;
+  },
+
+  tick(p, l, id, _g, t) {
+    const R = l.recursos;
+    if (id === "esp_abajo" && t === 1 && l.ex) l.medidor = Math.min(CFG.MEDIDOR_MAX, l.medidor + CFG.SEGMENTO);   // la furia no tiene versión potenciada
+    if (id === "esp_abajo" && t === 18) entrarFuria(p, l, FURIA.dura, false);
+    // Tragar: también se traga los proyectiles que le llegan de frente mientras abre la masa
+    if (id === "esp_neutral" && t >= 3 && t <= 14) {
+      const x1 = Math.min(l.x, l.x + l.dir * 34 * U), x2 = Math.max(l.x, l.x + l.dir * 34 * U);
+      for (const pr of p.proyectiles) {
+        if (pr.equipo === l.equipo || pr.x < x1 || pr.x > x2 || pr.y < l.y - 52 * U || pr.y > l.y) continue;
+        pr.vida = 0; pr.y = -999999 * U;
+        p.emitirEvento("traga", pr.x, l.y - 24 * U, l.idx, 1);
+      }
+    }
+    if (id === "esp_k_traga" && l.agarrado >= 0) {
+      const v = p.luchadores[l.agarrado];
+      // lo mastica tres veces
+      if ((t === 14 || t === 26 || t === 38) && v) {
+        v.porcentaje = Math.min(999, v.porcentaje + (R.trEx ? 3 : 2));
+        p.emitirEvento("traga", v.x, v.y - 20 * U, l.idx, 2, v.idx);
+      }
+      // y lo escupe hacia donde se le diga (adelante, arriba o atrás)
+      if (t === 46) {
+        const atras = ((l.ent & B.IZQ) && l.dir === 1) || ((l.ent & B.DER) && l.dir === -1);
+        const sale: IdGolpe = (l.ent & B.ARR) ? "esp_k_escupe_arriba" : atras ? "esp_k_escupe_atras" : "esp_k_escupe";
+        if (v) v.marcas = v.marcas.filter((mm) => mm.tipo !== "tragado");
+        if (atras) l.dir = -l.dir as 1 | -1;
+        p.forzarGolpe(l, sale);
+      }
+    }
+    // Hechizo de mentira potenciado: esta vez sí sale algo, una tirada de Magia salvaje de 3 s
+    if (id === "esp_lado" && t === 20 && l.ex) { R.magiaT = 180; R.fuerte = 0; tirarMagia(p, l); }
+    if (id === "esp_arriba" && t === 6 && l.ex) l.vy = -12 * U;
+    // teletransporte: detrás del rival más cercano (o 80 px hacia delante)
+    if (id === "esp_k_tele" && t === 8) {
+      const r = p.rivalMasCercano(l);
+      p.emitirEvento("magia", l.x, l.y - 26 * U, l.idx, 2);
+      if (r) { const lado = l.x < r.x ? 1 : -1; l.x = r.x + lado * 34 * U; l.y = r.y; l.suelo = r.suelo; l.dir = -lado as 1 | -1; }
+      else l.x += l.dir * 80 * U;
+      l.vx = 0; l.vy = 0;
+      R.telT = 150;
+      p.emitirEvento("magia", l.x, l.y - 26 * U, l.idx, 2);
+    }
+    // el martillo arrojadizo
+    if (id === "esp_k_lanza" && t === 10) {
+      R.martillo = 1;
+      p.lanzarDesde(l, { w: 18, h: 18, vx: 7, vy: -0.6, vida: 60, x: 16, y: -34, dano: 9, angulo: 40, base: 6, escala: 0.6, fuerza: 6, tag: "martillo", perfora: true });
+    }
+  },
+
+  // en furia pega un 20 % más; el escupitajo del Tragar potenciado, un 50 %
+  modDano(_p, a, _d, dano) {
+    let x = dano;
+    if (a.recursos.enFuria > 0) x *= FURIA.dano;
+    if (a.recursos.trEx && a.golpe?.startsWith("esp_k_escupe")) x *= 1.5;
+    return x;
+  },
+  // Ataque temerario: el martillazo Fuerte aguanta los golpes flojos
+  armadura(_p, d, total) {
+    return d.estado === "ataque" && d.golpe === "fuerte" && d.golpeT <= 21 && total <= 6;
+  },
+  modRecibido(_p, d) {
+    let r = 1;
+    if (d.estado === "ataque" && d.golpe === "fuerte") r *= 1.3;
+    if (d.recursos.enFuria > 0) r *= FURIA.retroceso;
+    return { retroceso: r };
+  },
+  resistencia(_p, _d, tipo) {
+    if (tipo === "cortante" || tipo === "perforante") return 0.75;
+    if (tipo === "agua" || tipo === "calor") return 1.25;
+    return 1;
+  },
+  // Magia salvaje 5: espinas contra quien le pega de cerca
+  alRecibir(p, d) {
+    if (magiaActiva(d) !== 5 || espinasEnCurso) return;
+    const a = p.luchadores[d.ultimoGolpeador];
+    if (!a || a === d || Math.abs(a.x - d.x) > 64 * U || Math.abs(a.y - d.y) > 64 * U) return;
+    espinasEnCurso = true;
+    p.golpear(d, a, { dano: d.recursos.fuerte ? 5 : 3, angulo: 35, base: 3.5, escala: 0.15 });
+    espinasEnCurso = false;
+  },
+};
+KITS.hooey = HOOEY;

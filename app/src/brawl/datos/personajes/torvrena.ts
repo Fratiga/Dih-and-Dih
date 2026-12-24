@@ -91,4 +91,13 @@ export const TORVRENA_BASE: DefPersonaje = {
     },
   },
 };
+/* Tipo de daño (24-dic-2026): los golpes con la hoja de la hachuela cortan; los de puño, pomo, bota o cuerpo son
+   contundentes (los arpones, perforantes, por ser de enganche: sim/partida.ts). Solo importa contra quien lo resiste
+   (Hooey) */
+const CORTANTES = [
+  "ligero", "medio", "fuerte", "ligero_abajo", "medio_abajo", "fuerte_abajo", "antiaereo", "medio_arriba",
+  "aire_neutro", "aire_adelante", "aire_arriba", "aire_abajo", "aire_arriba_l",
+  "aire_neutro_f", "aire_adelante_f", "aire_atras_f", "aire_arriba_f", "aire_abajo_f", "definitiva",
+] as const;
+for (const id of CORTANTES) TORVRENA_BASE.golpes[id]!.tipo = "cortante";
 export const TORVRENA: DefPersonaje = conRitmo(TORVRENA_BASE);
