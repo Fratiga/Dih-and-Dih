@@ -77,8 +77,10 @@ export function caraHooey(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   espiral(g, H(8.8, 3.6), ESPIRAL_LEJOS);
   espiral(g, H(2.6, 2.8), ESPIRAL);
   if (cara.ceno) {
-    linea(g, ...H(0.4, 6.2), ...H(5, 4.8), HOO.ojo, 2);
-    linea(g, ...H(7, 6), ...H(10, 5.2), HOO.ojo, 1);
+    // dos cejas separadas, inclinadas hacia el centro, como en el retrato de elegirlo (juntas se leían como una
+    // sola barra de lado a lado)
+    linea(g, ...H(0.4, 6.2), ...H(3.8, 5), HOO.ojo, 2);
+    linea(g, ...H(7.8, 5.2), ...H(10, 5.8), HOO.ojo, 1);
   }
   // sin boca (24-dic-2026, el usuario: «no tiene boca Hooey»): la cara son los ojos de espiral y, al hacer fuerza, el
   // ceño; lo demás lo dice el cuerpo
