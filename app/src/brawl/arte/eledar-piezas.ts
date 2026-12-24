@@ -73,28 +73,42 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
     rect(g, x, y - 3, w, 1, ELE.pelo);
     if (i === 0) rect(g, x - 1, y - 2, 1, 1, ELE.pelo);
   });
-  // la boca: la sonrisa ancha de oreja a oreja con una sola fila de dientes y el colmillo; en tres cuartos, más centrada
-  const bx = -1 * k;
+  // la boca: la sonrisa ancha con una sola fila de dientes y el colmillo. De perfil llega hasta casi la mejilla; de
+  // tres cuartos se estrecha y se centra bajo la nariz (con el ancho de perfil, en el remate se veía enorme)
+  const m0 = 1 + 1.6 * k, m1 = 6.2 - 1.1 * k, mm = (m0 + m1) / 2;
   const boca = cara.boca ?? "sonrisa";
   if (boca === "sonrisa") {
-    poligono(g, [H(6.2 + bx * 0.5, -1.4), H(3.6 + bx, -1.9), H(1 + bx, -1.4), H(1.6 + bx, -2.4), H(2.4 + bx, -3.2), H(5 + bx * 0.6, -3), H(5.8 + bx * 0.5, -2.2)], ELE.boca);
-    linea(g, ...H(5.6 + bx * 0.5, -2), ...H(1.8 + bx, -2.1), ELE.dientes, 1);
-    const cm = H(4.8 + bx * 0.6, -2.7); rect(g, Math.round(cm[0]), Math.round(cm[1]), 1, 1, ELE.dientes);
+    poligono(g, [H(m1, -1.4), H(mm, -1.9), H(m0, -1.4), H(m0 + 0.6, -2.3), H(m0 + 1.2, -2.8), H(m1 - 1, -2.7), H(m1 - 0.4, -2.1)], ELE.boca);
+    linea(g, ...H(m1 - 0.6, -2), ...H(m0 + 0.8, -2.1), ELE.dientes, 1);
+    const cm = H(m1 - 1.4, -2.6); rect(g, Math.round(cm[0]), Math.round(cm[1]), 1, 1, ELE.dientes);
   } else if (boca === "abierta") {
-    poligono(g, [H(6.2 + bx * 0.5, -1.4), H(3.4 + bx, -1.9), H(1.4 + bx, -1.6), H(2.2 + bx, -4.2), H(5.2 + bx * 0.5, -4.2)], ELE.boca);
-    linea(g, ...H(5.6 + bx * 0.5, -2), ...H(2.2 + bx, -2.1), ELE.dientes, 1);
-  } else linea(g, ...H(5.8 + bx * 0.5, -2.2), ...H(2 + bx, -2.6), ELE.boca, 1);
-  // la oreja de elfo: larga, en punta hacia atrás y arriba, con su sombra malva
+    poligono(g, [H(m1, -1.4), H(mm, -1.9), H(m0 + 0.4, -1.6), H(m0 + 1, -4), H(m1 - 0.8, -4)], ELE.boca);
+    linea(g, ...H(m1 - 0.6, -2), ...H(m0 + 1.2, -2.1), ELE.dientes, 1);
+  } else linea(g, ...H(m1 - 0.4, -2.2), ...H(m0 + 1, -2.5), ELE.boca, 1);
+  // el pelo de arriba, como en la ilustración: volumen arriba peinado hacia atrás, un remolino que sobresale sobre la
+  // frente, puntas sueltas en la nuca, la patilla delante de la oreja y el mechón que cae en dos puntas. Las luces y
+  // las sombras siguen la dirección del peinado (antes era un casco liso con una sola raya de luz)
+  poligono(g, curvaSuave([H(-5.8, 5.2), H(-6.9, 6.4), H(-5.6, 8.4), H(-3, 10), H(0.6, 10.8), H(3.8, 10.4), H(6.2, 9), H(7.6, 7.2), H(6.4, 6.4), H(5, 6.2), H(2.6, 6.1), H(0, 6.2), H(-2.2, 5.2), H(-3.2, 3.4)], 3), ELE.pelo);
+  // las puntas de la nuca
+  poligono(g, [H(-5.2, 5.6), H(-7.2, 4.4), H(-5.8, 3.6)], ELE.pelo);
+  poligono(g, [H(-5.4, 3.8), H(-6.6, 2), H(-5, 1.8)], ELE.peloS);
+  // la patilla, corta y en el borde de la cara (larga y metida en la mejilla parecía una raya en la cara)
+  poligono(g, [H(atras + 0.4, 4.6), H(atras + 1.6, 4.4), H(atras + 1.4, 2.6), H(atras + 0.4, 2.8)], ELE.pelo);
+  // sombra bajo el remolino, sobre la frente
+  linea(g, ...H(0.2, 6.6), ...H(5.4, 6.8), ELE.peloS, 1);
+  // el mechón que cae sobre la frente, en dos puntas, sin llegar a los ojos
+  poligono(g, [H(3.8 - k, 7), H(6 - k, 6.6), H(5.6 - k, 4.6), H(4.9 - k, 5.6), H(4.2 - k, 4.3), H(3.4 - k, 5.8)], ELE.pelo);
+  linea(g, ...H(5.2 - k, 6.6), ...H(5.4 - k, 5), ELE.peloS, 1);
+  // las luces: mechones peinados hacia atrás
+  linea(g, ...H(-3.8, 8.8), ...H(0.4, 10.2), ELE.peloL, 1);
+  linea(g, ...H(1.4, 10), ...H(5.2, 9.2), ELE.peloL, 1);
+  linea(g, ...H(-1.6, 7.6), ...H(2.4, 8.6), ELE.peloL, 1);
+  // la oreja de elfo, por encima del pelo (como en la ilustración; debajo, el pelo nuevo la tapaba): larga, en punta
+  // hacia atrás y arriba, con su sombra malva
   const oa = -1.6 - 1.4 * k;
   poligono(g, [H(oa, 1.6), H(oa - 7.8, 6.6), H(oa - 5, 3), H(oa - 0.8, -1.2)], ELE.piel);
   linea(g, ...H(oa - 0.6, 0.6), ...H(oa - 6, 4.8), ELE.pielS, 1);
-  // el pelo de arriba: peinado hacia un lado, con volumen, y el mechón que cae sobre la frente
-  poligono(g, curvaSuave([H(-5.8, 5.4), H(-4.8, 8.4), H(-0.6, 9.8), H(3.6, 9.2), H(6.6, 7.2), H(6.4, 5.6), H(4.2, 5.8), H(2.4, 5.2), H(-0.4, 5.6), H(-2.4, 4.4), H(-3.4, 2.4)], 3), ELE.pelo);
-  // el mechón cae sobre la frente sin llegar a los ojos
-  poligono(g, [H(3.4 - k, 6.8), H(5.4 - k, 6.2), H(5 - k, 4.4), H(4.1 - k, 5.2), H(3 - k, 5.6)], ELE.pelo);
-  linea(g, ...H(-3.2, 8.2), ...H(2.6, 9.2), ELE.peloL, 1);
-  linea(g, ...H(1, 6.4), ...H(4.4, 7.6), ELE.peloS, 1);
-  return { boca: H(4 + bx, -2.6) };
+  return { boca: H(mm, -2.6) };
 }
 
 /* ---------- Torso, abrigo y camisa ----------

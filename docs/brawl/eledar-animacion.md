@@ -61,5 +61,9 @@ Cuarta ronda (24-dic-2026): «la cara se ve rara en todos los frames». Comparad
 - **La boca:** el bloque oscuro de debajo de los dientes se ha quedado en una sonrisa con una sola fila de dientes y el colmillo.
 - **La nariz:** se marca con una sombrita debajo.
 
+Quinta ronda (24-dic-2026):
+- **La boca del remate se veía enorme:** de tres cuartos usaba el ancho de perfil. Ahora se estrecha y se centra bajo la nariz.
+- **El pelo, como en la ilustración:** volumen arriba peinado hacia atrás, un remolino que sobresale sobre la frente, puntas sueltas en la nuca, una patilla corta, el mechón cayendo en dos puntas y luces y sombras siguiendo el peinado. Antes era un casco liso. La oreja va ahora por encima del pelo, para que el pelo nuevo no la tape.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego y, después, el repertorio por bloques.
 
