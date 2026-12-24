@@ -225,7 +225,7 @@ Cuatro ideas más del 27-oct-2026. Todo está en `docs/discord-3_extras.sql` (se
 3. Registra los comandos otra vez (aparecen `/ficha` y `/avisos`): `node --env-file=docs/discord/.env docs/discord/registrar.js`.
 4. Para las novedades, añade el canal: `insert into discord_canales (evento, canal_id) values ('novedades', '<ID>') on conflict (evento) do update set canal_id = excluded.canal_id, activo = true, actualizado = now();`. El resumen semanal usa los mismos canales de la crónica.
 
-## Turnos de La Fractura (hecho, sin desplegar)
+## Turnos de La Fractura (desplegado el 23-dic-2026)
 
 En las mesas con jugadores, el bot avisa por mensaje privado a quien le toca. Solo llega a quien tiene la cuenta vinculada.
 
@@ -238,6 +238,8 @@ Cada persona elige en `fractura.html`, pestaña Mesas: **No avisar**, **Una vez*
 | `js/fractura-avisos.js` | El selector de la pestaña Mesas |
 
 Pasos: ejecuta `docs/discord-4_fractura.sql` en el SQL Editor y vuelve a desplegar la función `discord-avisos` con sus tres archivos (`index.ts`, `avisos.js`, `cronica.js`). No hay comandos nuevos que registrar.
+
+`discord_toca()` (`docs/cron-solo-cuando-toca.sql`) decide cuándo se llama a la función. Tiene que encolar también `discord_i_encolar_fractura()`; si no, un aviso puede tardar hasta una hora.
 
 ## Lo que sigue (no hecho)
 
