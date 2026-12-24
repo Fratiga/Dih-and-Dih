@@ -475,7 +475,7 @@ Lo planteaste como «heavy hitter» con agarres, que disfruta golpear con su mar
 3. **Magia salvaje:** los ocho efectos desde el principio.
 4. **Animación de referencia:** el martillazo Fuerte.
 
-#### Eledar: el que juega con las cartas que le tocan · pendiente de tu aprobación (24-dic-2026)
+#### Eledar: el que juega con las cartas que le tocan · aprobado (24-dic-2026)
 
 Un tirador de cartas que se prepara la mano. No sabe qué le va a salir, pero cada carta pega distinto según su palo, y decidir cuándo gastarla o cambiarla es su juego. Es la versión del Side B, la que sigue viva. En el Side A murió en Brurland de un arponazo.
 
@@ -534,11 +534,11 @@ Un tirador de cartas que se prepara la mano. No sabe qué le va a salir, pero ca
   - La Ascendencia feérica: en el juego no hay sueño ni encantamientos.
   - Su mazo se llama Darian, por Darian. No lo uso, salvo que quieras que se vea en algún sitio.
 
-**Decisiones que te tocan:**
-1. **Los palos:** ¿te vale que el especial decida la forma y el palo de la carta el efecto? La alternativa es un especial distinto por palo, pero son muchas más animaciones.
-2. **Afortunado como burla**, o como pasiva: por ejemplo, tres veces por vida un golpe fuerte que le iba a dar lo roza. Esta segunda forma depende del azar y es más frustrante para el rival.
-3. **La Estrella como definitiva:** la Gran cartomancia es de nivel 11 y Eledar es de nivel 7. La saco de su historia («le guía La Estrella»), no de un rasgo que tenga.
-4. **Animación de referencia:** propongo **Lanzar carta**, el golpe que más lo define: el giro de muñeca, la carta con el color de su palo y el abrigo de estrellas. La alternativa es la Carta roja.
+**Tus decisiones (24-dic-2026):**
+1. **Palos:** el especial decide la forma y el palo de la carta, el efecto. Una animación por especial, con el color y el efecto de cada palo.
+2. **Afortunado:** es la burla. Tres veces por vida manda la carta de arriba al fondo del mazo.
+3. **Definitiva:** La Estrella, aunque la Gran cartomancia sea de un nivel que todavía no tiene.
+4. **Animación de referencia:** Lanzar carta.
 
 ## Arte
 
