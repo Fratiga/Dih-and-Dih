@@ -15,6 +15,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
 import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
 import { construirRecinto } from "./plano-3d-recinto.js?v=33";
+import { construirBosque } from "./plano-3d-bosque.js?v=1";
 
 const PISO = 3.3;           // metros por piso
 const ALTO_TIERRA = 9;      // la tierra está sobre el mar: el borde son los acantilados
@@ -161,6 +162,7 @@ export function montar(caja, modelo, opciones = {}) {
   const pl = pts => antihorario(pts.map(q => [X(q[0]), Z(q[1])]));
   const U = window.PlanoGenerador && window.PlanoGenerador.util;
   const real = modelo.recinto;
+  const esBosque = modelo.tipo === "bosque";
   const altura = (x, y) => (real && U ? U.alturaRecinto(real, [x, y]) : 0);     // en coordenadas del plano
 
   /* ---------------- motor ---------------- */
@@ -197,7 +199,7 @@ export function montar(caja, modelo, opciones = {}) {
   tierraG.rotateX(Math.PI / 2);
   const granoTierra = TX.grano.clone(); granoTierra.repeat.set(1 / ESCALA.grano, 1 / ESCALA.grano); granoTierra.needsUpdate = true;
   const rocaTierra = TX.roca.clone(); rocaTierra.repeat.set(1 / ESCALA.roca, 1 / ESCALA.roca); rocaTierra.needsUpdate = true;
-  const tierra = new THREE.Mesh(tierraG, [new THREE.MeshLambertMaterial({ color: 0xe9dcbc, map: granoTierra }), new THREE.MeshLambertMaterial({ color: 0x9c8a6c, map: rocaTierra })]);
+  const tierra = new THREE.Mesh(tierraG, [new THREE.MeshLambertMaterial({ color: esBosque ? 0xb6b27a : 0xe9dcbc, map: granoTierra }), new THREE.MeshLambertMaterial({ color: esBosque ? 0x6e5e46 : 0x9c8a6c, map: rocaTierra })]);
   tierra.receiveShadow = true; escena.add(tierra);
   const matMar = new THREE.MeshLambertMaterial({ color: 0x5d7fb0 });
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H * 3), matMar);
@@ -205,7 +207,7 @@ export function montar(caja, modelo, opciones = {}) {
   /* orilla: textura pintada sobre el mar a lo largo de la costa. Agua clara que se desvanece, una línea de
      espuma pegada a la orilla y dos líneas de olas cortadas más afuera. Se pinta con trazos de canvas
      (que resuelven bien las curvas cerradas) y se ve en píxeles, como el resto de las texturas. */
-  {
+  if (modelo.costa.linea.length > 1) {
     const L = modelo.costa.linea;
     const ys = L.map(q => q[1]), y0 = Math.max(-40, Math.min(...ys) - 60), y1 = Math.min(H + 40, Math.max(...ys) + 80), x0 = -40, x1 = W + 40;
     const mpp = 1.2, cw = Math.min(2048, Math.ceil((x1 - x0) / mpp)), ch = Math.ceil((y1 - y0) / ((x1 - x0) / cw));
@@ -373,6 +375,9 @@ export function montar(caja, modelo, opciones = {}) {
 
   /* ---------------- recinto real: palacio, jardines, muralla y su gente (js/plano-3d-recinto.js) ---------------- */
   const recinto = real && U ? construirRecinto({ THREE, Malla, tejado, color, variar, X, Z, pl, altura, real, U, PISO, agregar, centroideDe, escena }) : null;
+  /* ---------------- bosque: dosel, claros, arroyo, sitios y bruma (js/plano-3d-bosque.js) ---------------- */
+  const bosque = esBosque ? construirBosque({ THREE, Malla, tejado, color, variar, X, Z, pl, agregar, escena, MAT, modelo }) : null;
+  if (bosque) { escena.fog.near = bosque.niebla.cerca; escena.fog.far = bosque.niebla.lejos; }
 
   /* ---------------- castillo antiguo (solo planos sin recinto real) ---------------- */
   if (!real && modelo.fortaleza && modelo.fortaleza.recinto && modelo.fortaleza.recinto.length >= 3) {
@@ -429,7 +434,7 @@ export function montar(caja, modelo, opciones = {}) {
   }
 
   /* ---------------- árboles (instancias, sobre el relieve): copa de tres masas con tronco, cipreses aparte ---------------- */
-  if (modelo.copas.length) {
+  if (modelo.copas.length && !esBosque) {
     const juntar = partes => {
       const P = [], C = [];
       for (const [geo, col] of partes) { const g = geo.toNonIndexed(), p = g.attributes.position.array; for (let i = 0; i < p.length; i++) P.push(p[i]); for (let i = 0; i < p.length / 3; i++) C.push(col.r, col.g, col.b); }
@@ -495,6 +500,7 @@ export function montar(caja, modelo, opciones = {}) {
     renderer.toneMappingExposure = h.exp;
     matMar.color.set(h.noche ? 0x24345a : clave === "atardecer" ? 0x6a7aa8 : 0x5d7fb0);
     if (typeof recinto !== "undefined" && recinto && recinto.luces) recinto.luces(h.noche);
+    if (typeof bosque !== "undefined" && bosque) { bosque.luces(h.noche); escena.fog.color.lerp(new THREE.Color(bosque.niebla.color), h.noche ? 0.15 : 0.55); escena.background = escena.fog.color.clone(); }
     for (const k of ["pared", "palacio", "torre"]) MAT[k].emissive.set(h.noche ? 0xffae52 : clave === "atardecer" ? 0x2a1a08 : 0x000000);
     for (const l of faroles) l.intensity = h.noche ? 2.2 : 0;
     renderer.shadowMap.needsUpdate = true; pedir();
@@ -595,7 +601,8 @@ export function montar(caja, modelo, opciones = {}) {
   })();
 
   /* ---------------- cámara: girar, inclinar, acercar y desplazar ---------------- */
-  const objetivo = new THREE.Vector3(X(P.centro[0]), 0, Z(P.centro[1]) + 40);
+  const centroPlan = P.centro || [W / 2, H / 2];
+  const objetivo = new THREE.Vector3(X(centroPlan[0]), 0, Z(centroPlan[1]) + 40);
   const INICIO = { radio: Math.max(W, H) * 0.62, rumbo: -0.35, inclinacion: 0.92, x: objetivo.x, z: objetivo.z };
   const orb = { radio: INICIO.radio, rumbo: INICIO.rumbo, inclinacion: INICIO.inclinacion };
   const LIM = { min: 50, max: Math.max(W, H) * 1.25 };
@@ -608,6 +615,7 @@ export function montar(caja, modelo, opciones = {}) {
     camara.position.set(objetivo.x + r * Math.cos(a) * Math.sin(orb.rumbo), objetivo.y + r * Math.sin(a), objetivo.z + r * Math.cos(a) * Math.cos(orb.rumbo));
     camara.lookAt(objetivo);
     if (typeof recinto !== "undefined" && recinto) { const cerca = orb.radio < 1100; for (const o of recinto.detalle) o.visible = cerca; }   // detalle fino solo de cerca
+    if (typeof bosque !== "undefined" && bosque) { const cerca = orb.radio < 900; for (const o of bosque.detalle) o.visible = cerca; }
     pedir(); if (typeof despertar === "function") despertar();
   }
   let anim = 0;
@@ -699,7 +707,13 @@ export function montar(caja, modelo, opciones = {}) {
     const g = fondoMini.getContext("2d"), k = mini.width / W;
     g.fillStyle = "#6684b2"; g.fillRect(0, 0, mini.width, mini.height);
     const trazo = (pts, cerrar) => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0] * k, q[1] * k) : g.moveTo(q[0] * k, q[1] * k)); if (cerrar) g.closePath(); };
-    trazo(modelo.costa.tierra, true); g.fillStyle = "#e9dcbc"; g.fill();
+    trazo(modelo.costa.tierra, true); g.fillStyle = esBosque ? "#cfcb94" : "#e9dcbc"; g.fill();
+    if (esBosque) {   // el bosque en el minimapa: masa verde, claros, arroyo y senderos
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(W * k, 0); for (let x = W; x >= 0; x -= 20) g.lineTo(x * k, modelo.lindeY(x) * k); g.closePath(); g.fillStyle = "#5f7446"; g.fill();
+      g.fillStyle = "#a6b07a"; for (const s of modelo.sitios) { trazo(s.claro, true); g.fill(); }
+      if (modelo.arroyo) { g.strokeStyle = "#6f8fa8"; g.lineWidth = 2; trazo(modelo.arroyo.puntos); g.stroke(); }
+      g.strokeStyle = "#e6d8b0"; g.lineWidth = 1.2; for (const c of modelo.senderos) { trazo(c.puntos); g.stroke(); }
+    }
     g.fillStyle = "#cdb995"; for (const c of modelo.celdas) if (c.zona === "ciudad" && c.manzana) { trazo(c.manzana, true); g.fill(); }
     if (real) { trazo(real.ladera, true); g.fillStyle = "#c9bc98"; g.fill(); trazo(real.poligono, true); g.fillStyle = "#a9b679"; g.fill(); g.strokeStyle = "#4a4552"; g.lineWidth = 1.5; g.stroke(); }
     g.strokeStyle = "#4a4552"; g.lineWidth = 1.2; for (const t of modelo.muralla) { trazo(t); g.stroke(); }

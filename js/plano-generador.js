@@ -348,7 +348,10 @@
   }
 
   /* ---------- Generación ---------- */
+  // los bosques tienen su propio generador (js/plano-bosque.js)
+  const bosque = () => (typeof module === "object" && module.exports ? require("./plano-bosque.js") : raiz.PlanoBosque);
   function generar(plan) {
+    if (plan.tipo === "bosque") return bosque().generar(plan);
     const rnd = azar(plan.semilla), W = plan.ancho, H = plan.alto, C = plan.centro;
     const costa = construirCosta(plan, rnd);
     const enMar = q => q[1] > costaY(costa.linea, q[0]);
@@ -1058,6 +1061,7 @@
   }
 
   function svg(m, opciones) {
+    if (m.tipo === "bosque") return bosque().svg(m, opciones);
     const o = opciones || {}, P = m.plan, W = P.ancho, H = P.alto, out = [];
     const id = (P.id || "plano") + "-";
     out.push(`<defs>

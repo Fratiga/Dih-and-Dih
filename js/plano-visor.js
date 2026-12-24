@@ -25,6 +25,9 @@
   const T = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
   const F = 'fill="currentColor"';
   const GLIFOS = {
+    fogata: `<path ${F} d="M0-8.5c1.8 3 4.6 4.6 4.6 8.2A4.6 4.6 0 0 1 0 4.3a4.6 4.6 0 0 1-4.6-4.6c0-2.4 1.5-3.6 2.4-5.2.3 1.6 1 2.4 2 2.9C-.6-4.6-.6-6.4 0-8.5Z"/><path ${T} d="M-7.5 8.5 7.5 5M-7.5 5l15 3.5"/>`,
+    mansion: `<path ${F} d="M-8.5 8.5V-1l2-3.5 2 3.5v-2.5L0-8l4.5 4.5v2.5l2-3.5 2 3.5v9.5Z"/><path d="M-5.5 2h2v3h-2ZM3.5 2h2v3h-2ZM-1.2 3h2.4v5.5h-2.4Z" fill="#f6f0e1" opacity=".75"/>`,
+    arbol: `<path ${F} d="M0-9a6.2 6.2 0 0 1 6 7.6 4.6 4.6 0 0 1-3.6 6.1H1.3V8.5h-2.6V4.7h-1.1a4.6 4.6 0 0 1-3.6-6.1A6.2 6.2 0 0 1 0-9Z"/>`,
     castillo: `<path ${F} d="M-7.5 8V-3.5h2.2v-3.2h2.4v2.1h1.7v-2.1h2.4v2.1h1.7v-2.1h2.4v3.2h2.2V8H2.6V3.2a2.6 2.6 0 0 0-5.2 0V8Z"/>`,
     torre: `<path ${F} d="M-3.6 8.5V-4.2l-1.3-1.4V-9h2v1.5h1.7V-9h2.4v1.5h1.7V-9h2v3.4l-1.3 1.4V8.5Z"/><path d="M-1 -2h2v3h-2Z" fill="#f6f0e1" opacity=".5"/>`,
     calabozo: `<rect x="-7" y="-7" width="14" height="14" rx="1" ${T}/><path ${T} d="M-3.5-7v14M0-7v14M3.5-7v14"/>`,
@@ -89,7 +92,8 @@
   const fichaLugar = id => (typeof ALL_ENTRIES !== "undefined" ? ALL_ENTRIES : []).find(e => e.id === id) || null;
   const puedeVerSub = sub => { const ambos = typeof veAmbosLados === "function" && veAmbosLados(); const lado = typeof ladoActual === "function" ? ladoActual() : null; return ambos || (!!lado && String(sub.lado || "").includes(lado)); };
   function infoLugar(l) {
-    const base = plan.lugarId ? fichaLugar(plan.lugarId) : null;
+    const base = (l.de || plan.lugarId) ? fichaLugar(l.de || plan.lugarId) : null;   // l.de: la subsección es de otra ficha
+    if (l.lado && !l.subseccion && !puedeVerSub(l)) return null;                       // lugares propios de un Side
     if (l.subseccion) {
       const subs = (base && base.subsecciones) || [];
       const s = subs.find(x => x.titulo === l.subseccion);
@@ -107,8 +111,11 @@
       if (!b) return null;
       return { nombre: l.nombre || b.nombre, texto: b.texto || "", conocido: false };
     }
-    return { nombre: l.nombre, texto: l.texto || "", conocido: false };
+    return { nombre: l.nombre, texto: l.texto || "", conocido: !!l.lado };
   }
+  // un bosque solo genera los sitios del Side que puede ver quien mira; donde no hay sitio crece bosque
+  const planVisible = () => plan.tipo === "bosque" ? { ...plan, sitios: (plan.sitios || []).filter(s => !s.lado || puedeVerSub(s)), senderos: (plan.senderos || []).filter(s => !s.lado || puedeVerSub(s)) } : plan;
+  const esBosque = () => plan && plan.tipo === "bosque";
 
   /* ---------- Utilidades ---------- */
   function el(tag, attrs, padre) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (padre) padre.appendChild(n); return n; }
@@ -186,7 +193,7 @@
   /* ---------- Construcción del dibujo ---------- */
   function dibujar(conservarVista) {
     const t0 = performance.now();
-    modelo = PlanoGenerador.generar(plan);
+    modelo = PlanoGenerador.generar(planVisible());
     W = plan.ancho; H = plan.alto;
     svg.innerHTML = PlanoGenerador.svg(modelo, { ruido: RUIDO });
     // símbolos de los iconos
@@ -244,6 +251,8 @@
       else if (l.en === "brecha" && modelo.brecha) p = modelo.brecha;
       else if (l.en.startsWith("recinto:") && modelo.recinto) { const R = modelo.recinto, q = l.en.slice(8); p = q === "jardines" ? R.jardinCentro : q === "trono" ? R.salaTrono : q === "puerta" ? ((R.puertas.find(x => x.principal) || {}).p || R.centro) : R.palacioCentro; }
       else if (l.en.startsWith("monumento:")) { const mo = modelo.monumentos.find(x => x.id === l.en.slice(10)); if (mo && mo.centro) p = mo.centro; }
+      else if (l.en.startsWith("sitio:") && modelo.sitios) { const s = modelo.sitios.find(x => x.id === l.en.slice(6)); if (s) p = s.centro; }
+      else if (l.en.startsWith("hundimiento:") && modelo.construcciones) { const c = modelo.construcciones.find(x => x.sitio === l.en.slice(12) && x.hundimiento); if (c) p = c.hundimiento; }
       else if (l.en.startsWith("barrio:")) { const id = l.en.slice(7); const cs = modelo.celdas.filter(c => c.barrio === id && c.zona !== "mar"); if (cs.length) { let sx = 0, sy = 0, sa = 0; cs.forEach(c => { sx += c.centro[0] * c.area; sy += c.centro[1] * c.area; sa += c.area; }); p = [sx / sa, sy / sa]; } }
     }
     if (!p) p = [l.x || 0, l.y || 0];
@@ -286,9 +295,9 @@
     const conocidos = vis.filter(x => x.info.conocido), resto = vis.filter(x => !x.info.conocido);
     const item = ({ l, info }) => `<button type="button" class="pl-item" data-id="${l.id}">${glifo(l.icono)}<span>${info.nombre}</span></button>`;
     lista.innerHTML =
-      `<p class="pl-grupo">Lugares conocidos</p>` + (conocidos.length ? conocidos.map(item).join("") : `<p class="pl-vacio">${typeof ladoActual === "function" && !ladoActual() && !(typeof veAmbosLados === "function" && veAmbosLados()) ? "Inicia sesión para ver lo que tu grupo conoce de la ciudad." : "Todavía nada."}</p>`) +
-      `<p class="pl-grupo">La ciudad</p>` + resto.map(item).join("") +
-      `<p class="pl-grupo">Comercios</p><p class="pl-vacio">${modelo.establecimientos.length} comercios repartidos por los barrios. Acércate para verlos.</p>`;
+      `<p class="pl-grupo">Lugares conocidos</p>` + (conocidos.length ? conocidos.map(item).join("") : `<p class="pl-vacio">${typeof ladoActual === "function" && !ladoActual() && !(typeof veAmbosLados === "function" && veAmbosLados()) ? `Inicia sesión para ver lo que tu grupo conoce ${esBosque() ? "del bosque" : "de la ciudad"}.` : "Todavía nada."}</p>`) +
+      `<p class="pl-grupo">${esBosque() ? "El bosque" : "La ciudad"}</p>` + resto.map(item).join("") +
+      (esBosque() ? "" : `<p class="pl-grupo">Comercios</p><p class="pl-vacio">${modelo.establecimientos.length} comercios repartidos por los barrios. Acércate para verlos.</p>`);
     lista.querySelectorAll(".pl-item").forEach(b => b.addEventListener("click", () => abrirLugar(b.dataset.id, true)));
   }
 
@@ -305,7 +314,7 @@
     capaPins.querySelectorAll(".pl-pin").forEach(g => g.classList.toggle("pl-activo", g.dataset.id === id));
     lista.querySelectorAll(".pl-item").forEach(b => b.classList.toggle("pl-activo", b.dataset.id === id));
     const nb = nombreBarrio([l._x, l._y]);
-    const tipo = (info.conocido ? "Lugar conocido" : (l.lugarId ? "Tiene su propia ficha" : (l.barrio ? "Barrio" : "Lugar de la ciudad"))) + (nb && !l.barrio ? " · " + nb : "");
+    const tipo = (info.conocido ? "Lugar conocido" : (l.lugarId ? "Tiene su propia ficha" : (l.barrio ? "Barrio" : (esBosque() ? "Lugar del bosque" : "Lugar de la ciudad")))) + (nb && !l.barrio ? " · " + nb : "");
     mostrarFicha({ nombre: info.nombre, texto: info.texto, tipo }, l.icono, info.ficha || null);
     if (centrar) {
       centrarEn(l._x, l._y, Math.min(vista.w, W * 0.22));
@@ -413,7 +422,9 @@
     const admin = typeof esAdmin === "function" && esAdmin();
     taller.hidden = !admin; if (!admin) return;
     const semilla = $("plSemilla"), tam = $("plTam"), dens = $("plDens"), rug = $("plRug");
-    semilla.value = plan.semilla; tam.value = plan.intramuros; dens.value = plan.separacionCiudad; rug.value = plan.costa.rugosidad;
+    semilla.value = plan.semilla;
+    if (esBosque()) for (const i of [tam, dens, rug]) { const lab = i.closest("label"); if (lab) lab.hidden = true; }   // en un bosque solo cuenta la semilla
+    else { tam.value = plan.intramuros; dens.value = plan.separacionCiudad; rug.value = plan.costa.rugosidad; }
     let espera = null;
     const regenerar = () => { clearTimeout(espera); espera = setTimeout(() => { dibujar(true); avisoTaller("Cambios sin guardar. Copia los datos para guardarlos."); }, 120); };
     semilla.addEventListener("change", () => { plan.semilla = Math.max(1, parseInt(semilla.value, 10) || 1); regenerar(); });
@@ -437,11 +448,11 @@
     }
     $("plMover").addEventListener("click", () => { moverLugares = !moverLugares; $("plMover").setAttribute("aria-pressed", moverLugares); marco.classList.toggle("pl-moviendo-lugares", moverLugares); avisoTaller(moverLugares ? "Arrastra los lugares para moverlos." : ""); });
     $("plCopiar").addEventListener("click", async () => {
-      const texto = `window.PLANOS = window.PLANOS || {};\nwindow.PLANOS.${plan.id.replace(/-/g, "_")} = ${JSON.stringify(plan, null, 2)};\n`;
+      const texto = `window.PLANOS = window.PLANOS || {};\nwindow.PLANOS[${JSON.stringify(plan.id)}] = ${JSON.stringify(plan, null, 2)};\n`;
       try { await navigator.clipboard.writeText(texto); avisoTaller("Datos copiados. Pégalos en data/planos/" + plan.id + ".js."); }
       catch (_) { avisoTaller("No se pudo copiar al portapapeles."); }
     });
-    $("plDeshacer").addEventListener("click", () => { plan = JSON.parse(JSON.stringify(original)); semilla.value = plan.semilla; tam.value = plan.intramuros; dens.value = plan.separacionCiudad; rug.value = plan.costa.rugosidad; dibujar(true); avisoTaller("Vuelto a los datos guardados."); });
+    $("plDeshacer").addEventListener("click", () => { plan = JSON.parse(JSON.stringify(original)); semilla.value = plan.semilla; if (!esBosque()) { tam.value = plan.intramuros; dens.value = plan.separacionCiudad; rug.value = plan.costa.rugosidad; } dibujar(true); avisoTaller("Vuelto a los datos guardados."); });
   }
 
   /* ---------- Arranque ---------- */
