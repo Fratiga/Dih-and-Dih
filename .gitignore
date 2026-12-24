@@ -35,6 +35,7 @@ tools/brawl-editor.cmd
 app/visor-brawl.html
 app/concepto-brawl.html
 app/concepto-cassius.html
+app/concepto-hooey.html
 app/vite.visor-brawl.config.ts
 app/src/brawl-visor/
 app/visor-capturas/
