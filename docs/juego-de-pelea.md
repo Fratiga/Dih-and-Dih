@@ -475,6 +475,71 @@ Lo planteaste como «heavy hitter» con agarres, que disfruta golpear con su mar
 3. **Magia salvaje:** los ocho efectos desde el principio.
 4. **Animación de referencia:** el martillazo Fuerte.
 
+#### Eledar: el que juega con las cartas que le tocan · pendiente de tu aprobación (24-dic-2026)
+
+Un tirador de cartas que se prepara la mano. No sabe qué le va a salir, pero cada carta pega distinto según su palo, y decidir cuándo gastarla o cambiarla es su juego. Es la versión del Side B, la que sigue viva. En el Side A murió en Brurland de un arponazo.
+
+**Fuentes:**
+- **Su ficha (Supabase):** Cartomante de nivel 7 con Afinidad de Bastos.
+  - Carisma 22, Destreza 16, Constitución 16, Fuerza 12; 1,82 m y esbelto.
+  - El rasgo Afortunado y la Ascendencia feérica.
+  - Sus conjuros, ordenados por palo y por carta.
+  - Las notas de la Carta roja y la Carta azul.
+  - Su historia: aprendió con su abuela y le guía «La Estrella».
+- **La clase y la subclase de la biblioteca:** la Tirada, el Mulligan, el Zorro de los destinos y el Fuego fatuo.
+- **`data/personajes.js`** y la crónica.
+- **Su carta de Triunfos:** lee el mazo y elige la mejor de tres.
+
+**Aspecto** (el retrato de su ficha, en color, y los del elenco, en línea):
+- pelo castaño con un mechón caído sobre la frente, orejas de elfo, piel pálida y ojos gris azulados;
+- sonrisa ancha;
+- camisa blanca y un abrigo azul marino con estrellas blancas y capucha, forrado en gris lavanda;
+- alto y delgado;
+- cartas flotando a su alrededor (el retrato de elegirlo).
+
+- **Peso:** medio-ligero. *Fuente: ficha, esbelto, 1,82 m y 78 kg; Constitución 16.*
+- **Mecánica propia, La tirada.**
+  - Lleva en la mano cinco cartas de los Arcanos Menores, sacadas al azar de su mazo con la semilla de la partida, así que es justo y repetible. En el marcador se ven las cinco, y la de arriba, destacada.
+  - Los especiales gastan la carta de arriba. El especial decide la forma del golpe y el **palo** de la carta decide su efecto.
+  - Las **figuras** (Sota, Caballo, Reina y Rey) pegan más y amplían el efecto.
+  - Cada carta gastada vuelve a la mano a los 4 segundos. Con la mano vacía, el especial sale con una carta en blanco que no hace nada.
+  - *Fuente: la clase, «roba cartas hasta formar su tirada y cada carta sirve para lanzar un conjuro»; cinco cartas a nivel 7 (tabla de la clase).*
+- **Los cuatro palos,** sacados de los conjuros de su ficha de cada palo:
+  - **Bastos (fuego):** el rival arde un momento (poco daño en el tiempo). Además aparece el **zorro espectral** a su lado (ver abajo). *Fuente: Bola de fuego, Manos ardientes, Muralla de fuego; Zorro de los destinos.*
+  - **Copas (agua y hielo):** frena al rival; la figura lo deja clavado un instante. *Fuente: Rayo de escarcha, Pico de hielo, Marea.*
+  - **Oros (vida y muerte):** le baja a Eledar la mitad del daño que hace. *Fuente: Toque vampírico, Transferencia de vida.*
+  - **Espadas (rayo y trueno):** empuja más lejos; la figura atraviesa a todos los que pilla en línea. *Fuente: Thunderwave («empujada 10 pies»), Relámpago (línea de 100 pies).*
+- **Especial neutral, Lanzar carta** (↓↘→): lanza la carta de arriba recta y rápida, con el efecto de su palo. *Fuente: la Carta azul de sus notas («ataque asegurado a 60 pies») y Golpe certero.*
+- **Especial lado, Carta roja** (←↙↓↘→, media luna hacia delante): lanza la carta en arco. Al caer al suelo, a media distancia, estalla un momento después y golpea en un círculo. Sirve para preparar el terreno. *Fuente: la Carta roja de sus notas («selecciona un punto a 18 metros, radio 9 pies, daño de fuerza»).*
+  - **Con el zorro a su lado, en su lugar, Fuego fatuo:** el zorro corre hacia el rival y estalla en llamas. Hace más daño cuantas más cartas de bastos tenga en la mano. *Fuente: subclase, nivel 6.*
+- **Especial arriba, Paso brumoso** (↓↑): desaparece en una niebla plateada y reaparece más arriba y adelante. Es su recuperación. Con una carta de espadas, suena un trueno donde estaba y golpea a quien hubiera allí. *Fuente: Paso brumoso, Paso del trueno.*
+- **Especial abajo, Mulligan** (↓·↓): baraja y rehace la mano entera al momento, a cambio de quedarse quieto casi un segundo. *Fuente: la clase, nivel 2, «cambia cartas de la tirada que no le sirven por otras nuevas».*
+- **Zorro de los destinos (pasiva):** al gastar una carta de bastos aparece un zorro espectral a su lado. El siguiente golpe que reciba hace menos daño y el zorro desaparece. Solo puede haber uno. *Fuente: subclase, nivel 1.*
+- **La burla, Afortunado:** se pasa la carta de arriba entre los dedos y la manda al fondo del mazo, para que suba la siguiente. Tres veces por vida. Es la burla con efecto, como la de Cassius: un segundo quieto y vulnerable para elegir carta. *Fuente: ficha, Afortunado, 3 puntos de suerte; su carta de Triunfos, que mira las de arriba y elige.*
+- **Golpes normales:** pelea con cartas entre los dedos, con el filo, sin armas.
+  - Ligero: un corte rápido con una carta.
+  - Medio: un abanico de cartas en arco.
+  - Fuerte: una carta cargada de luz, que se mantiene para cargarla y sale como una estocada. *Fuente: armas sencillas y Golpe certero, «el ataque inflige daño radiante adicional».*
+  - Los filos de carta son cortantes: a Hooey le hacen un 25 % menos.
+- **Agarre especial, Toque vampírico:** le lee la mano al agarrado y le chupa la vida. Le hace daño y a Eledar le baja el porcentaje. *Fuente: Toque vampírico (Sota de oros).*
+- **Definitiva, La Estrella:**
+  - Saca un Arcano Mayor, La Estrella.
+  - La pantalla se vuelve un cielo estrellado y una estrella cae sobre cada rival a la vista.
+  - Al terminar, rehace la mano con cinco figuras.
+  
+  *Fuente: su historia, «Eledar es guiado por La Estrella para vengar a su abuela»; Gran cartomancia de la clase («roba una carta de los Arcanos Mayores»).*
+- **Con Hooey:** por fin hay golpes de fuego y de agua (Bastos y Copas), que a Hooey le hacen más daño por su cuerpo de slime.
+- **Lo que no uso:**
+  - La ballesta de mano y la daga de su inventario: la ballesta es lo de Cassius.
+  - La Ascendencia feérica: en el juego no hay sueño ni encantamientos.
+  - Su mazo se llama Darian, por Darian. No lo uso, salvo que quieras que se vea en algún sitio.
+
+**Decisiones que te tocan:**
+1. **Los palos:** ¿te vale que el especial decida la forma y el palo de la carta el efecto? La alternativa es un especial distinto por palo, pero son muchas más animaciones.
+2. **Afortunado como burla**, o como pasiva: por ejemplo, tres veces por vida un golpe fuerte que le iba a dar lo roza. Esta segunda forma depende del azar y es más frustrante para el rival.
+3. **La Estrella como definitiva:** la Gran cartomancia es de nivel 11 y Eledar es de nivel 7. La saco de su historia («le guía La Estrella»), no de un rasgo que tenga.
+4. **Animación de referencia:** propongo **Lanzar carta**, el golpe que más lo define: el giro de muñeca, la carta con el color de su palo y el abrigo de estrellas. La alternativa es la Carta roja.
+
 ## Arte
 
 El nivel mínimo es el de Estocatta. Cada personaje necesita:
