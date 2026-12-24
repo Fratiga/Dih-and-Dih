@@ -482,25 +482,30 @@ def manticora(s):       # león rojo con melena naranja, alas de dragón moradas
     ala_dragon(s, "#3a1a4a", "#7a4a9a", (23, 22), (15, 3), 9)
 
 
-def behemoth(s):        # bestia bípeda de piedra gris clara, encorvada, con cuerno en el hocico y brazos enormes que cuelgan
-    piedra = "#b4aca0"
-    lejos = osc(piedra, -24)
-    s.parte(osc(piedra, -10), ("t", [(13, 31), (8, 35), (4.4, 40), (3.4, 44)], [6, 4.6, 3, 1.4]))
-    s.parte(lejos, ("t", [(22, 32), (25, 37.6), (22.6, 42.6), (23.2, SUELO - 1.2)], [6.6, 5, 4.4, 4.6]), ("t", [(28, 21), (30.4, 29), (31.6, 35.4)], [5, 4, 3.8]), ("e", 32, 37, 2.8, 2.6))
-    pie(s, lejos, 23.2, 4.6, "garra")
-    s.parte(piedra, ("e", 19, 29, 9, 8.4), ("e", 26, 21.6, 8.4, 7.6), ("t", [(17, 32), (20, 37.6), (17.6, 42.6), (18.2, SUELO - 1.2)], [7.4, 5.6, 4.8, 5]),
-            ("t", [(31, 22), (36.6, 20.4)], [7, 6]))
-    pie(s, piedra, 18.2, 5, "garra")
-    s.parte("#ccc4b8", ("e", 22, 31, 5.6, 5.4), plano=True)
-    for x, y in ((14, 24), (20, 16), (25.6, 15), (12, 31), (18.6, 22)):
-        s.punto(x, y, "#8a8276", 3, 2)
-    s.parte(piedra, ("e", 38, 20.6, 5, 4.4), ("t", [(40, 21.4), (45.6, 23)], [5.4, 4]))
-    s.parte("#ece2c8", ("t", [(44, 20.6), (45.4, 16.6), (44.6, 13.4)], [2.4, 1.6, 0.6]), ("t", [(41.4, 19), (41.8, 16.6)], [1.4, 0.6]))
-    s.parte(osc(piedra, -18), ("t", [(39.4, 24.4), (44.2, 25.4)], [2.2, 1.4]))
-    s.punto(45, 22.4, "#5a544c")
-    s.ojo(39, 19, "#f2c14e")
-    s.parte(piedra, ("t", [(31.6, 22.6), (35.6, 30), (37.4, 36.4)], [6, 4.8, 4.4]), ("e", 38, 38.4, 3.4, 3.2))
-    s.punto(39.6, 39.4, "#8a8276", 1, 2); s.punto(37.6, 40, "#8a8276", 1, 1)
+def behemoth(s):        # bestia bípeda hecha de bloques de piedra gris clara, encorvada, con cuerno en el hocico y puños de roca
+    P, L, D, G = "#b4aca0", "#c8c0b4", "#968e82", "#5a544c"
+    s.parte(D, ("p", [(12, 33), (7, 35.4), (3, 41), (5.4, 43.4), (10, 39.6), (14.4, 37)]))                           # cola de piedras
+    s.parte(osc(P, -32), ("p", [(23, 31), (28.4, 32), (28.8, 38), (27, 44.8), (21.6, 44.8), (22.4, 38)]))            # pierna lejana
+    s.parte(osc(P, -32), ("p", [(27, 18), (32, 19), (34, 27), (35.6, 33), (31, 34), (28, 26)]))                     # brazo lejano
+    s.parte(D, ("p", [(8.6, 30), (11, 22), (18, 19), (21.4, 27), (19.4, 35.4), (12, 36)]))                           # cadera
+    s.parte(P, ("p", [(17, 19.4), (21.6, 12.4), (29.6, 10.6), (33.4, 16.6), (30.4, 26.4), (21.4, 27.4)]))           # joroba de los hombros
+    s.parte(L, ("p", [(19.4, 27), (30.4, 25.4), (32, 31), (27.4, 36), (19.4, 35.6)]))                                 # vientre
+    s.parte(P, ("p", [(12.6, 31), (20.4, 31), (21.4, 37), (18.4, 39.4), (13, 38.4)]))                                 # muslo
+    s.parte(D, ("p", [(13.6, 38), (19.4, 38), (19.8, 44.4), (13.4, 44.4)]))                                           # espinilla
+    s.parte(L, ("p", [(12.4, 43.6), (21.4, 43.6), (22, 46), (11.6, 46)]))                                             # pie
+    for x in (20.6, 22):
+        s.punto(x, 45, G)
+    s.parte(P, ("p", [(30.6, 15), (36, 11.6), (42.4, 12.6), (46.4, 17), (45.8, 21), (40, 23), (33, 21.4)]))          # cabeza
+    s.parte(D, ("p", [(36.4, 20.4), (45.4, 20), (44, 23.6), (37.4, 24)]))                                             # mandíbula
+    s.parte("#e8dfcf", ("p", [(42.4, 14.4), (44.2, 7), (45.6, 7.6), (45.6, 15.6)]), ("p", [(39.4, 13.4), (40.4, 10.4), (41.4, 13.6)]))
+    s.punto(36.4, 15, G, 3, 2); s.punto(37.4, 15.4, "#f2c14e")
+    s.parte(L, ("p", [(27.6, 17), (34, 17.6), (35.4, 25), (30, 26.4)]))                                               # hombro
+    s.parte(P, ("p", [(30, 25), (35.4, 24.6), (38, 32.6), (33, 34)]))                                                 # antebrazo
+    s.parte(D, ("p", [(32.6, 33), (39.4, 32), (41, 37.6), (36.4, 39.6), (32.4, 37.6)]))                               # puño
+    for (x0, y0), (x1, y1) in (((22, 15), (25, 20)), ((26, 13), (27, 17.6)), ((14, 25), (17, 28)), ((23, 30), (26, 31)), ((34.6, 28), (36, 29))):
+        s.parte(G, ("l", [(x0, y0), (x1, y1)], 1), plano=True)
+    for x, y in ((23, 12.6), (24.4, 12.2), (27, 11.4), (18.6, 19.6)):
+        s.punto(x, y, "#6a8a4a")
 
 
 def kelpie(s):          # caballo de agua verde oscuro, crin y cola de algas que gotean
@@ -751,26 +756,37 @@ def dragon_ancestral(s):    # dragón enorme gris oscuro con alas inmensas y ojo
 
 
 # ================================================================ CÁMARA DE HIELO
-def gelifante(s):       # mamut con caparazón de placas gris verdoso, cabeza en cúpula, trompa azulada y colmillos curvos
-    piel = "#7a8a7a"
-    lejos = osc(piel, -20)
-    for x in (12, 27):
-        s.parte(lejos, ("t", [(x, 32), (x + 0.6, 38.6), (x + 0.2, SUELO - 1.2)], [6, 5, 5.2]))
-        pie(s, lejos, x + 0.2, 5, "pezuna", "#4a5a4a")
-    s.parte(piel, ("e", 20, 28, 13, 9.6), ("t", [(15, 33), (15.8, 38.6), (15.4, SUELO - 1.2)], [6.6, 5.4, 5.6]), ("t", [(29.6, 33), (30.2, 38.6), (29.8, SUELO - 1.2)], [6.4, 5.2, 5.4]))
-    for x in (15.4, 29.8):
-        pie(s, piel, x, 5.6, "pezuna", "#4a5a4a")
-        s.punto(x + 0.6, SUELO - 1.6, "#d8d8c8"); s.punto(x + 2, SUELO - 1.6, "#d8d8c8")
-    for x, y, rx in ((10, 23, 4.6), (17.4, 19.6, 5.2), (25.4, 20.4, 4.8), (13.4, 29, 4.2), (22, 27.6, 4.6)):
-        s.parte("#a8b4a0", ("e", x, y, rx, rx * 0.72))
-    s.parte("#c84a6a", ("p", [(6, 18), (9.6, 11), (13, 18)]), plano=True)
-    s.parte(osc(piel, 8), ("e", 35, 22.4, 6.4, 7.2), ("t", [(38.4, 25), (41.6, 29)], [6, 4.4]))
-    s.parte(osc(piel, -14), ("e", 31.6, 25, 2.8, 4.2))
-    s.parte("#4a6aa8", ("t", [(41, 28), (42.6, 33.6), (42, 39), (43.6, 43), (45.6, 42.4)], [4.2, 3.4, 2.6, 2, 1.4]))
-    for y in (32, 35, 38):
-        s.punto(41.4, y, "#3a5490", 2, 1)
-    s.parte("#ece2c8", ("t", [(38.4, 30), (40, 35.6), (43.4, 38.4), (46, 36.6)], [2.4, 2.2, 1.6, 0.8]))
-    s.ojo(37, 20.6, "#1c1414", brillo=False)
+def gelifante(s):       # Gammoth: pelaje azul marino con flecos rojos, joroba alta, delante enorme con placas de hueso, patas traseras con nieve y trompa larga
+    pelo, rojo, hueso, nieve = "#2c2e4c", "#a8282a", "#d8c48e", "#b4c2d0"
+    trompa = osc(pelo, 16)
+    s.parte(pelo, ("t", [(6, 25.6), (3.4, 28), (2.6, 31.6)], [3, 2.4, 1.4])); s.punto(2, 31.6, rojo, 2, 2)
+    s.parte(osc(pelo, -12), ("t", [(9, 29), (9.4, 36.6)], [5, 4.4]))                                                  # trasera lejana: pelo arriba, nieve abajo
+    s.parte(osc(nieve, -40), ("t", [(9.4, 36), (9, SUELO - 1.4)], [4.8, 5.2]), ("e", 9.2, 43.8, 3, 2.2))
+    s.parte(osc(pelo, -12), ("t", [(24.4, 27), (25.8, 35), (25.2, SUELO - 1.2)], [7.6, 6, 6.2]))                        # delantera lejana
+    s.parte(pelo, ("e", 11, 27.6, 6.4, 6.2), ("e", 17, 24.4, 8.6, 8.6), ("e", 24, 20.4, 8.4, 9.6),                      # lomo que sube hasta la joroba
+            ("t", [(12.4, 30), (13, 36.6)], [5.6, 4.8]), ("t", [(27, 26.4), (29, 34.6), (28.4, SUELO - 1.2)], [8.6, 7, 7.2]))
+    s.parte(rojo, ("p", [(5, 30), (7, 34.6), (9, 31.6), (11, 35.4), (13.4, 32), (16, 36), (18.4, 32.6), (21, 36.4), (23.4, 33), (25, 30), (16, 29.6)]))
+    s.parte(osc(pelo, 8), ("p", [(5.6, 29), (7.6, 33), (9.4, 30), (11.6, 33.6), (13.6, 30.6), (16, 34.2), (18.6, 31), (21.4, 34.4), (23.6, 31.4), (24.6, 28.6), (14, 27.6)]))
+    s.parte(nieve, ("t", [(13, 36), (12.6, SUELO - 1.4)], [5.4, 5.6]), ("e", 12.8, 43.6, 3.6, 2.4), ("e", 11.2, 37.4, 2.6, 1.8), ("e", 14.4, 40, 2.2, 2))
+    for x, y in ((11.4, 37), (13.6, 39.6), (12, 42.6)):
+        s.punto(x, y, "#f2f6fa", 2, 1)
+    s.parte(hueso, ("p", [(26.4, 30.6), (31, 29.8), (32.6, 33.6), (31.4, 37), (26.6, 37.6)]))                           # placas de hueso del antebrazo
+    s.parte(osc(hueso, -32), ("l", [(27, 33.8), (32, 33.4)], 1), plano=True)
+    for x in (25.6, 27.6, 29.6, 31.6):
+        s.punto(x, SUELO - 1, "#ece2c8")
+    s.parte(pelo, ("e", 32.4, 24.6, 5.6, 5.4))                                                                        # cabeza, más baja que la joroba
+    s.parte(hueso, ("p", [(17, 13.6), (20.4, 10.4), (23.6, 11.6), (26.4, 10), (30, 12.4), (33.6, 14.6), (36.4, 18), (37, 21.6), (33.4, 20), (28.6, 17), (22, 16), (17.6, 17)]))
+    s.parte(osc(hueso, -28), ("l", [(21, 14), (31, 16.6)], 1), ("l", [(30, 18), (35, 20)], 1), plano=True)
+    s.parte("#d87a8a", ("e", 34.6, 30.2, 2.2, 1.6), plano=True)
+    s.parte("#f0e6cc", ("t", [(33.6, 29), (35.6, 34.6), (39.4, 37.6), (43.6, 36)], [2.8, 2.4, 1.8, 0.9]))              # colmillo
+    s.parte(trompa, ("t", [(36, 25.6), (39.4, 30), (41, 35.6), (40.4, 40.6), (42.6, 44), (45, 42.6)], [5.2, 4.4, 3.8, 3.2, 2.6, 2]))  # trompa
+    s.parte(rojo, ("t", [(41, 41.6), (42.6, 44), (45, 42.6)], [3, 2.6, 2]))
+    for y in (29.6, 33.4, 37.2):
+        s.punto(39.8 + (y - 29.6) * 0.12, y, osc(trompa, -22), 3, 1)
+    for x, y in ((14, 18.6), (19, 17.6), (12, 23), (29, 23.6)):
+        s.punto(x, y, rojo, 1, 2)
+    s.ojo(33.4, 22.6, "#f2c14e")
+
 
 def kobold(s):          # bípedo rojizo con cara de toro, cuernos, correas de cuero y cola
     rojo = "#9a4a3a"
