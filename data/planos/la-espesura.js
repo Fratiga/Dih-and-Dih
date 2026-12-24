@@ -30,7 +30,8 @@ window.PLANOS["la-espesura"] = {
   // caminos: el real entra desde Kigan; dentro todo son senderos, y uno da la vuelta sobre sí mismo
   senderos: [
     { id: "norte", nombre: "Camino del Norte", destino: "Kigan", lugarId: "kigan", real: true, ancho: 5, serpentea: 8, puntos: [[1190, 1160], [1160, 1420]], hacia: [1150, 1740] },
-    { id: "hondo", ancho: 3, puntos: [[1190, 1160], [1265, 905], [1385, 700], [1500, 500], [1506, 452]] },
+    { id: "hondo", ancho: 3, puntos: [[1190, 1160], [1265, 905], [1385, 700]] },
+    { id: "a-la-mansion", lado: "B", ancho: 3, puntos: [[1385, 700], [1500, 500], [1506, 452]] },
     { id: "a-la-fogata", lado: "B", ancho: 2, puntos: [[1265, 905], [1490, 1020]] },
     { id: "a-la-choza", lado: "B", ancho: 1.8, serpentea: 20, puntos: [[1385, 700], [1600, 715], [1735, 760]] },
     { id: "vuelta", ancho: 2.5, puntos: [[1265, 905], [1010, 820], [860, 1060], [1010, 1205], [1190, 1160]] },
