@@ -78,7 +78,9 @@ export function pintarPoseH(g: CanvasRenderingContext2D, p: PoseH, m: MarcasH): 
   // ancho, una nuca fija quedaba dentro de la masa y el cuello se cortaba a media espalda
   const ax = uni(res(C, N)), bk: V = [-ax[1], ax[0]], L = Math.hypot(C[0] - N[0], C[1] - N[1]);
   const garganta = sum(sum(cab, por(d, 3)), por(u, -8.2)), nuca = sum(sum(N, por(bk, ry * 0.75 + 3)), por(ax, L * 0.04));
-  capaCuello(g, garganta, nuca);
+  // el hombro de delante, a la altura del pecho; con el cuerpo estirado no baja más (si no, la tira cuelga como una corbata)
+  const hombro = sum(sum(N, por(bk, -ry * 0.78)), por(ax, Math.min(L * 0.32, 5)));
+  capaCuello(g, garganta, nuca, hombro);
   const s = p.sombrero ?? {};
   const angS = inc + gr(s.ang ?? -8);
   const base = sum(sum(cab, por(d, -0.6)), por(u, 7.2 + (s.alza ?? 0)));

@@ -125,6 +125,8 @@ export function capaHooey(g: CanvasRenderingContext2D, N: V, C: V, ancho: number
   // y la capa justa, la masa la tapaba entera (24-dic-2026)
   const borde = curvaSuave([P(-3, -1.5), P(5, -4), P(ancho * 0.75 + 4, L * 0.04, 0.1), P(ancho + 5, L * 0.4, 0.35), P(ancho + 7, L * 0.8, 0.75), P(ancho + 8.5, L * 1.08, 1), P(ancho * 0.55, L * 1.02, 0.8), P(0, L * 0.7, 0.3)], 4);
   poligono(g, borde, HOO.capa);
+  // el lado de delante: la capa también cae por el hombro de delante y asoma por el borde del pecho, bajo la cabeza
+  poligono(g, curvaSuave([P(-ancho * 0.5, L * 0.12), P(-(ancho * 0.8 + 2), L * 0.3, 0.1), P(-(ancho * 0.85 + 2.5), L * 0.62, 0.3), P(-ancho * 0.6, L * 0.6, 0.3)], 3), HOO.capaS);
   // la cara de dentro, en sombra, junto al cuerpo
   poligono(g, curvaSuave([P(2, -1), P(ancho * 0.6, L * 0.2, 0.15), P(ancho * 0.8, L * 0.95, 0.8), P(ancho * 0.55, L * 1.02, 0.8), P(0, L * 0.7, 0.3)], 4), HOO.capaS);
   // el forro morado asoma por el bajo, donde la capa se dobla
@@ -134,8 +136,10 @@ export function capaHooey(g: CanvasRenderingContext2D, N: V, C: V, ancho: number
   linea(g, ...P(ancho * 0.75 + 4.5, L * 0.08, 0.1), ...P(ancho + 6.4, L * 0.72, 0.68), HOO.capaL, 1);
 }
 /* El cuello de la capa y el broche redondo, sobre el pecho, bajo la cabeza (con las dos puntas del lazo) */
-export function capaCuello(g: CanvasRenderingContext2D, garganta: V, nuca: V): void {
+export function capaCuello(g: CanvasRenderingContext2D, garganta: V, nuca: V, hombro?: V): void {
   linea(g, ...garganta, ...nuca, HOO.capa, 2);
+  // la otra tira, del broche al hombro de delante (24-dic-2026, el usuario: la tela debe ir a los dos hombros)
+  if (hombro) { linea(g, ...garganta, ...hombro, HOO.capa, 2); linea(g, ...sum(garganta, [0, -1]), ...sum(hombro, [0, -1]), HOO.capaL, 1); }
   poligono(g, [sum(garganta, [-1, 0]), sum(garganta, [-4, 5]), sum(garganta, [-1.4, 4.4])], HOO.capa);
   poligono(g, [sum(garganta, [1, 0]), sum(garganta, [3.6, 4.6]), sum(garganta, [0.8, 4.2])], HOO.capa);
   disco(g, garganta[0], garganta[1], 2.2, HOO.brocheS);
