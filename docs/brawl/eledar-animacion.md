@@ -46,5 +46,11 @@ Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×8:
 - **La camisa blanca** quedaba tapada por el brazo cercano. Ahora asoma el cuello de la camisa, abierto, bajo la barbilla.
 - **El medallón:** la cadena larga y amarilla parecía una llave. Ahora la cadena es corta y oscura, y se ve el disco redondo.
 
+Segunda ronda (24-dic-2026), por lo que señalaste:
+- **«Está demasiado de perfil»:** ahora cada pose tiene su vista, con la regla de giro del estándar artístico. Saca y Remate van de tres cuartos de frente, de cara al público como un mago; Arma, con el pecho entero a la cámara; Lanza, casi de perfil en el latigazo. En tres cuartos el torso se ensancha, la camisa, el medallón y la hebilla quedan en el centro del pecho, se ven las dos solapas y los dos ojos, y el hombro cercano pasa al lado de atrás.
+- **Las piernas:** eran finas, iban juntas y con unas botas enormes, y el abrigo largo del mismo índigo las tapaba como una túnica. Ahora nacen separadas de la cadera, son más gruesas, el pantalón es ciruela grisáceo, las botas empiezan justo encima del tobillo y el abrigo llega a medio muslo, abierto entre las dos piernas.
+- **Los colores, tomados de tu ilustración y más morados:** piel rosada (#f8b8c7) con sombras malva y magenta, pelo castaño oscuro que la luz vuelve violeta, abrigo índigo con luces lavanda, forro de la capucha pervinca, camisa blanca con sombras rosa lavanda y ojos gris violáceo.
+- **Los ojos:** con los dos ojos, la ceja, las pestañas y el mechón se hacía un antifaz oscuro. Ahora el ojo lleva su blanco y un iris más claro, y el mechón no llega a los ojos.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego y, después, el repertorio por bloques.
 

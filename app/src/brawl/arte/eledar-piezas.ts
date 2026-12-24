@@ -10,21 +10,22 @@ import { curvaSuave, lerp, por, res, sum, uni } from "./torvrena-fuerte.ts";
 import type { V } from "./torvrena-fuerte.ts";
 
 /* ---------- Paleta ----------
-   Valores separados: la piel clara y el pelo castaño oscuro bien distintos; el abrigo azul petróleo oscuro con estrellas
-   blancas, y su forro gris lavanda (mucho más claro) para que la capucha se lea; los guantes y las botas de cuero marrón,
-   más cálidos que el abrigo; la camisa blanca da el contraste en el pecho. */
+   Muestreada de la ilustración del usuario (24-dic-2026, «toma el tono de piel directamente del dibujo y usa tonos más
+   morados»): la escena está bañada en luz morada, así que las sombras de la piel van a malva y magenta, el pelo
+   castaño oscuro se vuelve violeta, el abrigo es índigo con luces lavanda y la camisa blanca se sombrea en rosa
+   lavanda. Los valores siguen separados: piel clara, pelo y abrigo muy oscuros, forro de la capucha claro. */
 export const ELE = {
-  piel: "#f3c7b3", pielS: "#d29a88", pielL: "#ffe1d2", boca: "#3a1820", dientes: "#fbf7ee",
-  pelo: "#4a2b1b", peloS: "#2c1910", peloL: "#70452e",
-  ojo: "#8ea4bd", ojoS: "#1f2436",
-  camisa: "#f4f1ec", camisaS: "#cbc2da",
-  abrigo: "#233a52", abrigoS: "#152438", abrigoL: "#36577a", estrella: "#eef2ff",
-  forro: "#bab2d0", forroS: "#8e87a9",
-  cuero: "#7a4a2c", cueroS: "#4e2d1a", cueroL: "#a26b43",
-  oro: "#f3c24a", oroS: "#b4832a",
-  faja: "#3c78c6", fajaL: "#eef4ff",
-  pantalon: "#2a3149", pantalonS: "#1a1f31",
-  carta: "#2b3fa6", cartaL: "#6d88ff", cartaM: "#f2f4ff",
+  piel: "#f8b8c7", pielS: "#d184b0", pielSS: "#a9549c", pielL: "#ffd8e2", boca: "#4a1638", dientes: "#fff6fa",
+  pelo: "#3b1a55", peloS: "#230f3c", peloL: "#68397c",
+  ojo: "#9ca6dc", ojoS: "#1c1238",
+  camisa: "#f4ebf4", camisaS: "#c88bcc",
+  abrigo: "#2e2a6e", abrigoS: "#1c1650", abrigoL: "#5b51b4", estrella: "#ebe8ff",
+  forro: "#aeb2ff", forroS: "#6c5fb4",
+  cuero: "#62354c", cueroS: "#3b1d31", cueroL: "#8a5370",
+  oro: "#ffe6a0", oroS: "#d6a24a",
+  faja: "#3d48cb", fajaL: "#d7eeff",
+  pantalon: "#4a3a5e", pantalonS: "#2f2440",   // ciruela grisáceo: con el índigo del abrigo, las piernas se fundían con él
+  carta: "#2c30b2", cartaL: "#7280ff", cartaM: "#eef0ff",
 };
 /* El color de cada palo: el símbolo de la carta y su estela (docs/brawl/eledar-animacion.md) */
 export type Palo = "bastos" | "copas" | "oros" | "espadas";
@@ -37,45 +38,58 @@ export interface CaraEledar {
   boca?: "sonrisa" | "abierta" | "seria";
   ojo?: "abierto" | "guino" | "cerrado";
 }
-export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraEledar = {}): { boca: V } {
-  const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
+export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraEledar = {}, vista = 0): { boca: V } {
+  // vista: 0 de perfil, 1 de tres cuartos de frente (los dos ojos, la cara más ancha hacia atrás y la sonrisa centrada)
+  const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]], k = Math.max(0, Math.min(1, vista));
   const H = (a: number, b: number): V => sum(sum(piv, por(d, a)), por(u, b));
+  const atras = -4 - 1.4 * k;   // hasta dónde llega la cara por detrás (en tres cuartos se ve más mejilla)
   // el pelo de atrás, por detrás de la cara (la nuca)
-  poligono(g, [H(-5.6, 5.4), H(-6.6, 1), H(-5.6, -3.4), H(-3, -4), H(-2.4, 2)], ELE.pelo);
+  poligono(g, [H(-5.8, 5.4), H(-6.8, 1), H(-5.8, -3.4), H(-3, -4), H(-2.4, 2)], ELE.pelo);
   // la cara: frente, nariz, labios, barbilla y mandíbula
-  poligono(g, [H(-3.6, 5.2), H(2.6, 6.2), H(5.6, 3.6), H(7.2, 0.6), H(5.8, -0.4), H(6, -2.4), H(5, -3.6), H(3.2, -5.6), H(0.2, -5.8), H(-2.6, -3.6), H(-4, 0.4)], ELE.piel);
-  poligono(g, [H(-4, 0.4), H(-2.6, -3.6), H(0.2, -5.8), H(-1.2, -2.4), H(-2.2, 1.6)], ELE.pielS);
-  linea(g, ...H(6.8, 0.8), ...H(5.8, -0.2), ELE.pielS, 1);
-  // el ojo gris azulado, con el párpado y la ceja oscuros
+  poligono(g, [H(-3.6, 5.2), H(2.6, 6.2), H(5.6, 3.6), H(7 - 0.6 * k, 0.6), H(5.8 - 0.4 * k, -0.4), H(6 - 0.4 * k, -2.4), H(5, -3.8), H(3, -5.8), H(0, -6), H(atras + 1.4, -3.6), H(atras, 0.4)], ELE.piel);
+  poligono(g, [H(atras, 0.4), H(atras + 1.4, -3.6), H(0, -6), H(-1.6 + 0.6 * k, -2.6), H(-2.6 + 0.4 * k, 1.6)], ELE.pielS);
+  linea(g, ...H(6.6 - 0.6 * k, 0.8), ...H(5.6 - 0.4 * k, -0.2), ELE.pielS, 1);
+  rect(g, Math.round(H(-0.4, -1.2)[0]), Math.round(H(-0.4, -1.2)[1]), 1, 1, ELE.pielSS);
+  // los ojos gris violáceo: el cercano y, en tres cuartos, el lejano junto a la nariz; párpado y ceja oscuros
   const ojo = cara.ojo ?? "abierto";
-  if (ojo === "abierto") {
-    rect(g, Math.round(H(2.8, 1.4)[0]), Math.round(H(2.8, 1.4)[1]), 2, 2, ELE.ojo);
-    rect(g, Math.round(H(3.4, 1.4)[0]), Math.round(H(3.4, 1.4)[1]), 1, 1, ELE.ojoS);
-    linea(g, ...H(1.8, 2.6), ...H(4.6, 2.4), ELE.ojoS, 1);
-  } else if (ojo === "guino") {
-    linea(g, ...H(1.8, 1.6), ...H(3.2, 1), ELE.ojoS, 1); linea(g, ...H(3.2, 1), ...H(4.6, 1.6), ELE.ojoS, 1);
-  } else linea(g, ...H(1.8, 1.4), ...H(4.6, 1.4), ELE.ojoS, 1);
-  linea(g, ...H(1.2, 4), ...H(4.8, 3.6), ELE.pelo, 1);
-  // la boca: la sonrisa ancha de oreja a oreja, con los dientes y el colmillo
+  const ojos: [number, number][] = k > 0.4 ? [[1.4, 2], [4.8, 1]] : [[2.8, 2]];
+  ojos.forEach(([a, w], i) => {
+    const o = H(a, 1.4);
+    if (ojo === "abierto" || (ojo === "guino" && i === 1)) {
+      // el iris gris violáceo con la pupila y, encima, solo la línea de las pestañas (sin pasarse del ojo)
+      // con el blanco del ojo delante del iris (como en la referencia): sin él, ojo, pestañas y mechón eran una franja oscura
+      if (w > 1) rect(g, Math.round(o[0]) - 1, Math.round(o[1]) + 1, 1, 1, ELE.dientes);
+      rect(g, Math.round(o[0]), Math.round(o[1]), w, 2, ELE.ojo);
+      rect(g, Math.round(o[0]) + (w > 1 ? 1 : 0), Math.round(o[1]), 1, 1, ELE.ojoS);
+      if (w > 1) rect(g, Math.round(o[0]) + w, Math.round(o[1]) + 1, 1, 1, ELE.dientes);
+      const pe = H(a, 2.4); rect(g, Math.round(pe[0]), Math.round(pe[1]), w, 1, ELE.ojoS);
+    } else if (ojo === "guino") { linea(g, ...H(a - 1, 1.6), ...H(a + 0.4, 1), ELE.ojoS, 1); linea(g, ...H(a + 0.4, 1), ...H(a + 1.6, 1.6), ELE.ojoS, 1); }
+    else linea(g, ...H(a - 1, 1.4), ...H(a + w + 0.4, 1.4), ELE.ojoS, 1);
+    // la ceja, separada del ojo por una fila de piel (pegada al párpado y al mechón hacía un antifaz)
+    linea(g, ...H(a - 0.6, 4.6), ...H(a + w + 0.2, 4.4), ELE.pelo, 1);
+  });
+  // la boca: la sonrisa ancha, con los dientes de arriba y el colmillo; en tres cuartos, más centrada
+  const bx = -1 * k;
   const boca = cara.boca ?? "sonrisa";
-  // la sonrisa ancha es su seña: grande, con los dientes de arriba y el colmillo (con una rayita no se leía)
   if (boca === "sonrisa") {
-    poligono(g, [H(6.4, -1.4), H(3.6, -1.8), H(1.2, -1.2), H(1.8, -3.6), H(4, -4.2), H(5.8, -3.4)], ELE.boca);
-    poligono(g, [H(6, -1.7), H(3.6, -2), H(1.8, -1.8), H(2.2, -2.9), H(5.6, -2.8)], ELE.dientes);
-    rect(g, Math.round(H(5, -3.4)[0]), Math.round(H(5, -3.4)[1]), 1, 1, ELE.dientes);
+    poligono(g, [H(6.4 + bx * 0.5, -1.4), H(3.6 + bx, -1.8), H(1.2 + bx, -1.2), H(1.8 + bx, -3.6), H(4 + bx, -4.2), H(5.8 + bx * 0.5, -3.4)], ELE.boca);
+    poligono(g, [H(6 + bx * 0.5, -1.7), H(3.6 + bx, -2), H(1.8 + bx, -1.8), H(2.2 + bx, -2.9), H(5.6 + bx * 0.5, -2.8)], ELE.dientes);
+    rect(g, Math.round(H(5 + bx * 0.6, -3.4)[0]), Math.round(H(5 + bx * 0.6, -3.4)[1]), 1, 1, ELE.dientes);
   } else if (boca === "abierta") {
-    poligono(g, [H(6.4, -1.4), H(3.4, -1.8), H(1.4, -1.6), H(2.2, -4.8), H(5.4, -4.8)], ELE.boca);
-    poligono(g, [H(6, -1.7), H(2.4, -2), H(2.6, -2.7), H(5.6, -2.6)], ELE.dientes);
-  } else linea(g, ...H(6, -2.2), ...H(2, -2.6), ELE.boca, 1);
-  // la oreja de elfo: larga, en punta hacia atrás y arriba
-  poligono(g, [H(-1.6, 1.6), H(-9.4, 6.6), H(-6.6, 3), H(-2.4, -1.2)], ELE.piel);
-  linea(g, ...H(-2.2, 0.6), ...H(-7.6, 4.8), ELE.pielS, 1);
+    poligono(g, [H(6.4 + bx * 0.5, -1.4), H(3.4 + bx, -1.8), H(1.4 + bx, -1.6), H(2.2 + bx, -4.8), H(5.4 + bx * 0.5, -4.8)], ELE.boca);
+    poligono(g, [H(6 + bx * 0.5, -1.7), H(2.4 + bx, -2), H(2.6 + bx, -2.7), H(5.6 + bx * 0.5, -2.6)], ELE.dientes);
+  } else linea(g, ...H(6 + bx * 0.5, -2.2), ...H(2 + bx, -2.6), ELE.boca, 1);
+  // la oreja de elfo: larga, en punta hacia atrás y arriba, con su sombra malva
+  const oa = -1.6 - 1.4 * k;
+  poligono(g, [H(oa, 1.6), H(oa - 7.8, 6.6), H(oa - 5, 3), H(oa - 0.8, -1.2)], ELE.piel);
+  linea(g, ...H(oa - 0.6, 0.6), ...H(oa - 6, 4.8), ELE.pielSS, 1);
   // el pelo de arriba: peinado hacia un lado, con volumen, y el mechón que cae sobre la frente
-  poligono(g, curvaSuave([H(-5.6, 5.4), H(-4.6, 8.4), H(-0.6, 9.8), H(3.6, 9.2), H(6.6, 7.2), H(6.4, 5.6), H(4.2, 5.8), H(2.4, 5.2), H(-0.4, 5.6), H(-2.4, 4.4), H(-3.4, 2.4)], 3), ELE.pelo);
-  poligono(g, [H(3.6, 6.4), H(5.6, 5.8), H(5, 2.2), H(4.2, 3.6), H(3.2, 4.6)], ELE.pelo);
+  poligono(g, curvaSuave([H(-5.8, 5.4), H(-4.8, 8.4), H(-0.6, 9.8), H(3.6, 9.2), H(6.6, 7.2), H(6.4, 5.6), H(4.2, 5.8), H(2.4, 5.2), H(-0.4, 5.6), H(-2.4, 4.4), H(-3.4, 2.4)], 3), ELE.pelo);
+  // el mechón cae sobre la frente sin llegar a los ojos
+  poligono(g, [H(3.2 - k, 6.6), H(5.2 - k, 6), H(4.8 - k, 3.6), H(3.9 - k, 4.6), H(2.8 - k, 5.2)], ELE.pelo);
   linea(g, ...H(-3.2, 8.2), ...H(2.6, 9.2), ELE.peloL, 1);
   linea(g, ...H(1, 6.4), ...H(4.4, 7.6), ELE.peloS, 1);
-  return { boca: H(4, -2.6) };
+  return { boca: H(4 + bx, -2.6) };
 }
 
 /* ---------- Torso, abrigo y camisa ----------
@@ -83,41 +97,48 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
    medallón de oro; el cuello alto del abrigo se levanta por detrás de la nuca y la capucha cae sobre el hombro de
    atrás, con su forro gris lavanda. El cinturón marrón con hebilla y la faja de rayas van en la cintura. */
 const frenteDe = (a: V, b: V): V => { const d = uni(res(b, a)); return [d[1], -d[0]]; };
-export function torsoEledar(g: CanvasRenderingContext2D, N: V, W: V, C: V): void {
+/* vista: 0 de perfil, 1 de tres cuartos de frente. En tres cuartos el torso se ensancha, la abertura del abrigo (la
+   camisa, el medallón, la hebilla) se va al centro y se ven las dos solapas; el hombro cercano queda en el lado de
+   atrás (estándar artístico, «regla de giro») */
+export function torsoEledar(g: CanvasRenderingContext2D, N: V, W: V, C: V, vista = 0): void {
+  const k = Math.max(0, Math.min(1, vista));
   const f = frenteDe(N, C), at = por(f, -1);
-  const P = (base: V, k: number): V => sum(base, por(f, k));
-  // el abrigo: hombros anchos, cintura y cadera
-  poligono(g, [P(N, -5), P(N, 4.4), P(W, 4.4), P(C, 5), P(C, -5.6), P(W, -5)], ELE.abrigo);
-  poligono(g, [P(N, -5), P(N, -2.6), P(W, -2.4), P(C, -3), P(C, -5.6), P(W, -5)], ELE.abrigoS);
-  // la camisa blanca que asoma por la abertura del abrigo, en pico, con dos botones
-  poligono(g, [P(N, 1), P(N, 4.2), lerp(P(N, 4), P(W, 3.6), 0.6), P(W, 2.4), P(W, 1.4)], ELE.camisa);
-  linea(g, ...P(N, 1.2), ...P(W, 1.6), ELE.camisaS, 1);
-  for (const k of [0.35, 0.6]) { const b = lerp(P(N, 3.2), P(W, 2.8), k); rect(g, Math.round(b[0]), Math.round(b[1]), 1, 1, ELE.camisaS); }
-  // el cuello de la camisa, abierto y levantado, que asoma bajo la barbilla (el brazo cercano tapa el pecho casi siempre)
+  const P = (base: V, x: number): V => sum(base, por(f, x));
+  const ab = 5 + 1.8 * k, de = 4.4 + 1.4 * k;   // medio ancho hacia atrás y hacia delante
+  const cx = 2.8 - 2.2 * k;                      // la línea del centro del pecho (la abertura)
+  // el abrigo: hombros, cintura y cadera
+  poligono(g, [P(N, -ab), P(N, de), P(W, de - 0.4), P(C, de + 0.6), P(C, -ab - 0.6), P(W, -ab + 0.2)], ELE.abrigo);
+  poligono(g, [P(N, -ab), P(N, -ab + 2.4 + k), P(W, -ab + 2.6 + k), P(C, -ab + 2), P(C, -ab - 0.6), P(W, -ab + 0.2)], ELE.abrigoS);
+  // la camisa blanca en la abertura, en pico, con sus botones
+  const cw = 1.6 + 1.2 * k;
+  poligono(g, [P(N, cx - cw), P(N, cx + cw), P(W, cx + 0.9), P(W, cx - 0.9)], ELE.camisa);
+  linea(g, ...P(N, cx - cw + 0.3), ...P(W, cx - 0.6), ELE.camisaS, 1);
+  for (const t of [0.35, 0.6]) { const b = lerp(P(N, cx + 0.4), P(W, cx + 0.2), t); rect(g, Math.round(b[0]), Math.round(b[1]), 1, 1, ELE.camisaS); }
+  // las dos solapas, más claras
+  linea(g, ...P(N, cx + cw + 0.2), ...P(W, cx + 1.1), ELE.abrigoL, 1);
+  if (k > 0.3) linea(g, ...P(N, cx - cw - 0.2), ...P(W, cx - 1.1), ELE.abrigoL, 1);
+  // el cuello de la camisa, abierto y levantado, que asoma bajo la barbilla
   const arr = por(uni(res(N, C)), 1);
-  poligono(g, [sum(P(N, 0.4), por(arr, 4)), sum(P(N, 3.4), por(arr, 3)), P(N, 4.6), P(N, 2.4), P(N, 0.6)], ELE.camisa);
-  linea(g, ...sum(P(N, 3.4), por(arr, 3)), ...P(N, 2.6), ELE.camisaS, 1);
-  // las solapas del abrigo, más claras
-  linea(g, ...P(N, 4.4), ...P(W, 3.6), ELE.abrigoL, 1);
-  // el medallón de oro, colgado de su cadena
-  // la cadena corta y oscura (larga y amarilla parecía una llave) y el medallón redondo, que es lo que tiene que verse
-  const med = lerp(P(N, 3), P(W, 2.8), 0.45);
-  linea(g, ...lerp(P(N, 2.4), med, 0.3), ...med, ELE.oroS, 1);
-  disco(g, med[0], med[1], 1.9, ELE.oroS); disco(g, med[0] - 0.3, med[1] - 0.3, 1.2, ELE.oro); rect(g, Math.round(med[0]) - 1, Math.round(med[1]) - 1, 1, 1, "#fff2c0");
-  // el cinturón con la hebilla y la faja de rayas que cuelga
+  poligono(g, [sum(P(N, cx - cw - 0.6), por(arr, 4)), sum(P(N, cx + cw + 0.2), por(arr, 3)), P(N, cx + cw + 1.2), P(N, cx), P(N, cx - cw - 0.6)], ELE.camisa);
+  linea(g, ...sum(P(N, cx + cw + 0.2), por(arr, 3)), ...P(N, cx + 0.6), ELE.camisaS, 1);
+  // la cadena corta y oscura y el medallón redondo en el centro del pecho
+  const med = lerp(P(N, cx), P(W, cx), 0.45);
+  linea(g, ...lerp(P(N, cx - 0.6), med, 0.3), ...med, ELE.oroS, 1);
+  disco(g, med[0], med[1], 1.9, ELE.oroS); disco(g, med[0] - 0.3, med[1] - 0.3, 1.2, ELE.oro); rect(g, Math.round(med[0]) - 1, Math.round(med[1]) - 1, 1, 1, "#fffbe8");
+  // el cinturón con la hebilla en el centro y la faja de rayas que cuelga a un lado
   const cin0 = lerp(W, C, 0.55);
-  poligono(g, [P(cin0, -5.2), P(cin0, 4.6), sum(P(cin0, 4.6), [0, 2]), sum(P(cin0, -5.2), [0, 2])], ELE.cuero);
-  linea(g, ...P(cin0, -5), ...P(cin0, 4.4), ELE.cueroL, 1);
-  const heb = P(cin0, 3.2); rect(g, Math.round(heb[0]), Math.round(heb[1]), 2, 2, ELE.oro);
-  const fj = P(cin0, 1.4);
+  poligono(g, [P(cin0, -ab - 0.2), P(cin0, de + 0.2), sum(P(cin0, de + 0.2), [0, 2]), sum(P(cin0, -ab - 0.2), [0, 2])], ELE.cuero);
+  linea(g, ...P(cin0, -ab), ...P(cin0, de), ELE.cueroL, 1);
+  const heb = P(cin0, cx - 1); rect(g, Math.round(heb[0]), Math.round(heb[1]), 2, 2, ELE.oro);
+  const fj = P(cin0, cx - 3);
   for (let i = 0; i < 3; i++) linea(g, Math.round(fj[0]) - 1 + i, Math.round(fj[1]) + 2, Math.round(fj[0]) - 2 + i, Math.round(fj[1]) + 8, i === 1 ? ELE.fajaL : ELE.faja, 1);
   // estrellas y lunas del abrigo
-  estrellas(g, [P(lerp(N, W, 0.35), -3.6), P(lerp(W, C, 0.2), -1), P(lerp(N, W, 0.7), 3.8)]);
+  estrellas(g, [P(lerp(N, W, 0.35), -ab + 1.6), P(lerp(W, C, 0.2), -ab + 3), P(lerp(N, W, 0.7), de - 1.2)]);
   // el cuello alto del abrigo, levantado por detrás de la nuca, y la capucha caída sobre el hombro de atrás
-  const nuca = P(N, -3.4), arriba = sum(nuca, por(uni(res(N, C)), 6));
-  poligono(g, [P(N, -4.6), sum(arriba, por(at, 1)), sum(arriba, por(f, 3)), P(N, 1.4)], ELE.abrigo);
+  const nuca = P(N, -3.4 - k), arriba = sum(nuca, por(uni(res(N, C)), 6));
+  poligono(g, [P(N, -4.6 - k), sum(arriba, por(at, 1)), sum(arriba, por(f, 3)), P(N, cx - cw)], ELE.abrigo);
   linea(g, ...sum(arriba, por(at, 0.6)), ...sum(arriba, por(f, 2.6)), ELE.abrigoL, 1);
-  const cap = sum(P(N, -5.2), por(uni(res(C, N)), 3));
+  const cap = sum(P(N, -ab - 0.2), por(uni(res(C, N)), 3));
   poligono(g, [sum(cap, [0, -4]), sum(cap, por(at, 3.4)), sum(sum(cap, por(at, 2.4)), [0, 5]), sum(cap, [0, 5])], ELE.forro);
   linea(g, ...sum(cap, [0, -3]), ...sum(sum(cap, por(at, 2)), [0, 4]), ELE.forroS, 1);
 }
@@ -131,22 +152,31 @@ export function estrellas(g: CanvasRenderingContext2D, pts: V[]): void {
 }
 
 /* ---------- Los faldones del abrigo ----------
-   El abrigo llega hasta las rodillas y va abierto por delante: el faldón de atrás cae por detrás de las piernas (se va
+   El abrigo llega a medio muslo y va abierto por delante: el faldón de atrás cae por detrás de las piernas (se va
    con el viento: vuelo) y el de delante tapa el muslo de delante. rodillas: para que la tela caiga sobre ellas. */
 export function faldonAtras(g: CanvasRenderingContext2D, W: V, C: V, rodillas: [V, V], vuelo: V = [0, 0]): void {
-  const f = frenteDe(W, C), at = por(f, -1), baja = Math.max(rodillas[0][1], rodillas[1][1]) + 4;
+  // el abrigo llega a medio muslo: más largo, tapaba las piernas y parecía una túnica
+  const f = frenteDe(W, C), at = por(f, -1), baja = lerp(C, [0, Math.max(rodillas[0][1], rodillas[1][1])], 0.7)[1];
   const bajo: V = [C[0] + at[0] * 8 + vuelo[0], baja + vuelo[1]];
   const pts = curvaSuave([sum(C, por(at, 5.4)), sum(lerp(C, bajo, 0.5), por(at, 1.4)), bajo, [bajo[0] + 6 + vuelo[0] * 0.3, baja + 1 + vuelo[1] * 0.5], sum(C, por(f, 1))], 3);
   poligono(g, pts, ELE.abrigoS);
   linea(g, ...sum(bajo, [1, -1]), ...[bajo[0] + 5 + vuelo[0] * 0.3, baja + vuelo[1] * 0.5], ELE.forro, 1);
 }
-export function faldonDelante(g: CanvasRenderingContext2D, W: V, C: V, rodillas: [V, V], vuelo: V = [0, 0]): void {
-  const f = frenteDe(W, C), baja = Math.max(rodillas[0][1], rodillas[1][1]) + 3;
-  const rod = rodillas[0][0] * f[0] > rodillas[1][0] * f[0] ? rodillas[0] : rodillas[1];
-  const bajo: V = [lerp(C, rod, 0.7)[0] + vuelo[0] * 0.5, baja + vuelo[1] * 0.4];
-  poligono(g, curvaSuave([sum(C, por(f, 5)), [bajo[0] + f[0] * 3, bajo[1] - 1], bajo, [bajo[0] - f[0] * 5 + vuelo[0] * 0.4, bajo[1] + 1], sum(C, por(f, -2))], 3), ELE.abrigo);
-  linea(g, ...sum(C, por(f, 4.6)), ...[bajo[0] + f[0] * 2.6, bajo[1] - 1], ELE.abrigoL, 1);
-  estrellas(g, [lerp(C, bajo, 0.5), [bajo[0] - f[0] * 2, bajo[1] - 3]]);
+export function faldonDelante(g: CanvasRenderingContext2D, W: V, C: V, rodillas: [V, V], vuelo: V = [0, 0], vista = 0): void {
+  // de perfil, un faldón tapa el muslo cercano; en tres cuartos el abrigo se abre por el centro y cae un faldón a cada
+  // lado, con las dos piernas a la vista en medio
+  const k = Math.max(0, Math.min(1, vista));
+  const f = frenteDe(W, C), baja = lerp(C, [0, Math.max(rodillas[0][1], rodillas[1][1])], 0.62)[1];
+  const panel = (x0: number, x1: number, sesgo: number) => {
+    const a = sum(C, por(f, x0)), b = sum(C, por(f, x1));
+    const ba: V = [a[0] + vuelo[0] * 0.6 - sesgo, baja + vuelo[1] * 0.4], bb: V = [b[0] + vuelo[0] * 0.4 + sesgo * 0.5, baja - 1 + vuelo[1] * 0.3];
+    poligono(g, curvaSuave([a, lerp(a, ba, 0.5), ba, bb, lerp(b, bb, 0.5), b], 3), ELE.abrigo);
+    linea(g, ...b, ...bb, ELE.abrigoL, 1);
+    linea(g, ...ba, ...bb, ELE.forro, 1);
+    estrellas(g, [lerp(lerp(a, b, 0.5), lerp(ba, bb, 0.5), 0.5)]);
+  };
+  panel(-5.6 - 1.8 * k, 1 - 4 * k, 1.5);
+  if (k > 0.3) panel(5 + 1.4 * k - 3, 5.4 + 1.4 * k, -1);
 }
 
 /* ---------- Brazos, manos, piernas ----------
@@ -187,15 +217,16 @@ export function manoEledar(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boo
   if (cerca && tipo !== "abierta") rect(g, Math.round(m[0]) - 1, Math.round(m[1]) - 1, 1, 1, ELE.cueroL);
 }
 export function piernaEledar(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, cerca: boolean): void {
+  // más gruesas que en el primer borrador (parecían palos): muslo de 4 y pierna de 3,4; la bota, desde un poco por
+  // encima del tobillo, no desde media pierna
   const base = cerca ? ELE.pantalon : ELE.pantalonS;
-  miembro(g, cad, rod, 3.2, 2.7, base, ELE.pantalonS, cerca ? "#3b4462" : null);
-  miembro(g, rod, tob, 2.7, 2.3, base, ELE.pantalonS, null);
-  // bota de cuero hasta media pierna
-  const cana = lerp(rod, tob, 0.5);
-  miembro(g, cana, tob, 2.5, 2.4, cerca ? ELE.cuero : ELE.cueroS, ELE.cueroS, null);
+  miembro(g, cad, rod, 4, 3.4, base, ELE.pantalonS, cerca ? "#64507c" : null, 0.6);
+  miembro(g, rod, tob, 3.4, 2.8, base, ELE.pantalonS, null, 0.4);
+  const cana = lerp(rod, tob, 0.68);
+  miembro(g, cana, tob, 3, 2.8, cerca ? ELE.cuero : ELE.cueroS, ELE.cueroS, cerca ? ELE.cueroL : null);
   const d = uni(res(punta, tob)), n: V = [-d[1], d[0]];
-  poligono(g, [sum(tob, por(n, -2.2)), sum(punta, por(n, -1)), sum(punta, por(n, 1.2)), sum(tob, por(n, 2))], cerca ? ELE.cuero : ELE.cueroS);
-  linea(g, ...sum(tob, por(n, 1.8)), ...sum(punta, por(n, 1.1)), ELE.cueroS, 1);
+  poligono(g, [sum(tob, por(n, -2.6)), sum(punta, por(n, -1.2)), sum(punta, por(n, 1.2)), sum(tob, por(n, 2.4))], cerca ? ELE.cuero : ELE.cueroS);
+  linea(g, ...sum(tob, por(n, 2.2)), ...sum(punta, por(n, 1.1)), ELE.cueroS, 1);
 }
 
 /* ---------- La carta ----------

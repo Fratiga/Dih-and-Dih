@@ -20,6 +20,7 @@ export type PiernaE = [V, V, V, V];                                             
 export interface PoseE {
   nombre: string; texto: string;
   C: V; W: V; N: V; cab: V; inc: number;                                       // inc en grados (+ mira abajo)
+  vista: number;                                                                // 0 de perfil, 1 de tres cuartos de frente (pecho y cabeza)
   cara: CaraEledar;
   bL: BrazoE; bD: BrazoE;
   pL: PiernaE; pD: PiernaE;
@@ -52,9 +53,9 @@ export function pintarPoseE(g: CanvasRenderingContext2D, p: PoseE, m: MarcasE): 
   if (!p.bLDelante) brazoL();
   piernaEledar(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   piernaEledar(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
-  torsoEledar(g, N, W, C);
-  faldonDelante(g, W, C, rod, p.vuelo);
-  m.boca = cabezaEledar(g, Pq(p.cab), gr(p.inc), p.cara).boca;
+  torsoEledar(g, N, W, C, p.vista);
+  faldonDelante(g, W, C, rod, p.vuelo, p.vista);
+  m.boca = cabezaEledar(g, Pq(p.cab), gr(p.inc), p.cara, p.vista).boca;
   if (p.bLDelante) brazoL();
   if (!p.bDDetras) brazoD();
   m.mano = Pq(p.bD.m);
@@ -75,7 +76,7 @@ export function mezclaE(a: PoseE, b: PoseE, k: number, nombre = `${a.nombre} →
   const c = k < 0.5 ? a : b;
   return {
     ...c, nombre, efectos: undefined, fondo: undefined,
-    C: mv(a.C, b.C, k), W: mv(a.W, b.W, k), N: mv(a.N, b.N, k), cab: mv(a.cab, b.cab, k), inc: a.inc + (b.inc - a.inc) * k,
+    C: mv(a.C, b.C, k), W: mv(a.W, b.W, k), N: mv(a.N, b.N, k), cab: mv(a.cab, b.cab, k), inc: a.inc + (b.inc - a.inc) * k, vista: a.vista + (b.vista - a.vista) * k,
     bL: mbE(a.bL, b.bL, k), bD: mbE(a.bD, b.bD, k), pL: mpE(a.pL, b.pL, k), pD: mpE(a.pD, b.pD, k),
     vuelo: mv(a.vuelo ?? [0, 0], b.vuelo ?? [0, 0], k),
   };
@@ -83,64 +84,69 @@ export function mezclaE(a: PoseE, b: PoseE, k: number, nombre = `${a.nombre} →
 
 /* ---------- Las cuatro poses clave de Lanzar carta ---------- */
 
-/* 1. Saca: alta y estrecha. Erguido, el mazo pegado al pecho en la mano lejana; con la cercana saca una carta y la
-   sube junto a la cara, entre dos dedos, con un giro de muñeca. Sonríe: el truco empieza. */
+/* Cada pose tiene su vista (estándar artístico, «regla de giro» para un golpe con el brazo cercano): al sacar y al
+   armar, el pecho se gira hacia la cámara; en el latigazo queda casi de perfil; el remate se vuelve otra vez hacia el
+   público, como un mago. De tres cuartos, el hombro cercano queda en el lado de atrás del torso y las caderas se abren:
+   las piernas nacen separadas (24-dic-2026, el usuario: «está DEMASIADO de perfil» y las piernas juntas parecían palos) */
+
+/* 1. Saca: alta y estrecha. De tres cuartos, de cara al público, con el mazo pegado al pecho en la mano lejana; con la
+   cercana saca una carta y la enseña junto al hombro, entre dos dedos, con un giro de muñeca. Sonríe: el truco empieza. */
 export const SACA: PoseE = {
   nombre: "1. Saca",
-  texto: "Erguido, con el mazo pegado al pecho en la mano lejana, saca una carta con la cercana y la sube junto a la cara, entre dos dedos, con un giro de muñeca. Sonríe: el truco empieza. Silueta alta y estrecha.",
-  C: [0, -28], W: [0, -38], N: [1, -48], cab: [3, -56.5], inc: 0,
+  texto: "De tres cuartos, de cara al público, con el mazo pegado al pecho en la mano lejana, saca una carta con la cercana y la enseña junto al hombro, entre dos dedos, con un giro de muñeca. Sonríe: el truco empieza. Silueta alta y estrecha.",
+  C: [0, -27], W: [0, -37.5], N: [1, -47.5], cab: [2, -56], inc: 0, vista: 0.85,
   cara: { boca: "sonrisa" },
-  bL: { h: [-1, -46], c: [2, -39], m: [6, -40], tipo: "mazo", ang: -80 },
-  // la carta, delante de la cara pero sin taparla
-  bD: { h: [3, -46], c: [11, -42], m: [15, -47], tipo: "carta", ang: -95 },
-  pL: pz([1, -28], [4, -1], [9, 0]), pD: pz([-1, -28], [-2, -1], [3, 0]),
+  bL: { h: [6, -46], c: [8, -40], m: [3, -39], tipo: "mazo", ang: -80 },
+  bD: { h: [-5, -46], c: [3, -40], m: [12, -45], tipo: "carta", ang: -95 },
+  // las rodillas algo dobladas y el peso en la pierna de atrás, la de delante un poco abierta
+  pL: pz([3, -27], [7, -1], [12, 0]), pD: pz([-3, -27], [-5, -1], [0, 0]),
   bLDelante: true,
   efectos: (g, m) => destellos(g, [m.mano[0], m.mano[1] - 6], "bastos"),
 };
 
-/* 2. Arma: compacta y enroscada. Se gira hacia atrás y cruza el brazo de lanzar por delante del pecho, con la muñeca
-   armada y la carta junto al hombro de atrás; el peso cae en la pierna de atrás y la de delante solo apoya la punta.
-   El mazo, recogido contra el pecho. */
+/* 2. Arma: compacta y enroscada. El pecho, de frente a la cámara; cruza el brazo de lanzar por delante del cuerpo con
+   la muñeca armada y la carta hacia atrás, por fuera del hombro de atrás. El peso cae en la pierna de atrás, la de
+   delante solo apoya la punta, y el mazo queda recogido contra el pecho. */
 export const ARMA: PoseE = {
   nombre: "2. Arma",
-  texto: "Se enrosca hacia atrás: cruza el brazo de lanzar por delante del pecho con la muñeca armada y la carta junto al hombro de atrás. El peso cae en la pierna de atrás y la de delante solo apoya la punta; el mazo, recogido contra el pecho. Silueta compacta y enroscada.",
-  C: [-2, -27], W: [-3, -37], N: [-4, -47], cab: [-2, -55.5], inc: -6,
+  texto: "Se enrosca con el pecho de frente: cruza el brazo de lanzar por delante del cuerpo con la muñeca armada y la carta hacia atrás, por fuera del hombro de atrás. El peso cae en la pierna de atrás, la de delante solo apoya la punta y el mazo queda recogido contra el pecho. Silueta compacta y enroscada.",
+  C: [-2, -27], W: [-3, -37], N: [-4, -47], cab: [-3, -55.5], inc: -4, vista: 1,
   cara: { boca: "seria" },
-  bL: { h: [-6, -45], c: [-3, -38], m: [1, -40], tipo: "mazo", ang: -70 },
-  bD: { h: [-2, -45], c: [4, -41], m: [-7, -46], tipo: "carta", ang: 160 },
-  pL: pz([-1, -27], [7, -2], [11, 0]), pD: pz([-3, -27], [-8, -1], [-3, 0]),
+  bL: { h: [2, -45], c: [4, -39], m: [-1, -40], tipo: "mazo", ang: -70 },
+  bD: { h: [-10, -45], c: [-2, -41], m: [-13, -48], tipo: "carta", ang: 200 },
+  pL: pz([1, -27], [8, -3], [12, 0]), pD: pz([-5, -27], [-9, -1], [-4, 0]),
   vuelo: [2, 0],
-  bLDelante: false,
 };
 
 /* 3. Lanza: una línea larga del pie de atrás a la mano. El brazo se suelta entero de un latigazo, la muñeca rompe y la
-   carta sale volando con la estela de su palo; el cuerpo se vuelca de perfil detrás del brazo, la pierna de atrás
-   estirada y los faldones al viento. El mazo, atrás, de contrapeso. */
+   carta sale volando con la estela de su palo; el cuerpo, casi de perfil, se vuelca detrás del brazo, con la pierna de
+   atrás estirada y los faldones al viento. El mazo, atrás, de contrapeso. */
 export const LANZA: PoseE = {
   nombre: "3. Lanza",
-  texto: "Latigazo: el brazo se suelta entero, la muñeca rompe y la carta sale con la estela de su palo. El cuerpo se vuelca de perfil detrás del brazo, con la pierna de atrás estirada y los faldones al viento; el mazo se va atrás, de contrapeso. Silueta larga hacia delante.",
-  C: [2, -25], W: [5, -35], N: [8, -45], cab: [11, -54], inc: 6,
+  texto: "Latigazo: el brazo se suelta entero, la muñeca rompe y la carta sale con la estela de su palo. El cuerpo, casi de perfil, se vuelca detrás del brazo, con la pierna de atrás estirada y los faldones al viento; el mazo se va atrás, de contrapeso. Silueta larga hacia delante.",
+  C: [2, -25], W: [5, -35], N: [8, -45], cab: [11, -54], inc: 6, vista: 0.3,
   cara: { boca: "abierta" },
-  bL: { h: [6, -44], c: [0, -40], m: [-5, -36], tipo: "mazo", ang: -120 },
-  bD: { h: [8, -44], c: [17, -46], m: [26, -47], tipo: "abierta" },
-  pL: pz([4, -25], [15, -1], [20, 0]), pD: pz([0, -25], [-13, -2], [-9, 0], -1),
+  bL: { h: [9, -44], c: [2, -40], m: [-4, -36], tipo: "mazo", ang: -120 },
+  bD: { h: [6, -44], c: [16, -46], m: [26, -47], tipo: "abierta" },
+  pL: pz([5, -25], [16, -1], [21, 0]), pD: pz([-1, -25], [-14, -2], [-10, 0], -1),
   vuelo: [-6, -3],
   carta: { p: [42, -48], ang: 0, brillo: 1 },
-  efectos: (g, m) => estelaCarta(g, [m.mano[0] + 1, m.mano[1]], [m.carta[0] - 5, m.carta[1]], "bastos"),
+  efectos: (g, m) => estelaCarta(g, [m.mano[0] + 4, m.mano[1]], [m.carta[0] - 5, m.carta[1]], "bastos"),
 };
 
-/* 4. Remate: abierta. El brazo sigue hacia arriba con los dedos abiertos, el gesto de mago que cierra el truco; con la
-   otra mano abre el mazo en abanico, atrás y abajo. El peso en el pie de delante y el talón de atrás levantado. Guiña
-   un ojo. */
+/* 4. Remate: abierta, en uve. Se vuelve de nuevo hacia el público: alza el brazo de lanzar por detrás, con los dedos
+   abiertos (el «¡tachán!» del mago), y abre el mazo en abanico por delante. El peso en el pie de delante y el talón de
+   atrás levantado. Guiña un ojo. */
 export const REMATE: PoseE = {
   nombre: "4. Remate",
-  texto: "«¿Lo has visto?»: el brazo sigue hacia arriba con los dedos abiertos, el gesto de mago que cierra el truco, y con la otra mano abre el mazo en abanico, atrás y abajo. El peso en el pie de delante, el talón de atrás levantado, y guiña un ojo. Silueta abierta.",
-  C: [3, -27], W: [4, -37], N: [5, -47], cab: [7, -55.5], inc: -4,
+  texto: "«¡Tachán!»: se vuelve hacia el público, alza el brazo de lanzar por detrás con los dedos abiertos y abre el mazo en abanico por delante. El peso en el pie de delante, el talón de atrás levantado, y guiña un ojo. Silueta abierta, en uve.",
+  C: [3, -27], W: [4, -37], N: [5, -47], cab: [6, -55.5], inc: -6, vista: 0.9,
   cara: { boca: "sonrisa", ojo: "guino" },
-  bL: { h: [3, -46], c: [-3, -41], m: [-8, -37], tipo: "abanico" },
-  bD: { h: [6, -46], c: [14, -47], m: [21, -55], tipo: "abierta" },
-  pL: pz([5, -27], [11, -1], [16, 0]), pD: pz([1, -27], [-6, -3], [-3, 0], -1),
+  bL: { h: [11, -46], c: [15, -41], m: [19, -38], tipo: "abanico" },
+  bD: { h: [-2, -46], c: [-8, -51], m: [-12, -58], tipo: "abierta" },
+  pL: pz([6, -27], [11, -1], [16, 0]), pD: pz([0, -27], [-5, -3], [-2, 0], -1),
   vuelo: [-2, 0],
+  bLDelante: true,
   efectos: (g, m) => destellos(g, m.mano, "bastos"),
 };
 
