@@ -62,7 +62,7 @@ Ryn no es fuerte (Fuerza 10) ni dura (49 PV). Su arma es el Carisma (20). Pelea 
 ## Aspecto
 
 Del fanart «la ryn y su nueva ropita» (`assets/fanarts/la_ryn_y_su_nueva_ropita.png`), que muestra su ropa, y de tus retratos:
-- **Pelo:** castaño oscuro, muy largo (por los muslos) y voluminoso, en ondas, con mechas más claras, flequillo ladeado y una mecha crema muy marcada que baja de la raya por un lado de la cara (referencias del 24-dic-2026).
+- **Pelo:** castaño oscuro, muy largo (por los muslos) y voluminoso, en ondas, con mechas más claras, flequillo ladeado con un mechón que cae por la frente entre los ojos hasta la nariz, y una mecha crema muy marcada que baja de la raya por un lado de la cara (referencias del 24-dic-2026).
 - **Ojos:** ámbar.
 - **Estatura y complexión:** 1,49 m, bien bajita, y algo anchita sin sobrepeso (corrección tuya del 24-dic-2026).
 - **Piel:** morena cálida (corrección tuya del 24-dic-2026: «ryn es más morenita»).

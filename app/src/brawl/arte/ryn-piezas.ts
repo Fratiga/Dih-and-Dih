@@ -146,6 +146,14 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   const mecha = curvaSuave([H(3.6, 10.4), H(1.4, 9.2), H(-1, 7.4), H(-2.6, 5)], 3);
   for (let k = 0; k + 1 < mecha.length; k++) { linea(g, ...mecha[k], ...mecha[k + 1], RYN.mecha, 2); }
   linea(g, ...H(3, 9.6), ...H(-2.2, 4.8), RYN.mechaS, 1);
+  // el mechón de la frente (sus retratos y las referencias): sale del flequillo y baja entre los dos ojos hasta la
+  // nariz, curvado; dibujado a mano sobre la plantilla de la cara, sin tapar los ojos
+  const MECHON: [number, number, string][] = [
+    [0, -6, "p"], [1, -6, "p"], [0, -5, "p"], [1, -5, "l"], [2, -5, "p"], [1, -4, "l"], [2, -4, "p"],
+    [1, -3, "p"], [2, -3, "p"], [2, -2, "p"], [1, -2, "s"], [2, -1, "p"], [2, 0, "p"], [2, 1, "s"], [3, 1, "p"], [3, 2, "s"],
+  ];
+  const fx = Math.round(piv[0]) - 4 + 4, fy = Math.round(piv[1]) + Math.max(-1, Math.min(1, Math.round(inc * 4)));
+  for (const [x, y, c] of MECHON) rect(g, fx + x, fy + y, 1, 1, c === "l" ? RYN.peloL : c === "s" ? RYN.peloS : RYN.pelo);
   // la oreja de este lado: larga hacia atrás, por encima del pelo, con la fila de aritos del borde (los fanarts)
   poligono(g, [H(-1.6, 2.4), H(-3, 3.6), H(-12.5, 5.6), H(-11.8, 4.6), H(-3.8, -0.2), H(-2, 0)], RYN.piel);
   linea(g, ...H(-3.2, 1.6), ...H(-10.6, 4.6), RYN.pielS, 1);

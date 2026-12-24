@@ -72,5 +72,7 @@ Tus correcciones del 24-dic-2026:
   - el flequillo ladeado que barre la frente hacia este lado;
   - la **mecha crema** que nace en la raya, cruza la frente y sigue por el mechón que cae junto a la cara.
 
+- **«Te falta el mechón de su frente».** El mechón que en sus retratos cae desde el flequillo por la frente: ahora baja curvado entre los dos ojos, sin taparlos, hasta la nariz. Está dibujado a mano sobre la plantilla de la cara (`MECHON` en `ryn-piezas.ts`).
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 
