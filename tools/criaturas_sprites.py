@@ -383,9 +383,15 @@ def colmillo_gris(s):   # peludo verde azulado, redondo como un jabalí, con col
         s.parte(osc(pelo, 14), ("p", [(x - 2, y + 2), (x, y - 1.5), (x + 2, y + 2)]), plano=True)
     s.parte(osc(pelo, -12), ("e", 42.4, 31.6, 2.6, 2.3))
     s.punto(43.2, 31, "#1c2a26", 1, 1); s.punto(43.2, 32.4, "#1c2a26", 1, 1)
-    s.parte("#ece2c8", ("t", [(39.5, 34), (41.5, 38.5), (42, 42.5), (40.5, 44.5)], [2.2, 2, 1.5, 0.9]))
-    s.parte("#ece2c8", ("t", [(36.5, 34.5), (37.6, 39), (37.2, 43)], [2, 1.7, 0.9]))
-    s.ojo(37.5, 26.5, "#e04a2a"); s.ojo(41, 27, "#e04a2a")
+    s.parte("#ece2c8", ("t", [(36.4, 33.6), (35, 39), (37.4, 43.4), (42, 42.4), (45, 36), (46, 28)], [2.6, 2.4, 2.2, 1.8, 1.4, 0.8]))
+    s.parte("#a83a3a", ("t", [(38.4, 33.4), (43.6, 33)], [2.2, 1.6]), plano=True)
+    for x in (39.6, 41.6):
+        s.punto(x, 32.8, "#f2ead2")
+    for x, y in ((37.4, 26.4), (41, 27)):
+        s.punto(x - 0.4, y - 0.8, osc(pelo, -30), 2, 1)
+        s.ojo(x, y, "#e04a2a", brillo=False)
+    for x in (16.4, 32.4):
+        s.punto(x + 1.6, SUELO - 1, "#f2ead2"); s.punto(x + 2.6, SUELO - 1, "#f2ead2")
 
 
 def perro_sabio(s):     # perrito rosado con gafas, leyendo un libro
@@ -404,18 +410,23 @@ def perro_sabio(s):     # perrito rosado con gafas, leyendo un libro
         s.punto(19, 39 + i * 2, "#8a7a5a", 4, 1); s.punto(27, 38 + i * 2, "#8a7a5a", 4, 1)
 
 
-def fulguepardo(s):     # felino de patas largas y finas, melena de púas rojo oscuro y azul, cara azulada
-    piel = "#2c2846"
-    lejos = osc(piel, -12)
-    s.parte(piel, ("t", [(14, 21), (9, 20), (5, 15), (6, 10), (8.5, 8.5)], [2.6, 2.2, 1.8, 1.5, 1.2]))
-    pata_tras(s, lejos, 14, 23, 1.7); pata_del(s, lejos, 28, 24, 1.6)
-    cuadrupedo(s, piel, [("e", 29, 22.5, 5.4, 4.8), ("e", 22, 23.4, 7.5, 3.6), ("e", 15.5, 22, 4.6, 4.4)], [("tras", 16.5, 23, 1.8), ("del", 30.5, 24, 1.7)])
-    s.parte("#7a2a2a", ("p", [(23, 20), (24, 13), (26.5, 17), (28, 9.5), (30, 15.5), (32, 10), (33.5, 16.5), (36.5, 13), (35.5, 20), (37, 24), (33, 27.5), (29, 26), (25, 24)]))
-    s.parte("#3a5aa0", ("p", [(27, 18), (28, 13), (29.4, 17.4)]), ("p", [(32, 17.5), (33.2, 13), (34.2, 18)]), plano=True)
-    s.parte("#3a6aa8", ("e", 37.5, 18.5, 3.6, 3.2), ("t", [(39, 19.2), (42.6, 20.4)], [3, 2]))
-    s.parte("#2a4a80", ("p", [(35.5, 16), (35.8, 12.4), (37.6, 15.6)]))
-    s.punto(42.4, 19.8, "#141020")
-    s.ojo(38.4, 17.6, "#f2c14e")
+def fulguepardo(s):     # bestia de patas larguísimas como de araña (rodillas por encima del lomo), cuerpo azul negro y melena enorme rojiza
+    piel, melena = "#262a44", "#8a3a30"
+    lejos = osc(piel, -16)
+    s.parte(lejos, ("t", [(16, 20), (11.6, 9), (7.6, SUELO - 1)], [2, 1.4, 0.9]), ("t", [(25, 20), (30.6, 9.6), (35.6, SUELO - 1)], [2, 1.4, 0.9]))
+    s.parte(piel, ("e", 20, 20, 8, 5), ("e", 13.6, 19, 4.4, 4))
+    s.parte(piel, ("t", [(14, 20), (8, 7.4), (2.6, SUELO - 1)], [2.6, 1.8, 1]), ("t", [(26.6, 20.6), (33.6, 7.4), (40.6, SUELO - 1)], [2.6, 1.8, 1]))
+    for x in (2.6, 7.6, 35.6, 40.6):
+        s.punto(x + (1 if x > 20 else -1), SUELO - 1, "#c8c0b0")
+    s.parte(melena, ("p", [(22, 15), (24.4, 11), (26.6, 14), (29, 10.6), (31, 14), (34, 12.4), (34.6, 16.4), (37, 18), (34.4, 20.6), (36, 25), (32, 24.6),
+                           (30.6, 28.4), (28, 25), (24.6, 27.4), (24.4, 23), (21.4, 22)]))
+    for x, y in ((24.6, 14), (29, 13), (33.4, 15), (34, 22.6), (30.6, 26), (26, 24.4)):
+        s.punto(x, y, "#3a5aa0", 2, 1)
+    s.parte("#c8b8b0", ("e", 34.6, 19.6, 3, 2.8), ("t", [(36, 20), (40.6, 21.4)], [3.2, 2.2]))                           # cara pálida de perfil
+    s.parte("#3a1a1a", ("t", [(35.4, 22.4), (40, 22.8)], [1.4, 1]), plano=True)
+    s.punto(37, 22.4, "#f2ead2"); s.punto(39, 22.6, "#f2ead2")
+    s.punto(40.4, 20.6, "#2a1a1a")
+    s.ojo(35, 18.4, "#f2c14e")
 
 
 def guillotina(s):      # la gata gorda de Mewgenics: cuerpo de huevo gris azulado, panza clara, cejas gruñonas y bigote rizado
@@ -460,9 +471,9 @@ def kirin(s):           # ciervo dragón dorado y crema, de patas finas, melena 
 def unicornio(s):       # caballo blanco con crin y cola doradas y un cuerno en espiral
     piel = "#f6f2f6"
     cuerpo_caballo(s, piel, osc(piel, -26), "#f0c878", "#f0c878", pezuna="#b8a070", ojo="#4a6ad8")
-    s.parte("#f2c14e", ("t", [(37.4, 11.4), (41.4, 3)], [2.2, 0.7]))
+    s.parte("#f2ead8", ("t", [(37.4, 11.4), (41.4, 3)], [2.2, 0.7]))
     for t in (0.25, 0.5, 0.75):
-        s.punto(37.4 + 4 * t, 11.4 - 8.4 * t, "#b8862a")
+        s.punto(37.4 + 4 * t, 11.4 - 8.4 * t, "#c8b898")
 
 
 def manticora(s):       # león rojo con melena naranja, alas de dragón moradas, cuernos y cola de escorpión
@@ -482,35 +493,37 @@ def manticora(s):       # león rojo con melena naranja, alas de dragón moradas
     ala_dragon(s, "#3a1a4a", "#7a4a9a", (23, 22), (15, 3), 9)
 
 
-def behemoth(s):        # bestia bípeda hecha de bloques de piedra gris clara, encorvada, con cuerno en el hocico y puños de roca
-    P, L, D, G = "#b4aca0", "#c8c0b4", "#968e82", "#5a544c"
-    s.parte(D, ("p", [(12, 33), (7, 35.4), (3, 41), (5.4, 43.4), (10, 39.6), (14.4, 37)]))                           # cola de piedras
-    s.parte(osc(P, -32), ("p", [(23, 31), (28.4, 32), (28.8, 38), (27, 44.8), (21.6, 44.8), (22.4, 38)]))            # pierna lejana
-    s.parte(osc(P, -32), ("p", [(27, 18), (32, 19), (34, 27), (35.6, 33), (31, 34), (28, 26)]))                     # brazo lejano
-    s.parte(D, ("p", [(8.6, 30), (11, 22), (18, 19), (21.4, 27), (19.4, 35.4), (12, 36)]))                           # cadera
-    s.parte(P, ("p", [(17, 19.4), (21.6, 12.4), (29.6, 10.6), (33.4, 16.6), (30.4, 26.4), (21.4, 27.4)]))           # joroba de los hombros
-    s.parte(L, ("p", [(19.4, 27), (30.4, 25.4), (32, 31), (27.4, 36), (19.4, 35.6)]))                                 # vientre
-    s.parte(P, ("p", [(12.6, 31), (20.4, 31), (21.4, 37), (18.4, 39.4), (13, 38.4)]))                                 # muslo
-    s.parte(D, ("p", [(13.6, 38), (19.4, 38), (19.8, 44.4), (13.4, 44.4)]))                                           # espinilla
-    s.parte(L, ("p", [(12.4, 43.6), (21.4, 43.6), (22, 46), (11.6, 46)]))                                             # pie
-    for x in (20.6, 22):
-        s.punto(x, 45, G)
-    s.parte(P, ("p", [(30.6, 15), (36, 11.6), (42.4, 12.6), (46.4, 17), (45.8, 21), (40, 23), (33, 21.4)]))          # cabeza
-    s.parte(D, ("p", [(36.4, 20.4), (45.4, 20), (44, 23.6), (37.4, 24)]))                                             # mandíbula
-    s.parte("#e8dfcf", ("p", [(42.4, 14.4), (44.2, 7), (45.6, 7.6), (45.6, 15.6)]), ("p", [(39.4, 13.4), (40.4, 10.4), (41.4, 13.6)]))
-    s.punto(36.4, 15, G, 3, 2); s.punto(37.4, 15.4, "#f2c14e")
-    s.parte(L, ("p", [(27.6, 17), (34, 17.6), (35.4, 25), (30, 26.4)]))                                               # hombro
-    s.parte(P, ("p", [(30, 25), (35.4, 24.6), (38, 32.6), (33, 34)]))                                                 # antebrazo
-    s.parte(D, ("p", [(32.6, 33), (39.4, 32), (41, 37.6), (36.4, 39.6), (32.4, 37.6)]))                               # puño
-    for (x0, y0), (x1, y1) in (((22, 15), (25, 20)), ((26, 13), (27, 17.6)), ((14, 25), (17, 28)), ((23, 30), (26, 31)), ((34.6, 28), (36, 29))):
-        s.parte(G, ("l", [(x0, y0), (x1, y1)], 1), plano=True)
-    for x, y in ((23, 12.6), (24.4, 12.2), (27, 11.4), (18.6, 19.6)):
-        s.punto(x, y, "#6a8a4a")
+def behemoth(s):        # kaiju de piedra: bípedo inclinado hacia delante, cola gruesa, cuerno de rinoceronte, boca y pecho encendidos
+    P, L, D = "#b0a89c", "#c8c0b2", "#8a8276"
+    lejos = osc(P, -30)
+    s.parte(P, ("t", [(15, 31), (9, 37), (4, 42), (1.6, 45)], [8, 6, 3.6, 1.6]))                                     # cola
+    s.parte(lejos, ("t", [(21, 30), (25.4, 36), (22, 41.4), (23.4, SUELO - 1.2)], [6.4, 4.6, 3.4, 3.6]), ("t", [(29, 21), (32.4, 25), (35, 27.4)], [3.4, 2.8, 2.4]))
+    pie(s, lejos, 23.4, 3.6, "garra")
+    s.parte(P, ("e", 22.6, 25, 8.4, 9.6), ("t", [(17, 30), (21.6, 36.4), (17.6, 41.4), (19.6, SUELO - 1.2)], [8, 5.6, 3.8, 4.2]),
+            ("t", [(27, 19), (32, 16)], [8, 6.6]))
+    pie(s, P, 19.6, 4.2, "garra")
+    s.parte(L, ("e", 26, 28, 4.6, 6.6), plano=True)
+    s.parte("#f2843a", ("l", [(25, 25), (27, 28), (25.6, 31)], 1), plano=True)                                         # grieta encendida del pecho
+    for x, y in ((14, 21), (17, 17), (21, 15), (25, 14.6), (29, 13)):                                                   # placas de roca del lomo
+        s.parte(L, ("p", [(x - 2.4, y + 1.6), (x - 0.6, y - 2.4), (x + 1.8, y + 1.2)]))
+    for x, y in ((18, 24), (21, 29), (15, 28), (23, 20), (19, 34), (20, 39)):
+        s.punto(x, y, D, 2, 1)
+    s.parte(P, ("e", 35, 14.4, 5, 4.4), ("t", [(37, 13.4), (44.4, 13.6)], [5.4, 3.6]))                                  # cabeza y hocico
+    s.parte(osc(P, -12), ("t", [(35.4, 18.6), (42.4, 20.8)], [3, 2]))                                                    # mandíbula abierta
+    s.parte("#f2843a", ("p", [(36.6, 16.4), (44, 15.6), (42.6, 19.4), (36.6, 18.6)]), plano=True)
+    s.parte("#ffd27a", ("p", [(37.6, 17), (41.6, 16.6), (40.6, 18.2)]), plano=True)
+    for x in (39, 41, 43):
+        s.punto(x, 15.6, "#f2ead2")
+    s.parte("#e8dfcf", ("t", [(41.6, 12), (43.4, 7.4), (42.6, 3.6)], [2.8, 1.8, 0.6]), ("t", [(38.4, 11), (38.8, 8.6)], [1.6, 0.6]))
+    s.punto(34.4, 12.6, "#f2843a", 2, 1)
+    s.parte(P, ("t", [(29.6, 21.6), (33.6, 25.6), (37, 27)], [4, 3.2, 2.8]))                                             # brazo cercano, con garras hacia delante
+    for dy in (-1, 0.4, 1.8):
+        s.punto(38.2, 27 + dy, "#e8dfcf")
 
 
 def kelpie(s):          # caballo de agua verde oscuro, crin y cola de algas que gotean
-    piel = "#3f7a72"
-    cuerpo_caballo(s, piel, osc(piel, -22), "#5a9a3a", "#5a9a3a", pezuna="#1c3a3a", ojo="#a8f0e0")
+    piel = "#9ccaa8"
+    cuerpo_caballo(s, piel, osc(piel, -30), "#4a7a4a", "#3a6a44", pezuna="#5a8a6a", ojo="#1c3a2a")
     for (x0, y0), (x1, y1) in (((30, 19), (27, 24)), ((32.5, 15.5), (29.5, 20.5)), ((7, 30), (6, 36))):
         s.parte("#6aa84a", ("t", [(x0, y0), (x1, y1)], [1.2, 0.8]), plano=True)
     for x, y in ((24, 34.5), (18, 34), (30, 35)):
@@ -540,8 +553,8 @@ def halcon(s):          # halcón verde oscuro con vetas claras
     for y in (31, 33.6, 36):
         s.punto(23.4, y, "#8a8a7a", 2, 1)
     s.parte("#1a3a36", ("p", [(14, 24), (28, 25), (24, 38), (8, 36)]))
-    for i in range(3):
-        s.punto(14 + i * 4, 28 + i * 2, "#e9e4d8", 3, 1)
+    for k, y in enumerate((27.4, 30.6, 33.8)):
+        s.parte("#d8d4bc", ("l", [(12.6 - k * 1.2, y + 1), (25.6 - k * 0.6, y - 0.4)], 1), plano=True)
     pata_ave(s, "#d8a84a", 23, 37.6)
     s.parte("#2a5a52", ("e", 30, 20.6, 6, 6), ("t", [(26, 26), (28.6, 22.4)], [6, 5]))
     s.parte("#d4a24a", ("p", [(34.6, 19), (40, 20.4), (38.6, 22.6), (35.2, 22.6)]))
@@ -623,6 +636,7 @@ def zraith(s):          # el águila de la tormenta: negra azulada, alas abierta
     pata_ave(s, "#c9a14a", 25.6, 38.6)
     s.parte("#2e3c62", ("t", [(28, 25), (31, 21)], [7.4, 6.4]), ("e", 33, 19, 6.6, 6.2))
     s.parte("#e8b84a", ("p", [(37.6, 17), (46, 19.4), (45, 22.4), (43.4, 21), (38.6, 22.6)]))
+    s.parte("#3a4a72", ("p", [(28.4, 15.4), (26, 9.6), (29.6, 12.6), (29.6, 7.4), (32.4, 12), (33.6, 7.6), (35, 13), (32, 15)]))
     ala_plumas(s, "#2a3a62", "#4a5a8a", (26, 22), (14, 0), 10)
     s.parte("#f2f0a0", ("l", [(8, 10), (11, 15), (8, 18), (12, 24)], 1), plano=True)
     s.parte("#f2f0a0", ("l", [(30, 4), (28, 8), (31, 10)], 1), plano=True)
@@ -718,17 +732,24 @@ def draco(s):           # dragón sin alas, pesado y blindado: escamas negras co
     cabeza_dragon(s, 39, 20, negro, 9, "#6a5a60", "#ff6a2a", "#e04a2a")
 
 
-def dragon_magma(s):    # dragón pardo oscuro con el pecho y la boca encendidos
-    pardo = "#5a3a2a"
-    ala_dragon(s, "#2a1810", "#4a3020", (20, 20), (5, 3), 12)
-    s.parte(pardo, ("t", [(11, 30), (6, 33), (3, 38), (2.4, 44)], [5.4, 4.2, 3, 1.4]))
-    pata_reptil(s, osc(pardo, -16), 13, 30, 2.6, trasera=True); pata_reptil(s, osc(pardo, -16), 28.5, 31, 2.4)
-    cuadrupedo(s, pardo, [("e", 22, 28.6, 12, 7.4), ("e", 30.5, 28.4, 5.6, 6)], [("rtras", 16, 30, 2.8), ("rdel", 31.5, 31, 2.6)],
-               extra=[("t", [(32, 26), (35.4, 20.6)], [7, 5.4])])
-    s.parte("#f28a2a", ("e", 30, 31.4, 4.4, 4.2), plano=True)
-    s.parte("#ffd27a", ("e", 30.6, 31.4, 2.2, 2.2), plano=True)
-    cabeza_dragon(s, 37.4, 18.6, pardo, 10, "#2a1810", "#ffd27a", "#ffb04a")
-    ala_dragon(s, "#2a1810", "#6a4630", (24, 21), (14, 2), 10)
+def dragon_magma(s):    # dragón de magma sin alas («incapaz de volar»): pesado, pardo oscuro, con púas de hueso en el lomo y fuego en la boca
+    pardo = "#5a3e2c"
+    s.parte(pardo, ("t", [(10, 33), (5, 36), (2.4, 41), (2, 45)], [6, 4.4, 2.8, 1.2]))
+    pata_reptil(s, osc(pardo, -16), 13, 33, 2.8, trasera=True); pata_reptil(s, osc(pardo, -16), 27, 34, 2.8)
+    cuadrupedo(s, pardo, [("e", 20, 29, 12, 9), ("e", 29, 29, 6.6, 7.6)], [("rtras", 16, 33, 3.2), ("rdel", 30, 34, 3)],
+               extra=[("t", [(32, 27), (35, 26)], [9, 8])])
+    for x, y, h in ((11, 21.6, 5), (16, 19.4, 6.6), (21.4, 19, 7), (26.6, 20.4, 6)):
+        s.parte("#c8b8a0", ("t", [(x, y + 1), (x - 1.4, y - h * 0.6), (x - 3.4, y - h)], [2.4, 1.6, 0.8]))
+    for x, y in ((15, 27), (21, 25), (26, 30), (18, 33)):
+        s.punto(x, y, osc(pardo, 18), 2, 1)
+    s.parte(pardo, ("e", 37.4, 26.4, 6.4, 5.6))
+    s.parte("#f28a2a", ("p", [(36.4, 28.4), (46, 26.4), (46.6, 33.6), (37, 32)]), plano=True)
+    s.parte("#ffd27a", ("p", [(38, 29.4), (45, 28.6), (44.6, 31.6), (38.4, 31)]), plano=True)
+    for x in (38.4, 40.6, 42.8):
+        s.punto(x, 27.8, "#f2ead2", 1, 2); s.punto(x + 1, 32.2, "#f2ead2", 1, 1)
+    s.parte("#c8b8a0", ("t", [(34.6, 21.6), (32.6, 17.6), (29.6, 16.6)], [2, 1.4, 0.7]))
+    s.parte("#f28a2a", ("t", [(42, 34), (41.6, 38), (42.6, 42.4)], [2, 1.6, 1]), plano=True)
+    s.ojo(38.4, 24, "#ffd27a")
 
 
 def dragon_dorado(s):   # dragón dorado de cuello largo y alas doradas
@@ -740,6 +761,7 @@ def dragon_dorado(s):   # dragón dorado de cuello largo y alas doradas
                extra=[("t", [(28.6, 28), (32, 20.6), (34.4, 13.6)], [5.6, 4.2, 3.6])])
     s.parte("#f2d488", ("e", 24, 34, 5.6, 3.4), ("t", [(30.2, 27), (33.2, 19.4)], [2, 1.6]), plano=True)
     cabeza_dragon(s, 36.6, 11.4, oro, 9, "#8a6a2a", "#3a2a1a")
+    s.parte("#e8c060", ("t", [(43.6, 14.4), (45.6, 18), (44.4, 21.6)], [0.9, 0.8, 0.6]), ("t", [(41.6, 14.6), (42, 19), (40.4, 22)], [0.9, 0.8, 0.6]), plano=True)
     ala_dragon(s, "#8a6a2a", "#e0b850", (24, 23), (14, 1), 11)
 
 
@@ -818,18 +840,25 @@ def rata(s):            # rata blanca y esponjosa, orejas rosas
 
 
 # ================================================================ CIÉNAGA
-def sapo(s):            # sapo oliva enorme con verrugas, cuernos curvos y panza amarilla
-    oliva = "#8a9a3a"
-    s.parte(oliva, ("e", 22, 34, 16, 11))
-    s.parte("#d8c86a", ("e", 26, 38, 9, 6), plano=True)
-    s.parte(oliva, ("e", 34, 24, 9, 7))
-    s.parte("#e9dcc0", ("p", [(29, 19), (25, 13), (27, 9), (28, 14), (32, 18)]))
-    s.parte("#e9dcc0", ("p", [(37, 18), (41, 13), (40, 9), (42, 14), (40, 19)]))
-    s.parte(oliva, ("e", 14, 42, 7, 3.5)); s.parte(oliva, ("e", 34, 44, 6, 2.5))
-    for x, y in ((12, 28), (18, 26), (24, 30), (16, 34), (30, 20), (38, 22)):
-        s.punto(x, y, "#5a6a22", 2, 2)
-    s.punto(33, 29, "#3a3a1a", 9, 1)
-    s.ojo(35, 21, "#f2c14e")
+def sapo(s):            # sapo enorme oliva con panza amarilla, cuernos curvos, cresta de púas y cola de lagarto enroscada
+    oliva = "#7a9a3a"
+    s.parte(oliva, ("t", [(9, 40), (4.4, 38), (3, 33), (5.6, 30), (8, 32)], [5, 4, 3, 2, 1.2]))
+    for x, y in ((4, 35), (3.6, 31.6)):
+        s.punto(x - 1.6, y, "#c8a83a", 2, 1)
+    s.parte(oliva, ("e", 22, 34, 15, 10.6))
+    for x, y in ((10, 25.4), (14, 23.4), (18, 22.6), (22, 22.6), (26, 23.4)):
+        s.parte("#c8a83a", ("p", [(x - 1.4, y + 1.6), (x, y - 1.8), (x + 1.4, y + 1.6)]))
+    s.parte("#d8c86a", ("e", 27, 37.6, 8.6, 6), plano=True)
+    for y in (34, 37, 40):
+        s.punto(27, y, "#b8a84a", 5, 1)
+    s.parte(oliva, ("e", 34, 25, 8.6, 6.6))
+    s.parte("#c8a83a", ("t", [(30, 20), (27.6, 14.4), (29.6, 11)], [2.4, 1.6, 0.8]), ("t", [(34.6, 19.4), (35, 13.4), (37.6, 10.6)], [2.4, 1.6, 0.8]),
+            ("t", [(38.6, 21), (40.6, 17.4)], [1.8, 0.8]))
+    s.parte("#6a3a2a", ("t", [(33, 28.6), (42.4, 27)], [1.6, 1.2]), plano=True)
+    s.parte(oliva, ("e", 14, 42, 7, 3.6)); s.parte(oliva, ("e", 34.6, 44, 6, 2.4))
+    for x, y in ((12, 30), (17, 28), (22, 31), (15, 35), (31, 22), (38, 24)):
+        s.punto(x, y, "#5a7a2a", 2, 2)
+    s.ojo(35, 22, "#f2a040")
 
 
 def cubo(s):            # cubo verde translúcido con huesos dentro
@@ -854,19 +883,24 @@ def hidra(s):           # cuerpo pardo rojizo de reptil con tres cuellos largos 
         cabeza_dragon(s, hx, hy, cuerpo, 7, "#f28a2a", "#f2c14e", "#e86a7a")
 
 
-def kraken(s):          # cabeza de calamar azul morado que asoma del agua, con tentáculos que se enroscan y la boca roja
-    azul, tent = "#3a3a6a", "#4a3a72"
-    for pts in (((14, 39), (8, 41), (4, 37), (5, 33), (8, 33.4)), ((18, 40), (14, 44), (10, 45.4)), ((34, 39), (40, 41), (44, 37), (43, 33), (40, 33.6)), ((30, 40), (34, 44), (38, 45.4)),
-                ((20, 41), (19.6, 45)), ((28, 41), (28.4, 45))):
-        s.parte(tent, ("t", list(pts), [3.6] + [3.2 - i * 0.6 for i in range(len(pts) - 1)]))
-    for x, y in ((6, 38), (42, 38), (13, 43.4), (35, 43.4)):
-        s.punto(x, y, "#b8a0d8")
-    s.parte(azul, ("e", 24, 27, 12, 14))
-    s.parte("#4a4a82", ("e", 21, 21, 6.6, 7.6), plano=True)
-    s.parte("#8a1a2a", ("e", 24, 36, 6, 3.4), plano=True)
-    for x in (20, 23, 26, 29):
-        s.punto(x, 35, "#e9dcc0", 1, 2)
-    s.ojo(18, 28, "#f2c14e"); s.ojo(29, 28, "#f2c14e")
+def kraken(s):          # monstruo marino con cabeza de dragón que sale del agua: crestas de aletas, fauces abiertas y lomos con púas
+    azul, aleta = "#2a3a5e", "#4a3a7a"
+    for x0, x1 in ((2, 13), (12, 22)):                                                                                  # lomos que asoman
+        s.parte(osc(azul, -10), ("t", [(x0, 46), (x0 + (x1 - x0) * 0.25, 37), ((x0 + x1) / 2, 34.4), (x0 + (x1 - x0) * 0.75, 37), (x1, 46)], [3.4, 4, 4.4, 4, 3.4]))
+        for t in (0.3, 0.5, 0.7):
+            x = x0 + (x1 - x0) * t
+            s.parte(aleta, ("p", [(x - 1.2, 35.4 + abs(t - 0.5) * 6), (x, 30.4 + abs(t - 0.5) * 6), (x + 1.2, 35.4 + abs(t - 0.5) * 6)]))
+    s.parte(azul, ("t", [(26, 46), (27, 36), (29.6, 27), (32, 20)], [8, 7.4, 6.6, 6]))                                   # cuello
+    s.parte(osc(azul, 22), ("t", [(29.6, 44), (30.4, 36), (32.4, 28)], [2.6, 2.4, 2]), plano=True)
+    for y in (26, 31, 36, 41):
+        s.parte(aleta, ("p", [(26.6 - (y - 26) * 0.06, y), (21.6, y - 4.4), (25.6, y - 1)]))
+    s.parte(aleta, ("p", [(28, 14), (22.6, 7), (28.6, 10.6), (27.6, 4), (32.4, 9.6), (34.4, 6), (35, 12)]))            # cresta
+    s.parte(azul, ("e", 33.6, 16, 5.4, 4.6), ("t", [(36, 14), (44.6, 13.4)], [5, 3.2]))
+    s.parte(osc(azul, -14), ("t", [(35, 20), (43.4, 23.4)], [3.4, 2.2]))
+    s.parte("#a8304a", ("p", [(36, 17), (45, 15.6), (43.6, 22.4), (36, 20)]), plano=True)
+    for x in (38, 40, 42, 44):
+        s.punto(x, 16.4 - (x - 38) * 0.14, "#f2ead2"); s.punto(x - 0.6, 21.6 + (x - 38) * 0.2, "#f2ead2")
+    s.ojo(34, 13.6, "#f2f0a0")
 
 
 def leviatan(s):        # serpiente marina azul verdosa con aletas, púas y una cola que ondula
