@@ -47,6 +47,24 @@ Reglas para lo que venga:
 9. **Si el motor del Hipódromo cambia cuándo necesita correr** (otra duración de carrera, `APLICAR_SEG`, tareas por hora), hay que cambiar también `hipodromo_toca()`. Si no, el mundo se queda quieto hasta la red de seguridad del minuto 15 o 45.
 10. **Lo que se puede hacer en SQL se hace dentro de la base**, no con una Edge Function que consulta la base a través de la API.
 
+## Música de fondo y fanarts en el repositorio (24 de diciembre de 2026)
+
+GitHub Pages sirve gratis lo que está en el repositorio y no cuenta para Supabase. Por eso se mudaron:
+
+- Las 48 canciones de la Rocola de fondos (159 MB) a `assets/musica-fondos/`, sin cambiarlas. En `musica_fondos.ruta` y en las listas de `musica_paginas` ahora hay rutas relativas (`assets/musica-fondos/...`). `AudioCache` también guarda esas canciones en el navegador.
+- Los 32 fanarts subidos a `assets/fanarts/subidos/`, pasados a WebP (de 45 MB a 5 MB). Se cambió el enlace (`src`) en `fanarts_subidos`, `fanarts_side` y `fanarts_ocultos`. `fanarts_subidos.ruta` conserva el nombre que tenían en Storage. Los PNG originales quedan en `%USERPROFILE%\respaldo-fanarts-supabase`.
+
+Los botones de subir del Admin siguen guardando en Supabase. Lo nuevo se muda de vez en cuando con `tools/mudar-al-repo/mudar.mjs`:
+
+1. `npm install` en esa carpeta. Después, una lista `{ "musica_fondos": [archivo...], "fanarts": [ruta...] }` con solo lo que sigue en Storage: `select archivo from musica_fondos where ruta not like 'assets/%'` y `select ruta from fanarts_subidos where src not like 'assets/%'`.
+2. `node mudar.mjs lista.json`. Baja los archivos a `assets/` y escribe `mapa.json`.
+3. Commit y push. Esperar a que GitHub Pages sirva los archivos (unos 5 minutos).
+4. Cambiar los enlaces en la base como en la migración `mudar_musica_fanarts_al_repo`, y solo después borrar las copias de Storage.
+
+Regla:
+
+11. **Lo que elige el Admin y no cambia (música, fanarts, fondos) termina en el repositorio, no en Supabase.** El repositorio publicado ocupaba unos 680 MB después de esta mudanza, y el límite de GitHub Pages es 1 GB. Antes de mudar algo grande, hay que mirar cuánto queda.
+
 ## Cómo medir
 
 Con el MCP de Supabase, `query_logs` sobre `edge_logs`, agrupando por `log_attributes['request.path']` y sumando `log_attributes['response.headers.content_length']`. Ventanas de 24 horas como máximo. En el panel: Reports, luego Usage.
