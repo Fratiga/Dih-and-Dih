@@ -207,7 +207,15 @@ export function montar(caja, modelo, opciones = {}) {
   const matMar = new THREE.MeshLambertMaterial({ color: 0x5d7fb0 });
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(W * 3, H * 3), matMar);
   mar.rotation.x = -Math.PI / 2; mar.position.y = NIVEL_MAR; mar.receiveShadow = true; escena.add(mar);
-  if (P.interior) mar.visible = false;   // ciudad de interior: no hay mar alrededor
+  if (P.interior) {
+    // ciudad de interior: no hay mar, y la tierra sigue más allá del plano hasta perderse en la niebla (nada de tabla flotando)
+    mar.visible = false;
+    const M = Math.max(W, H) * 3, fuera = new THREE.Shape([[-M, -M], [W + M, -M], [W + M, H + M], [-M, H + M]].map(q => new THREE.Vector2(X(q[0]), Z(q[1]))));
+    fuera.holes.push(new THREE.Path(modelo.costa.tierra.map(q => new THREE.Vector2(X(q[0]), Z(q[1])))));
+    const g = new THREE.ShapeGeometry(fuera); g.rotateX(Math.PI / 2);
+    const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[2 * i] = p.getX(i) / ESCALA.grano; uv[2 * i + 1] = p.getZ(i) / ESCALA.grano; } g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    const matFuera = tierra.material[0].clone(); matFuera.side = THREE.DoubleSide; const alrededor = new THREE.Mesh(g, matFuera); alrededor.receiveShadow = true; escena.add(alrededor);
+  }
   /* orilla: textura pintada sobre el mar a lo largo de la costa. Agua clara que se desvanece, una línea de
      espuma pegada a la orilla y dos líneas de olas cortadas más afuera. Se pinta con trazos de canvas
      (que resuelven bien las curvas cerradas) y se ve en píxeles, como el resto de las texturas. */
@@ -314,7 +322,13 @@ export function montar(caja, modelo, opciones = {}) {
   }
   {
     const m = new Malla().usar("grano"), col = color("#f0e6cc");
-    for (const c of modelo.caminos) if (c.puntos && c.puntos.length >= 2) cinta(m, c.puntos, (c.ancho || 5) / 2, col);
+    for (const c of modelo.caminos) if (c.puntos && c.puntos.length >= 2) {
+      let pts = c.puntos;
+      // en las ciudades de interior, los caminos que salen del plano siguen hasta perderse en la niebla
+      const u = pts[pts.length - 1], v = pts[pts.length - 2];
+      if (P.interior && (u[0] < 20 || u[1] < 20 || u[0] > W - 20 || u[1] > H - 20)) { const dx = u[0] - v[0], dy = u[1] - v[1], l = Math.hypot(dx, dy) || 1; pts = pts.concat([[u[0] + dx / l * 1400, u[1] + dy / l * 1400]]); }
+      cinta(m, pts, (c.ancho || 5) / 2, col);
+    }
     m.usar("empedrado");
     if (real && real.rampa.length > 1) cinta(m, real.rampa, 4.6, color("#e9dcbc"), 0.6);
     agregar(m, false);
@@ -454,7 +468,19 @@ export function montar(caja, modelo, opciones = {}) {
   }
 
   /* ---------------- árboles (instancias, sobre el relieve): copa de tres masas con tronco, cipreses aparte ---------------- */
-  if (modelo.copas.length && !esBosque) {
+  // en las ciudades de interior también hay árboles fuera del plano, con la misma mezcla que dentro
+  const copasTodas = modelo.copas.slice();
+  if (P.interior && modelo.copas.length) {
+    let s = 7741; const az = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const fueraDeCiudad = modelo.copas.filter(c => c[0] < W * 0.15 || c[0] > W * 0.85 || c[1] < H * 0.15 || c[1] > H * 0.85), base = fueraDeCiudad.length ? fueraDeCiudad : modelo.copas;
+    const n = Math.min(2600, Math.round(base.length * 3));
+    for (let i = 0; i < n; i++) {
+      const x = -900 + az() * (W + 1800), y = -900 + az() * (H + 1800);
+      if (x > -4 && x < W + 4 && y > -4 && y < H + 4) continue;
+      const m = base[Math.floor(az() * base.length)]; copasTodas.push([x, y, m[2], m[3]]);
+    }
+  }
+  if (copasTodas.length && !esBosque) {
     const juntar = partes => {
       const P = [], C = [];
       for (const [geo, col] of partes) { const g = geo.toNonIndexed(), p = g.attributes.position.array; for (let i = 0; i < p.length; i++) P.push(p[i]); for (let i = 0; i < p.length / 3; i++) C.push(col.r, col.g, col.b); }
@@ -467,7 +493,7 @@ export function montar(caja, modelo, opciones = {}) {
     const tr2 = tr.clone(); const geoCipres = juntar([[tr2, tronco], [(() => { const g = new THREE.IcosahedronGeometry(0.5, 0); g.scale(1, 2.6, 1); g.translate(0, 1.6, 0); return g; })(), blanco]]);
     const matArbol = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const tonos = (P.tonosArboles || [0x8fa266, 0x7b915e, 0x9fb276, 0x4f6b3a]).map(c => new THREE.Color(c));   // Sepulkrad: árboles muertos, grises
-    const frondosos = modelo.copas.filter(c => c[3] !== 3), cipreses = modelo.copas.filter(c => c[3] === 3);
+    const frondosos = copasTodas.filter(c => c[3] !== 3), cipreses = copasTodas.filter(c => c[3] === 3);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), EJE = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
     for (const [lista, geo, esc] of [[frondosos, geoFrondoso, [1.25, 1.35]], [cipreses, geoCipres, [0.75, 1.25]]]) {
       if (!lista.length) continue;
