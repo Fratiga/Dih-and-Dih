@@ -128,7 +128,9 @@ export const LANZA: PoseE = {
   cara: { boca: "abierta" },
   bL: { h: [9, -44], c: [2, -40], m: [-4, -36], tipo: "mazo", ang: -120 },
   bD: { h: [6, -44], c: [16, -46], m: [26, -47], tipo: "abierta" },
-  pL: pz([5, -25], [16, -1], [21, 0]), pD: pz([-1, -25], [-14, -2], [-10, 0], -1),
+  // la pierna de atrás casi estirada, en diagonal, y las dos rodillas hacia delante (con la de atrás doblada hacia
+  // atrás se abrían en arco, como de vaquero)
+  pL: pz([5, -25], [15, -1], [21, 0]), pD: pz([-1, -25], [-16, -2], [-12, 0]),
   vuelo: [-6, -3],
   carta: { p: [42, -48], ang: 0, brillo: 1 },
   efectos: (g, m) => estelaCarta(g, [m.mano[0] + 4, m.mano[1]], [m.carta[0] - 5, m.carta[1]], "bastos"),
@@ -144,7 +146,8 @@ export const REMATE: PoseE = {
   cara: { boca: "sonrisa", ojo: "guino" },
   bL: { h: [11, -46], c: [15, -41], m: [19, -38], tipo: "abanico" },
   bD: { h: [-2, -46], c: [-8, -51], m: [-12, -58], tipo: "abierta" },
-  pL: pz([6, -27], [11, -1], [16, 0]), pD: pz([0, -27], [-5, -3], [-2, 0], -1),
+  // el talón de atrás levantado, con la rodilla doblada hacia delante, como la de la otra pierna
+  pL: pz([6, -27], [11, -1], [16, 0]), pD: pz([0, -27], [-5, -3], [-1, 0]),
   vuelo: [-2, 0],
   bLDelante: true,
   efectos: (g, m) => destellos(g, m.mano, "bastos"),

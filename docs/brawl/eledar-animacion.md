@@ -52,5 +52,7 @@ Segunda ronda (24-dic-2026), por lo que señalaste:
 - **Los colores, tomados de tu ilustración y más morados:** piel rosada (#f8b8c7) con sombras malva y magenta, pelo castaño oscuro que la luz vuelve violeta, abrigo índigo con luces lavanda, forro de la capucha pervinca, camisa blanca con sombras rosa lavanda y ojos gris violáceo.
 - **Los ojos:** con los dos ojos, la ceja, las pestañas y el mechón se hacía un antifaz oscuro. Ahora el ojo lleva su blanco y un iris más claro, y el mechón no llega a los ojos.
 
+Tercera ronda (24-dic-2026): en «Lanza» y, un poco, en «Remate», las piernas seguían raras. La rodilla de atrás doblaba hacia atrás y la de delante hacia delante, y se abrían en arco, como de vaquero. Ahora las dos rodillas miran hacia delante, adonde mira él. En «Lanza» la pierna de atrás va casi estirada, en diagonal, y es la que da la línea larga del latigazo.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego y, después, el repertorio por bloques.
 
