@@ -418,19 +418,30 @@ def fulguepardo(s):     # felino de patas largas y finas, melena de púas rojo o
     s.ojo(38.4, 17.6, "#f2c14e")
 
 
-def guillotina(s):      # gata gris mórbidamente obesa, sentada
-    gris = "#8a8a92"
-    s.parte(gris, ("p", [(6, 40), (2, 34), (4, 30)]))
-    s.parte(gris, ("e", 24, 32, 19, 14))
-    s.parte("#b4b4bc", ("e", 25, 35, 11, 9), plano=True)
-    s.parte(gris, ("e", 25, 15, 11, 8.5))
-    s.parte(gris, ("p", [(15, 12), (14, 3), (21, 9)]), ("p", [(29, 9), (35, 3), (35, 12)]))
-    s.parte("#f2b8c0", ("p", [(16, 9), (16, 5), (19, 8)]), plano=True)
-    s.parte("#f2ead2", ("e", 21, 14, 3, 2.6), plano=True); s.parte("#f2ead2", ("e", 29, 14, 3, 2.6), plano=True)
-    s.punto(21, 14, "#1c1414", 2, 1); s.punto(29, 14, "#1c1414", 2, 1)
-    s.parte("#e87a9a", ("e", 26, 21, 2, 2.5), plano=True)
-    s.punto(23, 19, "#1c1414", 6, 1)
-    s.parte(gris, ("e", 13, 44, 5, 2.5)); s.parte(gris, ("e", 35, 44, 5, 2.5))
+def guillotina(s):      # la gata gorda de Mewgenics: cuerpo de huevo gris azulado, panza clara, cejas gruñonas y bigote rizado
+    piel, panza, negro = "#5e6e78", "#a2a2a4", "#1c1820"
+    for x, lado in ((8.6, -1), (39.4, 1)):                                                         # pies que asoman abajo
+        s.parte(piel, ("e", x, 43.6, 4.2, 2.6))
+        for dx in (-2, 0, 2):
+            s.punto(x + dx + lado * 1.4, 45.6, negro)
+    s.parte(piel, ("e", 24, 29.6, 19.4, 16), ("e", 24, 15.6, 10.6, 8.4),
+            ("p", [(14.6, 12), (15.6, 3.6), (20, 8.6)]), ("p", [(28, 8.6), (32.4, 3.6), (33.4, 12)]))   # cuerpo, cabeza y orejas
+    s.parte(panza, ("e", 24, 35, 11, 10.2), plano=True)
+    s.parte(panza, ("e", 24, 20, 7.4, 3.8), plano=True)                                            # el hocico claro
+    s.parte(negro, ("t", [(14.2, 19.6), (17, 23), (21, 24.6), (24, 24.9), (27, 24.6), (31, 23), (33.8, 19.6)], [1, 1, 1, 1, 1, 1, 1]), plano=True)   # la barbilla
+    s.parte(osc(piel, -14), ("p", [(16.4, 10.4), (16.6, 6), (19, 9)]), ("p", [(29, 9), (31.4, 6), (31.6, 10.4)]), plano=True)
+    for x0, x1 in ((12.6, 12), (35.4, 36)):                                                        # brazos finos que cuelgan
+        s.parte(negro, ("t", [(x0, 21), (x1 - (0.6 if x0 < 24 else -0.6), 28), (x1, 33)], [1, 1, 1]), plano=True)
+        lado = 1 if x0 < 24 else -1
+        for k in range(3):
+            s.punto(x1 + lado * (0.4 + k * 1.1), 33.6 + (k % 2) * 0.6, negro)
+    s.parte(negro, ("t", [(16, 12.6), (19.4, 13.4), (21.6, 14.6)], [1.4, 1.4, 1.2]), ("t", [(32, 12.6), (28.6, 13.4), (26.4, 14.6)], [1.4, 1.4, 1.2]), plano=True)
+    for x in (19.6, 28.4):                                                                          # ojos negros con brillo
+        s.punto(x - 1, 15.4, negro, 3, 2)
+        s.punto(x, 15.4, "#ffffff")
+    s.parte(negro, ("t", [(18.6, 19.4), (21, 18.4), (23, 19.6), (24, 18.6), (25, 19.6), (27, 18.4), (29.4, 19.4)], [1, 1, 1, 1, 1, 1, 1]), plano=True)
+    s.punto(22.6, 21.2, negro, 3, 1)
+    s.punto(23, 34.6, negro); s.punto(25, 34.6, negro); s.punto(24, 35.6, negro); s.punto(23, 36.6, negro); s.punto(25, 36.6, negro)
 
 
 def kirin(s):           # ciervo dragón dorado y crema, de patas finas, melena que fluye y astas
