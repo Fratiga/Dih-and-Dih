@@ -1,0 +1,152 @@
+/* Brawl: la Orden imperiosa de Ryn, su animación de referencia (docs/brawl/ryn-animacion.md, §2).
+   Cada pose es un cuerpo entero descrito por sus puntos (como Torvrena, Cassius y Hooey): así las claves se dibujan como
+   ilustraciones y los intermedios salen de mezclarlas. Coordenadas en píxeles desde los pies, mirando a la derecha.
+   D: brazo y pierna cercanos a la cámara; L: lejanos. Medidas: cadera a 24 px del suelo, talle a 31, cuello a 40,
+   cabeza a 46,5; muslo 12,5 y pierna 12; brazo 8 y antebrazo 8.
+   Orden de capas: melena de atrás, laúd a la espalda, brazo lejano, piernas, falda, corpiño, cabeza, gargantilla, brazo
+   cercano y daga (si el brazo lejano pasa por delante, va después del cuerpo). */
+import { ik } from "./pixel.ts";
+import { lerp, q } from "./torvrena-fuerte.ts";
+import type { Concepto, V } from "./torvrena-fuerte.ts";
+import { brazoRyn, cabezaRyn, chispasGlamour, dagaRyn, faldaRyn, gargantilla, laudRyn, ondaOrden, peloAtras, piernaRyn, torsoRyn } from "./ryn-piezas.ts";
+import type { CaraRyn, ManoRyn } from "./ryn-piezas.ts";
+
+const gr = (x: number) => (x * Math.PI) / 180;
+
+/* ---------- La pose ---------- */
+
+export interface BrazoR { h: V; c: V; m: V; tipo: ManoRyn; caida?: V }
+export type Pierna = [V, V, V, V];
+export interface PoseR {
+  nombre: string; texto: string;
+  C: V; W: V; N: V; cab: V; inc: number;                  // inc en grados (+ mira abajo)
+  frente?: number;                                        // 0 de perfil, 1 con el pecho de frente
+  cara: CaraRyn;
+  pelo?: V;                                               // inercia de la melena
+  bL: BrazoR; bD: BrazoR;
+  pL: Pierna; pD: Pierna;
+  falda?: { vuelo?: V; abre?: number };
+  daga?: { mano: "D" | "L"; ang: number };                // en grados
+  bLDelante?: boolean;
+  fondo?: (g: CanvasRenderingContext2D, m: MarcasR) => void;
+  efectos?: (g: CanvasRenderingContext2D, m: MarcasR) => void;
+}
+export type MarcasR = { dedo: V; boca: V; pecho: V; punta: V };
+
+const Pq = (p: V): V => q(p[0], p[1]);
+/* Una pierna con la rodilla resuelta (cinemática inversa), doblada hacia delante (adelante 1) o hacia atrás (-1) */
+export function pz(cad: V, tob: V, punta: V, adelante = 1): Pierna {
+  const a = ik(cad, tob, 12.5, 12, 1), b = ik(cad, tob, 12.5, 12, -1);
+  const rod = (a[0] - b[0]) * adelante >= 0 ? a : b;
+  return [cad, [Math.round(rod[0] * 2) / 2, Math.round(rod[1] * 2) / 2], tob, punta];
+}
+
+export function pintarPoseR(g: CanvasRenderingContext2D, p: PoseR, m: MarcasR): void {
+  const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N), cab = Pq(p.cab), inc = gr(p.inc);
+  const suelo = q(0, 0)[1];
+  peloAtras(g, cab, inc, p.pelo ?? [0, 0]);
+  // el laúd a la espalda, en diagonal, con el mástil asomando por encima del hombro de atrás
+  laudRyn(g, [N[0] - 3.5, N[1] + 7], gr(-118), false);
+  const brazo = (b: BrazoR, cerca: boolean) => {
+    brazoRyn(g, Pq(b.h), Pq(b.c), Pq(b.m), cerca, b.tipo, b.caida);
+    if (p.daga && (p.daga.mano === "D") === cerca) m.punta = dagaRyn(g, Pq(b.m), gr(p.daga.ang));
+    if (b.tipo === "senala") { const d = [Pq(b.m)[0] - Pq(b.c)[0], Pq(b.m)[1] - Pq(b.c)[1]], l = Math.hypot(d[0], d[1]) || 1; m.dedo = [Pq(b.m)[0] + (d[0] / l) * 4.5, Pq(b.m)[1] + (d[1] / l) * 4.5]; }
+  };
+  if (!p.bLDelante) brazo(p.bL, false);
+  piernaRyn(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
+  piernaRyn(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
+  faldaRyn(g, W, C, suelo, { vuelo: p.falda?.vuelo, abre: p.falda?.abre, rodillas: [Pq(p.pL[1]), Pq(p.pD[1])] });
+  torsoRyn(g, N, W, p.frente ?? 0.4);
+  m.pecho = lerp(N, W, 0.4);
+  m.boca = cabezaRyn(g, cab, inc, p.cara, p.pelo ?? [0, 0]).boca;
+  gargantilla(g, N, inc);
+  if (p.bLDelante) brazo(p.bL, false);
+  brazo(p.bD, true);
+}
+
+export function conceptoR(p: PoseR): Concepto {
+  const m: MarcasR = { dedo: [0, 0], boca: [0, 0], pecho: [0, 0], punta: [0, 0] };
+  return { nombre: p.nombre, texto: p.texto, cuerpo: (g) => pintarPoseR(g, p, m), fondo: p.fondo && ((g) => p.fondo!(g, m)), efectos: p.efectos && ((g) => p.efectos!(g, m)) };
+}
+
+/* Mezcla de dos poses: puntos y ángulos se interpolan; lo que no se mezcla (la cara, la mano, las capas) lo da la
+   pose más cercana. */
+const mv = (a: V, b: V, k: number): V => lerp(a, b, k);
+const mn = (a: number, b: number, k: number) => a + (b - a) * k;
+const mbR = (a: BrazoR, b: BrazoR, k: number): BrazoR => ({ h: mv(a.h, b.h, k), c: mv(a.c, b.c, k), m: mv(a.m, b.m, k), tipo: k < 0.5 ? a.tipo : b.tipo, caida: mv(a.caida ?? [0, 1], b.caida ?? [0, 1], k) });
+const mpR = (a: Pierna, b: Pierna, k: number): Pierna => [mv(a[0], b[0], k), mv(a[1], b[1], k), mv(a[2], b[2], k), mv(a[3], b[3], k)];
+export function mezclaR(a: PoseR, b: PoseR, k: number, nombre = `${a.nombre} → ${b.nombre}`): PoseR {
+  const c = k < 0.5 ? a : b;
+  return {
+    ...c, nombre, efectos: undefined, fondo: undefined,
+    C: mv(a.C, b.C, k), W: mv(a.W, b.W, k), N: mv(a.N, b.N, k), cab: mv(a.cab, b.cab, k), inc: mn(a.inc, b.inc, k),
+    frente: mn(a.frente ?? 0.4, b.frente ?? 0.4, k), pelo: mv(a.pelo ?? [0, 0], b.pelo ?? [0, 0], k),
+    bL: mbR(a.bL, b.bL, k), bD: mbR(a.bD, b.bD, k), pL: mpR(a.pL, b.pL, k), pD: mpR(a.pD, b.pD, k),
+    falda: { vuelo: mv(a.falda?.vuelo ?? [0, 0], b.falda?.vuelo ?? [0, 0], k), abre: mn(a.falda?.abre ?? 0, b.falda?.abre ?? 0, k) },
+    daga: a.daga && b.daga && a.daga.mano === b.daga.mano ? { mano: a.daga.mano, ang: mn(a.daga.ang, b.daga.ang, k) } : c.daga,
+  };
+}
+
+/* ---------- Las cuatro poses clave ---------- */
+
+/* 1. Aplomo: alta y estrecha. Erguida, de tres cuartos de frente y con la barbilla alta, se echa la melena atrás con la
+   mano lejana; la daga cuelga en la cercana, junto a la falda. Las piernas juntas, el peso en la de atrás. */
+export const APLOMO: PoseR = {
+  nombre: "1. Aplomo",
+  texto: "Erguida, con la barbilla alta, se echa la melena atrás con una mano; la daga cuelga en la otra, junto a la falda. Las piernas juntas y el peso en la de atrás: se coloca para que la miren. Silueta alta y estrecha.",
+  C: [0, -24], W: [0.5, -31], N: [0, -40.5], cab: [1, -47], inc: -10, frente: 0.7,
+  cara: { ojos: "entornados", boca: "seria" }, pelo: [-3, -1],
+  bL: { h: [-1.5, -39], c: [-6, -44], m: [-3.5, -50.5], tipo: "abierta", caida: [-1, 1] },
+  bD: { h: [1.5, -39], c: [3.5, -32], m: [5, -25.5], tipo: "agarre" },
+  pL: pz([1.5, -24], [2.5, -1], [7, 0]), pD: pz([-1.5, -24], [-2, -1], [2.5, 0]),
+  daga: { mano: "D", ang: 95 },
+};
+
+/* 2. Gesto: retorcida hacia atrás. El pecho se gira de frente y el brazo cercano sube arriba y atrás, con el índice
+   en alto, como quien va a señalar desde un escenario; el otro brazo, con la daga, se adelanta de contrapeso. Un pie
+   avanza de puntillas y la barbilla sube: toma aire para la orden. */
+export const GESTO: PoseR = {
+  nombre: "2. Gesto",
+  texto: "El pecho de frente y el brazo cercano arriba y atrás con el índice en alto, como quien va a señalar desde un escenario; la daga se adelanta de contrapeso. Un pie avanza de puntillas y la barbilla sube: toma aire. Silueta retorcida hacia atrás.",
+  C: [-1, -24], W: [-1.5, -31], N: [-3, -40], cab: [-2, -46.5], inc: -16, frente: 1,
+  cara: { ojos: "entornados", ceno: true, boca: "seria" }, pelo: [2, 0],
+  // el brazo sube por detrás de la cabeza y la manga cae hacia la espalda: por delante tapaba la cara
+  bD: { h: [-3, -39], c: [-8.5, -45], m: [-10, -52.5], tipo: "senala", caida: [-1, 0.3] },
+  bL: { h: [-1, -39], c: [4, -35], m: [8, -31], tipo: "agarre" },
+  pL: pz([1, -24], [7, -1.5], [11, 0]), pD: pz([-2, -24], [-4, -1], [0.5, 0]),
+  daga: { mano: "L", ang: 105 }, falda: { vuelo: [1, 0] },
+};
+
+/* 3. Orden: diagonal larga del pie de atrás a la punta del dedo. Se lanza hacia delante con el brazo cercano estirado
+   del todo, señalando al rival; la pierna de atrás se estira, la daga se va atrás de contrapeso. Abre la boca: la
+   palabra sale, y la magia con ella (anillos que se abren desde el dedo y chispas del Glamour). */
+export const ORDEN: PoseR = {
+  nombre: "3. Orden",
+  texto: "Se lanza hacia delante con el brazo estirado del todo, señalando al rival; la pierna de atrás se estira y la daga se va atrás de contrapeso. Abre la boca y la palabra sale con la magia: anillos que se abren desde el dedo y chispas del Glamour. Silueta en diagonal larga.",
+  C: [1, -23], W: [3, -30], N: [6, -39], cab: [9, -45], inc: 4, frente: 0.2,
+  cara: { ojos: "abiertos", ceno: true, boca: "orden" }, pelo: [-6, -2],
+  bD: { h: [4.5, -38.5], c: [12, -40.5], m: [19.5, -42.5], tipo: "senala", caida: [-1, 0.8] },
+  bL: { h: [3.5, -38.5], c: [-2, -36], m: [-7.5, -33], tipo: "agarre" },
+  pL: pz([2.5, -23], [9, -1], [13.5, 0]), pD: pz([-0.5, -23], [-11, -1.5], [-7, 0], -1),
+  daga: { mano: "L", ang: 200 }, falda: { vuelo: [-5, -1], abre: 2 },
+  efectos: (g, m) => { ondaOrden(g, m.dedo, 1, 0.85); chispasGlamour(g, m.pecho, 11, 7, 3); },
+};
+
+/* 4. Remate: compacta y vertical. Se endereza con la mano en la cadera y la daga baja; la barbilla alta y una media
+   sonrisa: «obedece». La melena y la falda aún se asientan. */
+export const REMATE: PoseR = {
+  nombre: "4. Remate",
+  texto: "Carga el peso en una cadera, con la mano en ella y el codo bien abierto; la daga baja y la cabeza ladeada, con una media sonrisa: «obedece». La melena y la falda aún se están asentando y quedan unas chispas. Silueta compacta y vertical.",
+  C: [1.5, -24], W: [0.5, -31], N: [-0.5, -40.5], cab: [0.5, -47], inc: -14, frente: 0.6,
+  cara: { ojos: "entornados", boca: "sonrisa" }, pelo: [1, 1],
+  // el codo bien abierto hacia delante y la mano en la cadera
+  bD: { h: [0.5, -39], c: [8, -34.5], m: [4.5, -27], tipo: "puno" },
+  bL: { h: [-2.5, -39], c: [-5, -32.5], m: [-4.5, -26], tipo: "agarre" },
+  // el peso en la pierna de delante, la otra suelta y un poco cruzada
+  pL: pz([3, -24], [4, -1], [8.5, 0]), pD: pz([0, -24], [2, -1.5], [6, 0]),
+  daga: { mano: "L", ang: 118 }, falda: { vuelo: [2, 0] },
+  efectos: (g, m) => chispasGlamour(g, m.pecho, 9, 4, 9),
+};
+
+export const CLAVES_RYN: PoseR[] = [APLOMO, GESTO, ORDEN, REMATE];
+export const CONCEPTOS_RYN: Concepto[] = CLAVES_RYN.map(conceptoR);

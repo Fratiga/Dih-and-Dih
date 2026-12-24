@@ -1,0 +1,43 @@
+# Ryn Feycrown: animación
+
+Se trabaja siguiendo la [guía de animación](guia-de-animacion.md), §6. Kit aprobado el 24-dic-2026 en [ryn-kit.md](ryn-kit.md).
+
+## 1. Quién es y cómo se mueve
+
+Ryn es una eladrin esbelta, de estatura media (Torvrena le saca más de una cabeza), criada entre libros en una casa rica de Fel y escapada para vivir el mundo de primera mano. Se mueve como alguien educado para que la miren: espalda recta, barbilla alta y gestos amplios y teatrales de bardo. No pelea con fuerza. Pelea con aplomo: cada orden es una pose, un dedo que señala y una palabra que obliga. Cuando la presionan se le ve la cara de quien ha visto morir a alguien por ella. No tiembla, frunce el ceño.
+
+- **Peso:** poco. Pisa ligera, casi de puntillas, y se recupera rápido, pero los golpes la mandan lejos.
+- **Ritmo:** rápida con la daga (gestos cortos y precisos) y lenta solo cuando da una orden. La orden necesita su pausa teatral antes de soltarse.
+- **Secundario:** el pelo largo y ondulado, que va con retraso en cada giro; la falda larga, como tela, con las patadas que la levantan; las mangas largas y sueltas, que cuelgan y se van con el brazo; y el laúd a la espalda.
+- **Siempre:**
+  - las orejas largas de eladrin con sus pendientes;
+  - los dos piercings de la ceja y el del labio;
+  - la gargantilla verde con su anilla;
+  - el corpiño naranja de mangas abullonadas, la falda verde y las mangas verde salvia (con la paleta de otoño; cada estación tiene sus colores).
+
+## 2. Animación de referencia: la Orden imperiosa
+
+Es su golpe más propio (24-dic-2026): fija su postura teatral, el gesto de mando y la magia del Glamour. Cuatro poses clave, cada una con su silueta:
+
+| Pose | Silueta | Qué comunica |
+|---|---|---|
+| Aplomo | Alta y estrecha: erguida, se echa el pelo atrás | Se prepara para que la miren |
+| Gesto | Retorcida hacia atrás: el pecho de frente, el brazo arriba y atrás | Coge impulso para la orden, como quien va a señalar desde un escenario |
+| Orden | Diagonal larga del pie de atrás a la punta del dedo | La palabra sale con todo el cuerpo detrás, y la magia con ella |
+| Remate | Compacta y vertical, la mano en la cadera | Satisfecha: «obedece» |
+
+Se revisan en la página local `concepto-ryn.html` (visor de Brawl). Las piezas de dibujo son suyas (`app/src/brawl/arte/ryn-piezas.ts`), y la pose y la orden están en `app/src/brawl/arte/ryn-orden.ts`. La técnica de poses, contorno y revisión es la común.
+
+![Las cuatro poses de la Orden imperiosa](referencias/ryn-orden-4-poses.png)
+
+*Aplomo, gesto, orden y remate, con la paleta de otoño. Arriba a ×4; abajo, a tamaño real del juego y a ×2.*
+
+Correcciones del primer borrador (24-dic-2026), revisado a ×4 y ×8:
+- **Orejas:** el pelo de delante tapaba la oreja de eladrin y solo asomaba la punta. Ahora sale larga hacia atrás, por encima del pelo, con sus dos pendientes, como en tus retratos.
+- **Ojos:** la línea de las pestañas cruzaba de un ojo al otro y, con las cejas casi negras, parecían unas gafas de sol. Ahora cada ojo lleva su pestaña y las cejas son castaño oscuro.
+- **Gesto:** la manga del brazo alzado colgaba por delante de la cara. El brazo sube por detrás de la cabeza y la manga cae hacia la espalda.
+- **Falda:** con poco vuelo se leía como un tubo. Ahora es en A, estrecha en el talle y con vuelo abajo.
+- **Remate:** se parecía al aplomo. Ahora carga el peso en una cadera, con el codo abierto y la cabeza ladeada.
+
+Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
+

@@ -1,0 +1,282 @@
+/* Brawl: las piezas de dibujo de Ryn Feycrown (docs/brawl/ryn-animacion.md). Son suyas: el pelo largo y ondulado con
+   mechas claras, las orejas largas de eladrin con pendientes, los ojos ámbar, los piercings de la ceja y el labio, la
+   gargantilla con anilla, el corpiño de mangas abullonadas, la falda larga (tela, como la de Torvrena), las mangas
+   largas y sueltas, la daga y el laúd. La técnica (puntos en píxeles del lienzo, mirando a la derecha; contorno al
+   final) es la común de Brawl. Aspecto: assets/rosterimagenes (Ryn.png, Rynpick.png) y el fanart de su ropa,
+   assets/fanarts/la_ryn_y_su_nueva_ropita.png. */
+import { disco, linea, poligono, rect } from "./pixel.ts";
+import { miembro } from "../cuerpo/dibujo.ts";
+import { curvaSuave, lerp, por, res, sum, uni } from "./torvrena-fuerte.ts";
+import type { V } from "./torvrena-fuerte.ts";
+
+/* ---------- Paleta: una por estación ----------
+   La estación del Paso feérico es una por partida y se elige con la paleta (docs/brawl/ryn-kit.md). Otoño es la del
+   fanart. Valores separados: piel clara, pelo bastante más oscuro, el corpiño cálido contra la falda fría. */
+const OTONO = {
+  piel: "#f1d0b9", pielS: "#d4a389", pielL: "#fbe4d5", rubor: "#e8a29a",
+  pelo: "#6e4e3c", peloS: "#4a3127", peloL: "#a88e78",
+  ojo: "#e69a2e", ojoS: "#9c6318", blanco: "#fbf5ea", ceja: "#3e2a20", labio: "#c98478",
+  corpino: "#f5ae55", corpinoS: "#cf8634", corpinoL: "#ffd08c", banda: "#5c7a2c", bandaS: "#3f5720",
+  falda: "#5e8a5a", faldaS: "#40643d", faldaL: "#7fa677",
+  manga: "#9fb8a2", mangaS: "#7a937d", mangaL: "#c2d6c4",
+  zapato: "#6a4430", zapatoS: "#46291b",
+  plata: "#dde1e6", plataS: "#9ba1ab",
+  hoja: "#d3d9e2", hojaS: "#8b929e", empuno: "#6c3b28",
+  madera: "#b8783b", maderaS: "#7c4e22", maderaL: "#d89a5c", cuerda: "#efe6cc",
+  glamour: "#ffd6ec", glamourL: "#fff6fb", oro: "#f4cf6a",
+};
+type PaletaRyn = typeof OTONO;
+export const RYN: PaletaRyn = { ...OTONO };
+/* invierno, primavera y verano: el mismo corte, otros colores (el pelo se aclara en invierno y se enrojece en verano) */
+const ESTACIONES: Partial<PaletaRyn>[] = [
+  {},
+  { pelo: "#7d7b86", peloS: "#55525e", peloL: "#d8dbe6", ojo: "#8fd3ff", ojoS: "#4a8fbf", corpino: "#b9d3ec", corpinoS: "#86a8cb", corpinoL: "#e2eefa", banda: "#3e5878", bandaS: "#2a3d55", falda: "#3d5276", faldaS: "#2a3a57", faldaL: "#5a7099", manga: "#e6edf3", mangaS: "#b8c4cf", mangaL: "#ffffff", glamour: "#d8f2ff", oro: "#cfe8ff" },
+  { pelo: "#7a4f3e", peloS: "#55352a", peloL: "#d9a2a0", ojo: "#7fcf6a", ojoS: "#4a8a3a", corpino: "#f4a6bd", corpinoS: "#d07a95", corpinoL: "#ffd0dd", banda: "#4f9a5a", bandaS: "#357040", falda: "#8fc27a", faldaS: "#68985a", faldaL: "#b3dd9c", manga: "#cfeccb", mangaS: "#a5c9a1", mangaL: "#ecfbe9", glamour: "#ffe0ef" },
+  { pelo: "#8a3f2a", peloS: "#5e2618", peloL: "#e08a4e", ojo: "#ffb02e", ojoS: "#c06a10", corpino: "#f6d24c", corpinoS: "#d4a92c", corpinoL: "#fff09a", banda: "#b8402c", bandaS: "#82291b", falda: "#c4482e", faldaS: "#8e2f1c", faldaL: "#e46a46", manga: "#f7c48a", mangaS: "#d49a5e", mangaL: "#ffe2bd", glamour: "#ffe6b8", oro: "#ffd27a" },
+];
+export const NOMBRES_ESTACION = ["otoño", "invierno", "primavera", "verano"] as const;
+export function usarPaletaR(i: number): void { Object.assign(RYN, OTONO, ESTACIONES[((i % 4) + 4) % 4]); }
+
+/* ---------- Pelo, orejas y cara ----------
+   Cabeza de perfil o tres cuartos mirando hacia delante (+x). piv: centro de la cara. inc: inclinación (radianes, +
+   mira abajo). pelo: hacia dónde se va la melena (inercia, en el marco de la cabeza). */
+export interface CaraRyn {
+  ojos?: "abiertos" | "entornados" | "cerrados";
+  ceno?: boolean;                                         // el ceño del retrato de elegirla
+  boca?: "seria" | "sonrisa" | "orden" | "o";             // orden: la boca abierta al soltar la palabra
+  rubor?: boolean;
+}
+const marco = (piv: V, inc: number) => {
+  const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
+  return { d, u, H: (a: number, b: number): V => sum(sum(piv, por(d, a)), por(u, b)) };
+};
+/* La melena de atrás: una masa larga y ondulada desde la coronilla hasta media espalda, por detrás del cuerpo. Las
+   ondas del borde se mueven con el tiempo y la inercia la arrastra. */
+let tiempoPelo = 0;
+export function usarTiempoR(t: number): void { tiempoPelo = t; }
+export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuelo: V = [0, 0], largo = 1): void {
+  const { H } = marco(piv, inc);
+  const onda = (i: number) => Math.sin(tiempoPelo / 9 + i * 1.3) * 0.6;
+  const L = largo;
+  // el contorno de atrás baja en ondas; la inercia empuja más cuanto más abajo
+  const ptsAtras: V[] = [H(-2, 8.5), H(-6, 7), H(-8.5, 3), H(-9.5, -2), H(-10, -7 * L), H(-9, -12 * L), H(-10.5, -16 * L), H(-8, -20 * L)].map((p, i) => sum(p, [vuelo[0] * (i / 7) * 1.4 + onda(i), vuelo[1] * (i / 7) + Math.abs(onda(i + 2)) * 0.5]));
+  const ptsDelante: V[] = [H(-4, -21 * L), H(-3, -16 * L), H(-4.5, -11 * L), H(-3, -6), H(-1, -1), H(2, 3)].map((p, i) => sum(p, [vuelo[0] * ((5 - i) / 5) * 1.2, vuelo[1] * ((5 - i) / 5)]));
+  const contorno = curvaSuave([...ptsAtras, ...ptsDelante], 3);
+  const centro = H(-5, -4);
+  for (let k = 0; k < contorno.length; k++) poligono(g, [centro, contorno[k], contorno[(k + 1) % contorno.length]], RYN.peloS);
+  // la cara de fuera, más clara, y las mechas
+  const fuera = curvaSuave(ptsAtras.slice(0, 7), 3);
+  for (let k = 0; k + 1 < fuera.length; k++) poligono(g, [lerp(centro, fuera[k], 0.45), fuera[k], fuera[k + 1], lerp(centro, fuera[k + 1], 0.45)], RYN.pelo);
+  for (const k of [0.25, 0.55]) linea(g, ...lerp(ptsAtras[1], centro, k), ...lerp(ptsAtras[5], ptsAtras[6], 0.5), RYN.peloL, 1);
+}
+export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraRyn = {}, pelo: V = [0, 0]): { boca: V } {
+  const { H } = marco(piv, inc);
+  const oreja = () => {
+    // la oreja larga de eladrin: sale del lado de la cabeza hacia atrás y un poco arriba, por encima del pelo (como en
+    // los retratos), con sus dos pendientes; tapada por el pelo apenas se veía la punta
+    poligono(g, [H(-1, 2.4), H(-2.4, 3.6), H(-12.5, 5.6), H(-11.8, 4.6), H(-3.4, -0.2), H(-1.4, 0)], RYN.piel);
+    linea(g, ...H(-2.6, 1.6), ...H(-10.6, 4.6), RYN.pielS, 1);
+    for (const p of [H(-4.6, 1.6), H(-6.8, 2.6)]) rect(g, Math.round(p[0]), Math.round(p[1]), 1, 1, RYN.plata);
+  };
+  // la cara: frente, nariz pequeña, barbilla
+  poligono(g, [H(-3.6, 5), H(1, 6), H(4.4, 4.6), H(5.4, 1.6), H(6, -0.4), H(5.2, -1), H(5.2, -3), H(3.6, -4.8), H(1, -5.4), H(-2, -4), H(-3.8, -1)], RYN.piel);
+  poligono(g, [H(-3.8, -1), H(-2, -4), H(1, -5.4), H(-1, -2.4)], RYN.pielS);
+  rect(g, Math.round(H(6, -0.4)[0]), Math.round(H(6, -0.4)[1]), 1, 1, RYN.pielS);
+  if (cara.rubor !== false) rect(g, Math.round(H(1.6, -1.6)[0]), Math.round(H(1.6, -1.6)[1]), 1, 1, RYN.rubor);
+  // los ojos grandes de los fanarts: ámbar con brillo y la línea de las pestañas; el lejano asoma junto a la nariz
+  const ojos = cara.ojos ?? "abiertos";
+  const ojo = (c: V, ancho: number) => {
+    const x = Math.round(c[0]), y = Math.round(c[1]);
+    if (ojos === "cerrados") { linea(g, x - 1, y + 1, x + ancho - 2, y + 1, RYN.ceja, 1); return; }
+    // el blanco, el iris ámbar con su pupila y la pestaña de arriba (solo sobre el ojo: si cruzaba de un ojo al otro,
+    // los dos ojos se leían como unas gafas de sol)
+    if (ojos === "abiertos") rect(g, x - 1, y, ancho, 2, RYN.blanco);
+    rect(g, x, y + (ojos === "entornados" ? 1 : 0), Math.max(1, ancho - 1), ojos === "entornados" ? 1 : 2, RYN.ojo);
+    if (ojos === "abiertos") rect(g, x, y + 1, 1, 1, RYN.ojoS);
+    linea(g, x - (ojos === "entornados" ? 0 : 1), y - (ojos === "entornados" ? 0 : 1), x + ancho - 2, y - (ojos === "entornados" ? 0 : 1), RYN.ceja, 1);
+  };
+  ojo(H(2.2, 1.6), 3);
+  ojo(H(4.8, 1.8), 2);
+  // cejas: tranquilas o con el ceño (bajan hacia la nariz)
+  if (cara.ceno) { linea(g, ...H(0.8, 4.4), ...H(3, 3.6), RYN.peloS, 1); linea(g, ...H(4.8, 3.8), ...H(5.8, 4.2), RYN.peloS, 1); }
+  else { linea(g, ...H(0.8, 4.2), ...H(2.8, 4.4), RYN.peloS, 1); linea(g, ...H(4.8, 4.4), ...H(5.6, 4.2), RYN.peloS, 1); }
+  // los dos piercings de la ceja, por fuera
+  for (const p of [H(0.2, 4.6), H(-0.4, 3.4)]) rect(g, Math.round(p[0]), Math.round(p[1]), 1, 1, RYN.plata);
+  // la boca
+  const boca = cara.boca ?? "seria";
+  if (boca === "orden") {
+    poligono(g, [H(3.2, -2.6), H(5.2, -2.4), H(5, -4.2), H(3.6, -4)], RYN.ceja);
+    rect(g, Math.round(H(4, -2.8)[0]), Math.round(H(4, -2.8)[1]), 1, 1, RYN.blanco);
+  } else if (boca === "o") rect(g, Math.round(H(4.2, -3.2)[0]), Math.round(H(4.2, -3.2)[1]), 2, 2, RYN.ceja);
+  else if (boca === "sonrisa") linea(g, ...H(2.6, -2.6), ...H(4.2, -3.2), RYN.labio, 1), linea(g, ...H(2.4, -2.2), ...H(2.6, -2.6), RYN.labio, 1);
+  else linea(g, ...H(3, -3), ...H(4.2, -3), RYN.labio, 1);
+  // el piercing del labio
+  const pl = H(3.8, -4.2); rect(g, Math.round(pl[0]), Math.round(pl[1]), 1, 1, RYN.plata);
+  // el pelo de delante: la coronilla con volumen, el flequillo en picos sobre la frente y un mechón ondulado que cae
+  // delante de la oreja
+  const vp: V = [pelo[0] * 0.5, pelo[1] * 0.5];
+  poligono(g, curvaSuave([H(-6.5, 1), H(-7, 5.5), H(-4.5, 9.2), H(0, 10.2), H(4.2, 8.6), H(6.6, 5.4), H(6.2, 3.8), H(4.6, 4.8), H(3.6, 3.6), H(2.2, 5), H(1, 4), H(-0.4, 5.4), H(-2.2, 3.4)], 3), RYN.pelo);
+  linea(g, ...H(-4, 8.4), ...H(2.4, 9.4), RYN.peloL, 1);
+  linea(g, ...H(-5.6, 6), ...H(-1.4, 8.6), RYN.peloL, 1);
+  oreja();
+  poligono(g, curvaSuave([H(-2, 4), sum(H(-0.6, -1), vp), sum(H(-2.2, -6), vp), sum(H(-0.8, -10), vp), sum(H(-2.4, -10.6), vp), sum(H(-3.8, -6), vp), sum(H(-3.2, -1), vp), H(-3.8, 3)], 3), RYN.pelo);
+  linea(g, ...H(-2.4, 2), ...sum(H(-2, -7), vp), RYN.peloS, 1);
+  return { boca: H(5, -3) };
+}
+
+/* ---------- Cuerpo ----------
+   N: base del cuello; W: el talle alto del vestido (bajo el pecho); C: la cadera. */
+export function gargantilla(g: CanvasRenderingContext2D, N: V, inc: number): void {
+  const d: V = [Math.cos(inc), Math.sin(inc)];
+  const a = sum(N, sum(por(d, -2.4), [0, -2])), b = sum(N, sum(por(d, 2.6), [0, -2.4]));
+  linea(g, ...a, ...b, RYN.banda, 2);
+  const anilla = sum(lerp(a, b, 0.65), [0, 1.4]);
+  rect(g, Math.round(anilla[0]), Math.round(anilla[1]), 1, 1, RYN.plata);
+}
+export function torsoRyn(g: CanvasRenderingContext2D, N: V, W: V, frente = 0.4): void {
+  const d = uni(res(N, W)), n: V = [-d[1], d[0]];   // n: hacia delante del pecho
+  const T = (base: V, a: number, b: number): V => sum(sum(base, por(n, a)), por(d, b));
+  // cuello
+  poligono(g, [T(N, -1.6, 3.2), T(N, 1.8, 3.2), T(N, 2, -1), T(N, -1.6, -1)], RYN.pielS);
+  // el corpiño: hombros, el pecho que se adelanta y el talle; la cara de atrás en sombra
+  const pecho = T(lerp(N, W, 0.45), 3.6 + frente, 0);
+  poligono(g, [T(N, -3.8, 0), T(N, 2.6 + frente, 0), pecho, T(W, 2.8, 0), T(W, -3, 0)], RYN.corpino);
+  poligono(g, [T(N, -3.8, 0), T(N, -1.2, 0), T(W, -0.8, 0), T(W, -3, 0)], RYN.corpinoS);
+  linea(g, ...T(N, 1.2, -1.5), ...T(lerp(N, W, 0.55), 2.2, 0), RYN.corpinoL, 1);
+  // el escote cuadrado con su ribete claro
+  poligono(g, [T(N, -0.6, -0.5), T(N, 2.8 + frente, -0.5), T(N, 3 + frente, -3.2), T(N, -0.4, -3.2)], RYN.piel);
+  linea(g, ...T(N, -0.6, -3.4), ...T(N, 3.1 + frente, -3.4), RYN.mangaL, 1);
+  // la banda verde del talle
+  poligono(g, [T(W, -3.2, 0.8), T(W, 3, 0.8), T(W, 3, -1), T(W, -3.2, -1)], RYN.banda);
+  linea(g, ...T(W, -3.2, -1), ...T(W, 3, -1), RYN.bandaS, 1);
+}
+
+/* La falda larga: tela desde el talle hasta los tobillos, en forma de A. El bajo es una curva de cinco puntos que se
+   queda atrás con la inercia (más cuanto más abajo), ondula siempre un poco, se apoya en la rodilla que sube y deja
+   ver los pies. Como la falda de Torvrena y el poncho de Cassius: cuelga, nunca es una bandera. */
+export interface OpcionesFalda { vuelo?: V; rodillas?: V[]; largo?: number; abre?: number }
+export function faldaRyn(g: CanvasRenderingContext2D, W: V, C: V, suelo: number, o: OpcionesFalda = {}): void {
+  const v0 = o.vuelo ?? [0, 0];
+  const vuelo: V = [Math.max(-8, Math.min(5, v0[0])), Math.max(-6, Math.min(3, v0[1]))];
+  const d = uni(res(W, C)), n: V = [-d[1], d[0]];
+  const T = (base: V, a: number, b: number): V => sum(sum(base, por(n, a)), por(d, b));
+  const abre = o.abre ?? 0;
+  // el bajo, a la altura de los tobillos (o donde diga largo), con su caída entre puntas
+  const yBajo = Math.min(suelo - 2, C[1] + (suelo - C[1]) * (o.largo ?? 1) - 1.5);
+  const base: V = [C[0], yBajo];
+  const onda = (i: number) => Math.sin(tiempoPelo / 7 + i * 1.2) * (0.4 + Math.min(1.2, Math.abs(vuelo[0]) * 0.15));
+  // en A: estrecha en el talle y con vuelo abajo (con poco vuelo se leía como un tubo)
+  const bajo: V[] = [[base[0] + 8.5 + abre, base[1] - 0.8], [base[0] + 4, base[1] + 0.8], [base[0] - 0.5, base[1] + 0.6], [base[0] - 5.5, base[1] + 0.8], [base[0] - 10 - abre, base[1] - 0.8]].map((p, i) => {
+    const w = vuelo[0] < 0 ? [0.3, 0.5, 0.7, 0.9, 1][i] : [1, 0.9, 0.7, 0.5, 0.3][i];
+    return sum(p as V, [vuelo[0] * w, vuelo[1] * w + onda(i)]);
+  });
+  for (const R of o.rodillas ?? []) {
+    // la rodilla que sube por delante levanta la tela
+    if (R[0] - C[0] > 3 && R[1] < bajo[0][1] - 2) { bajo[0] = lerp(bajo[0], sum(R, [2, 2]), 0.85); bajo[1] = lerp(bajo[1], sum(R, [0, 3]), 0.5); }
+  }
+  const curva = curvaSuave(bajo, 4);
+  const lados: V[] = [T(W, 3.2, 0), lerp(T(W, 3.4, 0), bajo[0], 0.5), ...curva, lerp(T(W, -3.4, 0), bajo[4], 0.5), T(W, -3.2, 0)];
+  const centro = lerp(W, base, 0.45);
+  for (let k = 0; k < lados.length; k++) poligono(g, [centro, lados[k], lados[(k + 1) % lados.length]], RYN.falda);
+  // la mitad de atrás en sombra y los pliegues que caen del talle
+  poligono(g, [T(W, -3.2, 0), T(W, -0.6, 0), lerp(bajo[2], bajo[3], 0.5), bajo[4], lerp(T(W, -3.4, 0), bajo[4], 0.5)], RYN.faldaS);
+  linea(g, ...T(W, 1.4, -1), ...lerp(bajo[1], bajo[2], 0.4), RYN.faldaS, 1);
+  linea(g, ...T(W, 2.6, -1.5), ...lerp(bajo[0], bajo[1], 0.4), RYN.faldaL, 1);
+  for (let k = 0; k + 1 < curva.length; k++) linea(g, ...curva[k], ...curva[k + 1], RYN.faldaS, 1);
+}
+
+/* Brazo: hombro abullonado del corpiño, manga larga y suelta verde salvia que cuelga del antebrazo, y la mano. El
+   cercano lleva un contorno propio para separarse del cuerpo. */
+export type ManoRyn = "abierta" | "puno" | "agarre" | "senala";
+export function brazoRyn(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cerca: boolean, tipo: ManoRyn = "abierta", caida: V = [0, 1]): void {
+  const [c, cs, cl] = cerca ? [RYN.manga, RYN.mangaS, RYN.mangaL] : [RYN.mangaS, "#5f7563", null];
+  const dc = uni(res(m, codo)), nb: V = [-dc[1], dc[0]];
+  const muneca = sum(m, por(dc, -2));
+  if (cerca) { miembro(g, hom, codo, 2.6, 2.2, "#0a0710", "#0a0710", null); miembro(g, codo, muneca, 2.2, 2.2, "#0a0710", "#0a0710", null); }
+  // la manga suelta: un paño que cuelga del antebrazo hacia abajo (o hacia donde lo lleve la inercia)
+  const cae = uni(caida);
+  const borde = [lerp(codo, muneca, 0.15), muneca, sum(muneca, por(cae, 5.5)), sum(lerp(codo, muneca, 0.5), por(cae, 4))];
+  poligono(g, borde, cerca ? RYN.mangaS : "#5f7563");
+  miembro(g, hom, codo, 1.7, 1.4, c, cs, cl, 0.1, 1);
+  miembro(g, codo, muneca, 1.4, 1.6, c, cs, cl, 0, 1);
+  linea(g, ...sum(muneca, por(nb, -1.6)), ...sum(muneca, por(nb, 1.6)), cs, 1);
+  // el hombro abullonado
+  disco(g, hom[0], hom[1], 2.4, cerca ? RYN.corpino : RYN.corpinoS);
+  if (cerca) rect(g, Math.round(hom[0]) - 1, Math.round(hom[1]) - 2, 2, 1, RYN.corpinoL);
+  manoRyn(g, m, dc, cerca, tipo);
+}
+export function manoRyn(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolean, tipo: ManoRyn): void {
+  const k = cerca ? RYN.piel : RYN.pielS, ks = cerca ? RYN.pielS : "#b0826b";
+  const n: V = [-dir[1], dir[0]];
+  if (tipo === "senala") {
+    // el índice estirado que señala; los demás dedos recogidos
+    disco(g, m[0], m[1], 1.4, k);
+    linea(g, ...sum(m, por(dir, 1)), ...sum(m, por(dir, 4.2)), k, 1);
+    rect(g, Math.round(m[0] - n[0]), Math.round(m[1] - n[1]), 1, 1, ks);
+    return;
+  }
+  if (tipo === "abierta") {
+    disco(g, m[0], m[1], 1.4, k);
+    for (const j of [-1, 0, 1]) linea(g, ...sum(sum(m, por(dir, 1)), por(n, j * 0.9)), ...sum(sum(m, por(dir, 3)), por(n, j * 1.3)), k, 1);
+    return;
+  }
+  disco(g, m[0], m[1], 1.5, k);
+  rect(g, Math.round(m[0] + n[0]), Math.round(m[1] + n[1]), 1, 1, ks);
+}
+/* Pierna: bajo la falda solo asoman la pantorrilla y el zapato; con la falda levantada se ve la pierna entera */
+export function piernaRyn(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, cerca: boolean): void {
+  const k = cerca ? RYN.piel : RYN.pielS, ks = cerca ? RYN.pielS : "#b0826b";
+  miembro(g, cad, rod, 2.4, 1.8, k, ks, null, 0, -1);
+  miembro(g, rod, tob, 1.8, 1.3, k, ks, null, 0, -1);
+  const d = uni(res(punta, tob)), n: V = [-d[1], d[0]];
+  poligono(g, [sum(tob, por(n, -1.4)), sum(punta, por(n, -0.6)), sum(punta, por(n, 0.9)), sum(tob, por(n, 1.4))], cerca ? RYN.zapato : RYN.zapatoS);
+}
+
+/* ---------- La daga y el laúd ---------- */
+/* La daga en la mano: hoja corta y fina, cruz pequeña y empuñadura de cuero. ang: hacia dónde apunta la hoja */
+export function dagaRyn(g: CanvasRenderingContext2D, m: V, ang: number): V {
+  const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [-d[1], d[0]];
+  linea(g, ...sum(m, por(d, -2.5)), ...sum(m, por(d, 0.5)), RYN.empuno, 2);
+  linea(g, ...sum(sum(m, por(d, 1)), por(n, -1.6)), ...sum(sum(m, por(d, 1)), por(n, 1.6)), RYN.plataS, 1);
+  const punta = sum(m, por(d, 7.5));
+  poligono(g, [sum(sum(m, por(d, 1.5)), por(n, -1)), sum(sum(m, por(d, 1.5)), por(n, 1)), punta], RYN.hoja);
+  linea(g, ...sum(m, por(d, 1.8)), ...sum(m, por(d, 6.5)), RYN.hojaS, 1);
+  return punta;
+}
+/* El laúd: caja en forma de pera, mástil y clavijero doblado hacia atrás. base: centro de la caja; ang: hacia dónde va el
+   mástil */
+export function laudRyn(g: CanvasRenderingContext2D, base: V, ang: number, cuerdas = true): void {
+  const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [-d[1], d[0]];
+  const L = (a: number, b: number): V => sum(sum(base, por(d, a)), por(n, b));
+  poligono(g, curvaSuave([L(4, -2), L(1, -3.6), L(-3, -3.4), L(-4.6, 0), L(-3, 3.4), L(1, 3.6), L(4, 2)], 3), RYN.madera);
+  poligono(g, curvaSuave([L(-3, -3.4), L(-4.6, 0), L(-3, 3.4), L(-1, 2)], 3), RYN.maderaS);
+  disco(g, L(0.4, 0)[0], L(0.4, 0)[1], 1, RYN.maderaS);
+  linea(g, ...L(4, 0), ...L(12, 0), RYN.maderaS, 2);
+  poligono(g, [L(12, -1.2), L(15, -2.2), L(15.4, -0.8), L(12, 1)], RYN.maderaS);
+  if (cuerdas) linea(g, ...L(-2.4, 0), ...L(12, 0), RYN.cuerda, 1);
+}
+
+/* ---------- La magia del Glamour ---------- */
+/* Chispas rosadas y doradas que flotan (la belleza sobrenatural del Manto de majestad y la orden al salir) */
+export function chispasGlamour(g: CanvasRenderingContext2D, c: V, r: number, n: number, t: number): void {
+  for (let i = 0; i < n; i++) {
+    const a = t / 11 + (i * Math.PI * 2) / n, rr = r * (0.7 + 0.3 * Math.sin(t / 7 + i));
+    const p: V = [Math.round(c[0] + Math.cos(a) * rr), Math.round(c[1] + Math.sin(a) * rr * 0.8)];
+    const col = i % 3 === 0 ? RYN.oro : RYN.glamour;
+    rect(g, p[0], p[1], 1, 1, col);
+    if (i % 2 === 0) { rect(g, p[0] - 1, p[1], 1, 1, RYN.glamourL); rect(g, p[0] + 1, p[1], 1, 1, RYN.glamourL); rect(g, p[0], p[1] - 1, 1, 1, RYN.glamourL); rect(g, p[0], p[1] + 1, 1, 1, RYN.glamourL); }
+  }
+}
+/* La palabra que sale: anillos de sonido con brillo que se abren desde el dedo (o la boca) hacia el rival */
+export function ondaOrden(g: CanvasRenderingContext2D, desde: V, haciaX: number, k: number): void {
+  for (let i = 0; i < 3; i++) {
+    const kk = Math.max(0, Math.min(1, k - i * 0.18));
+    if (kk <= 0) continue;
+    const cx = desde[0] + haciaX * (3 + kk * 14), r = 3 + kk * 6;
+    for (let a = -60; a <= 60; a += 12) {
+      const rad = (a * Math.PI) / 180;
+      const p: V = [Math.round(cx + haciaX * Math.cos(rad) * r * 0.4), Math.round(desde[1] + Math.sin(rad) * r)];
+      rect(g, p[0], p[1], 1, 1, i === 0 ? RYN.glamourL : i === 1 ? RYN.glamour : RYN.oro);
+    }
+  }
+}
