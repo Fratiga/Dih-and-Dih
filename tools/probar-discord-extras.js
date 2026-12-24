@@ -1,7 +1,7 @@
 // Pruebas de la parte 3 del bot de Discord: /ficha, /avisos, el resumen semanal, las novedades del sitio, las entradas nuevas del compendio y los mensajes
 // privados. Sin Discord ni Supabase. Uso: node tools/probar-discord-extras.js        (la parte SQL: docs/pruebas/t_discord_extras.sh)
 import { responder, COMANDOS } from "../docs/discord/comandos.js";
-import { procesar, revisarIndice, mensajeResumen, mensajeNovedad, mensajeEntradas, mensajeDmCarrera, mensajeDmCria } from "../docs/discord-avisos/avisos.js";
+import { procesar, revisarIndice, mensajeResumen, mensajeNovedad, mensajeEntradas, mensajeDmCarrera, mensajeDmCria, mensajeDmFractura } from "../docs/discord-avisos/avisos.js";
 
 let fallos = 0, bien = 0;
 const ok = (c, msg, extra) => { if (c) { bien++; console.log("  OK   " + msg); } else { fallos++; console.log("  FALLA " + msg + (extra ? " -> " + extra : "")); } };
@@ -188,7 +188,22 @@ console.log("== La cola con mensajes privados y las pasadas completas");
   ok(r2.enviadas === 1 && logs.length === 3, "si falta el SQL de lo nuevo, cada fallo se apunta y lo demás sigue funcionando");
   const llamadas = [];
   await procesar({ rpc: async (n) => { llamadas.push(n); return n === "discord_i_tomar_cola" ? [] : 0; }, enviar: async () => ({ estado: 200 }), sitio: "https://s.test/" });
-  ok(["discord_i_encolar_carreras", "discord_i_encolar_cronica", "discord_i_encolar_resumen", "discord_i_encolar_novedades_admin", "discord_i_encolar_personales", "discord_i_indice_toca"].every(x => llamadas.includes(x)), "cada pasada pide a la base de datos todo lo que puede haber que avisar");
+  ok(["discord_i_encolar_carreras", "discord_i_encolar_cronica", "discord_i_encolar_resumen", "discord_i_encolar_novedades_admin", "discord_i_encolar_personales", "discord_i_encolar_fractura", "discord_i_indice_toca"].every(x => llamadas.includes(x)), "cada pasada pide a la base de datos todo lo que puede haber que avisar");
+}
+
+console.log("== Turnos de La Fractura");
+{
+  const mesa = "0f8b6c1e-1234-4abc-9def-000000000001";
+  const m = mensajeDmFractura({ mesa, nombre: "Mesa de *Brurland* [x](y)", limite: 1800000000, repetido: false }, "https://s.test/");
+  const e = m.embeds[0];
+  ok(mide(e) && e.title.includes("Es tu turno") && e.description.includes(`https://s.test/fractura-guerra.html?mesa=${mesa}`) && e.description.includes("<t:1800000000:R>"), "el aviso lleva el enlace a la mesa y el plazo");
+  ok(e.description.includes("\\*Brurland\\*") && !e.description.includes("[x]("), "el nombre de la mesa no puede meter formato ni enlaces");
+  ok(mensajeDmFractura({ mesa, limite: 1, repetido: true }, "https://s.test/").embeds[0].title.includes("Sigue siendo"), "el recordatorio dice que sigue siendo tu turno");
+  ok(mensajeDmFractura({ mesa: "../otra", limite: 1 }, "https://s.test/").embeds[0].description.includes("(https://s.test/fractura.html)"), "un id raro no se mete en el enlace");
+  ok(mensajeDmFractura({}, "https://s.test/") === null && m.allowed_mentions.parse.length === 0, "sin mesa no se manda nada y nunca menciona a nadie");
+  const envios = [];
+  await procesar({ rpc: async n => (n === "discord_i_tomar_cola" ? [{ id: 9, origen: "dm", clave: "fractura:x", canal_id: "dm:123456789012345678", contenido: { tipo: "dm_fractura", mesa, nombre: "A", limite: 1 }, intentos: 1 }] : 0), enviar: async c => { envios.push(c); return { estado: 200 }; }, sitio: "https://s.test/" });
+  ok(envios.length === 1 && envios[0] === "dm:123456789012345678", "la cola manda el aviso por privado");
 }
 
 console.log(`\n${fallos ? "FALLOS: " + fallos : "Todo bien."} (${bien} comprobaciones correctas)`);

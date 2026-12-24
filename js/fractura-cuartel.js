@@ -1401,6 +1401,7 @@ pintarHero();
       ["Terminadas", mesas.filter(m => m.estado === "terminada" || m.estado === "cancelada").slice(0, 6)]];
     v.innerHTML = `
       <p class="fr-sub">De 2 a 8 jugadores, cada uno con su ejército y su contingente. Si alguien cae, cae de verdad. Cada jugador apuesta las cartas que quiera, o ninguna. Quien gana se lleva las de los que pierden.</p>
+      <div data-avisos-discord></div>
       <section class="fr-mesa-nueva" style="--c:${fac.color};--b:${fac.bandera}">
         <div class="fr-mn-vista">
           <h3 class="fr-h3">Abrir una mesa</h3>
@@ -1427,6 +1428,7 @@ pintarHero();
       ${grupos.filter(g => g[1].length).map(g => `<h4 class="fr-h4">${g[0]} <small>${g[1].length}</small></h4><div class="fr-mesas-grid${g[0] === "Terminadas" ? " chicas" : ""}">${g[1].map(tarjetaMesa).join("")}</div>`).join("") || `<p class="fr-vacio">No hay ninguna mesa. Abre una.</p>`}`;
     pintarRetratos(v);
     pintarFormas(v);
+    if (window.FracturaAvisos) window.FracturaAvisos.pintar(miUid);
   }
 
   /* Elegir qué cartas apostar: las libres del jugador más las que ya tiene puestas en esta mesa */

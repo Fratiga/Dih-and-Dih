@@ -796,3 +796,10 @@ body.fr-en-cuartel #frPestanas button.activa i { color: var(--accent); }
   .fr-seleccion:has(.fr-sel-unidad), .fr-hud:has(.fr-panel:not(.hidden)) .fr-seleccion:has(.fr-sel-unidad) { left: auto; right: 8px; top: 56px; bottom: auto; transform: none; width: 360px; max-height: calc(100% - 56px - 270px); }
   .fr-seleccion:has(.fr-sel-unidad) .fr-sel-unidad { max-height: 100%; }
 }
+
+/* Avisos de turno por Discord, en la pestaña Mesas (js/fractura-avisos.js) */
+.fr-avisos { margin: 10px 0 0; padding: 10px 14px 12px; background: var(--fr-tinta); border: 1px solid var(--fr-filete); }
+.fr-avisos-titulo { display: block; margin-bottom: 8px; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: #b8a99c; }
+.fr-avisos .fr-opcion { flex-direction: row; justify-content: center; align-items: center; gap: 0; }
+.fr-avisos .fr-sub { margin: 8px 0 0; }
+.fr-avisos a { color: var(--accent); }

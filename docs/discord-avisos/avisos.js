@@ -124,6 +124,18 @@ export function mensajeDmCria(c, sitio) {
   };
 }
 
+/* Mensaje privado: es tu turno en una mesa de La Fractura. Cada quien elige en la web cada cuánto se le recuerda. */
+export function mensajeDmFractura(c, sitio) {
+  if (!c.mesa) return null;
+  const pagina = /^[0-9a-f-]{36}$/i.test(c.mesa) ? `fractura-guerra.html?mesa=${c.mesa}` : "fractura.html";
+  return {
+    embeds: [{ color: COLOR, title: c.repetido ? "⚔ Sigue siendo tu turno en La Fractura" : "⚔ Es tu turno en La Fractura",
+      description: corta(`Mesa «${escapar(corta(c.nombre || "sin nombre", 60))}».\nTienes hasta <t:${Number(c.limite)}:R>. Si se pasa el plazo, otro jugador puede pedir que la máquina juegue ese turno.\n[Jugar mi turno](${enlace(sitio, pagina)})`, 1000),
+      footer: { text: "Elige cada cuánto te aviso en La Fractura, pestaña Mesas" } }],
+    allowed_mentions: { parse: [] }
+  };
+}
+
 function mensajeDe(fila, sitio) {
   if (fila.origen === "carrera") return mensajeCarrera(fila.contenido || {}, sitio);
   if (fila.origen === "cronica") return mensajeCronica(fila.contenido || {}, sitio);
@@ -133,7 +145,7 @@ function mensajeDe(fila, sitio) {
   if (fila.origen === "entradas") return mensajeEntradas(fila.contenido || {}, sitio);
   if (fila.origen === "dm") {
     const c = fila.contenido || {};
-    return c.tipo === "dm_carrera" ? mensajeDmCarrera(c, sitio) : c.tipo === "dm_cria" ? mensajeDmCria(c, sitio) : null;
+    return c.tipo === "dm_carrera" ? mensajeDmCarrera(c, sitio) : c.tipo === "dm_cria" ? mensajeDmCria(c, sitio) : c.tipo === "dm_fractura" ? mensajeDmFractura(c, sitio) : null;
   }
   return null;
 }
@@ -173,7 +185,7 @@ export async function procesar({ rpc, enviar, sitio, log = () => {}, max = 10, o
   try { resumen.encoladas += Number(await rpc("discord_i_encolar_cronica", {})) || 0; }
   catch (e) { log(`no pude mirar la crónica: ${e?.code || ""} ${String(e?.message || e).slice(0, 150)}`); }
   // Cada cosa aparte: si falta el SQL de una (docs/discord-3_extras.sql) no impide las demás.
-  for (const [nombre, que] of [["discord_i_encolar_resumen", "el resumen semanal"], ["discord_i_encolar_novedades_admin", "las novedades del Admin"], ["discord_i_encolar_personales", "los avisos personales"]]) {
+  for (const [nombre, que] of [["discord_i_encolar_resumen", "el resumen semanal"], ["discord_i_encolar_novedades_admin", "las novedades del Admin"], ["discord_i_encolar_personales", "los avisos personales"], ["discord_i_encolar_fractura", "los turnos de La Fractura"]]) {
     try { resumen.encoladas += Number(await rpc(nombre, {})) || 0; }
     catch (e) { log(`no pude mirar ${que}: ${e?.code || ""} ${String(e?.message || e).slice(0, 150)}`); }
   }

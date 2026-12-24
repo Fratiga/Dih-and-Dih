@@ -225,6 +225,20 @@ Cuatro ideas más del 27-oct-2026. Todo está en `docs/discord-3_extras.sql` (se
 3. Registra los comandos otra vez (aparecen `/ficha` y `/avisos`): `node --env-file=docs/discord/.env docs/discord/registrar.js`.
 4. Para las novedades, añade el canal: `insert into discord_canales (evento, canal_id) values ('novedades', '<ID>') on conflict (evento) do update set canal_id = excluded.canal_id, activo = true, actualizado = now();`. El resumen semanal usa los mismos canales de la crónica.
 
+## Turnos de La Fractura (hecho, sin desplegar)
+
+En las mesas con jugadores, el bot avisa por mensaje privado a quien le toca. Solo llega a quien tiene la cuenta vinculada.
+
+Cada persona elige en `fractura.html`, pestaña Mesas: **No avisar**, **Una vez** (por defecto) o repetir **cada 1, 3, 6, 12 o 24 horas** hasta que juegue o venza el plazo. El primer aviso sale cuando el turno lleva 2 minutos, para no escribir a quienes están jugando a la vez. No se avisa si el plazo ya venció o si alguien ya reportó el final de la guerra.
+
+| Archivo | Qué es |
+|---|---|
+| `docs/discord-4_fractura.sql` | La preferencia (`discord_preferencias.fractura_cada`), lo que lee y guarda la web, y lo que encola los avisos |
+| `docs/discord-avisos/avisos.js` | El mensaje privado de turno |
+| `js/fractura-avisos.js` | El selector de la pestaña Mesas |
+
+Pasos: ejecuta `docs/discord-4_fractura.sql` en el SQL Editor y vuelve a desplegar la función `discord-avisos` con sus tres archivos (`index.ts`, `avisos.js`, `cronica.js`). No hay comandos nuevos que registrar.
+
 ## Lo que sigue (no hecho)
 
 - **Más notificaciones.** La cola ya existe y ya anuncia carreras, la crónica y el recordatorio de Veintiuna. Faltan fuentes como `eventos_sitio` y los torneos, y más avisos personales por mensaje privado (intercambio dirigido a ti, reto de ajedrez, ofertas del Buhonero). Los de cría lista y criatura que corre pronto ya existen (`/avisos`).
