@@ -16,7 +16,10 @@ export function construirAnillos(ctx) {
 
   /* ---------------- suelos: manzanas y plazas ---------------- */
   {
-    const m = new Malla().usar("grano"), man = color(S.manzana || "#8f8778");
+    const m = new Malla();
+    // dentro de la última muralla, las calles van empedradas con piedra oscura
+    if (S.empedrado) { const ult = modelo.anillos[modelo.anillos.length - 1].curva.map(W3), cc = W3(modelo.anillos[modelo.anillos.length - 1].c), col = color(S.empedrado); m.usar("empedrado"); for (let i = 0; i < ult.length; i++) { const a = ult[i], b = ult[(i + 1) % ult.length]; m.tri([cc[0], 0.1, cc[1]], [b[0], 0.1, b[1]], [a[0], 0.1, a[1]], col); } }
+    m.usar("grano"); const man = color(S.manzana || "#8f8778");
     for (const z of modelo.manzanas) m.poligono(z.poly.map(W3), 0.18, variar(man, ((z.poly[0][0] * 7) % 5) * 0.006));
     m.usar("empedrado"); const losa = color("#a8a092");
     for (const p of modelo.plazas) for (const q of p.polys) m.poligono(q.map(W3), 0.24, losa);

@@ -86,7 +86,7 @@ window.PLANOS.nigrastel = {
 
   // la maqueta 3D
   ambiente: { niebla: 0x8e857a, humo: true },
-  suelo: { calle: "#b7ae9c", manzana: "#8f8778" },
+  suelo: { calle: "#a4a37c", manzana: "#7f766a", empedrado: "#77716a", camino: "#a39b8c" },   // fuera, hierba seca; dentro, calles de piedra oscura y patios de tierra
   estandarte: { fondo: "#3a0f14", franja: "#c23a3a" },
 
   lugares: [
