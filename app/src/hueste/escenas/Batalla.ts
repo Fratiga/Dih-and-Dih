@@ -35,6 +35,8 @@ interface Figura {
   i?: number;
   /* movimiento libre: a dónde quiere ir (casa), con quién está trabado y su deriva */
   ancho: number; hx: number; hy: number; trabado: number; dx: number; dy: number; proxDeriva: number; velPaso: number; mira: number;
+  /** a quién busca mientras espera su turno (solo presentación; el golpe real lo marca «trabado») */
+  acecha: number;
 }
 
 export class Batalla extends Phaser.Scene {
@@ -91,19 +93,32 @@ export class Batalla extends Phaser.Scene {
       let tx = f.hx, ty = f.hy;
       if (this.libre) {
         // la deriva: cada uno se recoloca un poco de vez en cuando
+        const cuerpo = f.fila === "V" && !f.vuela;
         if (this.reloj > f.proxDeriva) {
-          f.proxDeriva = this.reloj + (900 + ((f.k * 977) % 1400)) / Math.max(1, this.velocidad);
-          f.dx = (Math.random() - 0.5) * (f.fila === "R" ? 14 : 8);
-          f.dy = (Math.random() - 0.5) * 10;
+          f.proxDeriva = this.reloj + (700 + ((f.k * 977) % 1100)) / Math.max(1, this.velocidad);
+          f.dx = (Math.random() - 0.5) * (f.fila === "R" ? 26 : 10);
+          f.dy = (Math.random() - 0.5) * (f.fila === "R" ? 18 : 10);
+          // el cuerpo a cuerpo que espera su turno no se queda mirando: busca al enemigo más cercano
+          if (cuerpo && !f.trabado) {
+            let mejor: Figura | undefined, md = 1e9;
+            for (const o of vivos) {
+              if (o.lado === f.lado || o.fila === "X") continue;
+              const d = Math.hypot(o.cont.x - f.cont.x, (o.cont.y - f.cont.y) * 1.5) + (o.vuela ? 60 : 0);
+              if (d < md) { md = d; mejor = o; }
+            }
+            f.acecha = mejor?.k ?? 0;
+          }
         }
-        const t = f.trabado ? this.figuras.get(f.trabado) : undefined;
-        if (t && t.vivo && t.cont.visible) {
-          // trabado con su objetivo: se pone a su lado, del lado por el que viene
+        const real = f.trabado ? this.figuras.get(f.trabado) : undefined;
+        const busca = !real && f.acecha ? this.figuras.get(f.acecha) : undefined;
+        const t = real && real.vivo && real.cont.visible ? real : busca && busca.vivo && busca.cont.visible ? busca : undefined;
+        if (t) {
+          // junto a su objetivo, del lado por el que viene (al que solo acecha le queda un paso de separación)
           const lado = Math.sign(f.cont.x - t.cont.x) || (f.lado === 0 ? -1 : 1);
-          tx = t.cont.x + lado * ((f.ancho + t.ancho) * 0.32 + 3);
-          ty = t.cont.y + ((f.k % 3) - 1) * 4;
+          tx = t.cont.x + lado * ((f.ancho + t.ancho) * 0.32 + (t === real ? 3 : 9));
+          ty = t.cont.y + ((f.k % 3) - 1) * 5;
         } else {
-          if (f.trabado) { f.trabado = 0; f.hx = f.cont.x; f.hy = f.cont.y; }
+          if (f.trabado || f.acecha) { f.trabado = 0; f.acecha = 0; f.hx = f.cont.x; f.hy = f.cont.y; f.proxDeriva = 0; }
           tx = f.hx + f.dx; ty = f.hy + f.dy;
           if (f.vuela) { tx += Math.sin(this.reloj / 700 + f.k) * 12; ty += Math.cos(this.reloj / 900 + f.k) * 5; }
         }
@@ -128,8 +143,8 @@ export class Batalla extends Phaser.Scene {
         if (Math.abs(mx) > 1.5) f.mira = Math.sign(mx);
       }
       if (this.libre) {
-        // mira hacia su objetivo si está trabado; si no, hacia donde anda o hacia el enemigo
-        const t = f.trabado ? this.figuras.get(f.trabado) : undefined;
+        // mira hacia su objetivo si está trabado o acechando; si no, hacia donde anda o hacia el enemigo
+        const t = this.figuras.get(f.trabado || f.acecha);
         const mira = t ? Math.sign(t.cont.x - f.cont.x) || f.mira : anda ? f.mira : f.lado === 0 ? 1 : -1;
         f.spr.setFlipX(mira < 0);
       }
@@ -323,7 +338,7 @@ export class Batalla extends Phaser.Scene {
     cont.add([sombra, spr, barra, iconos]);
     const f: Figura = { k: u.k, lado: u.lado, u: u.u, nombre: u.nombre, cont, spr, sombra, barra, iconos, vida: u.vida, vmax: u.vmax, atq: u.atq,
       fila: u.fila, col: u.col, vivo: true, alto: h, barrera: !!u.barrera, vuela: !!u.vuela, veneno: false, aturdido: false,
-      ancho: w, hx: pos.x, hy: pos.y, trabado: 0, dx: 0, dy: 0, proxDeriva: 0, velPaso: 34 + (this.registry.get("vel_" + u.u) ?? 4) * 3, mira: u.lado === 0 ? 1 : -1 };
+      ancho: w, hx: pos.x, hy: pos.y, trabado: 0, acecha: 0, dx: 0, dy: 0, proxDeriva: 0, velPaso: 34 + (this.registry.get("vel_" + u.u) ?? 4) * 3, mira: u.lado === 0 ? 1 : -1 };
     this.figuras.set(u.k, f);
     this.pintarBarra(f);
     this.pintarIconos(f);
