@@ -74,6 +74,23 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
   for (let k = 0; k + 1 < fuera.length; k++) poligono(g, [lerp(centro, fuera[k], 0.45), fuera[k], fuera[k + 1], lerp(centro, fuera[k + 1], 0.45)], RYN.pelo);
   for (const k of [0.25, 0.55]) linea(g, ...lerp(ptsAtras[1], centro, k), ...lerp(ptsAtras[5], ptsAtras[6], 0.5), RYN.peloL, 1);
 }
+/* La cara de Ryn, de tres cuartos mirando a la derecha: once columnas (de x -4 a 6 desde el centro de la cabeza) y
+   doce filas (de y -5 a 6). s piel, d piel en sombra, w blanco del ojo, a iris ámbar, p pupila, l pestaña, b ceja, m
+   boca, r rubor, n sombra de la nariz, x piercing. La frente de arriba la tapa el flequillo. */
+const CARA_BASE = [
+  "ssssssssss.",
+  "dssssssssss",
+  "dxbbsssbbss",
+  "dxsssssssss",
+  "dslllsslllss".slice(0, 11),
+  "dswapsswaps",
+  "dswapsswaps",
+  "ddssssssnss",
+  "ddrsssssrss",
+  ".ddssmmsss.",
+  "..ddssxss..",
+  "...ddsss...",
+];
 export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraRyn = {}, pelo: V = [0, 0]): { boca: V } {
   const { H } = marco(piv, inc);
   /* De tres cuartos de frente, como Torvrena y Cassius (24-dic-2026: de perfil puro desentonaba): la cara mira a la
@@ -84,46 +101,33 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   // (larga y fina parecía una antena)
   poligono(g, [H(3.6, 5.2), H(9.2, 7.6), H(8.8, 8.4), H(5.4, 2.6)], RYN.piel);
   linea(g, ...H(5, 4.4), ...H(8.4, 7.4), RYN.pielS, 1);
-  // la cara: frente, mejillas, barbilla; la mejilla de este lado, en sombra
-  poligono(g, [H(-3.4, 5), H(1.5, 6), H(4.8, 5), H(6, 2), H(6.2, -0.2), H(5.6, -2.6), H(3.8, -4.8), H(1.2, -5.6), H(-1.6, -4.4), H(-3.6, -1)], RYN.piel);
-  poligono(g, [H(-3.6, -1), H(-1.6, -4.4), H(1.2, -5.6), H(-1, -2.6), H(-2.4, 0.6)], RYN.pielS);
-  px(H(5.6, -0.4), RYN.pielS);
-  if (cara.rubor !== false) { px(H(-0.4, -1.6), RYN.rubor); px(H(4.4, -1.4), RYN.rubor); }
-  // los ojos grandes de los fanarts: ámbar con su brillo, cada uno con su pestaña
+  // la cara, dibujada a mano píxel a píxel (24-dic-2026). Girando cada rasgo con la inclinación de la cabeza, a tan
+  // pocos píxeles se deformaba: los ojos a distinta altura, un ojo enorme, la boca torcida. Es una plantilla recta de
+  // tres cuartos mirando a la derecha; la inclinación solo la sube o la baja un píxel. Cada expresión cambia sus píxeles
+  const filas = CARA_BASE.map((f) => f.split(""));
+  const pon = (x: number, y: number, c: string) => { const f = filas[y + 5]; if (f && x + 4 >= 0 && x + 4 < f.length) f[x + 4] = c; };
   const ojos = cara.ojos ?? "abiertos";
-  const ojo = (c: V) => {
-    const x = Math.round(c[0]), y = Math.round(c[1]);
-    // legibles a tamaño real (24-dic-2026): el ámbar sobre la piel morena casi no contrastaba; ahora llevan la pestaña
-    // oscura arriba, la pupila oscura y el blanco al lado
-    if (ojos === "cerrados") { linea(g, x - 1, y + 1, x + 1, y + 1, RYN.ceja, 1); return; }
-    linea(g, x - 1, y, x + 1, y, RYN.ceja, 1);
-    if (ojos === "abiertos") {
-      rect(g, x - 1, y + 1, 1, 2, RYN.blanco);
-      rect(g, x, y + 1, 2, 2, RYN.ojo);
-      rect(g, x + 1, y + 1, 1, 2, RYN.ojoS);
-    } else {
-      rect(g, x - 1, y + 1, 1, 1, RYN.blanco);
-      rect(g, x, y + 1, 1, 1, RYN.ojo);
-      rect(g, x + 1, y + 1, 1, 1, RYN.ojoS);
-    }
-  };
-  ojo(H(0.8, 1.6));
-  ojo(H(4.3, 1.8));
-  // cejas: tranquilas o con el ceño (bajan hacia la nariz)
-  // cejas finas, de castaño medio y separadas del ojo (24-dic-2026: oscuras y pegadas a la pestaña se veían gruesas)
-  if (cara.ceno) { linea(g, ...H(-0.2, 4.6), ...H(1.6, 4), RYN.pelo, 1); linea(g, ...H(3.8, 4), ...H(5.4, 4.6), RYN.pelo, 1); }
-  else { linea(g, ...H(-0.2, 4.4), ...H(1.6, 4.6), RYN.pelo, 1); linea(g, ...H(3.8, 4.6), ...H(5.4, 4.4), RYN.pelo, 1); }
-  // los dos piercings de la ceja, por fuera de la de este lado
-  px(H(-1.4, 4.8), RYN.plata); px(H(-1.8, 3.6), RYN.plata);
-  // la boca, entre los dos ojos
+  if (ojos !== "abiertos") {
+    // los párpados bajan: la pestaña pasa a la fila del ojo y queda una fila de iris (entornados) o ninguna (cerrados)
+    for (const x of [-2, -1, 0, 3, 4, 5]) { pon(x, -1, "s"); pon(x, 0, "l"); pon(x, 1, ojos === "cerrados" ? "s" : "s"); }
+    if (ojos === "entornados") { pon(-2, 1, "w"); pon(-1, 1, "a"); pon(0, 1, "p"); pon(3, 1, "w"); pon(4, 1, "a"); pon(5, 1, "p"); }
+  }
+  if (cara.ceno) {
+    // el ceño: las cejas bajan hacia la nariz
+    pon(-2, -3, "b"); pon(-1, -3, "b"); pon(0, -2, "b"); pon(3, -2, "b"); pon(4, -3, "b"); pon(5, -3, "b");
+    pon(0, -3, "s"); pon(4, -2, "s");
+  }
   const boca = cara.boca ?? "seria";
-  if (boca === "orden") {
-    poligono(g, [H(1.8, -2.6), H(4, -2.6), H(3.8, -4.4), H(2.2, -4.2)], RYN.ceja);
-    px(H(2.6, -2.8), RYN.blanco);
-  } else if (boca === "o") px(H(2.6, -3.2), RYN.ceja, 2, 2);
-  else if (boca === "sonrisa") { linea(g, ...H(1.6, -2.8), ...H(3.8, -3.2), RYN.labio, 1); px(H(1.4, -2.4), RYN.labio); }
-  else linea(g, ...H(2, -3), ...H(3.6, -3), RYN.labio, 1);
-  px(H(2.8, -4.4), RYN.plata);
+  if (boca === "sonrisa") { pon(3, 3, "m"); }
+  else if (boca === "orden") { for (const x of [1, 2, 3]) { pon(x, 3, "o"); pon(x, 4, "o"); } pon(2, 3, "w"); }
+  else if (boca === "o") { pon(1, 4, "o"); pon(2, 4, "o"); pon(1, 3, "o"); pon(2, 3, "o"); }
+  if (cara.rubor === false) { pon(-2, 3, "s"); pon(4, 3, "s"); }
+  const COLOR: Record<string, string> = {
+    s: RYN.piel, d: RYN.pielS, w: RYN.blanco, a: RYN.ojo, p: RYN.ojoS, l: RYN.ceja, b: RYN.pelo, m: RYN.labio,
+    o: RYN.ceja, r: RYN.rubor, n: RYN.pielS, x: RYN.plata,
+  };
+  const x0 = Math.round(piv[0]) - 4, y0 = Math.round(piv[1]) - 5 + Math.max(-1, Math.min(1, Math.round(inc * 4)));
+  filas.forEach((f, y) => f.forEach((ch, x) => { if (ch !== ".") rect(g, x0 + x, y0 + y, 1, 1, COLOR[ch]); }));
   // el pelo de delante: la coronilla con volumen, el flequillo en picos sobre la frente
   const vp: V = [pelo[0] * 0.5, pelo[1] * 0.5];
   poligono(g, curvaSuave([H(-6.5, 1), H(-7, 5.5), H(-4.5, 9.2), H(0, 10.2), H(4.2, 8.6), H(6.8, 5.4), H(6.4, 3.8), H(4.8, 4.8), H(3.6, 3.6), H(2.2, 5), H(1, 4), H(-0.4, 5.4), H(-2.2, 3.4)], 3), RYN.pelo);
@@ -134,11 +138,13 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   linea(g, ...H(-3.2, 1.6), ...H(-10.6, 4.6), RYN.pielS, 1);
   for (const p of [H(-4.6, 0.6), H(-6.6, 1.6), H(-8.6, 2.6)]) px(p, RYN.plata);
   // los dos mechones que enmarcan la cara: el de este lado cae delante de la oreja; el del otro, por el borde de la cara
-  poligono(g, curvaSuave([H(-2.4, 4), sum(H(-1.2, -1), vp), sum(H(-2.6, -6), vp), sum(H(-1.4, -10), vp), sum(H(-3, -10.6), vp), sum(H(-4.2, -6), vp), sum(H(-3.6, -1), vp), H(-4.2, 3)], 3), RYN.pelo);
-  linea(g, ...H(-2.8, 2), ...sum(H(-2.4, -7), vp), RYN.peloS, 1);
-  // (por fuera del borde de la cara: encima la partía en dos)
-  poligono(g, curvaSuave([H(6.4, 4), sum(H(7.6, -1), vp), sum(H(7, -4.5), vp), sum(H(7.8, -7.5), vp), sum(H(6.4, -7.8), vp), sum(H(6, -4.5), vp), sum(H(6.4, -1.4), vp), H(5.8, 3)], 3), RYN.pelo);
-  linea(g, ...H(6.8, 2), ...sum(H(6.8, -5.5), vp), RYN.peloL, 1);
+  poligono(g, curvaSuave([H(-3.6, 4), sum(H(-2.8, -1), vp), sum(H(-3.8, -6), vp), sum(H(-2.8, -10), vp), sum(H(-4.4, -10.6), vp), sum(H(-5.4, -6), vp), sum(H(-4.8, -1), vp), H(-5.4, 3)], 3), RYN.pelo);
+  linea(g, ...H(-4, 2), ...sum(H(-3.8, -7), vp), RYN.peloS, 1);
+  // (por fuera del borde de la cara: encima la partía en dos). La inercia no lo lleva hacia la cara: con la melena
+  // echada atrás tapaba el ojo de ese lado
+  const vf: V = [Math.max(0, vp[0]), vp[1]];
+  poligono(g, curvaSuave([H(6.4, 4), sum(H(7.6, -1), vf), sum(H(7, -4.5), vf), sum(H(7.8, -7.5), vf), sum(H(6.4, -7.8), vf), sum(H(6, -4.5), vf), sum(H(6.4, -1.4), vf), H(5.8, 3)], 3), RYN.pelo);
+  linea(g, ...H(6.8, 2), ...sum(H(6.8, -5.5), vf), RYN.peloL, 1);
   return { boca: H(3, -3.4) };
 }
 

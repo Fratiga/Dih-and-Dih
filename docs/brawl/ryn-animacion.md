@@ -62,5 +62,7 @@ Tus correcciones del 24-dic-2026:
   - **Cejas:** finas, de castaño medio y separadas del ojo.
   - **Barbilla y gargantilla:** la gargantilla se dibuja antes que la cabeza, que sube un poco, así que la barbilla ya no queda tapada.
 
+- **«En el 2 la posición de los ojos la hace ver medio deforme; en el 3 y el 4 la cara está horrible».** La causa era la técnica: cada rasgo se giraba con la inclinación de la cabeza y, a tan pocos píxeles, se deformaba (los ojos a distinta altura, un ojo enorme, la sonrisa torcida). Ahora la cara es una **plantilla dibujada a mano píxel a píxel** (`CARA_BASE` en `ryn-piezas.ts`): once por doce píxeles de tres cuartos, recta. La inclinación solo la sube o la baja un píxel, y cada expresión cambia solo sus píxeles (párpados, ceño, boca). Además, el mechón del otro lado ya no se mete en la cara con la inercia, que en la orden le tapaba un ojo.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 
