@@ -1,0 +1,118 @@
+# Laia: propuesta de kit · pendiente de tu aprobación (24-dic-2026)
+
+Se escribió aparte de [juego-de-pelea.md](../juego-de-pelea.md) porque la sesión de Hooey edita ese documento estos días. Cuando la apruebes, pasa a su sección «Propuestas de kit».
+
+Cada elemento dice de dónde sale. Lo marcado **sin fuente** no está en la ficha, la crónica ni la carta, y necesita tu decisión.
+
+**Fuentes:**
+- **La ficha de jugador (Supabase):**
+  - Laia Kieff, cambiante, pícaro Inquisitivo de nivel 7, «He/Him».
+  - Destreza 18, Sabiduría 18, Carisma 16, Fuerza 14, Constitución 14, Inteligencia 12. PV 46 y CA 12.
+  - Armas: dos estoques, espada corta, daga, «daga cool» (perforante), ballesta de mano y honda con 4 piedritas.
+  - Competencias: Sigilo, Percepción, Persuasión y Perspicacia. Herramientas de ladrón.
+  - Su lista de rasgos está vacía, así que los de clase salen del pícaro Inquisitivo de nivel 7 y del cambiante.
+- **La bio** (`data/personajes.js`): criado en una familia de ladrones, quiere entender las emociones propias y ajenas.
+- **La crónica** (`data/cronologia-b.js`):
+  - roba las llaves con Ryn sin que nadie lo note;
+  - Harrow y Dexter lo quieren estudiar, y Dexter lo obliga a tomar su forma básica;
+  - en la Grieta se ve en su forma base, sin rasgos, y la imagen lo deja marcado.
+- **La carta de Triunfos:** «toma la forma de otra unidad» (copia su ataque y su vida) y «tiene las manos largas» (roba al atacar).
+- **Tus retratos** (`assets/rosterimagenes/Laia.png` y `Laiapick.png`):
+  - melena larga y lisa que le tapa media cara;
+  - ojos negros almendrados, sin iris;
+  - oreja algo puntiaguda;
+  - cuello de pelo o piel con mechones.
+  
+  En el retrato de elegirlo la cara se le rompe en pedazos que dejan ver otros ojos debajo.
+
+## Estilo de pelea
+
+Rápido, preciso y tramposo. Pega poco de frente y mucho por la espalda. Entra, pincha y sale. El cuerpo a cuerpo es de esgrima, con dos estoques.
+
+- **Peso:** ligero. Sale despedido antes que los demás. *Fuente: Constitución 14, 46 PV, CA 12.*
+- **Velocidad:** la más alta del elenco al andar y al correr, y buen control en el aire. *Fuente: Destreza 18.*
+- **Golpes:**
+  - Ligero, Medio y los aéreos: estoques. Estocadas rápidas que no llegan muy lejos.
+  - Medio: la doble estocada, con un estoque en cada mano.
+  - Fuerte: una estocada a fondo que cruza medio escenario (la «fente» de esgrima).
+  - Los golpes bajos, con la espada corta.
+  
+  Todos perforantes o cortantes: contra Hooey hacen un 25 % menos. *Fuente: estoque (2), espada corta y «daga cool» de su ficha.*
+- **Sin ballesta.** La ballesta de mano es la identidad de Cassius, así que se queda fuera, como las saetas de Dexter con él. *Decisión mía: dime si la quieres.*
+
+## Mecánica propia: Ataque furtivo
+
+Sus golpes hacen un 50 % más de daño y aturden más cuando:
+- **el rival le da la espalda;**
+- **el rival está ocupado:** atacando a otro o recuperándose de un golpe fallado;
+- **un aliado de Laia está pegado al rival** (en partidas por equipos);
+- **sale de su escondite** (ver Esconderse);
+- **el rival está leído** (ver Leer las intenciones).
+
+Un destello pequeño en el estoque avisa de que el golpe va a ser furtivo. Sin eso, es un esgrimista flojo.
+
+*Fuente:*
+- el Ataque furtivo del pícaro, que exige ventaja o un aliado junto al objetivo;
+- la Lucha perspicaz del Inquisitivo, que da el ataque furtivo leyendo al rival.
+
+## Especiales
+
+Movimientos según la regla del elenco: hacia delante ↓↘→, de lado ↓↙←, hacia arriba ↓↘→↗ y en el sitio ↓·↓.
+
+- **Neutral, Honda (↓↘→):** lanza una piedrita en arco. Hace poco daño y corta lo que esté haciendo el rival. Lleva 4 piedras y recupera una cada 4 segundos.
+  - Potenciado: tres piedras en abanico.
+  
+  *Fuente: «honda, 4 piedritas» de su ficha.*
+- **Lado, Leer las intenciones (↓↙←):** se queda medio segundo mirando al rival.
+  - Si el rival le ataca en ese momento, se aparta y aparece a su espalda con una estocada furtiva. Es un contraataque.
+  - Si no pasa nada, el rival queda leído 4 segundos: el siguiente golpe que le dé es furtivo.
+  - Se diferencia del «Estudiar a la presa» de Torvrena en que lo suyo es un contraataque. Torvrena solo marca.
+  
+  *Fuente: Lucha perspicaz (Perspicacia contra Engaño) del Inquisitivo y su competencia en Perspicacia.*
+- **Arriba, Estocada al cielo (↓↘→↗):** su recuperación. Salta en diagonal con los dos estoques por delante. Una vez por vuelo, como todos.
+  - Potenciado: llega más alto y hace dos tajos.
+  
+  *Fuente: los estoques y la Destreza. La forma del movimiento no tiene fuente: hace falta una recuperación.*
+- **Abajo, Esconderse (↓·↓):** se funde con el fondo y queda casi invisible unos segundos; solo se ve un rielar.
+  - El primer golpe que dé al salir es furtivo.
+  - Recibir un golpe, agarrar o pasar 4 segundos lo descubre.
+  - Potenciado: dura más y no lo descubre el primer golpe que recibe.
+  
+  *Fuente: Acción astuta (esconderse como acción adicional) y su competencia en Sigilo; en la crónica, roba las llaves sin que lo vean.*
+
+## Agarres
+
+- **Agarre especial, Forma ajena (Ligero y Medio con el rival agarrado):** le toca la cara y toma su forma durante 8 segundos.
+  - Se ve como el rival, pero con sus ojos negros de cambiante: es el detalle que lo delata.
+  - Sus Ligero, Medio, Fuerte y aéreos pasan a ser los del rival, con el peso y la velocidad de Laia.
+  - Al acabar, la cara se le rompe en pedazos, como en tu retrato de elegirlo, y vuelve a ser él.
+  
+  *Fuente: Cambiaformas (cambiante) y la carta, «toma la forma de otra unidad» y copia su ataque.*
+- **Manos largas (Ligero con el rival agarrado):** en lugar del golpe corto, le roba medio segmento de medidor y se lo queda.
+  
+  *Fuente: la carta, «tiene las manos largas», la familia de ladrones y las herramientas de ladrón.*
+- Los lanzamientos, flojos: no tiene la fuerza de Torvrena ni la de Hooey. *Fuente: Fuerza 14.*
+
+## Pasivas
+
+- **Esquiva asombrosa:** una vez cada 8 segundos, el primer golpe que recibe le hace la mitad de daño y de retroceso. Lo ves porque se gira en el último momento. *Fuente: rasgo del pícaro de nivel 5.*
+- **Evasión:** los golpes de área (ondas, estallidos, como la onda de la definitiva de Hooey) le hacen la mitad de daño. *Fuente: rasgo del pícaro de nivel 7.*
+
+## Burla
+
+**Sin fuente.** Propuesta: imita la pose de reposo del rival, burlándose. Sin efecto, como la de Torvrena.
+
+## Definitiva: «Por la espalda»
+
+Desaparece, aparece detrás del rival leído (o del más cercano) y le da una ráfaga de estocadas con los dos estoques. Todas cuentan como furtivas. Remata con una doble estocada que lo lanza.
+
+*Fuente: Ataque furtivo, Acción astuta y los estoques.*
+
+**Alternativa que depende de ti, porque toca lore:** «Sin rasgos». La cara se le rompe y, durante unos segundos, pelea en su forma base sin rasgos, la que vio en la Grieta, con todos sus golpes furtivos. Es potente, pero en la crónica esa imagen lo marcó, así que no la uso sin que lo digas.
+
+## Decisiones que te tocan
+
+1. Qué copia **Forma ajena**.
+2. La **definitiva**.
+3. La **animación de referencia**: la estocada a fondo (el Fuerte) o la transformación de Forma ajena.
+4. Los **colores**: tus retratos son a línea, sin color, y la ficha no tiene descripción física.
