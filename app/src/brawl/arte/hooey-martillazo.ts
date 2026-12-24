@@ -12,6 +12,8 @@ import {
   brazoHooey, capaCuello, capaHooey, caraHooey, esquirlas, grietas, manoHooey, martilloHooey, masa, piernaHooey, sombreroHooey, vibra,
 } from "./hooey-piezas.ts";
 import type { CaraHooey, Elipse, ManoHooey } from "./hooey-piezas.ts";
+import { HOO, puntosElipse } from "./hooey-piezas.ts";
+import { disco, poligono } from "./pixel.ts";
 
 const gr = (x: number) => (x * Math.PI) / 180;
 
@@ -29,7 +31,11 @@ export interface PoseH {
   pL: [V, V, V, V]; pD: [V, V, V, V];                       // cadera, rodilla, pie, punta
   capa?: V;                                                 // vuelo del bajo de la capa
   sombrero?: { ang?: number; punta?: V; alza?: number };    // inclinación extra (grados), doblez de la punta, separación
-  martillo?: { ang: number; cara?: number; detras?: boolean };   // en la mano D; ang en grados
+  // el martillo: en la mano D (o en la L), a dos manos salvo «una»; ang en grados (del puño a la cabeza)
+  martillo?: { ang: number; cara?: number; detras?: boolean; mano?: "D" | "L"; una?: boolean; suelto?: V };
+  panzaLlena?: number;
+  gordo?: number;                                           // el brazo cercano hinchado (el Pulso)                                      // tiene a alguien dentro (Tragar): la barriga se hincha y se le ve la sombra
+  bLDelante?: boolean;                                      // el brazo lejano pasa por delante del cuerpo (agarrar, cubrirse)
   efectos?: (g: CanvasRenderingContext2D, m: MarcasH) => void;
   fondo?: (g: CanvasRenderingContext2D, m: MarcasH) => void;
 }
@@ -60,16 +66,20 @@ export function pintarPoseH(g: CanvasRenderingContext2D, p: PoseH, m: MarcasH): 
   const C = Pq(p.C), N = Pq(p.N), cab = Pq(p.cab), inc = gr(p.inc);
   const { partes, centro, rx, ry } = partesMasa(p);
   m.centro = centro;
+  const enL = p.martillo?.mano === "L";
   const mart = () => {
     if (!p.martillo) return;
-    const r = martilloHooey(g, Pq(p.bD.m), gr(p.martillo.ang), p.martillo.cara ?? 1);
+    // suelto: el martillo en el suelo o en el aire, lejos de las manos (lanzado, caído)
+    const desde = p.martillo.suelto ? Pq(p.martillo.suelto) : Pq(enL ? p.bL.m : p.bD.m);
+    const r = martilloHooey(g, desde, gr(p.martillo.ang), p.martillo.cara ?? 1, p.martillo.una || p.martillo.suelto ? 1.5 : 6);
     m.cabezaMartillo = r.centro; m.golpe = r.golpe;
   };
   if (p.martillo?.detras) mart();
   capaHooey(g, N, C, ry, p.capa ?? [0, 0]);
-  brazoHooey(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo);
+  if (!p.bLDelante) brazoHooey(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo);
   piernaHooey(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   masa(g, partes, [sum(centro, [-ry * 0.3, rx * 0.25]), sum(centro, [ry * 0.2, rx * 0.45])]);
+  if (p.panzaLlena) panza(g, centro, ry, p.panzaLlena);
   piernaHooey(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   m.boca = caraHooey(g, cab, inc, p.cara).boca;
   // el cuello de la capa: del broche, bajo el morro, a la nuca
@@ -86,9 +96,18 @@ export function pintarPoseH(g: CanvasRenderingContext2D, p: PoseH, m: MarcasH): 
   const base = sum(sum(cab, por(d, -0.6)), por(u, 7.2 + (s.alza ?? 0)));
   sombreroHooey(g, base, angS, s.punta ?? [0, 0]);
   if (!p.martillo?.detras) mart();
-  // la mano lejana, que también agarra el mango, se ve sobre él
-  if (p.martillo) manoHooey(g, Pq(p.bL.m), uni(res(Pq(p.bL.m), Pq(p.bL.c))), false, p.bL.tipo);
-  brazoHooey(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo);
+  if (p.bLDelante) brazoHooey(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo);
+  // la mano lejana, que también agarra el mango, se ve sobre él (a dos manos)
+  else if (p.martillo && !p.martillo.una && !p.martillo.suelto && !enL) manoHooey(g, Pq(p.bL.m), uni(res(Pq(p.bL.m), Pq(p.bL.c))), false, p.bL.tipo);
+  brazoHooey(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo, p.gordo ?? 1);
+}
+
+/* La barriga llena: el que se ha tragado se ve como una sombra dentro de la masa, con burbujas alrededor */
+function panza(g: CanvasRenderingContext2D, c: V, ry: number, k: number): void {
+  const r = Math.max(5, ry * 0.75 * k);
+  poligono(g, puntosElipse({ c: sum(c, [1, 2]), rx: r, ry: r * 1.15, ang: 0.3 }, 18), HOO.slimeN);
+  poligono(g, puntosElipse({ c: sum(c, [0, 1]), rx: r * 0.55, ry: r * 0.7, ang: 0.3 }, 14), "#1d4520");
+  for (const [dx, dy] of [[-r * 0.8, -r * 0.6], [r * 0.7, r * 0.5], [r * 0.2, -r * 1.1]] as V[]) { disco(g, c[0] + dx, c[1] + dy, 1, HOO.slimeL); }
 }
 
 export function conceptoH(p: PoseH): Concepto {
@@ -111,7 +130,10 @@ export function mezclaH(a: PoseH, b: PoseH, k: number, nombre = `${a.nombre} →
     bL: mbH(a.bL, b.bL, k), bD: mbH(a.bD, b.bD, k), pL: mpH(a.pL, b.pL, k), pD: mpH(a.pD, b.pD, k),
     capa: mv(a.capa ?? [0, 0], b.capa ?? [0, 0], k),
     sombrero: { ang: mn(a.sombrero?.ang ?? -8, b.sombrero?.ang ?? -8, k), punta: mv(a.sombrero?.punta ?? [0, 0], b.sombrero?.punta ?? [0, 0], k), alza: mn(a.sombrero?.alza ?? 0, b.sombrero?.alza ?? 0, k) },
-    martillo: a.martillo && b.martillo ? { ang: mn(a.martillo.ang, b.martillo.ang, k), cara: c.martillo?.cara, detras: c.martillo?.detras } : c.martillo,
+    martillo: a.martillo && b.martillo && (a.martillo.mano ?? "D") === (b.martillo.mano ?? "D") && !a.martillo.suelto === !b.martillo.suelto
+      ? { ...c.martillo!, ang: mn(a.martillo.ang, b.martillo.ang, k), suelto: a.martillo.suelto && b.martillo.suelto ? mv(a.martillo.suelto, b.martillo.suelto, k) : undefined }
+      : c.martillo,
+    panzaLlena: mn(a.panzaLlena ?? 0, b.panzaLlena ?? 0, k), gordo: mn(a.gordo ?? 1, b.gordo ?? 1, k),
   };
 }
 

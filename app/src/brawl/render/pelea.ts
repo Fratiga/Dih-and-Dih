@@ -325,6 +325,20 @@ export class EscenaPelea extends Phaser.Scene {
         this.chispas.explode(24, x, y);
         cam.shake(160, 0.008);
         break;
+      // Hooey: entrar en furia (y la onda de la definitiva), la tirada de Magia salvaje y tragar
+      case "furia":
+        if (e.fuerza === 2) { this.polvo.explode(20, x, y); cam.shake(220, 0.012); this.destellos.push({ x, y: y - 4, r: 60, vida: 18, max: 18, color: 0xffd27a, anillo: true }); SON.guardiaRota(); }
+        else if (e.fuerza === 1) { this.destellos.push({ x, y, r: 30, vida: 16, max: 16, color: 0xff5a3a, anillo: true }); cam.shake(120, 0.006); SON.armadura(); }
+        break;
+      case "magia":
+        this.destellos.push({ x, y, r: 22, vida: 14, max: 14, color: 0xb89cf0, anillo: true });
+        this.chispas.explode(10, x, y);
+        SON.estudio();
+        break;
+      case "traga":
+        this.destellos.push({ x, y, r: e.fuerza === 1 ? 8 : 14, vida: 8, max: 8, color: 0x8ddc66, anillo: true });
+        SON.agarre();
+        break;
       case "virote":
         SON.virote();
         this.chispas.explode(3, x, y);
@@ -411,7 +425,8 @@ export class EscenaPelea extends Phaser.Scene {
     if (i === 0) usarRivales(this.p.luchadores);
     const g = this.gLuchadores[i], marca = this.marcas[i].img, datos = this.textoDatos[i];
     g.clear();
-    const oculto = l.estado === "ko" || l.estado === "fuera";
+    // el tragado por Hooey no se ve: está dentro de él (se le ve la sombra en la barriga)
+    const oculto = l.estado === "ko" || l.estado === "fuera" || l.marcas.some((m) => m.tipo === "tragado");
     marca.setVisible(!oculto);
     datos.img.setVisible(!oculto && this.verDatos);
     if (oculto) { this.sprites[i]?.img.setVisible(false); return; }
@@ -609,6 +624,31 @@ export class EscenaPelea extends Phaser.Scene {
         if (pr.perfora) g.fillStyle(0xffe08a, 0.8).fillCircle(x + ux * 3, y + uy * 3, 2);
         continue;
       }
+      // Hooey (Magia salvaje): el espíritu, el rayo de luz y el martillo que vuelve
+      if (pr.tag === "espiritu") {
+        const x = pr.x / U, y = pr.y / U, a = this.p.tick / 5;
+        g.fillStyle(0x9a7ad8, 0.3).fillCircle(x - pr.vx / U * 3, y - pr.vy / U * 3, 5);
+        g.fillStyle(0xb89cf0, 0.85).fillCircle(x, y + Math.sin(a) * 1, 5);
+        g.fillStyle(0xe8dcff, 1).fillRect(x - 2, y - 2, 1, 2).fillRect(x + 1, y - 2, 1, 2);
+        g.fillStyle(0xb89cf0, 0.7).fillTriangle(x - 4, y + 3, x + 4, y + 3, x + Math.sin(a) * 3, y + 9);
+        continue;
+      }
+      if (pr.tag === "rayo") {
+        const x = pr.x / U, y = pr.y / U, vl = Math.hypot(pr.vx, pr.vy) || 1, ux = pr.vx / vl, uy = pr.vy / vl;
+        g.lineStyle(5, 0xfff1b8, 0.35).lineBetween(x - ux * 18, y - uy * 18, x + ux * 4, y + uy * 4);
+        g.lineStyle(2, 0xffffff, 1).lineBetween(x - ux * 14, y - uy * 14, x + ux * 4, y + uy * 4);
+        continue;
+      }
+      if (pr.tag === "martillo") {
+        // gira mientras vuela: mango de madera y cabeza de hierro
+        const x = pr.x / U, y = pr.y / U, a = this.p.tick / 2.2, c = Math.cos(a), s2 = Math.sin(a);
+        g.lineStyle(3, 0x5b3a1c, 1).lineBetween(x - c * 10, y - s2 * 10, x + c * 6, y + s2 * 6);
+        g.lineStyle(2, 0x8c5a30, 1).lineBetween(x - c * 10, y - s2 * 10, x + c * 6, y + s2 * 6);
+        g.fillStyle(OSCURO, 1).fillRect(x + c * 8 - 5, y + s2 * 8 - 5, 10, 10);
+        g.fillStyle(0x8f99aa, 1).fillRect(x + c * 8 - 4, y + s2 * 8 - 4, 8, 8);
+        g.fillStyle(0xcdd5e1, 1).fillRect(x + c * 8 - 4, y + s2 * 8 - 4, 8, 2);
+        continue;
+      }
       if (pr.efecto === "marcar") {
         // la Marca del cazador: una bola de luz verde dorada que gira, con su estela
         const x = pr.x / U, y = pr.y / U, a = this.p.tick / 4;
@@ -668,6 +708,16 @@ export class EscenaPelea extends Phaser.Scene {
         m.fillStyle(0x2a2733, 1).fillRect(90, 34, 50, 2);
         // amarillo con mucho coraje, naranja a medias, rojo con poco y gris en pánico (sim/kits.ts, el coraje)
         m.fillStyle(l.recursos.panico ? 0x6a6575 : cor < 0.3 ? 0xff5a4a : cor < 0.6 ? 0xff9a4a : 0xf4c434, 1).fillRect(90, 34, Math.round(50 * cor), 2);
+      }
+      // Hooey: la barra de furia (roja; parpadea llena; en furia, lo que le queda) y el efecto de Magia salvaje
+      if (l.recursos.furia !== undefined) {
+        const enF = (l.recursos.enFuria ?? 0) > 0;
+        const k = enF ? Math.min(1, l.recursos.enFuria / (l.recursos.fuerte ? 960 : 480)) : Math.min(1, (l.recursos.furia ?? 0) / 1000);
+        const llena = !enF && k >= 1;
+        m.fillStyle(0x2a2733, 1).fillRect(90, 30, 50, 3);
+        m.fillStyle(enF ? 0xff5a3a : llena && (p.tick >> 3) & 1 ? 0xffd27a : 0xc8402a, 1).fillRect(90, 30, Math.round(50 * k), 3);
+        const mg = enF || (l.recursos.magiaT ?? 0) > 0 ? l.recursos.magia ?? 0 : 0;
+        if (mg) for (let d = 0; d < mg; d++) m.fillStyle(0xb89cf0, 1).fillRect(90 + d * 4, 25, 2, 3);
       }
       const ret = this.retratos[i], arteR = ARTE[l.pj];
       if (ret && arteR) {

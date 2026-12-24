@@ -20,6 +20,9 @@ import { conceptoDeFotograma } from "./cassius-disparo.ts";
 import { cabezaCassius, ponchoCassius, secuaz, usarPaletaC, usarTiempoC, usarVientoC } from "./cassius-piezas.ts";
 import type { Secuaz } from "./cassius-piezas.ts";
 import { contornear, crearLienzos } from "./pixel.ts";
+import { anotarEstadoH, conceptoDeFotogramaH, dibujoAtrapadoH, dibujoDerrotaH, dibujoEntradaH, dibujoHooey, dibujoVictoriaH } from "./hooey-repertorio.ts";
+import type { DibujoH } from "./hooey-repertorio.ts";
+import { caraHooey, masa, sombreroHooey } from "./hooey-piezas.ts";
 import { CONTORNO } from "./torvrena-fuerte.ts";
 import type { ArteDatos } from "./esqueleto.ts";
 
@@ -288,11 +291,90 @@ const cassiusArte: ArtePersonaje = {
   mano() { return null; },
 };
 
-export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte, cassius: cassiusArte };
+/* ---------- Hooey (arte/hooey-repertorio.ts, arte/hooey-martillazo.ts, arte/hooey-piezas.ts) ---------- */
+const dibujosH = new WeakMap<Luchador, { c: Concepto; giro: number; espejo: boolean; tick: number }>();
+function dibujoDeHooey(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto; giro: number; espejo: boolean } | null {
+  const ya = dibujosH.get(l);
+  if (ya && ya.tick === tick) return ya;
+  let d: DibujoH | null = null;
+  const enMomento = momento.cuenta > 0 || (momento.fin >= 0 && l.estado !== "ko" && l.estado !== "fuera");
+  if (momento.cuenta > 0) d = dibujoEntradaH(150 - momento.cuenta);
+  else if (enMomento) d = momento.ganadores.includes(l.idx) ? dibujoVictoriaH(momento.fin) : dibujoDerrotaH(momento.fin);
+  if (!d) {
+    if (l.estado !== "caminar" && l.estado !== "correr") arranque.delete(l);
+    const trampa = l.marcas.find((m) => m.tipo === "atrapado");
+    if (trampa && (l.estado === "quieto" || l.estado === "caminar")) d = dibujoAtrapadoH(Math.max(0, 50 - trampa.t));
+    else d = dibujoHooey(l, golpe, (ciclo) => fase(l, ciclo, 0.25));
+  }
+  if (!d) return null;
+  const c = conceptoDeFotogramaH(d.f);
+  const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, espejo: !!d.espejo, tick };
+  dibujosH.set(l, r);
+  return r;
+}
+/* Lo que se ve de la furia y de la Magia salvaje (sim/kits.ts), encima del cuerpo: el vapor de la furia, el anillo del
+   escudo necrótico, las espinas, las luces que lo protegen y las enredaderas a sus pies */
+function magiaHooey(g: CanvasRenderingContext2D, l: Luchador, tick: number): void {
+  const R = l.recursos, furia = (R.enFuria ?? 0) > 0, m = furia || (R.magiaT ?? 0) > 0 ? R.magia ?? 0 : 0;
+  const cx = 64, pie = 104;
+  if (furia) {
+    for (let i = 0; i < 3; i++) {
+      const k = ((tick + i * 9) % 27) / 27, x = cx + 2 + Math.sin(tick / 7 + i * 2) * 4, y = pie - 52 - k * 16;
+      g.globalAlpha = 0.6 * (1 - k); g.fillStyle = "#ff8a6a"; g.fillRect(Math.round(x), Math.round(y), 2, 2); g.globalAlpha = 1;
+    }
+  }
+  if ((R.escudo ?? 0) > 0) {
+    g.strokeStyle = "#8a5acb"; g.globalAlpha = 0.55; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(cx, pie - 24, 22, 28, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+  }
+  if (m === 5) for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2, x = cx + Math.cos(a) * 17, y = pie - 22 + Math.sin(a) * 20;
+    g.fillStyle = "#d8f0a0"; g.fillRect(Math.round(x), Math.round(y), 1, 2); g.fillRect(Math.round(x + Math.cos(a) * 2), Math.round(y + Math.sin(a) * 2), 1, 1);
+  }
+  if (m === 6) for (let i = 0; i < 4; i++) {
+    const a = tick / 14 + (i * Math.PI) / 2, x = cx + Math.cos(a) * 20, y = pie - 28 + Math.sin(a) * 8;
+    g.fillStyle = "#fff6c8"; g.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); g.fillRect(Math.round(x), Math.round(y) - 1, 1, 3);
+  }
+  if (m === 7) for (let i = 0; i < 6; i++) {
+    const x = cx - 26 + i * 10 + ((i * 7) % 3), h = 3 + ((tick >> 3) + i) % 3;
+    g.fillStyle = "#3f9a42"; g.fillRect(x, pie - h, 1, h); g.fillStyle = "#f29ad8"; g.fillRect(x - 1, pie - h - 1, 2, 2);
+  }
+}
+const hooeyArte: ArtePersonaje = {
+  ANCHO: 128, ALTO: 112, OX: 64, OY: 104,
+  dibujar(g, l, golpe, tick) {
+    tickActual = tick;
+    anotarEstadoH(l);
+    const d = dibujoDeHooey(l, golpe, tick);
+    if (!d) return;
+    g.save(); g.translate(d.c.dx ?? 0, 0); d.c.cuerpo(g); g.restore();
+  },
+  detras(g, l, golpe, tick, paleta) {
+    const d = dibujoDeHooey(l, golpe, tick);
+    if (d) capa(g, d.c, "fondo", paleta);
+  },
+  encima(g, l, golpe, tick, paleta) {
+    const d = dibujoDeHooey(l, golpe, tick);
+    if (d) capa(g, d.c, "efectos", paleta);
+    magiaHooey(g, l, tick);
+  },
+  retrato(g) {
+    const lz = crearLienzos(32, 32);
+    masa(lz.ga, [{ c: [15, 30], rx: 13, ry: 10, ang: 0 }, { c: [14, 23], rx: 10.5, ry: 8, ang: 0 }, { c: [21, 22], rx: 5.6, ry: 4.2, ang: 0 }]);
+    caraHooey(lz.ga, [14, 23], 0, {});
+    sombreroHooey(lz.ga, [13, 15.5], -0.14, [0, 0]);
+    contornear(lz, g, CONTORNO);
+  },
+  giro(l, golpe) { return dibujoDeHooey(l, golpe, tickActual)?.giro ?? 0; },
+  mano() { return null; },
+};
+
+export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte, cassius: cassiusArte, hooey: hooeyArte };
 
 /* Para revisar (grabador y hoja de evaluación): el nombre del dibujo de Torvrena que se ve en este fotograma */
 export function nombreDibujo(l: Luchador, golpe: Golpe | null): string {
   if (l.pj === "cassius") return dibujosC.get(l)?.c.nombre ?? "";
+  if (l.pj === "hooey") return dibujosH.get(l)?.c.nombre ?? "";
   if (l.pj !== "torvrena") return "";
   if (enFuerte(l)) return dibujoFuerte(l.golpeT).nombre.replace(/^\d\. /, "");
   if (enCaza(l)) return dibujoCaza(l.golpeT).nombre;

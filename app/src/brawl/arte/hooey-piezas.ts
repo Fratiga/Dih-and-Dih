@@ -151,21 +151,22 @@ export function capaCuello(g: CanvasRenderingContext2D, garganta: V, nuca: V, ho
    Sin codo marcado ni dedos finos: tubos de gelatina que adelgazan un poco hacia la mano, y una manopla de tres
    dedos gordos. El cercano lleva un borde más oscuro para separarse del cuerpo, que es del mismo verde. */
 export type ManoHooey = "puno" | "agarre" | "abierta";
-export function brazoHooey(g: CanvasRenderingContext2D, h: V, c: V, m: V, cerca: boolean, tipo: ManoHooey = "puno"): void {
-  const base = cerca ? HOO.slime : HOO.slimeS, sombra = cerca ? HOO.slimeS : HOO.slimeN;
-  if (cerca) { miembro(g, h, c, 4.1, 3.7, HOO.slimeN, HOO.slimeN, null); miembro(g, c, m, 3.7, 3.3, HOO.slimeN, HOO.slimeN, null); }
-  miembro(g, h, c, 3.3, 2.9, base, sombra, cerca ? HOO.slimeL : null, 0.6);
-  miembro(g, c, m, 2.9, 2.6, base, sombra, cerca ? HOO.slimeL : null, 0.4);
-  manoHooey(g, m, uni(res(m, c)), cerca, tipo);
+/* gordo: el brazo se hincha (el Pulso: el triple de grueso) */
+export function brazoHooey(g: CanvasRenderingContext2D, h: V, c: V, m: V, cerca: boolean, tipo: ManoHooey = "puno", gordo = 1): void {
+  const base = cerca ? HOO.slime : HOO.slimeS, sombra = cerca ? HOO.slimeS : HOO.slimeN, k = gordo;
+  if (cerca) { miembro(g, h, c, 4.1 * k, 3.7 * k, HOO.slimeN, HOO.slimeN, null); miembro(g, c, m, 3.7 * k, 3.3 * k, HOO.slimeN, HOO.slimeN, null); }
+  miembro(g, h, c, 3.3 * k, 2.9 * k, base, sombra, cerca ? HOO.slimeL : null, 0.6 * k);
+  miembro(g, c, m, 2.9 * k, 2.6 * k, base, sombra, cerca ? HOO.slimeL : null, 0.4 * k);
+  manoHooey(g, m, uni(res(m, c)), cerca, tipo, k);
 }
-export function manoHooey(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolean, tipo: ManoHooey): void {
+export function manoHooey(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolean, tipo: ManoHooey, k = 1): void {
   const base = cerca ? HOO.slime : HOO.slimeS, sombra = cerca ? HOO.slimeS : HOO.slimeN, n: V = [-dir[1], dir[0]];
   if (tipo === "abierta") {
     for (const k of [-2.2, 0, 2.2]) { const p = sum(sum(m, por(dir, 3)), por(n, k)); disco(g, p[0], p[1], 1.3, sombra); }
     disco(g, m[0], m[1], 2.8, base);
   } else {
-    disco(g, m[0], m[1], 3.1, sombra);
-    disco(g, m[0] - 0.4, m[1] - 0.5, 2.3, base);
+    disco(g, m[0], m[1], 3.1 * k, sombra);
+    disco(g, m[0] - 0.4, m[1] - 0.5, 2.3 * k, base);
     if (tipo === "agarre") { const n2 = sum(m, por(n, 1.6)); linea(g, ...sum(n2, por(dir, -1.6)), ...sum(n2, por(dir, 1.6)), sombra, 1); }
     if (cerca) rect(g, Math.round(m[0]) - 1, Math.round(m[1]) - 2, 1, 1, HOO.slimeL);
   }
@@ -188,16 +189,18 @@ export function piernaHooey(g: CanvasRenderingContext2D, cad: V, rod: V, pie: V,
    m: la mano de abajo en el mango; ang: hacia dónde va el mango desde las manos hasta la cabeza (radianes); cara: de
    qué lado de la cabeza está la cara plana que golpea (1 o -1, el otro es el pico). Devuelve el centro de la cabeza y
    la cara que golpea, para los efectos. */
-export function martilloHooey(g: CanvasRenderingContext2D, m: V, ang: number, cara = 1): { centro: V; golpe: V } {
+/* pomo: cuánto asoma el mango por detrás de la mano (con una mano la agarra por el final y casi no asoma: si no, el
+   pomo le tapa la cara en la guardia) */
+export function martilloHooey(g: CanvasRenderingContext2D, m: V, ang: number, cara = 1, pomo = 6): { centro: V; golpe: V } {
   const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [-d[1], d[0]];
   const M = (a: number, b: number): V => sum(sum(m, por(d, a)), por(n, b));
   // mango, con el pomo abajo y el cuero donde agarra
-  poligono(g, [M(-6, -1.3), M(23, -1.3), M(23, 1.3), M(-6, 1.3)], HOO.maderaS);
-  poligono(g, [M(-6, -1.3), M(23, -1.3), M(23, 0.3), M(-6, 0.3)], HOO.madera);
+  poligono(g, [M(-pomo, -1.3), M(23, -1.3), M(23, 1.3), M(-pomo, 1.3)], HOO.maderaS);
+  poligono(g, [M(-pomo, -1.3), M(23, -1.3), M(23, 0.3), M(-pomo, 0.3)], HOO.madera);
   linea(g, ...M(8, -0.9), ...M(21, -0.9), HOO.maderaL, 1);
-  poligono(g, [M(-2.5, -1.6), M(7.5, -1.6), M(7.5, 1.6), M(-2.5, 1.6)], HOO.cuero);
+  poligono(g, [M(-Math.min(2.5, pomo), -1.6), M(7.5, -1.6), M(7.5, 1.6), M(-Math.min(2.5, pomo), 1.6)], HOO.cuero);
   for (const a of [-1, 2, 5]) linea(g, ...M(a, -1.5), ...M(a + 1.2, 1.5), HOO.cueroL, 1);
-  const pomo = M(-7, 0); disco(g, pomo[0], pomo[1], 2, HOO.hierroS); rect(g, Math.round(pomo[0]) - 1, Math.round(pomo[1]) - 1, 1, 1, HOO.hierroL);
+  const pm = M(-pomo - 1, 0); disco(g, pm[0], pm[1], 2, HOO.hierroS); rect(g, Math.round(pm[0]) - 1, Math.round(pm[1]) - 1, 1, 1, HOO.hierroL);
   // la cabeza: un bloque de hierro atravesado; la cara plana más ancha y el pico afilado al otro lado
   const c0 = 25.5, ca = cara;
   poligono(g, [M(c0 - 4.6, -6.4 * ca), M(c0 + 4.6, -6.4 * ca), M(c0 + 4.6, 6.4 * ca), M(c0 - 4.6, 6.4 * ca)], HOO.hierro);
