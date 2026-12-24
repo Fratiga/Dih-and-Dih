@@ -410,24 +410,38 @@ def perro_sabio(s):     # perrito rosado con gafas, leyendo un libro
         s.punto(19, 39 + i * 2, "#8a7a5a", 4, 1); s.punto(27, 38 + i * 2, "#8a7a5a", 4, 1)
 
 
-def fulguepardo(s):     # bestia de patas larguísimas como de araña (rodillas por encima del lomo), cuerpo azul negro y melena enorme rojiza
-    piel, melena = "#262a44", "#8a3a30"
-    lejos = osc(piel, -16)
-    s.parte(lejos, ("t", [(16, 20), (11.6, 9), (7.6, SUELO - 1)], [2, 1.4, 0.9]), ("t", [(25, 20), (30.6, 9.6), (35.6, SUELO - 1)], [2, 1.4, 0.9]))
-    s.parte(piel, ("e", 20, 20, 8, 5), ("e", 13.6, 19, 4.4, 4))
-    s.parte(piel, ("t", [(14, 20), (8, 7.4), (2.6, SUELO - 1)], [2.6, 1.8, 1]), ("t", [(26.6, 20.6), (33.6, 7.4), (40.6, SUELO - 1)], [2.6, 1.8, 1]))
-    for x in (2.6, 7.6, 35.6, 40.6):
-        s.punto(x + (1 if x > 20 else -1), SUELO - 1, "#c8c0b0")
-    s.parte(melena, ("p", [(22, 15), (24.4, 11), (26.6, 14), (29, 10.6), (31, 14), (34, 12.4), (34.6, 16.4), (37, 18), (34.4, 20.6), (36, 25), (32, 24.6),
-                           (30.6, 28.4), (28, 25), (24.6, 27.4), (24.4, 23), (21.4, 22)]))
-    for x, y in ((24.6, 14), (29, 13), (33.4, 15), (34, 22.6), (30.6, 26), (26, 24.4)):
-        s.punto(x, y, "#3a5aa0", 2, 1)
-    s.parte("#c8b8b0", ("e", 34.6, 19.6, 3, 2.8), ("t", [(36, 20), (40.6, 21.4)], [3.2, 2.2]))                           # cara pálida de perfil
-    s.parte("#3a1a1a", ("t", [(35.4, 22.4), (40, 22.8)], [1.4, 1]), plano=True)
-    s.punto(37, 22.4, "#f2ead2"); s.punto(39, 22.6, "#f2ead2")
-    s.punto(40.4, 20.6, "#2a1a1a")
-    s.ojo(35, 18.4, "#f2c14e")
-
+def fulguepardo(s):     # como el Zouwu: patas larguísimas negras y segmentadas con garras abiertas, cuerpo con escamas azuladas, melena rojiza enorme, cara azul de león chino y cola de humo rojizo
+    piel, escama, melena, cara = "#22263a", "#4e5e80", "#7a3630", "#6a8ab8"
+    s.parte("#5a2428", ("t", [(12, 15), (8, 11), (5, 6), (3, 2.4)], [3, 4.6, 4.4, 2]))                               # cola de humo
+    s.parte("#8a3a36", ("t", [(9, 12), (6, 7), (4, 3.6)], [1.2, 1.4, 1]), plano=True)
+    lejos = osc(piel, -12)
+    s.parte(lejos, ("t", [(13, 17), (9.6, 26), (11.6, 36), (10, SUELO - 1.2)], [3.4, 2.4, 1.8, 1.6]),
+            ("t", [(29, 20), (30.4, 30), (29.6, 39), (30.6, SUELO - 1.2)], [3, 2.2, 1.8, 1.6]))
+    s.parte(piel, ("e", 20, 16.4, 10.6, 5), ("e", 28, 19, 6, 6),
+            ("t", [(15, 17), (8.6, 24.6), (12.4, 34.6), (10.6, SUELO - 1.2)], [5.4, 3.4, 2.4, 2]),                    # trasera: muslo alto y corvejón atrás
+            ("t", [(31, 21), (33.6, 31), (32.6, 39.6), (34, SUELO - 1.2)], [4, 2.8, 2.2, 2]))                         # delantera, larga
+    for x, y in ((11.6, 27), (12, 31), (32.4, 29), (33.2, 33.6), (32.8, 38)):                                         # anillos de las patas
+        s.punto(x, y, osc(piel, 22), 2, 1)
+    for x0 in (10.6, 34, 10, 30.6):                                                                                    # garras abiertas
+        s.punto(x0 - 2, SUELO - 1, "#3a3a44"); s.punto(x0 + 1.4, SUELO - 1, "#3a3a44"); s.punto(x0 + 2.6, SUELO - 1.4, "#8a8a94")
+    for x, y in ((18, 13.6), (21.6, 13), (25, 14), (28.4, 15.6), (23.6, 17.6), (27, 19.6), (30.6, 18.6)):              # escamas como plumas
+        s.parte(escama, ("p", [(x - 1.8, y - 1), (x + 1.6, y), (x - 0.6, y + 1.8)]), plano=True)
+    s.parte(melena, ("p", [(28, 11), (30.4, 7), (32.6, 10), (35, 5.6), (37.6, 9), (40.4, 6.6), (41.6, 11), (44, 13), (42, 16.6),
+                           (43.4, 26), (41.4, 25), (41.6, 31), (39, 28.4), (38.4, 35.4), (36, 30.4), (34, 36.6), (32.6, 30.6), (30, 34), (29.6, 28), (26.6, 25.4)]))
+    for (x0, y0), (x1, y1), c in (((31, 12), (30.4, 24), "#a8524a"), ((34.6, 9), (33.6, 21), "#a8524a"), ((33, 26), (33.6, 34), "#5a2420"),
+                                  ((37, 27), (37.6, 33), "#a8524a"), ((30.6, 26), (30.6, 31.6), "#5a2420"), ((40.4, 24), (40.6, 29.4), "#5a2420"), ((28.4, 14), (28, 22), "#5a2420")):
+        s.parte(c, ("l", [(x0, y0), (x1, y1)], 1), plano=True)
+    for x, y in ((31.6, 18), (35.6, 25), (29.4, 24)):
+        s.punto(x, y, "#4a6aa0", 2, 1)
+    s.parte(cara, ("e", 38.6, 18.6, 5, 4.6), ("t", [(41.4, 19.6), (45.6, 21)], [4.4, 3.2]))                            # cara azul de león chino, grande
+    s.parte(osc(cara, -26), ("t", [(36, 14.6), (40.6, 14)], [1.6, 1.2]), plano=True)                                    # ceño
+    s.parte("#2a1a2a", ("t", [(39.4, 22.6), (45, 23)], [2.2, 1.6]), plano=True)
+    for x in (40.2, 42, 43.8):
+        s.punto(x, 22.2, "#f2ead2"); s.punto(x + 0.6, 23.6, "#f2ead2")
+    s.parte("#d8b04a", ("t", [(36.4, 14), (34.6, 9.6), (36.6, 7)], [1, 0.9, 0.7]), ("t", [(39.4, 13.6), (40, 9.4), (42.4, 7.6)], [1, 0.9, 0.7]), plano=True)   # antenas
+    s.parte("#d8b04a", ("t", [(44.6, 21.6), (46.6, 24.4), (46, 28), (44, 30)], [0.9, 0.9, 0.8, 0.6]), plano=True)             # bigote que cuelga
+    s.punto(37, 16.6, "#f2c14e", 3, 2); s.punto(38, 16.6, "#1c1414", 1, 2)
+    s.punto(45.4, 19.6, "#1c2030")
 
 def guillotina(s):      # la gata gorda de Mewgenics: cuerpo de huevo gris azulado, panza clara, cejas gruñonas y bigote rizado
     piel, panza, negro = "#5e6e78", "#a2a2a4", "#1c1820"
