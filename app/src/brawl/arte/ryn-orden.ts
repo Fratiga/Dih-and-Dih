@@ -110,7 +110,7 @@ export const APLOMO: PoseR = {
   nombre: "1. Aplomo",
   texto: "Erguida y de tres cuartos de frente, con la barbilla alta, se echa la melena atrás con una mano; la daga cuelga en la otra, junto a la falda. Las piernas algo abiertas y el peso en la de atrás: se coloca para que la miren. Silueta alta y estrecha.",
   C: [0, -24], W: [0.5, -31], N: [0, -40.5], cab: [1, -47], inc: -10, frente: 1,
-  cara: { ojos: "entornados", boca: "seria" }, pelo: [-3, -1],
+  cara: { ojos: "entornados", boca: "seria" }, pelo: [-6, -3],   // la melena, echada atrás por la mano
   // de tres cuartos, el hombro cercano queda en el lado de atrás del torso y el lejano en el de delante
   // el codo bien atrás y la mano en la coronilla: más adelante, la manga cruzaba la mejilla
   bD: { h: [-3.5, -39], c: [-11, -45], m: [-7.5, -55], tipo: "abierta", caida: [-1, 1] },
@@ -126,7 +126,7 @@ export const GESTO: PoseR = {
   nombre: "2. Gesto",
   texto: "El pecho de frente y el brazo cercano arriba y atrás con el índice en alto, como quien va a señalar desde un escenario; la daga se adelanta de contrapeso. Un pie avanza de puntillas y la barbilla sube: toma aire. Silueta retorcida hacia atrás.",
   C: [-1, -24], W: [-1.5, -31], N: [-3, -40], cab: [-2, -46.5], inc: -16, frente: 1.2,
-  cara: { ojos: "entornados", ceno: true, boca: "seria" }, pelo: [2, 0],
+  cara: { ojos: "entornados", ceno: true, boca: "seria" }, pelo: [-3, 1],   // cae hacia atrás al echarse atrás
   // el brazo sube por detrás de la cabeza y la manga cae hacia la espalda: por delante tapaba la cara
   // la mano bien por encima de la cabeza (la cabeza no se encoge con la estatura y el brazo sí)
   bD: { h: [-6, -39], c: [-11, -47], m: [-11.5, -57], tipo: "senala", caida: [-1, 0.3] },
@@ -142,7 +142,7 @@ export const ORDEN: PoseR = {
   nombre: "3. Orden",
   texto: "Se lanza hacia delante con el brazo estirado del todo, señalando al rival; la pierna de atrás se estira y la daga se va atrás de contrapeso. Abre la boca y la palabra sale con la magia: anillos que se abren desde el dedo y chispas del Glamour. Silueta en diagonal larga.",
   C: [1, -23], W: [3, -30], N: [6, -39], cab: [8.5, -46], inc: -4, frente: 0.45,
-  cara: { ojos: "abiertos", ceno: true, boca: "orden" }, pelo: [-6, -2],
+  cara: { ojos: "abiertos", ceno: true, boca: "orden" }, pelo: [-8, -3],   // ondea hacia atrás con el impulso
   // el brazo que señala pasa por debajo de la barbilla: a su altura tapaba la boca justo al dar la orden
   bD: { h: [4.5, -37], c: [12, -37.5], m: [19.5, -39], tipo: "senala", caida: [-1, 0.8] },
   bL: { h: [3.5, -38.5], c: [-2, -36], m: [-7.5, -33], tipo: "agarre" },
@@ -157,7 +157,7 @@ export const REMATE: PoseR = {
   nombre: "4. Remate",
   texto: "De tres cuartos de frente, carga el peso en una cadera, con la mano en ella y el codo bien abierto; la daga baja y la cabeza ladeada, con una media sonrisa: «obedece». La melena y la falda aún se están asentando y quedan unas chispas. Silueta compacta y vertical.",
   C: [1.5, -24], W: [0.5, -31], N: [-0.5, -40.5], cab: [0.5, -47], inc: -14, frente: 1,
-  cara: { ojos: "entornados", boca: "sonrisa" }, pelo: [1, 1],
+  cara: { ojos: "entornados", boca: "sonrisa" }, pelo: [-2.5, 0.5],   // todavía se mece (hacia delante se escondía tras el cuerpo)
   // la mano en la cadera de este lado (el de atrás, de tres cuartos) y el codo bien abierto
   bD: { h: [-4, -39], c: [-10, -34.5], m: [-5, -27.5], tipo: "puno" },
   bL: { h: [4, -39], c: [6, -32.5], m: [5.5, -26], tipo: "agarre" },

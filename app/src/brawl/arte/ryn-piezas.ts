@@ -62,23 +62,39 @@ let tiempoPelo = 0;
 export function usarTiempoR(t: number): void { tiempoPelo = t; }
 export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuelo: V = [0, 0], largo = 1): void {
   const { H } = marco(piv, inc);
-  // muy larga (por los muslos) y voluminosa, en ondas grandes; la inercia empuja más cuanto más abajo
-  const onda = (i: number) => Math.sin(tiempoPelo / 9 + i * 1.3) * 0.8;
+  /* Muy larga (por los muslos) y voluminosa. Para que no se vea tiesa (25-dic-2026): ondas en S a lo largo de toda la
+     melena, la inercia que crece hacia abajo (la punta se va mucho más que la raíz) y el final abierto en varios
+     mechones en punta, no un bloque. Las ondas se mueven con el tiempo. */
   const L = largo;
-  const n = 11;
-  const ptsAtras: V[] = [H(-1, 10), H(-7, 9.4), H(-10.4, 6), H(-12, 1), H(-13, -5 * L), H(-12, -10 * L), H(-14, -15 * L), H(-12.5, -20 * L), H(-14, -25 * L), H(-12, -29 * L), H(-9, -31 * L)]
-    .map((p, i) => sum(p, [vuelo[0] * (i / n) * 1.6 + onda(i) * (i > 3 ? 1 : 0.3), vuelo[1] * (i / n) + Math.abs(onda(i + 2)) * 0.6]));
-  const ptsDelante: V[] = [H(-6, -31 * L), H(-4.5, -26 * L), H(-6, -21 * L), H(-4, -15 * L), H(-4.5, -10 * L), H(-2.5, -5), H(-0.5, -1), H(2.5, 3.5)]
-    .map((p, i) => sum(p, [vuelo[0] * ((7 - i) / 7) * 1.4, vuelo[1] * ((7 - i) / 7)]));
-  const contorno = curvaSuave([...ptsAtras, ...ptsDelante], 3);
-  const centro = H(-7, -8);
+  const ola = (y: number, fase: number) => Math.sin(y * 0.32 + fase + tiempoPelo / 11) * 1.7;
+  const arrastre = (t: number): V => [vuelo[0] * Math.pow(t, 1.4) * 2, vuelo[1] * Math.pow(t, 1.4) * 1.4];
+  const ys = [10, 9.4, 6, 1, -5, -10, -15, -20, -25, -29];
+  const xs = [-1, -7, -10.4, -12, -12.6, -12.2, -12.8, -12.4, -12.8, -11.6];
+  const atras: V[] = ys.map((y, k) => {
+    const t = k / (ys.length - 1);
+    return sum(H(xs[k] + (k > 2 ? ola(y, 0) : 0), y * (y < 0 ? L : 1)), arrastre(t));
+  });
+  // el final, abierto en cuatro mechones en punta
+  const fin = (x: number, y: number, t: number) => sum(H(x + ola(y, 0.6), y * L), arrastre(t));
+  const puntas: V[] = [fin(-12.6, -33, 1.05), fin(-10.6, -30.5, 1), fin(-9.4, -34.5, 1.05), fin(-7.8, -31, 0.98), fin(-6.2, -33.5, 1), fin(-4.8, -30, 0.95)];
+  const ysD = [-27, -22, -17, -12, -7, -3, 1, 3.5], xsD = [-4.6, -5.2, -4.4, -4.8, -3.4, -1.6, 0.2, 2.5];
+  const delante: V[] = ysD.map((y, k) => {
+    const t = 1 - k / (ysD.length - 1);
+    return sum(H(xsD[k] + (k < 5 ? ola(y, 1.4) * 0.7 : 0), y * (y < 0 ? L : 1)), arrastre(t * 0.9));
+  });
+  const contorno = curvaSuave([...atras, ...puntas, ...delante], 3);
+  const centro = lerp(H(-7, -8), sum(H(-7, -8), arrastre(0.5)), 1);
   for (let k = 0; k < contorno.length; k++) poligono(g, [centro, contorno[k], contorno[(k + 1) % contorno.length]], RYN.peloS);
-  // la cara de fuera, con su volumen, y las mechas claras que bajan en ondas
-  const fuera = curvaSuave(ptsAtras, 3);
-  for (let k = 0; k + 1 < fuera.length; k++) poligono(g, [lerp(centro, fuera[k], 0.4), fuera[k], fuera[k + 1], lerp(centro, fuera[k + 1], 0.4)], RYN.pelo);
-  for (const [a, b] of [[1, 6], [3, 9]] as [number, number][]) {
-    const m = curvaSuave([lerp(ptsAtras[a], centro, 0.3), lerp(ptsAtras[a + 2], centro, 0.35), lerp(ptsAtras[b - 1], centro, 0.3), lerp(ptsAtras[b], centro, 0.25)], 3);
-    for (let k = 0; k + 1 < m.length; k++) linea(g, ...m[k], ...m[k + 1], RYN.peloL, 1);
+  // la cara de fuera, con su volumen
+  const fuera = curvaSuave([...atras, ...puntas.slice(0, 3)], 3);
+  for (let k = 0; k + 1 < fuera.length; k++) poligono(g, [lerp(centro, fuera[k], 0.42), fuera[k], fuera[k + 1], lerp(centro, fuera[k + 1], 0.42)], RYN.pelo);
+  // las mechas claras siguen las ondas hasta las puntas
+  for (const [x, fase, hasta] of [[-10.4, 0.2, 2], [-8, 0.5, 4]] as [number, number, number][]) {
+    const m: V[] = [];
+    for (let y = 6; y >= -28; y -= 4) { const t = (6 - y) / 34; m.push(sum(H(x + ola(y, fase) * 0.9, y * (y < 0 ? L : 1)), arrastre(t))); }
+    m.push(puntas[hasta]);
+    const c = curvaSuave(m, 3);
+    for (let k = 0; k + 1 < c.length; k++) linea(g, ...c[k], ...c[k + 1], RYN.peloL, 1);
   }
 }
 /* La cara de Ryn, de tres cuartos mirando a la derecha: once columnas (de x -4 a 6 desde el centro de la cabeza) y

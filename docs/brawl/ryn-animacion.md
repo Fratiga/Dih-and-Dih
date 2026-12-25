@@ -85,5 +85,11 @@ Tus correcciones del 24-dic-2026:
   - **Volumen:** la coronilla y la melena junto a la cabeza tienen menos, y el pelo y las orejas ya no se agrandan tanto (`K_CABEZA` 1,12 → 1,04). La cara sigue igual.
   - **Mechones:** se estrechan hasta acabar en punta. El de este lado es corto, hasta la barbilla, con la mecha crema encima.
 
+- **«Se ve muy tieso su pelo».** La melena era una masa compacta de borde liso, terminada en un bloque, y caía casi igual en las cuatro poses. Ahora:
+  - ondula en S a lo largo de toda la melena (las ondas se mueven con el tiempo);
+  - la inercia crece hacia abajo, así que la punta se va mucho más que la raíz;
+  - el final se abre en varios mechones en punta, con las mechas claras siguiendo las ondas;
+  - cada pose tiene su caída: echada atrás por la mano en el aplomo, cayendo atrás en el gesto, ondeando con el impulso en la orden y meciéndose en el remate.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 
