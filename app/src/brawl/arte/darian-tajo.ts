@@ -84,8 +84,10 @@ export function mezclaD(a: PoseD, b: PoseD, k: number, nombre = `${a.nombre} →
   };
 }
 
-/* Una pierna con la rodilla resuelta (cinemática inversa), doblada hacia delante (adelante 1) o hacia atrás (-1) */
-export function pz(cad: V, tob: V, punta: V, adelante = 1): [V, V, V, V] {
+/* Una pierna con la rodilla resuelta (cinemática inversa). La rodilla se dobla siempre hacia donde apunta el pie, nunca
+   al revés (25-dic-2026: la pierna de atrás llevaba la rodilla forzada hacia atrás con el pie hacia delante) */
+export function pz(cad: V, tob: V, punta: V): [V, V, V, V] {
+  const adelante = Math.sign(punta[0] - tob[0]) || 1;
   const a = ik(cad, tob, 15, 14.5, 1), b = ik(cad, tob, 15, 14.5, -1);
   const rod = (a[0] - b[0]) * adelante >= 0 ? a : b;
   return [cad, [Math.round(rod[0] * 2) / 2, Math.round(rod[1] * 2) / 2], tob, punta];
@@ -103,7 +105,7 @@ export const PREPARA: PoseD = {
   bD: { h: [-11, -49], c: [-16, -58], m: [-11, -66], tipo: "agarre", ang: -118 },
   brazoDetras: true,
   munon: { largo: 2, hacia: [18, -46], ondula: 0.5 },
-  pD: pz([-4, -29], [-8, 0], [-2, 0], -1), pL: pz([2, -29], [10, -1], [16, 0]),
+  pD: pz([-4, -29], [-8, 0], [-2, 0]), pL: pz([2, -29], [10, -1], [16, 0]),
   capa: [0, 1], faldon: [0, 0], pelo: [0, 0],
   espada: { dientes: 3, ojo: 0.5, late: 0 },
 };
@@ -118,7 +120,7 @@ export const CARGA: PoseD = {
   cara: { ojos: "abiertos" },
   bD: { h: [-10, -46], c: [-19, -42], m: [-26, -37], tipo: "agarre", ang: 158 },
   munon: { largo: 8, hacia: [22, -40], ondula: 2 },
-  pD: pz([-6, -25], [-17, 0], [-11, 0], -1), pL: pz([2, -25], [15, 0], [21, 0]),
+  pD: pz([-6, -25], [-17, 0], [-11, 0]), pL: pz([2, -25], [15, 0], [21, 0]),
   capa: [-2, 2], faldon: [0, 1], pelo: [-1, 0],
   espada: { dientes: 3, ojo: 1, late: 1 },
 };
@@ -132,7 +134,7 @@ export const IMPACTO: PoseD = {
   cara: { ojos: "abiertos" },
   bD: { h: [6, -43], c: [15, -40], m: [24, -36], tipo: "agarre", ang: 34 },
   munon: { largo: 3, hacia: [6, -62], ondula: 3 },
-  pD: pz([1, -25], [-17, -1], [-12, 0], -1), pL: pz([6, -25], [18, 0], [24, 0]),
+  pD: pz([1, -25], [-17, -1], [-12, 0]), pL: pz([6, -25], [18, 0], [24, 0]),
   capa: [-8, -5], faldon: [-4, -1], pelo: [-6, -2],
   espada: { dientes: 3, ojo: 1, late: 0.4 },
   efectos: (g, m) => {
@@ -154,7 +156,7 @@ export const SIGUE: PoseD = {
   cara: { ojos: "entornados" },
   bD: { h: [3, -44], c: [9, -38], m: [13, -31], tipo: "agarre", ang: 62 },
   munon: { largo: 4, hacia: [0, -60], ondula: 5 },
-  pD: pz([0, -27], [-11, -1], [-6, 0], -1), pL: pz([5, -27], [14, 0], [20, 0]),
+  pD: pz([0, -27], [-11, -1], [-6, 0]), pL: pz([5, -27], [14, 0], [20, 0]),
   capa: [3, -1], faldon: [2, 0], pelo: [3, 0],
   espada: { dientes: 3, ojo: 0.7, late: 1 },
   efectos: (g, m) => {
