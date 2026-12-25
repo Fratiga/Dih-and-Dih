@@ -379,6 +379,47 @@ GUIONES["hooey-aereos-contacto"] = {
   ...GUIONES["cassius-aereos-contacto"], luchadores: [4, 1],
 };
 
+/* ---------- Darian (25-dic-2026): índice 7 en PERSONAJES ---------- */
+for (const id of ["suelo", "aire", "aereos", "reacciones", "desplazamiento", "momentos"]) {
+  GUIONES[`darian-${id}`] = { ...GUIONES[id], luchadores: [7, 1] };
+}
+GUIONES["darian-aereos-contacto"] = { ...GUIONES["cassius-aereos-contacto"], luchadores: [7, 1] };
+GUIONES["darian-reposo"] = { luchadores: [7, 1], fuentes: ["maniqui", "maniqui"], pasos: [
+  paso("reposo (cambia el peso, mira a Desgarro, el muñón se mueve)", 0, 1, 370, COLOCAR(250, 480)),
+] };
+GUIONES["darian-golpes"] = {
+  luchadores: [7, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    paso("tajo corto (ligero)", B.LIG, 1, 40, COLOCAR(250, 290)),
+    paso("ataque múltiple (medio)", B.MED, 1, 56, COLOCAR(250, 290)),
+    paso("el tajo (fuerte)", B.FUE, 1, 80, COLOCAR(240, 290)),
+    paso("el tajo cargado", B.FUE, 40, 80, COLOCAR(240, 290)),
+    paso("punta baja (ligero abajo)", B.ABA | B.LIG, 1, 36, COLOCAR(250, 290)),
+    paso("barrido (medio abajo)", B.ABA | B.MED, 1, 50, COLOCAR(250, 290)),
+    paso("molinete (fuerte abajo)", B.ABA | B.FUE, 1, 70, COLOCAR(250, 290)),
+    paso("punta arriba", B.ARR | B.LIG, 1, 36, COLOCAR(250, 480)),
+    paso("arco por encima", B.ARR | B.MED, 1, 50, COLOCAR(250, 480)),
+    paso("antiaéreo", B.ARR | B.FUE, 1, 70, COLOCAR(250, 480)),
+    paso("embestida (ligero corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 480)), paso("", B.DER | 2048 | B.LIG, 1, 56),
+  ],
+};
+GUIONES["darian-kit"] = {
+  luchadores: [7, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    ...mov("diente arrojadizo", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 50, COLOCAR(200, 330) + "e.p.luchadores[0].recursos.dientes = 3;"),
+    ...mov("golpe cauterizante", [B.IZQ, B.DER, B.DER | B.LIG], 70, COLOCAR(240, 290)),
+    ...mov("zarpazo de carne", [B.ABA, B.ARR | B.LIG], 60, COLOCAR(250, 480)),
+    ...mov("sujétalo (vendido)", [B.ABA, 0, B.ABA | B.LIG], 60, COLOCAR(250, 480)),
+    ...mov("sujétalo (contraataque)", [B.ABA, 0, B.ABA | B.LIG], 0, COLOCAR(250, 278)), paso("", 0, 4, 0), paso("", 0, 1, 60, "", B.LIG),
+    paso("afilar (burla)", 4096, 1, 80, COLOCAR(250, 480)),
+    paso("agarre que falla", B.AGA, 1, 50, COLOCAR(250, 420)),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar adelante", B.DER, 1, 44),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar atrás", B.IZQ, 1, 46),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar arriba", B.ARR, 1, 44),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 320)), paso("lanzar abajo", B.ABA, 1, 50),
+    ...mov("abrir el núcleo (definitiva)", [B.ABA, B.ABA | B.DER, B.DER | B.MED | B.FUE], 150, COLOCAR(220, 320) + "medidor(0, 300);"),
+  ],
+};
 /* ---------- Eledar (25-dic-2026): índice 6 en PERSONAJES ---------- */
 for (const id of ["suelo", "aire", "aereos", "reacciones", "desplazamiento", "momentos"]) {
   GUIONES[`eledar-${id}`] = { ...GUIONES[id], luchadores: [6, 1] };

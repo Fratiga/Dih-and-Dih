@@ -195,4 +195,35 @@ export const LISTAS: Record<string, SeccionMov[]> = {
       filas: [{ nombre: "La Estrella", entrada: "movimiento + Medio y Fuerte", texto: "Cae una estrella sobre cada rival. Después rehace la mano con cinco figuras." }],
     },
   ],
+  darian: [
+    {
+      titulo: "Desgarro",
+      filas: [
+        { nombre: "Los dientes", entrada: "hasta 4 en el marcador", texto: "Le crece uno cada 4 segundos. Con dientes, los tajos hacen más daño." },
+        { nombre: "Ataque múltiple", entrada: "Medio", texto: "Dos tajos seguidos." },
+      ],
+    },
+    {
+      titulo: "Especiales",
+      filas: [
+        { nombre: "Diente arrojadizo", entrada: "↓↘→ + golpe", texto: "Arranca un diente y lo lanza. Sin dientes no sale." },
+        { nombre: "Golpe Cauterizante", entrada: "←→ + golpe", texto: "Un tajo de fuego. El golpeado no se cura en 5 segundos. Tarda en volver a salir." },
+        { nombre: "Zarpazo de carne", entrada: "↓↑ + golpe", texto: "El muñón se estira hacia arriba y se agarra a un borde. Su recuperación, corta." },
+        { nombre: "«Sujétalo, yo lo abro»", entrada: "↓·↓ + golpe", texto: "Se planta. Si le pegan de cerca, sujeta al rival y lo abre de un tajo. Si no, se queda vendido." },
+      ],
+    },
+    {
+      titulo: "Siempre",
+      filas: [
+        { nombre: "Injerto del Dominio", entrada: "con 100 % o más", texto: "Se cura poco a poco, salvo justo después de recibir fuego." },
+        { nombre: "Demasiado Terco", entrada: "una vez por vida", texto: "El primer golpe que lo sacaría no lo saca. Aguanta un momento sin poder rodar hacia atrás." },
+        { nombre: "Duro", entrada: "siempre", texto: "Los golpes flojos lo empujan menos." },
+        { nombre: "Afilar", entrada: "Burla", texto: "Le arranca un diente a la espada y lo tira." },
+      ],
+    },
+    {
+      titulo: "Definitiva",
+      filas: [{ nombre: "Abrir el núcleo", entrada: "movimiento + Medio y Fuerte", texto: "Los tentáculos sujetan a los rivales cercanos y Desgarro los abre de un tajo." }],
+    },
+  ],
 };

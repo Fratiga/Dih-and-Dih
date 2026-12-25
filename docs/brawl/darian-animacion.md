@@ -58,3 +58,24 @@ Tercera pasada (25-dic-2026, «no me gusta su pelo, el brazo espada igual está 
   - mientras el Injerto del Dominio le cierra las heridas;
   - cuando Demasiado Terco le hace aguantar el golpe que lo mandaría fuera, durante la Barrera.
 - **Rodillas:** la pierna de atrás llevaba la rodilla forzada hacia atrás con el pie hacia delante, en las cuatro poses. Ahora `pz` dobla siempre la rodilla hacia donde apunta el pie. Revisarlo en cada pose del repertorio.
+
+## 3. El personaje entero (25-dic-2026)
+
+En el juego desde el 25-dic-2026, índice 7 de `PERSONAJES`, pendiente de evaluación.
+
+**Dónde vive:**
+- datos: `app/src/brawl/datos/personajes/darian.ts`;
+- kit: `app/src/brawl/sim/kit-darian.ts`, con sus pruebas en `app/tests/brawl-darian.test.ts`;
+- dibujo: `arte/darian-repertorio.ts` (todas las poses), `arte/darian-arte.ts` (el enganche con el juego), `arte/darian-tajo.ts` y `arte/darian-piezas.ts`;
+- efectos en el mundo y marcador: `render/darian-efectos.ts`;
+- lista de movimientos: `datos/lista-movimientos.ts`;
+- grabación: guiones `darian-*` en `tools/brawl-grabar.mjs`.
+
+**Cómo se construye una pose.** `D()` en el repertorio recibe la cadera, la inclinación del tronco, la mano, el ángulo de Desgarro y los dos pies. El codo y las rodillas salen solos con los largos de siempre, así las proporciones no cambian entre poses y las rodillas siempre van hacia los dedos.
+
+**Decisiones de dibujo:**
+- La mano de carne no suelta nunca a Desgarro. Lo que hay que coger (agarres, el borde, arrancar dientes) lo coge el muñón, que se estira en tentáculos. El kit decía «con la mano de carne» para la burla; es el único cambio, pendiente de tu visto bueno.
+- Cuelga de los bordes agarrado con el muñón.
+- Tumbado se dibuja de pie y el sprite gira un cuarto: los píxeles no se deforman y la cabeza no se rehace.
+- La espada alzada como pose quieta (definitiva, victoria) va al lado de la cabeza y por delante. En mitad de un tajo pasa por detrás de la cabeza para no cruzar la cara.
+- Lo vivo sale del juego: los dientes que tiene, el latido doble de la hoja, el parpadeo del ojo y el pelo plateado durante el Injerto y la Barrera.
