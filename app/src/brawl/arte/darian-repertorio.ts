@@ -424,7 +424,7 @@ const NUC_ALZA = Pd("Abrir el núcleo: alza", "Alza a Desgarro por encima de la 
   lean: 0, inc: -6, cara: { ojos: "brillo" }, m: [-10, -64], ang: -84, espada: { ojo: 1, late: 1 }, munon: { largo: 6, hacia: [18, -60], ondula: 3 },
 });
 const NUC_CLAVA = Pd("Abrir el núcleo: clava", "La clava en el suelo y de la tierra salen los tentáculos de carne.", AGACHADO, {
-  lean: 18, cara: { ojos: "brillo" }, m: [9, -30], ang: 86, espada: { ojo: 1, late: 1 }, munon: { largo: 10, hacia: [10, 0], ondula: 2 },
+  lean: 18, cara: { ojos: "brillo" }, m: [15, -28], ang: 84, espada: { ojo: 1, late: 1 }, munon: { largo: 10, hacia: [10, 0], ondula: 2 },
   efectos: (g) => { polvo(g, q(4, 0), -1, 4); polvo(g, q(16, 0), 1, 4); },
 });
 const NUC_FAUCES = Pd("Abrir el núcleo: fauces", "Arranca la espada del suelo y la alza: la hoja se abre como unas fauces.", CAU_ARMA, {
