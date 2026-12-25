@@ -5,6 +5,7 @@ import Phaser from "phaser";
 import { Partida } from "./sim/partida.ts";
 import type { ConfigPartida, DefEscenario, DefPersonaje } from "./sim/tipos.ts";
 import { PERSONAJES } from "./datos/maniquies.ts";
+import { rynEnEstacion } from "./datos/personajes/ryn.ts";
 import { VARIANTES_FUERTE, torvrenaConVariante } from "./datos/personajes/torvrena-pruebas.ts";
 import { ESCENARIOS_PRUEBA } from "./datos/escenarios.ts";
 import { EscenaPelea, COLORES_CSS } from "./render/pelea.ts";
@@ -54,6 +55,7 @@ const estado = {
   fuegoAmigo: false,
   cajas: false,
   fuerteTorvrena: 0,   // variante de prueba de las salidas del fuerte de Torvrena (0: sus datos de siempre)
+  estacionRyn: 0,      // la estación de Ryn (una por partida): 0 al azar; 1-4 otoño, invierno, primavera y verano
 };
 try {
   const g = JSON.parse(localStorage.getItem("brawlMenu") || "null");
@@ -281,6 +283,8 @@ function pintarMenu(): void {
     selector("Cajas visibles", () => (estado.cajas ? "Sí" : "No"), () => { estado.cajas = !estado.cajas; }),
     selector("Sonido", () => (sonidoActivo() ? "Sí" : "No"), () => { ponerSonido(!sonidoActivo()); }),
     // prueba: salidas del fuerte de Torvrena (docs/brawl/torvrena-fuerte-salidas.md); no cambia sus datos de siempre
+    selector("Estación de Ryn", () => ["Al azar", "Otoño", "Invierno", "Primavera", "Verano"][estado.estacionRyn ?? 0],
+      (p) => { estado.estacionRyn = ciclo(estado.estacionRyn ?? 0, 5, p); }),
     selector("Fuerte de Torvrena", () => (estado.fuerteTorvrena ? VARIANTES_FUERTE[estado.fuerteTorvrena - 1].nombre : "Sin salidas (datos actuales)"),
       (p) => { estado.fuerteTorvrena = ciclo(estado.fuerteTorvrena ?? 0, VARIANTES_FUERTE.length + 1, p); }),
   );
@@ -298,7 +302,9 @@ async function empezarPartida(revancha = false, fondoListo: Fondo3D | null = nul
     const activos = estado.ranuras.map((r, i) => ({ r, i })).filter(({ r }) => r.fuente !== "nadie");
     const esc: DefEscenario = ESCENARIOS_PRUEBA[estado.escenario];
     const variante = estado.fuerteTorvrena ? VARIANTES_FUERTE[estado.fuerteTorvrena - 1] : null;
-    const defDe = (pj: DefPersonaje) => (variante && pj.id === "torvrena" ? torvrenaConVariante(variante.acierto, variante.bloqueo) : pj);
+    // Ryn: la estación elegida, o una al azar para cada Ryn de la partida (se guarda para la revancha)
+    const defDe = (pj: DefPersonaje) => (variante && pj.id === "torvrena" ? torvrenaConVariante(variante.acierto, variante.bloqueo)
+      : pj.id === "ryn" ? rynEnEstacion(estado.estacionRyn ? estado.estacionRyn - 1 : Math.floor(Math.random() * 4)) : pj);
     const jugadores = activos.map(({ r, i }) => ({ pj: defDe(PERSONAJES[r.pj] as DefPersonaje), equipo: estado.equipos ? r.equipo : i }));
     ultimaConfig = {
       cfg: { escenario: esc, jugadores, vidas: regla.vidas, tiempo: regla.tiempo, fuegoAmigo: estado.fuegoAmigo, semilla: Date.now() & 0xffff },

@@ -93,4 +93,5 @@ import { HOOEY } from "./personajes/hooey.ts";
 import { LAIA } from "./personajes/laia.ts";
 import { ELEDAR } from "./personajes/eledar.ts";
 import { DARIAN } from "./personajes/darian.ts";
-export const PERSONAJES: DefPersonaje[] = [TORVRENA, MANIQUI_LIGERO, MANIQUI_PESADO, CASSIUS, HOOEY, LAIA, ELEDAR, DARIAN];
+import { RYN } from "./personajes/ryn.ts";
+export const PERSONAJES: DefPersonaje[] = [TORVRENA, MANIQUI_LIGERO, MANIQUI_PESADO, CASSIUS, HOOEY, LAIA, ELEDAR, DARIAN, RYN];

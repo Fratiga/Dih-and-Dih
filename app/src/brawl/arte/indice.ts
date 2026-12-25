@@ -25,6 +25,7 @@ import type { DibujoH } from "./hooey-repertorio.ts";
 import { caraHooey, masa, sombreroHooey } from "./hooey-piezas.ts";
 import { laiaArte, nombreDibujoLaia, usarMomentoLaia } from "./laia-arte.ts";
 import { eledarArte, nombreDibujoEledar, usarMomentoEledar } from "./eledar-arte.ts";
+import { nombreDibujoRyn, rynArte, usarMomentoRyn } from "./ryn-arte.ts";
 import { darianArte, nombreDibujoDarian, usarMomentoDarian } from "./darian-arte.ts";
 import { CONTORNO } from "./torvrena-fuerte.ts";
 import type { ArteDatos } from "./esqueleto.ts";
@@ -85,7 +86,7 @@ const INICIO_CARRERA = 0.29;
 /* Momento de la partida, que pone el escenario antes de dibujar: la cuenta atrás (fotogramas que quedan) y el final
    (fotogramas desde el final, y quién ganó). Entrada, victoria y derrota se dibujan sobre lo que esté haciendo. */
 let momento = { cuenta: 0, fin: -1, ganadores: [] as number[] };
-export function usarMomento(m: { cuenta: number; fin: number; ganadores: number[] }): void { momento = m; usarMomentoLaia(m); usarMomentoEledar(m); usarMomentoDarian(m); }
+export function usarMomento(m: { cuenta: number; fin: number; ganadores: number[] }): void { momento = m; usarMomentoLaia(m); usarMomentoEledar(m); usarMomentoDarian(m); usarMomentoRyn(m); }
 function dibujoMomento(l: Luchador): Concepto | null {
   if (momento.cuenta > 0) {
     const t = 150 - momento.cuenta;   // la cuenta atrás dura 150 fotogramas
@@ -372,7 +373,7 @@ const hooeyArte: ArtePersonaje = {
   mano() { return null; },
 };
 
-export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte, cassius: cassiusArte, hooey: hooeyArte, laia: laiaArte, eledar: eledarArte, darian: darianArte };
+export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte, cassius: cassiusArte, hooey: hooeyArte, laia: laiaArte, eledar: eledarArte, darian: darianArte, ryn: rynArte };
 
 /* Para revisar (grabador y hoja de evaluación): el nombre del dibujo de Torvrena que se ve en este fotograma */
 export function nombreDibujo(l: Luchador, golpe: Golpe | null): string {
@@ -380,6 +381,7 @@ export function nombreDibujo(l: Luchador, golpe: Golpe | null): string {
   if (l.pj === "hooey") return dibujosH.get(l)?.c.nombre ?? "";
   if (l.pj === "laia") return nombreDibujoLaia(l);
   if (l.pj === "eledar") return nombreDibujoEledar(l);
+  if (l.pj === "ryn") return nombreDibujoRyn(l);
   if (l.pj === "darian") return nombreDibujoDarian(l);
   if (l.pj !== "torvrena") return "";
   if (enFuerte(l)) return dibujoFuerte(l.golpeT).nombre.replace(/^\d\. /, "");

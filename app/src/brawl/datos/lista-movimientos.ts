@@ -228,4 +228,35 @@ export const LISTAS: Record<string, SeccionMov[]> = {
       filas: [{ nombre: "Abrir el núcleo", entrada: "movimiento + Medio y Fuerte", texto: "Los tentáculos sujetan a los rivales cercanos y Desgarro los abre de un tajo." }],
     },
   ],
+
+  ryn: [
+    {
+      titulo: "Inspiración bárdica",
+      filas: [
+        { nombre: "Inspiración", entrada: "5 rombos en el marcador", texto: "La gastan las órdenes potenciadas. Se recupera acertando una orden normal y tocando el laúd un segundo entero." },
+        { nombre: "Estación", entrada: "el punto de color del marcador", texto: "Una por partida (se elige en Más opciones). Decide el efecto del Paso feérico." },
+      ],
+    },
+    {
+      titulo: "Especiales",
+      filas: [
+        { nombre: "Orden imperiosa", entrada: "←→ + golpe", texto: "Una palabra a media distancia. La dirección que mantengas al soltarla elige: ← ¡Ven! (lo acerca), → ¡Fuera! (lo empuja), ↓ ¡Al suelo! (lo tumba) y sin dirección ¡Alto! (lo deja quieto). La guardia la resiste. Con Fuerte, potenciada: gasta una Inspiración." },
+        { nombre: "Burla cruel", entrada: "↓↘→ + golpe", texto: "Un insulto que vuela corto. Su siguiente golpe contra Ryn hace menos daño y empuja menos." },
+        { nombre: "Paso feérico", entrada: "↓↑ + golpe", texto: "Desaparece y aparece donde mantengas (arriba si no mantienes nada). Al llegar: otoño encanta, invierno aparta, primavera trae a un aliado y verano quema." },
+        { nombre: "La pequeña cabaña", entrada: "↓·↓ + golpe", texto: "Una cúpula de dos segundos que para golpes y proyectiles. Si ataca o sale, se rompe. Una vez cada diez segundos." },
+        { nombre: "Ballesta", entrada: "←↙↓↘→ + golpe", texto: "Un virote recto y rápido. Dos por vida." },
+      ],
+    },
+    {
+      titulo: "Siempre",
+      filas: [
+        { nombre: "Persona encantadora", entrada: "Ligero + Medio agarrando", texto: "Lo encanta cuatro segundos: su siguiente golpe contra Ryn no sale." },
+        { nombre: "El laúd", entrada: "Burla", texto: "Toca un segundo entero sin que la interrumpan y gana una Inspiración." },
+      ],
+    },
+    {
+      titulo: "Definitiva",
+      filas: [{ nombre: "Manto de majestad", entrada: "movimiento + Medio y Fuerte", texto: "Ocho segundos de órdenes rápidas, potenciadas y gratis; quien esté encantado por ella la obedece aunque se cubra. Da a ella y a sus aliados un escudo de 10 y algo más de velocidad." }],
+    },
+  ],
 };

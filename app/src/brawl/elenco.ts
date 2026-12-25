@@ -22,7 +22,7 @@ export const ELENCO: EntradaElenco[] = [
   conRetrato("eledar", "Eledar", 6),
   conRetrato("hooey", "Hooey", 4),
   conRetrato("laia", "Laia", 5),
-  conRetrato("ryn", "Ryn", null),
+  conRetrato("ryn", "Ryn", 8),
   { id: "maniqui-ligero", nombre: "Maniquí ligero", normal: null, pick: null, pj: 1, prueba: true },
   { id: "maniqui-pesado", nombre: "Maniquí pesado", normal: null, pick: null, pj: 2, prueba: true },
 ];

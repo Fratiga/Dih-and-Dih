@@ -512,6 +512,61 @@ GUIONES["laia-kit"] = {
     ...mov("por la espalda (definitiva)", [B.ABA, B.ABA | B.DER, B.DER | B.MED | B.FUE], 130, COLOCAR(200, 420) + "medidor(0, 300);"),
   ],
 };
+/* ---------- Ryn (25-dic-2026): índice 8 en PERSONAJES ---------- */
+for (const id of ["suelo", "aire", "aereos", "reacciones", "desplazamiento", "momentos"]) {
+  GUIONES[`ryn-${id}`] = { ...GUIONES[id], luchadores: [8, 1] };
+}
+GUIONES["ryn-aereos-contacto"] = { ...GUIONES["cassius-aereos-contacto"], luchadores: [8, 1] };
+GUIONES["ryn-reposo"] = { luchadores: [8, 1], fuentes: ["maniqui", "maniqui"], pasos: [
+  paso("reposo (cambia el peso, se coloca un mechón, mira el filo)", 0, 1, 370, COLOCAR(250, 480)),
+] };
+GUIONES["ryn-golpes"] = {
+  luchadores: [8, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    paso("puñalada (ligero)", B.LIG, 1, 34, COLOCAR(250, 276)),
+    paso("tajo (medio)", B.MED, 1, 46, COLOCAR(250, 278)),
+    paso("acorde (fuerte)", B.FUE, 1, 70, COLOCAR(220, 290)),
+    paso("al tobillo (ligero abajo)", B.ABA | B.LIG, 1, 30, COLOCAR(250, 276)),
+    paso("zancadilla (medio abajo)", B.ABA | B.MED, 1, 44, COLOCAR(250, 282)),
+    paso("acorde grave (fuerte abajo)", B.ABA | B.FUE, 1, 60, COLOCAR(240, 290)),
+    paso("puñalada arriba", B.ARR | B.LIG, 1, 30, COLOCAR(250, 480)),
+    paso("tajo arriba", B.ARR | B.MED, 1, 44, COLOCAR(250, 480)),
+    paso("acorde arriba (antiaéreo)", B.ARR | B.FUE, 1, 60, COLOCAR(250, 480)),
+    paso("estocada (ligero corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 480)), paso("", B.DER | 2048 | B.LIG, 1, 50),
+  ],
+};
+/* la orden: la dirección que se mantiene al soltar la palabra (tick 16) elige */
+const ordenR = (nombre, boton, dir, antes) => [...mov(nombre, [B.IZQ, B.DER | boton], 0, antes), paso("", dir, 20, 40)];
+GUIONES["ryn-orden"] = {
+  luchadores: [8, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    ...ordenR("orden ¡fuera!", B.LIG, B.DER, COLOCAR(220, 300)),
+    ...ordenR("orden ¡ven!", B.LIG, B.IZQ, COLOCAR(200, 300)),
+    ...ordenR("orden ¡al suelo!", B.LIG, B.ABA, COLOCAR(220, 300)),
+    ...ordenR("orden ¡alto!", B.LIG, 0, COLOCAR(220, 300)),
+    ...ordenR("orden potenciada ¡fuera! (Fuerte)", B.FUE, B.DER, COLOCAR(220, 300)),
+  ],
+};
+GUIONES["ryn-kit"] = {
+  luchadores: [8, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    ...mov("burla cruel", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 50, COLOCAR(200, 300)),
+    ...mov("paso feérico (arriba)", [B.ABA, B.ARR | B.LIG], 70, COLOCAR(250, 480)),
+    ...mov("paso feérico hacia delante (invierno)", [B.ABA, B.ARR | B.LIG], 0, COLOCAR(220, 330) + "e.p.luchadores[0].recursos.estacion = 1;"), paso("", B.DER, 12, 60),
+    ...mov("la pequeña cabaña", [B.ABA, 0, B.ABA | B.LIG], 140, COLOCAR(250, 330)),
+    ...mov("ballesta", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.LIG], 50, COLOCAR(200, 330)),
+    ...mov("ballesta sin virotes (clic)", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.LIG], 40, COLOCAR(200, 330) + "e.p.luchadores[0].recursos.virotes = 0;"),
+    paso("toca el laúd (burla)", B.BUR, 1, 80, COLOCAR(250, 480)),
+    paso("agarre que falla", B.AGA, 1, 44, COLOCAR(250, 420)),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 307)), paso("persona encantadora", B.LIG | B.MED, 1, 50),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 307)), paso("lanzar adelante", B.DER, 1, 44),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 307)), paso("lanzar atrás", B.IZQ, 1, 46),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 307)), paso("lanzar arriba", B.ARR, 1, 44),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 307)), paso("lanzar abajo (la daga)", B.ABA, 1, 56),
+    ...mov("manto de majestad (definitiva)", [B.ABA, B.ABA | B.DER, B.DER | B.MED | B.FUE], 80, COLOCAR(220, 320) + "medidor(0, 300);"),
+    ...ordenR("orden con el manto", B.LIG, B.DER, ""),
+  ],
+};
 const G = GUIONES[guionId];
 if (!G) { console.error(`Guion desconocido: ${guionId}. Hay: ${Object.keys(GUIONES).join(", ")}`); process.exit(1); }
 

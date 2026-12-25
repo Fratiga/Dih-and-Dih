@@ -11,6 +11,7 @@ import { anchoTexto, dibujarTexto } from "./letra.ts";
 import { IABasica } from "../ia/basica.ts";
 import { ARTE, usarMomento, usarRivales } from "../arte/indice.ts";
 import { dibujarHudEledar, dibujarMundoEledar, dibujarProyectilEledar } from "./eledar-efectos.ts";
+import { dibujarHudRyn, dibujarMundoRyn, dibujarProyectilRyn } from "./ryn-efectos.ts";
 import { dibujarHudDarian, dibujarMundoDarian, dibujarProyectilDarian } from "./darian-efectos.ts";
 import { contornear, crearLienzos } from "../arte/pixel.ts";
 import { EFECTOS, crearTexturasEfectos } from "./efectos-px.ts";
@@ -612,9 +613,11 @@ export class EscenaPelea extends Phaser.Scene {
       }
     }
     dibujarMundoEledar(g, p);   // Eledar: el zorro, la Carta roja y La Estrella (render/eledar-efectos.ts)
+    dibujarMundoRyn(g, p);   // Ryn: la cabaña, los encantados, los escudos y la orden (render/ryn-efectos.ts)
     dibujarMundoDarian(g, p);   // Darian: Abrir el núcleo y la Barrera (render/darian-efectos.ts)
     for (const pr of this.p.proyectiles) {
       if (dibujarProyectilEledar(g, pr, p.tick)) continue;
+      if (dibujarProyectilRyn(g, pr, p.tick)) continue;
       if (dibujarProyectilDarian(g, pr, p.tick)) continue;
       if (pr.efecto === "enganchar" || pr.recogible) {
         // arpón: asta, punta y la cadena hasta la mano de quien lo lanzó
@@ -715,7 +718,7 @@ export class EscenaPelea extends Phaser.Scene {
       if (l.recursos.trampas !== undefined) rx += 3;
       for (let k = 0; k < (l.recursos.trampas ?? 0); k++) { m.fillStyle(0x8f96a3, 1).fillRect(rx, 28, 6, 3); rx += 8; }
       // Cassius: los virotes del cargador y la barra de coraje (amarilla; roja con miedo, gris en pánico)
-      if (l.recursos.virotes !== undefined) {
+      if (l.recursos.virotes !== undefined && l.pj !== "ryn") {
         for (let k = 0; k < 5; k++) { const hay = k < l.recursos.virotes; m.fillStyle(hay ? 0xc9a46a : 0x3a3644, 1).fillRect(rx, 25, 1, 7); m.fillStyle(hay ? 0xd8dde4 : 0x3a3644, 1).fillRect(rx, 25, 1, 2); rx += 3; }
         const cor = Math.max(0, Math.min(1, (l.recursos.coraje ?? 0) / 1000));
         m.fillStyle(0x2a2733, 1).fillRect(90, 34, 50, 2);
@@ -733,6 +736,7 @@ export class EscenaPelea extends Phaser.Scene {
         if (mg) for (let d = 0; d < mg; d++) m.fillStyle(0xb89cf0, 1).fillRect(90 + d * 4, 25, 2, 3);
       }
       dibujarHudEledar(m, l, 90);   // Eledar: la mano
+      dibujarHudRyn(m, l, 90);   // Ryn: la Inspiración, los virotes y la estación
       dibujarHudDarian(m, l, 90);   // Darian: los dientes, el Cauterizante y Demasiado Terco
       const ret = this.retratos[i], arteR = ARTE[l.pj];
       if (ret && arteR) {

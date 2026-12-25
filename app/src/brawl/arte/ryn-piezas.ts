@@ -273,7 +273,7 @@ export function faldaRyn(g: CanvasRenderingContext2D, W: V, C: V, suelo: number,
 
 /* Brazo: hombro abullonado del corpiño, manga larga y suelta verde salvia que cuelga del antebrazo, y la mano. El
    cercano lleva un contorno propio para separarse del cuerpo. */
-export type ManoRyn = "abierta" | "puno" | "agarre" | "senala";
+export type ManoRyn = "abierta" | "puno" | "agarre" | "senala" | "palma";   // palma: abierta con los dedos hacia arriba («¡alto!»)
 export function brazoRyn(g: CanvasRenderingContext2D, hom: V, codo: V, m: V, cerca: boolean, tipo: ManoRyn = "abierta", caida: V = [0, 1]): void {
   const [c, cs, cl] = cerca ? [RYN.manga, RYN.mangaS, RYN.mangaL] : [RYN.mangaS, "#5f7563", null];
   const dc = uni(res(m, codo)), nb: V = [-dc[1], dc[0]];
@@ -299,6 +299,14 @@ export function manoRyn(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolea
     disco(g, m[0], m[1], 1.4, k);
     linea(g, ...sum(m, por(dir, 1)), ...sum(m, por(dir, 4.2)), k, 1);
     rect(g, Math.round(m[0] - n[0]), Math.round(m[1] - n[1]), 1, 1, ks);
+    return;
+  }
+  if (tipo === "palma") {
+    // la palma de cara al rival: los dedos hacia arriba, sea cual sea el antebrazo
+    const arriba: V = n[1] < 0 ? n : [-n[0], -n[1]];
+    disco(g, m[0], m[1], 1.4, k);
+    for (const j of [-1, 0, 1]) linea(g, ...sum(sum(m, por(arriba, 1)), por(dir, j * 0.9)), ...sum(sum(m, por(arriba, 3.2)), por(dir, j * 1.2)), k, 1);
+    rect(g, Math.round(m[0] - dir[0]), Math.round(m[1] - dir[1]), 1, 1, ks);
     return;
   }
   if (tipo === "abierta") {
@@ -331,15 +339,23 @@ export function dagaRyn(g: CanvasRenderingContext2D, m: V, ang: number): V {
 }
 /* El laúd: caja en forma de pera, mástil y clavijero doblado hacia atrás. base: centro de la caja; ang: hacia dónde va el
    mástil */
-export function laudRyn(g: CanvasRenderingContext2D, base: V, ang: number, cuerdas = true): void {
+export function laudRyn(g: CanvasRenderingContext2D, base: V, ang: number, cuerdas = true, escala = 1, contorno = false): void {
   const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [-d[1], d[0]];
-  const L = (a: number, b: number): V => sum(sum(base, por(d, a)), por(n, b));
+  const L = (a: number, b: number): V => sum(sum(base, por(d, a * escala)), por(n, b * escala));
+  // delante del cuerpo, su propio contorno oscuro: la madera se confundía con el corpiño naranja
+  if (contorno) {
+    const k = (escala + 0.9 / 3.6) / escala, Lc = (a: number, b: number): V => sum(sum(base, por(d, a * escala * k)), por(n, b * escala * k));
+    poligono(g, curvaSuave([Lc(4, -2.2), Lc(1, -3.8), Lc(-3, -3.6), Lc(-4.8, 0), Lc(-3, 3.6), Lc(1, 3.8), Lc(4, 2.2)], 3), "#24150c");
+    linea(g, ...L(4, 0), ...L(12.5, 0), "#24150c", 4);
+    poligono(g, [L(11.5, -2.2), L(16, -3.2), L(16.4, 0.2), L(11.5, 2)], "#24150c");
+  }
   poligono(g, curvaSuave([L(4, -2), L(1, -3.6), L(-3, -3.4), L(-4.6, 0), L(-3, 3.4), L(1, 3.6), L(4, 2)], 3), RYN.madera);
   poligono(g, curvaSuave([L(-3, -3.4), L(-4.6, 0), L(-3, 3.4), L(-1, 2)], 3), RYN.maderaS);
   disco(g, L(0.4, 0)[0], L(0.4, 0)[1], 1, RYN.maderaS);
-  linea(g, ...L(4, 0), ...L(12, 0), RYN.maderaS, 2);
+  linea(g, ...L(4, 0), ...L(12, 0), RYN.maderaS, Math.round(2 * escala));
   poligono(g, [L(12, -1.2), L(15, -2.2), L(15.4, -0.8), L(12, 1)], RYN.maderaS);
   if (cuerdas) linea(g, ...L(-2.4, 0), ...L(12, 0), RYN.cuerda, 1);
+  if (contorno) linea(g, ...L(3.6, -1.6), ...L(-0.5, -3), RYN.maderaL, 1);   // brillo de la caja
 }
 
 /* ---------- La magia del Glamour ---------- */
@@ -365,4 +381,61 @@ export function ondaOrden(g: CanvasRenderingContext2D, desde: V, haciaX: number,
       rect(g, p[0], p[1], 1, 1, i === 0 ? RYN.glamourL : i === 1 ? RYN.glamour : RYN.oro);
     }
   }
+}
+
+/* ---------- Ballesta de mano, acorde y estaciones (el repertorio en el juego, 25-dic-2026) ---------- */
+/* La ballesta de mano: culata corta de madera, arco de metal cruzado y el virote cargado. m: la mano; ang: hacia dónde
+   apunta (radianes) */
+export function ballestaRyn(g: CanvasRenderingContext2D, m: V, ang: number, cargada = true): void {
+  const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [-d[1], d[0]];
+  const B = (a: number, b: number): V => sum(sum(m, por(d, a)), por(n, b));
+  linea(g, ...B(-2, 1.5), ...B(6, 0), RYN.maderaS, 2);          // la culata
+  linea(g, ...B(-1, 0.5), ...B(5.5, -0.5), RYN.madera, 1);
+  linea(g, ...B(5, -3.6), ...B(5, 3.6), RYN.plataS, 1);          // el arco
+  rect(g, Math.round(B(5, -3.6)[0]), Math.round(B(5, -3.6)[1]), 1, 1, RYN.plata);
+  if (cargada) linea(g, ...B(1, -0.8), ...B(8.5, -0.8), RYN.cuerda, 1);
+}
+/* El acorde del laúd: arcos de sonido que se abren desde el laúd hacia ang (radianes), con alguna nota suelta.
+   k: 0 al salir, 1 abierto del todo; abre: medio ángulo del abanico (radianes) */
+export function ondaAcorde(g: CanvasRenderingContext2D, desde: V, ang: number, k: number, abre = 0.7, largo = 24): void {
+  for (let i = 0; i < 3; i++) {
+    const kk = Math.max(0, Math.min(1, k - i * 0.16));
+    if (kk <= 0 || kk >= 1) continue;
+    const r = 4 + kk * largo;
+    for (let a = -abre; a <= abre + 0.01; a += 0.12) {
+      const p: V = [Math.round(desde[0] + Math.cos(ang + a) * r), Math.round(desde[1] + Math.sin(ang + a) * r)];
+      rect(g, p[0], p[1], 1, 1, i === 0 ? RYN.glamourL : i === 1 ? RYN.glamour : RYN.oro);
+    }
+  }
+  if (k > 0.15 && k < 1.1) {
+    for (const [s, dk] of [[-0.5, 0.1], [0.45, 0.25]] as V[]) {
+      const r = 6 + Math.min(1, k + dk) * largo * 0.8;
+      nota(g, [desde[0] + Math.cos(ang + s * abre) * r, desde[1] + Math.sin(ang + s * abre) * r - 2], s > 0 ? RYN.oro : RYN.glamourL);
+    }
+  }
+}
+/* Una corchea de tres por cinco píxeles */
+export function nota(g: CanvasRenderingContext2D, p: V, col: string): void {
+  const x = Math.round(p[0]), y = Math.round(p[1]);
+  rect(g, x, y + 3, 2, 2, col); rect(g, x + 1, y, 1, 4, col); rect(g, x + 2, y, 1, 1, col);
+}
+/* Las partículas de su estación (el Paso feérico): hojas secas en otoño, copos en invierno, pétalos en primavera y
+   chispas en verano. c: el centro; k: 0-1 (se abren y caen); n: cuántas */
+const COL_ESTACION = [["#d9822b", "#a8501c", "#f0b44a"], ["#ffffff", "#bfe3ff", "#8fc4ef"], ["#ffb3cf", "#ff86ad", "#fff0f6"], ["#ffd23a", "#ff7a2a", "#fff1b8"]];
+export function particulasEstacion(g: CanvasRenderingContext2D, c: V, k: number, estacion: number, n = 8, r = 14): void {
+  const cols = COL_ESTACION[((estacion % 4) + 4) % 4];
+  for (let i = 0; i < n; i++) {
+    const a = (i * Math.PI * 2) / n + i * 0.7, rr = r * (0.35 + 0.65 * k) * (0.6 + ((i * 37) % 10) / 25);
+    const caida = estacion === 3 ? -k * 6 : k * 7;   // las chispas suben; lo demás cae
+    const x = Math.round(c[0] + Math.cos(a) * rr + Math.sin(k * 6 + i) * 1.5), y = Math.round(c[1] + Math.sin(a) * rr * 0.7 + caida);
+    const col = cols[i % 3];
+    if (estacion === 1) { rect(g, x, y, 1, 1, col); if (i % 2 === 0) { rect(g, x - 1, y, 3, 1, col); rect(g, x, y - 1, 1, 3, col); } }
+    else if (estacion === 3) { rect(g, x, y, 1, 2, col); }
+    else { rect(g, x, y, 2, 1, col); rect(g, x + (i % 2), y + 1, 1, 1, cols[(i + 1) % 3]); }
+  }
+}
+/* Un corazoncito rosa (el encantamiento) de cinco por cuatro píxeles */
+export function corazon(g: CanvasRenderingContext2D, p: V, col = RYN.glamour): void {
+  const x = Math.round(p[0]), y = Math.round(p[1]);
+  rect(g, x, y, 2, 1, col); rect(g, x + 3, y, 2, 1, col); rect(g, x - 1, y + 1, 7, 1, col); rect(g, x, y + 2, 5, 1, col); rect(g, x + 1, y + 3, 3, 1, col); rect(g, x + 2, y + 4, 1, 1, col);
 }

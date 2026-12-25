@@ -8,7 +8,7 @@
 import { ik } from "./pixel.ts";
 import { lerp, q } from "./torvrena-fuerte.ts";
 import type { Concepto, V } from "./torvrena-fuerte.ts";
-import { brazoRyn, cabezaRyn, chispasGlamour, dagaRyn, faldaRyn, gargantilla, laudRyn, ondaOrden, peloAtras, piernaRyn, torsoRyn } from "./ryn-piezas.ts";
+import { ballestaRyn, brazoRyn, cabezaRyn, chispasGlamour, dagaRyn, faldaRyn, gargantilla, laudRyn, ondaOrden, peloAtras, piernaRyn, torsoRyn } from "./ryn-piezas.ts";
 import type { CaraRyn, ManoRyn } from "./ryn-piezas.ts";
 
 const gr = (x: number) => (x * Math.PI) / 180;
@@ -25,13 +25,17 @@ export interface PoseR {
   pelo?: V;                                               // inercia de la melena
   bL: BrazoR; bD: BrazoR;
   pL: Pierna; pD: Pierna;
-  falda?: { vuelo?: V; abre?: number };
+  falda?: { vuelo?: V; abre?: number; largo?: number };
   daga?: { mano: "D" | "L"; ang: number };                // en grados
   bLDelante?: boolean;
+  laud?: { p: V; ang: number; cuerdas?: boolean };       // el laúd en las manos, delante (sin él, a la espalda); ang en grados
+  ballesta?: number;                                      // la ballesta de mano en la mano cercana, apuntando (grados)
+  oculto?: boolean;                                       // no se dibuja (el Paso feérico, entre desaparecer y aparecer)
   fondo?: (g: CanvasRenderingContext2D, m: MarcasR) => void;
   efectos?: (g: CanvasRenderingContext2D, m: MarcasR) => void;
 }
-export type MarcasR = { dedo: V; boca: V; pecho: V; punta: V };
+export type MarcasR = { dedo: V; boca: V; pecho: V; punta: V; mano: V; manoL: V; cab: V };
+export const marcasR = (): MarcasR => ({ dedo: [0, 0], boca: [0, 0], pecho: [0, 0], punta: [0, 0], mano: [0, 0], manoL: [0, 0], cab: [0, 0] });
 
 const Pq = (p: V): V => q(p[0], p[1]);
 /* Una pierna con la rodilla resuelta (cinemática inversa), doblada hacia delante (adelante 1) o hacia atrás (-1) */
@@ -51,36 +55,41 @@ function encoger(p: PoseR): PoseR {
   const ep = (x: Pierna): Pierna => [e(x[0]), e(x[1]), e(x[2]), e(x[3])];
   // la cabeza, que no se encoge, sube un poco para que se siga viendo el cuello con la gargantilla
   const cab = e(p.cab);
-  return { ...p, C: e(p.C), W: e(p.W), N: e(p.N), cab: [cab[0], cab[1] - 1.5], bL: eb(p.bL), bD: eb(p.bD), pL: ep(p.pL), pD: ep(p.pD) };
+  return { ...p, C: e(p.C), W: e(p.W), N: e(p.N), cab: [cab[0], cab[1] - 1.5], bL: eb(p.bL), bD: eb(p.bD), pL: ep(p.pL), pD: ep(p.pD), laud: p.laud && { ...p.laud, p: e(p.laud.p) } };
 }
 
 export function pintarPoseR(g: CanvasRenderingContext2D, p0: PoseR, m: MarcasR): void {
   const p = encoger(p0);
   const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N), cab = Pq(p.cab), inc = gr(p.inc);
+  m.cab = cab; m.mano = Pq(p.bD.m); m.manoL = Pq(p.bL.m); m.pecho = lerp(N, W, 0.4); m.boca = cab;
+  if (p.oculto) return;
   const suelo = q(0, 0)[1];
   peloAtras(g, cab, inc, p.pelo ?? [0, 0]);
   // el laúd a la espalda, en diagonal, con el mástil asomando por encima del hombro de atrás
-  laudRyn(g, [N[0] - 3.5, N[1] + 7], gr(-118), false);
+  if (!p.laud) laudRyn(g, [N[0] - 3.5, N[1] + 7], gr(-118), false);
   const brazo = (b: BrazoR, cerca: boolean) => {
     brazoRyn(g, Pq(b.h), Pq(b.c), Pq(b.m), cerca, b.tipo, b.caida);
+    if (cerca && p.ballesta !== undefined) ballestaRyn(g, Pq(b.m), gr(p.ballesta));
     if (p.daga && (p.daga.mano === "D") === cerca) m.punta = dagaRyn(g, Pq(b.m), gr(p.daga.ang));
     if (b.tipo === "senala") { const d = [Pq(b.m)[0] - Pq(b.c)[0], Pq(b.m)[1] - Pq(b.c)[1]], l = Math.hypot(d[0], d[1]) || 1; m.dedo = [Pq(b.m)[0] + (d[0] / l) * 4.5, Pq(b.m)[1] + (d[1] / l) * 4.5]; }
   };
   if (!p.bLDelante) brazo(p.bL, false);
   piernaRyn(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   piernaRyn(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
-  faldaRyn(g, W, C, suelo, { vuelo: p.falda?.vuelo, abre: p.falda?.abre, rodillas: [Pq(p.pL[1]), Pq(p.pD[1])] });
+  faldaRyn(g, W, C, suelo, { vuelo: p.falda?.vuelo, abre: p.falda?.abre, largo: p.falda?.largo, rodillas: [Pq(p.pL[1]), Pq(p.pD[1])] });
   torsoRyn(g, N, W, p.frente ?? 0.4);
   m.pecho = lerp(N, W, 0.4);
   // la gargantilla antes que la cabeza: la barbilla la tapa por arriba, nunca al revés
   gargantilla(g, N, inc);
   m.boca = cabezaRyn(g, cab, inc, p.cara, p.pelo ?? [0, 0]).boca;
   if (p.bLDelante) brazo(p.bL, false);
+  // el laúd en las manos va entre el cuerpo y el brazo cercano (la mano que rasguea queda encima de las cuerdas)
+  if (p.laud) laudRyn(g, Pq(p.laud.p), gr(p.laud.ang), p.laud.cuerdas ?? true, 1.3, true);
   brazo(p.bD, true);
 }
 
 export function conceptoR(p: PoseR): Concepto {
-  const m: MarcasR = { dedo: [0, 0], boca: [0, 0], pecho: [0, 0], punta: [0, 0] };
+  const m = marcasR();
   return { nombre: p.nombre, texto: p.texto, cuerpo: (g) => pintarPoseR(g, p, m), fondo: p.fondo && ((g) => p.fondo!(g, m)), efectos: p.efectos && ((g) => p.efectos!(g, m)) };
 }
 
@@ -97,8 +106,10 @@ export function mezclaR(a: PoseR, b: PoseR, k: number, nombre = `${a.nombre} →
     C: mv(a.C, b.C, k), W: mv(a.W, b.W, k), N: mv(a.N, b.N, k), cab: mv(a.cab, b.cab, k), inc: mn(a.inc, b.inc, k),
     frente: mn(a.frente ?? 0.4, b.frente ?? 0.4, k), pelo: mv(a.pelo ?? [0, 0], b.pelo ?? [0, 0], k),
     bL: mbR(a.bL, b.bL, k), bD: mbR(a.bD, b.bD, k), pL: mpR(a.pL, b.pL, k), pD: mpR(a.pD, b.pD, k),
-    falda: { vuelo: mv(a.falda?.vuelo ?? [0, 0], b.falda?.vuelo ?? [0, 0], k), abre: mn(a.falda?.abre ?? 0, b.falda?.abre ?? 0, k) },
+    falda: { vuelo: mv(a.falda?.vuelo ?? [0, 0], b.falda?.vuelo ?? [0, 0], k), abre: mn(a.falda?.abre ?? 0, b.falda?.abre ?? 0, k), largo: mn(a.falda?.largo ?? 1, b.falda?.largo ?? 1, k) },
     daga: a.daga && b.daga && a.daga.mano === b.daga.mano ? { mano: a.daga.mano, ang: mn(a.daga.ang, b.daga.ang, k) } : c.daga,
+    laud: a.laud && b.laud ? { ...c.laud!, p: mv(a.laud.p, b.laud.p, k), ang: mn(a.laud.ang, b.laud.ang, k) } : c.laud,
+    ballesta: a.ballesta !== undefined && b.ballesta !== undefined ? mn(a.ballesta, b.ballesta, k) : c.ballesta,
   };
 }
 

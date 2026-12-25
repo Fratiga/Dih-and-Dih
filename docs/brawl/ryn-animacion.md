@@ -97,3 +97,32 @@ Tus correcciones del 24-dic-2026:
 
 **Aprobadas el 25-dic-2026.** Sigue la secuencia completa de la orden en el juego (la simulación del kit ya está: [ryn-kit.md](ryn-kit.md), «En la simulación»).
 
+
+## 3. En el juego (25-dic-2026)
+
+Ryn se puede elegir en la selección (índice 8 en `PERSONAJES`). Su repertorio entero está dibujado con las mismas piezas que las cuatro poses aprobadas, en `app/src/brawl/arte/ryn-repertorio.ts`, y se conecta al juego en `ryn-arte.ts`. Lo que pinta en el mundo y en el marcador está en `app/src/brawl/render/ryn-efectos.ts`.
+
+- **La Orden imperiosa** es la secuencia aprobada, fotograma a fotograma: aplomo (se echa la melena atrás), gesto (toma aire), la palabra y el remate. En la palabra, el gesto cambia según la orden:
+  - «¡Fuera!» es la pose aprobada, el dedo que señala;
+  - «¡Ven!» se echa atrás con la palma alzada y lo llama;
+  - «¡Al suelo!» señala el suelo delante del rival;
+  - «¡Alto!» queda erguida y plantada, con la palma de cara.
+
+  Sobre el rival aparece el símbolo de la orden que ha salido. La potenciada lleva más anillos, más chispas, el dedo que brilla antes de la palabra y un aro doble en el símbolo. Con el Manto se salta el aplomo.
+- **El laúd** se descuelga para los acordes (Fuerte, abajo, arriba y en el aire), sale delante con su propio contorno y suelta una onda de sonido con notas. Para cubrirse lo pone de canto delante del cuerpo, como un escudo, y lo toca en la burla.
+- **La daga** sirve para las puñaladas y los tajos.
+- **Especiales:**
+  - la Burla cruel suelta un bocadillo con garabatos que vuela;
+  - en el Paso feérico se deshace en hojas, copos, pétalos o chispas, según su estación, y reaparece entre ellas;
+  - para la cabaña se arrodilla y apoya la palma en el suelo, y la cúpula sale del color de su estación;
+  - la ballesta se dispara de mano, y sin virotes hace clic;
+  - en Persona encantadora le levanta la barbilla y le susurra, y salen corazones;
+  - en el Manto de majestad alza los brazos y resplandece.
+- **Partida:** entra tocando y hace una reverencia de corte. En la victoria señala al cielo, y en la derrota se sienta con los brazos cruzados.
+- **Tumbada:** el dibujo de pie se gira un cuarto de vuelta. Así la falda le cubre las piernas y la melena se extiende por el suelo. La cara es una plantilla recta y no se podía tumbar.
+- **La melena y la falda** reciben además la inercia de la velocidad: al correr se van atrás y al caer suben.
+- **La estación** se elige en «Más opciones», en la fila «Estación de Ryn»: al azar (cada Ryn de la partida la suya) o una fija. La paleta de su dibujo es la de la estación. En el marcador, junto a los rombos de la Inspiración y los dos virotes, hay un punto del color de la estación.
+
+Para revisarla:
+- hoja con todas las poses: `concepto-ryn.html` en el visor local (con `?estacion=1` sale en invierno);
+- partidas grabadas: `node tools/brawl-grabar.mjs ryn-orden`, y también `ryn-golpes`, `ryn-kit`, `ryn-reposo`, `ryn-suelo`, `ryn-aire`, `ryn-aereos`, `ryn-reacciones`, `ryn-desplazamiento` y `ryn-momentos`.
