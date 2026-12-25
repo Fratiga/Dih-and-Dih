@@ -30,7 +30,7 @@ const gr = (x: number) => (x * Math.PI) / 180;
    El cuerpo son elipses del mismo verde que se funden: tronco, base y cabeza (con el morro). Se pintan en cuatro pasadas
    para que tenga volumen de gelatina: la sombra entera, el verde base algo menor y desplazado hacia la luz (arriba y
    delante), la luz y el brillo húmedo, y unas burbujas dentro. onda: la superficie ondula (rebote, golpe recibido). */
-export interface Elipse { c: V; rx: number; ry: number; ang: number; onda?: number; fase?: number }
+export interface Elipse { c: V; rx: number; ry: number; ang: number; onda?: number; fase?: number; sinLuz?: boolean }   // sinLuz: sin luz ni brillo propios (la base: si no, se veía como una pieza aparte)
 export function puntosElipse(e: Elipse, n = 28, encoger = 0, desp: V = [0, 0]): V[] {
   const ca = Math.cos(e.ang), sa = Math.sin(e.ang), pts: V[] = [];
   for (let i = 0; i < n; i++) {
@@ -46,13 +46,13 @@ export function masa(g: CanvasRenderingContext2D, partes: Elipse[], burbujas: V[
   for (const e of partes) poligono(g, puntosElipse(e, 28, 1.6, [0.7, -1]), HOO.slime);
   // la luz: arriba y delante de cada parte grande
   for (const e of partes) {
-    if (e.rx < 5) continue;
+    if (e.rx < 5 || e.sinLuz) continue;
     poligono(g, puntosElipse({ c: sum(e.c, [e.rx * 0.18, -e.ry * 0.38]), rx: e.rx * 0.5, ry: e.ry * 0.32, ang: e.ang }, 20), HOO.slimeL);
   }
   for (const b of burbujas) { disco(g, b[0], b[1], 1, HOO.slimeL); rect(g, Math.round(b[0]), Math.round(b[1]) - 1, 1, 1, HOO.slimeB); }
   // el brillo húmedo: dos píxeles claros en lo más alto de cada parte grande
   for (const e of partes) {
-    if (e.rx < 7) continue;
+    if (e.rx < 7 || e.sinLuz) continue;
     const b = sum(e.c, [e.rx * 0.3, -e.ry * 0.62]);
     rect(g, Math.round(b[0]), Math.round(b[1]), 2, 1, HOO.slimeB);
     rect(g, Math.round(b[0]) - 2, Math.round(b[1]) + 1, 1, 1, HOO.slimeB);

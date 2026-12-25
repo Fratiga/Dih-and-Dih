@@ -51,7 +51,7 @@ const Pq = (p: V): V => q(p[0], p[1]);
    la masa en el aire o colgado. y: altura de C en el lienzo */
 function piso(yC: number): number {
   const y = yC - OY;   // altura en la pose (0 = el suelo)
-  return y > -12 && y < -1 ? OY - 2.8 : yC + 5.5;
+  return y > -12 && y < -1 ? OY - 6.4 : yC + 2;
 }
 /* Las elipses de la masa para una pose: tronco (a lo largo de C→N), base ancha (sobre los pies) y cabeza con morro */
 export function partesMasa(p: PoseH): { partes: Elipse[]; centro: V; rx: number; ry: number } {
@@ -65,10 +65,10 @@ export function partesMasa(p: PoseH): { partes: Elipse[]; centro: V; rx: number;
   const inc = gr(p.inc);
   const partes: Elipse[] = [
     { c: medio, rx: largo / 2 + 4, ry: ancho, ang, onda: p.onda, fase: 0 },
-    { c: sum(C, [0, -3]), rx: ancho + 2.5, ry: 5.5, ang: 0, onda: p.onda ? p.onda * 0.6 : 0, fase: 1.3 },
-    // el pie de babosa: sin patas, la masa se apoya en el suelo con una base plana y ancha (que ondula al deslizarse)
-    p.aire ? { c: sum(C, [1, 1]), rx: ancho * 0.9 + 1, ry: 4.6, ang: 0, onda: p.onda ? p.onda * 0.5 : 0, fase: 0.7 }
-      : { c: [C[0] + 1, piso(C[1])], rx: ancho * 1.05 + 3, ry: 3.4, ang: 0, onda: p.ola !== undefined ? 1.6 : p.onda ? p.onda * 0.5 : 0, fase: p.ola ?? 0.7 },
+    // la base de babosa: la parte de abajo de la masa, ancha, que baja hasta el suelo y se funde con el cuerpo (25-dic-2026:
+    // un disco plano aparte, con su luz propia, se veía separado). En el aire, el fondo redondo de una gota
+    p.aire ? { c: sum(C, [1, -1]), rx: ancho + 1.5, ry: 6.5, ang: 0, onda: p.onda ? p.onda * 0.5 : 0, fase: 0.7, sinLuz: true }
+      : { c: [C[0] + 1, piso(C[1])], rx: ancho * 1.05 + 3, ry: 7, ang: 0, onda: p.ola !== undefined ? 1.6 : p.onda ? p.onda * 0.5 : 0, fase: p.ola ?? 0.7, sinLuz: true },
     { c: cab, rx: 10.5, ry: 8, ang: inc },
     { c: sum(cab, [Math.cos(inc) * 7 + Math.sin(inc) * 1.6, Math.sin(inc) * 7 - Math.cos(inc) * 1.6]), rx: 5.6, ry: 4.2, ang: inc },
   ];
