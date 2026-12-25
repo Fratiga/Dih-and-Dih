@@ -37,7 +37,7 @@ export const COLOR_PALO: Record<Palo, string> = { bastos: "#ff8a3d", copas: "#8f
    vista, salía deforme (24-dic-2026, el usuario: «se ve re deforme»): ancha y plana, con los ojos pegados sobre un perfil.
    piv: centro de la cara. inc: inclinación (radianes, + mira abajo). vista: 0 de perfil, 1 de tres cuartos. */
 export interface CaraEledar {
-  boca?: "sonrisa" | "abierta" | "seria" | "cerrada";   // cerrada: la de siempre; la sonrisa ancha, solo para lucirse
+  boca?: "sonrisa" | "abierta" | "seria";   // seria: la de siempre (25-dic-2026, el usuario); la sonrisa ancha, solo para lucirse
   ojo?: "abierto" | "guino" | "cerrado";
 }
 /* El pelo, fila a fila: [y, tramos [x desde, x hasta, color]], con o el pelo, s su sombra y l su luz. Coordenadas desde
@@ -103,9 +103,6 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
   const boca = (x: number) => {
     if (cara.boca === "abierta") { R(x, 4, 5, 3, ELE.boca); R(x, 4, 5, 1, ELE.dientes); return; }
     if (cara.boca === "seria") { R(x + 1, 5, 3, 1, ELE.pielSS); return; }
-    // cerrada, con media sonrisa discreta: una línea y la comisura de delante algo levantada (25-dic-2026, el usuario:
-    // la sonrisa de bobo todo el rato, no; solo al final)
-    if (cara.boca === "cerrada") { R(x + 1, 5, 3, 1, ELE.boca); R(x + 4, 4, 1, 1, ELE.boca); return; }
     R(x - 1, 3, 1, 1, ELE.boca); R(x + 5, 3, 1, 1, ELE.boca);    // las comisuras, hacia arriba
     R(x, 4, 5, 2, ELE.boca); R(x, 4, 5, 1, ELE.dientes); R(x + 3, 5, 1, 1, ELE.dientes);
   };

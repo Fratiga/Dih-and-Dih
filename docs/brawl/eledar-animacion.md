@@ -110,7 +110,7 @@ El paso de «Arma» a «Lanza» es de un solo fotograma: es el latigazo, seco a 
 
 La estela iba de la mano a la carta y parecía un palo de billar. Ahora es corta y va solo detrás de la carta.
 
-**La boca** (25-dic-2026, el usuario: «me preocupa que esté sonriendo con esa cara de bobo más de lo necesario»): de normal la lleva cerrada, con media sonrisa discreta (una línea con la comisura de delante algo levantada). La sonrisa ancha con los dientes queda para el final, cuando se luce en el remate. Al armar, el gesto es serio.
+**La boca** (25-dic-2026, el usuario: «me preocupa que esté sonriendo con esa cara de bobo más de lo necesario»): de normal lleva la boca seria, una línea corta como la de «Arma» (la media sonrisa no te gustó). La sonrisa ancha con los dientes queda para el final, cuando se luce en el remate.
 
 Pendiente de tu aprobación. Después, el repertorio entero.
 
