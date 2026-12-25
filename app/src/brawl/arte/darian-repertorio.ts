@@ -421,14 +421,14 @@ const BURLA_ARRANCA = Pd("Burla: lo arranca", "Lo arranca de un tirón.", BURLA_
 const BURLA_SUELTA = Pd("Burla: lo tira", "Lo deja caer al suelo sin mirarlo y vuelve a su guardia.", GUARDIA, { inc: 6, munon: { largo: 6, hacia: [22, -30], ondula: 1 }, efectos: (g) => pintaDiente(g, q(22, -2)) });
 // Abrir el núcleo
 const NUC_ALZA = Pd("Abrir el núcleo: alza", "Alza a Desgarro por encima de la cabeza; la hoja palpita como un corazón.", GUARDIA, {
-  lean: 0, inc: -6, cara: { ojos: "brillo" }, m: [2, -60], ang: -92, brazoDetras: true, espada: { ojo: 1, late: 1 }, munon: { largo: 6, hacia: [18, -60], ondula: 3 },
+  lean: 0, inc: -6, cara: { ojos: "brillo" }, m: [-10, -64], ang: -84, espada: { ojo: 1, late: 1 }, munon: { largo: 6, hacia: [18, -60], ondula: 3 },
 });
 const NUC_CLAVA = Pd("Abrir el núcleo: clava", "La clava en el suelo y de la tierra salen los tentáculos de carne.", AGACHADO, {
   lean: 18, cara: { ojos: "brillo" }, m: [9, -30], ang: 86, espada: { ojo: 1, late: 1 }, munon: { largo: 10, hacia: [10, 0], ondula: 2 },
   efectos: (g) => { polvo(g, q(4, 0), -1, 4); polvo(g, q(16, 0), 1, 4); },
 });
 const NUC_FAUCES = Pd("Abrir el núcleo: fauces", "Arranca la espada del suelo y la alza: la hoja se abre como unas fauces.", CAU_ARMA, {
-  cara: { ojos: "brillo" }, espada: { ojo: 1, late: 1, dientes: 4 }, efectos: undefined,
+  cara: { ojos: "brillo" }, m: [-10, -64], ang: -76, brazoDetras: false, espada: { ojo: 1, late: 1, dientes: 4 }, efectos: undefined,
 });
 const NUC_TAJO = Pd("Abrir el núcleo: tajo", "Descarga el tajo enorme sobre los que tiene sujetos.", CAU_TAJO, { espada: { ojo: 1, late: 1, dientes: 4 }, efectos: estela([-2, -46], 56, -120, 42) });
 const NUC_SIGUE = Pd("Abrir el núcleo: después", "Doblado sobre la espada, resopla.", ROTA_A, { cara: { ojos: "entornados" } });
@@ -436,7 +436,7 @@ const NUC_SIGUE = Pd("Abrir el núcleo: después", "Doblado sobre la espada, res
 const ENTRA_ARRASTRA = Pd("Entrada: arrastra", "Entra andando despacio, arrastrando a Desgarro, que raya el suelo.", GUARDIA, { lean: 10, m: [-4, -32], ang: 160, efectos: (g, m) => polvo(g, [m.punta[0], q(0, 0)[1]], -1, 3) });
 const ENTRA_PLANTA = Pd("Entrada: se planta", "Se planta y la clava delante de él; el ojo de la hoja se abre.", GUARDIA, { lean: 4, inc: 0, cara: { ojos: "abiertos" }, m: [13, -36], ang: 84, espada: { ojo: 1, late: 0.6 } });
 const VICTORIA = Pd("Victoria", "Alza a Desgarro, que abre el ojo y mira a todas partes; él no sonríe.", GUARDIA, {
-  lean: 0, inc: -6, cara: { ojos: "abiertos" }, m: [2, -60], ang: -96, brazoDetras: true, espada: { ojo: 1, late: 0.8 }, munon: { largo: 5, hacia: [20, -56], ondula: 2 },
+  lean: 0, inc: -6, cara: { ojos: "abiertos" }, m: [-10, -64], ang: -82, espada: { ojo: 1, late: 0.8 }, munon: { largo: 5, hacia: [20, -56], ondula: 2 },
 });
 const DERROTA = Pd("Derrota", "De rodillas, apoyado en la espada clavada, con la cabeza gacha.", RODILLA, { lean: 18, inc: 20, cara: { ojos: "entornados" }, espada: { ojo: 0 } });
 
