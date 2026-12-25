@@ -63,7 +63,8 @@ export const LISTAS: Record<string, SeccionMov[]> = {
     {
       titulo: "Arpones y trampas",
       filas: [
-        { nombre: "Lo que lleva", entrada: "3 arpones · 2 trampas", texto: "El arpón que falla se queda en el escenario y se recoge. El rival enganchado no puede alejarse más que la cadena." },
+        { nombre: "Arpones", entrada: "3", texto: "El que falla se queda en el escenario y se recoge. El enganchado no puede alejarse más que la cadena." },
+        { nombre: "Trampas", entrada: "2", texto: "Si se la rompen, le vuelve al rato." },
       ],
     },
     {
@@ -81,7 +82,7 @@ export const LISTAS: Record<string, SeccionMov[]> = {
       filas: [
         { nombre: "Aguantar el impacto", entrada: "pasiva", texto: "Dos veces por vida, un golpe recibido mientras ataca no la interrumpe." },
         { nombre: "Rematar a la bestia", entrada: "pasiva", texto: "Más daño contra rivales de 100 % o más, y contra los atrapados, enganchados, tumbados o agarrados." },
-        { nombre: "Burla", entrada: "Burla", texto: "Se cruje el cuello." },
+        { nombre: "Burla", entrada: "Burla", texto: "No hace nada w solo se cruje el cuello" },
       ],
     },
     {
@@ -156,7 +157,6 @@ export const LISTAS: Record<string, SeccionMov[]> = {
       filas: [
         { nombre: "Ataque temerario", entrada: "Fuerte (el martillazo)", texto: "No lo interrumpen los golpes flojos, pero mientras lo hace sale más despedido." },
         { nombre: "Cuerpo de slime", entrada: "pasiva", texto: "Los filos y las puntas le hacen un 25 % menos; el agua y el calor, un 25 % más. Al esquivar se hace charco." },
-        { nombre: "Burla", entrada: "Burla", texto: "Se rasca la oreja con el pie o se sacude como un perro mojado." },
       ],
     },
     {
