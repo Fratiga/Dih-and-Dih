@@ -83,10 +83,12 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
 }
 /* La cara de Ryn, de tres cuartos mirando a la derecha: once columnas (de x -4 a 6 desde el centro de la cabeza) y
    doce filas (de y -5 a 6). s piel, d piel en sombra, w blanco del ojo, a iris ámbar, p pupila, l pestaña, b ceja, m
-   boca, r rubor, n sombra de la nariz, x piercing. La frente de arriba la tapa el flequillo. */
+   boca, r rubor, n sombra de la nariz, x piercing, h y k el flequillo. */
 const CARA_BASE = [
-  "ssssssssss.",
-  "dssssssssss",
+  // las dos filas de arriba ya son flequillo (h pelo, k sombra de mechón): la frente queda tapada hasta las cejas
+  // incline como incline la cabeza (con piel aquí se veía «frentona»)
+  "hhkhhhhkhh.",
+  "hkhhkhhhkhh",
   "dxbbsssbbss",
   "dxsssssssss",
   "dslllsslllss".slice(0, 11),
@@ -132,14 +134,15 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   if (cara.rubor === false) { pon(-2, 3, "s"); pon(4, 3, "s"); }
   const COLOR: Record<string, string> = {
     s: RYN.piel, d: RYN.pielS, w: RYN.blanco, a: RYN.ojo, p: RYN.ojoS, l: RYN.ceja, b: RYN.pelo, m: RYN.labio,
-    o: RYN.ceja, r: RYN.rubor, n: RYN.pielS, x: RYN.plata,
+    o: RYN.ceja, r: RYN.rubor, n: RYN.pielS, x: RYN.plata, h: RYN.pelo, k: RYN.peloS,
   };
   const x0 = Math.round(piv[0]) - 4, y0 = Math.round(piv[1]) - 5 + Math.max(-1, Math.min(1, Math.round(inc * 4)));
   filas.forEach((f, y) => f.forEach((ch, x) => { if (ch !== ".") rect(g, x0 + x, y0 + y, 1, 1, COLOR[ch]); }));
   // el pelo de delante (referencias del 24-dic-2026): la coronilla con mucho volumen, la raya del lado de allá y el
   // flequillo ladeado que barre la frente hacia este lado
   const vp: V = [pelo[0] * 0.5, pelo[1] * 0.5];
-  poligono(g, curvaSuave([H(-7.5, 0), H(-8, 5.5), H(-5.5, 9.8), H(0, 11), H(4.8, 9.6), H(7.4, 6.2), H(7, 4), H(5.6, 5), H(4.4, 6.2), H(2.6, 5.4), H(0.6, 4.6), H(-1.4, 3.8), H(-3, 2.4)], 3), RYN.pelo);
+  // el flequillo baja casi hasta las cejas, en picos de mechones (24-dic-2026: con el borde alto se veía «frentona»)
+  poligono(g, curvaSuave([H(-7.5, 0), H(-8, 5.5), H(-5.5, 9.8), H(0, 11), H(4.8, 9.6), H(7.4, 6.2), H(7, 3), H(6, 3.8), H(5, 2.9), H(3.8, 3.9), H(2.6, 3), H(1.2, 3.9), H(0, 3.1), H(-1.4, 3.6), H(-3, 2.4)], 3), RYN.pelo);
   linea(g, ...H(-5, 8.6), ...H(-1, 10.2), RYN.peloL, 1);
   linea(g, ...H(5.6, 8), ...H(3.4, 5.8), RYN.peloS, 1);
   // la mecha crema: nace en la raya y baja barriendo la frente hacia este lado

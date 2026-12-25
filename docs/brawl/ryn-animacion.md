@@ -74,5 +74,7 @@ Tus correcciones del 24-dic-2026:
 
 - **«Te falta el mechón de su frente».** El mechón que en sus retratos cae desde el flequillo por la frente: ahora baja curvado entre los dos ojos, sin taparlos, hasta la nariz. Está dibujado a mano sobre la plantilla de la cara (`MECHON` en `ryn-piezas.ts`).
 
+- **«Ahora se ve muy frentona»** (con su fanart de la ropa como referencia). El flequillo baja casi hasta las cejas, en picos de mechones, y las dos filas de arriba de la plantilla de la cara son ya flequillo: la frente queda tapada incline como incline la cabeza.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 
