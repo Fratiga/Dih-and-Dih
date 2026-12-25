@@ -93,9 +93,9 @@ export function mezclaE(a: PoseE, b: PoseE, k: number, nombre = `${a.nombre} →
    cercana saca una carta y la enseña junto al hombro, entre dos dedos, con un giro de muñeca. Sonríe: el truco empieza. */
 export const SACA: PoseE = {
   nombre: "1. Saca",
-  texto: "De tres cuartos, de cara al público, con el mazo pegado al pecho en la mano lejana, saca una carta con la cercana y la enseña junto al hombro, entre dos dedos, con un giro de muñeca. Sonríe: el truco empieza. Silueta alta y estrecha.",
+  texto: "De tres cuartos, de cara al público, con el mazo pegado al pecho en la mano lejana, saca una carta con la cercana y la enseña junto al hombro, entre dos dedos, con un giro de muñeca. El truco empieza. Silueta alta y estrecha.",
   C: [0, -27], W: [0, -37.5], N: [1, -47.5], cab: [2, -56], inc: 0, vista: 0.85,
-  cara: { boca: "sonrisa" },
+  cara: { boca: "cerrada" },
   bL: { h: [6, -46], c: [8, -40], m: [3, -39], tipo: "mazo", ang: -80 },
   bD: { h: [-5, -46], c: [3, -40], m: [12, -45], tipo: "carta", ang: -95 },
   // las rodillas algo dobladas y el peso en la pierna de atrás, la de delante un poco abierta
@@ -125,7 +125,7 @@ export const LANZA: PoseE = {
   nombre: "3. Lanza",
   texto: "Latigazo: el brazo se suelta entero, la muñeca rompe y la carta sale con la estela de su palo. El cuerpo, casi de perfil, se vuelca detrás del brazo, con la pierna de atrás estirada y los faldones al viento; el mazo se va atrás, de contrapeso. Silueta larga hacia delante.",
   C: [2, -25], W: [5, -35], N: [8, -45], cab: [11, -54], inc: 6, vista: 0.3,
-  cara: { boca: "abierta" },
+  cara: { boca: "cerrada" },
   bL: { h: [9, -44], c: [2, -40], m: [-4, -36], tipo: "mazo", ang: -120 },
   bD: { h: [6, -44], c: [16, -46], m: [26, -47], tipo: "abierta" },
   // la pierna de atrás casi estirada, en diagonal, y las dos rodillas hacia delante (con la de atrás doblada hacia
@@ -157,9 +157,9 @@ export const REMATE: PoseE = {
    el golpe y a ella vuelve */
 export const GUARDIA: PoseE = {
   nombre: "Guardia",
-  texto: "De tres cuartos, con el mazo pegado al pecho y la otra mano suelta junto a la cadera, sonriendo.",
+  texto: "De tres cuartos, con el mazo pegado al pecho y la otra mano suelta junto a la cadera, con media sonrisa.",
   C: [0, -27], W: [0, -37.5], N: [1, -47.5], cab: [2, -56], inc: 0, vista: 0.85,
-  cara: { boca: "sonrisa" },
+  cara: { boca: "cerrada" },
   bL: { h: [6, -46], c: [8, -40], m: [3, -39], tipo: "mazo", ang: -80 },
   bD: { h: [-5, -46], c: [-6, -38], m: [-4, -31], tipo: "puno" },
   pL: pz([3, -27], [7, -1], [12, 0]), pD: pz([-3, -27], [-5, -1], [0, 0]),
