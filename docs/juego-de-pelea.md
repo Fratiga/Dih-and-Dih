@@ -225,6 +225,7 @@ Los dos primeros son los de la primera versión.
 3. Tú la apruebas o la corriges.
 4. Animación y efectos.
 5. Pruebas y balance.
+6. Su lista de movimientos en `app/src/brawl/datos/lista-movimientos.ts` (`LISTAS[id]`): se ve en la pausa y desde la tarjeta de cada jugador en la selección. Sin ella, solo sale la parte común.
 
 ### Atributos de cada personaje
 Peso, velocidades, saltos (número, altura, salto corto), gravedad, caída rápida, tamaño de su cuerpo para golpes, y la tabla de golpes.
