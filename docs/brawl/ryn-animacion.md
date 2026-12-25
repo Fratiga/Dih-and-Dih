@@ -95,5 +95,5 @@ Tus correcciones del 24-dic-2026:
 
 - **«Extremadamente tieso».** Ondular el borde no bastaba: seguía siendo un solo bloque que se movía entero, como una tabla. La melena ahora son ocho mechones sueltos en dos capas (la de atrás oscura, la de delante con mecha clara). Cada uno tiene su propia onda y su fase, va lleno y solapado con los demás arriba y se estrecha y se separa hacia la punta, donde acaba en un rizo. Con el tiempo cada mechón se mece a su ritmo. Si se separaban desde arriba, con el contorno entre ellos parecían rastas.
 
-Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
+**Aprobadas el 25-dic-2026.** Sigue la secuencia completa de la orden en el juego (la simulación del kit ya está: [ryn-kit.md](ryn-kit.md), «En la simulación»).
 

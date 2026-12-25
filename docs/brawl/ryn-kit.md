@@ -80,3 +80,32 @@ Del fanart «la ryn y su nueva ropita» (`assets/fanarts/la_ryn_y_su_nueva_ropit
 3. **Falda larga,** como la del fanart. Se anima como tela, como la de Torvrena, y las patadas la levantan.
 4. **La «Marca del condenado»** queda fuera.
 5. **Animación de referencia: la Orden imperiosa** (propuesta mía, sin objeción).
+
+## En la simulación (25-dic-2026)
+
+El kit funciona en la simulación: los datos en `app/src/brawl/datos/personajes/ryn.ts`, las reglas en `app/src/brawl/sim/kit-ryn.ts` y 61 pruebas en `app/tests/brawl-ryn.test.ts` (desde `app/`: `node tests/brawl-ryn.test.ts`). Todavía no se puede elegir en el juego: eso llega con la secuencia de la orden dibujada.
+
+Para que funcionara tuve que decidir algunas cosas que el kit no decía. **Son propuestas mías y puedes cambiar cualquiera:**
+
+1. **La orden potenciada se hace con Fuerte** (el gesto ←→ terminado con Fuerte en lugar de Ligero o Medio). Gasta una Inspiración y nunca gasta medidor. Sin Inspiración sale la normal.
+2. **La dirección que elige la orden se lee cuando suelta la palabra** (en el tick 16), no al terminar el gesto. Así da tiempo a cambiarla: el gesto acaba en →, y para «¡Alto!» hay que soltar la palanca.
+3. **La guardia resiste la orden** (como una tirada de salvación). Durante el Manto de majestad, el encantado por ella obedece aunque se cubra.
+4. **Cifras de las órdenes:**
+   - «¡Ven!» lo trae casi hasta ella, lo justo para seguir con la daga;
+   - «¡Fuera!» lo empuja lejos;
+   - «¡Al suelo!» lo tumba (medio segundo más si es potenciada); en el aire lo baja de golpe;
+   - «¡Alto!» lo deja quieto 40 ticks (70 si es potenciada);
+   - todas hacen 2 de daño.
+5. **Inspiración:** empieza con las 5 y se repone al reaparecer, como el resto de recursos. Acertar una orden normal da una; la potenciada no da.
+6. **Burla cruel** rebaja al 60 % el daño y el empuje del siguiente golpe del burlado contra ella (no contra sus aliados), durante 5 s.
+7. **La pequeña cabaña** dura 2 s y se puede volver a usar a los 10 s. Para los golpes y los proyectiles y echa a quien entra. Se rompe si ataca o si sale. Tocar el laúd dentro no la rompe, así que puede recuperar Inspiración a salvo, pero solo una vez cada 10 s. Un agarre que llegue desde fuera sí la atrapa.
+8. **Paso feérico:** 84 píxeles en la dirección que mantengas (arriba si no mantienes nada; en diagonal, un poco menos). Es invulnerable un momento al desaparecer. Si lo usa en el aire, termina indefensa, como las demás recuperaciones. El efecto de la estación alcanza a quien esté cerca al llegar:
+   - otoño: encanta al rival más cercano 2 s;
+   - invierno: aparta a los rivales;
+   - verano: estallido de fuego de 5 de daño;
+   - primavera: trae consigo al aliado que tuviera al lado.
+9. **Estación por paleta:** sin elegir, es otoño. La selección tendrá que pasarle la paleta elegida (`rynEnEstacion`).
+10. **Manto de majestad:** 8 s. Las órdenes salen en el tick 9 en vez del 16, potenciadas y gratis. El escudo del Manto de inspiración absorbe los primeros 10 de daño de cada uno (el empuje no). La velocidad es un 15 % más al andar y correr.
+11. **Ascendencia feérica** no hace nada todavía: no hay nadie en el elenco que encante.
+12. **Lanzamiento abajo:** lo tumba y la daga le hace 8 (perforante).
+
