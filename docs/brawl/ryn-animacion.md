@@ -81,5 +81,9 @@ Tus correcciones del 24-dic-2026:
   - los dos mechones son gruesos y caen en ondas hasta el pecho, con la mecha crema bajando por el de este lado;
   - las dos orejas van horizontales por encima del pelo.
 
+- **«Demasiado cabezona, le diste demasiado volumen; el mechón de la izquierda cuelga feo, como un bulto».**
+  - **Volumen:** la coronilla y la melena junto a la cabeza tienen menos, y el pelo y las orejas ya no se agrandan tanto (`K_CABEZA` 1,12 → 1,04). La cara sigue igual.
+  - **Mechones:** se estrechan hasta acabar en punta. El de este lado es corto, hasta la barbilla, con la mecha crema encima.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 

@@ -51,7 +51,7 @@ export interface CaraRyn {
 /* La cabeza un poco más grande que el resto (24-dic-2026): Ryn mide 1,49 m y el cuerpo se encoge (ryn-orden.ts,
    ESTATURA) pero la cabeza no, así que queda proporcionalmente mayor, como en una persona bajita, y la cara se lee
    mejor a tamaño real */
-const K_CABEZA = 1.12;
+const K_CABEZA = 1.04;   // 1,12 al principio: con el pelo voluminoso se veía cabezona (25-dic-2026)
 const marco = (piv: V, inc: number) => {
   const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
   return { d, u, H: (a: number, b: number): V => sum(sum(piv, por(d, a * K_CABEZA)), por(u, b * K_CABEZA)) };
@@ -66,7 +66,7 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
   const onda = (i: number) => Math.sin(tiempoPelo / 9 + i * 1.3) * 0.8;
   const L = largo;
   const n = 11;
-  const ptsAtras: V[] = [H(-1, 11), H(-7.5, 10.4), H(-11.2, 6.6), H(-12.8, 1), H(-13, -5 * L), H(-12, -10 * L), H(-14, -15 * L), H(-12.5, -20 * L), H(-14, -25 * L), H(-12, -29 * L), H(-9, -31 * L)]
+  const ptsAtras: V[] = [H(-1, 10), H(-7, 9.4), H(-10.4, 6), H(-12, 1), H(-13, -5 * L), H(-12, -10 * L), H(-14, -15 * L), H(-12.5, -20 * L), H(-14, -25 * L), H(-12, -29 * L), H(-9, -31 * L)]
     .map((p, i) => sum(p, [vuelo[0] * (i / n) * 1.6 + onda(i) * (i > 3 ? 1 : 0.3), vuelo[1] * (i / n) + Math.abs(onda(i + 2)) * 0.6]));
   const ptsDelante: V[] = [H(-6, -31 * L), H(-4.5, -26 * L), H(-6, -21 * L), H(-4, -15 * L), H(-4.5, -10 * L), H(-2.5, -5), H(-0.5, -1), H(2.5, 3.5)]
     .map((p, i) => sum(p, [vuelo[0] * ((7 - i) / 7) * 1.4, vuelo[1] * ((7 - i) / 7)]));
@@ -141,28 +141,33 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   const vp: V = [pelo[0] * 0.5, pelo[1] * 0.5];
   const vf: V = [Math.max(0, vp[0]), vp[1]];   // el mechón del otro lado nunca se mete en la cara
   // la coronilla: grande y redonda, con el flequillo que baja en picos hasta las cejas (la raya, del lado de allá)
-  poligono(g, curvaSuave([H(-9, 0), H(-9.6, 5.5), H(-7, 10.6), H(-0.5, 12.4), H(5.6, 11), H(8.8, 7), H(8.6, 3), H(7, 3.8), H(6, 2.9), H(5, 3.9), H(3.8, 2.9), H(2.6, 3.9), H(1.2, 3), H(0, 3.9), H(-1.4, 3.2), H(-3.4, 3.6), H(-5, 1.6)], 3), RYN.pelo);
-  linea(g, ...H(-6.4, 8.8), ...H(-1.6, 11.2), RYN.peloL, 1);
-  linea(g, ...H(-8, 5), ...H(-6, 9.4), RYN.peloL, 1);
-  linea(g, ...H(6.6, 8.4), ...H(4.2, 6), RYN.peloS, 1);
+  // (con menos volumen que la primera versión, que la hacía cabezona)
+  poligono(g, curvaSuave([H(-8, 0), H(-8.4, 5.5), H(-6, 9.8), H(-0.5, 11.2), H(5, 10), H(7.8, 6.4), H(7.6, 3), H(7, 3.8), H(6, 2.9), H(5, 3.9), H(3.8, 2.9), H(2.6, 3.9), H(1.2, 3), H(0, 3.9), H(-1.4, 3.2), H(-3.4, 3.6), H(-5, 1.6)], 3), RYN.pelo);
+  linea(g, ...H(-5.6, 8.4), ...H(-1.4, 10.2), RYN.peloL, 1);
+  linea(g, ...H(-7.2, 5), ...H(-5.4, 8.8), RYN.peloL, 1);
+  linea(g, ...H(5.8, 7.8), ...H(3.8, 5.6), RYN.peloS, 1);
   // la mecha crema: nace en la raya y baja barriendo la frente hacia este lado
-  const mecha = curvaSuave([H(4, 11.4), H(1.6, 10), H(-1.2, 8), H(-3.4, 5.2)], 3);
+  const mecha = curvaSuave([H(3.6, 10.4), H(1.4, 9.2), H(-1.2, 7.4), H(-3.2, 5)], 3);
   for (let k = 0; k + 1 < mecha.length; k++) linea(g, ...mecha[k], ...mecha[k + 1], RYN.mecha, 2);
-  linea(g, ...H(3.4, 10.6), ...H(-2.8, 5), RYN.mechaS, 1);
-  // los dos mechones gruesos que enmarcan la cara y caen en ondas hasta el pecho; el de este lado lleva la mecha crema
-  const ondaL = (y: number) => Math.sin(y * 0.55 + tiempoPelo / 14) * 0.7;
-  const mechonLado = (x0: number, x1: number, v: V, mecha: boolean) => {
-    const ys = [3.6, 0, -3.5, -7, -10.5, -13.5];
-    const dentro = ys.map((y, k) => sum(H(x0 + ondaL(y) * (k ? 1 : 0), y), por(v, k / 5)));
-    const fuera = ys.map((y, k) => sum(H(x1 + ondaL(y + 1.5) * (k ? 1 : 0), y), por(v, k / 5))).reverse();
-    const punta = sum(H((x0 + x1) / 2, -15.5), v);
+  linea(g, ...H(3, 9.6), ...H(-2.6, 4.8), RYN.mechaS, 1);
+  // los dos mechones que enmarcan la cara: se estrechan hasta acabar en punta (gruesos y redondos abajo, el de este
+  // lado parecía un bulto colgando); el de este lado es corto, hasta la barbilla, y lleva la mecha crema
+  const ondaL = (y: number) => Math.sin(y * 0.55 + tiempoPelo / 14) * 0.5;
+  const mechonLado = (x0: number, x1: number, largo: number, v: V, mecha: boolean) => {
+    const ys = [3.6, 0, -largo * 0.35, -largo * 0.7, -largo];
+    const k = (n: number) => n / (ys.length - 1);
+    const dentro = ys.map((y, n) => sum(H(x0 + ondaL(y) * (n ? 1 : 0), y), por(v, k(n))));
+    // el borde de fuera se acerca al de dentro al bajar: el mechón se afila
+    const fuera = ys.map((y, n) => sum(H(x1 + (x0 - x1) * k(n) * 0.75 + ondaL(y + 1.5) * (n ? 1 : 0), y), por(v, k(n)))).reverse();
+    const punta = sum(H(x0 + (x1 - x0) * 0.2, -largo - 2.2), v);
     poligono(g, curvaSuave([...dentro, punta, ...fuera], 3), RYN.pelo);
-    const surco = ys.map((y, k) => sum(H((x0 + x1) / 2 + ondaL(y + 0.8) * 0.8, y), por(v, k / 5)));
-    for (let k = 0; k + 1 < surco.length; k++) linea(g, ...surco[k], ...surco[k + 1], mecha ? RYN.mecha : RYN.peloS, 1);
-    if (mecha) linea(g, ...H(x0 + 0.6, 3.6), ...H(x0 + 0.8, -1), RYN.mecha, 1);
+    if (mecha) {
+      const m = [H(x0 - 0.5, 3.6), sum(H(x0 - 0.6 + ondaL(0), 0), por(v, 0.25)), sum(H(x0 - 0.5 + ondaL(-largo * 0.35), -largo * 0.35), por(v, 0.5)), sum(H(x0 - 0.3, -largo * 0.7), por(v, 0.75))];
+      for (let n = 0; n + 1 < m.length; n++) linea(g, ...m[n], ...m[n + 1], RYN.mecha, 1);
+    } else linea(g, ...H((x0 + x1) / 2, 2), ...sum(H(x0 + 0.6, -largo * 0.6), por(v, 0.6)), RYN.peloS, 1);
   };
-  mechonLado(-3.2, -6.8, vp, true);
-  mechonLado(6.2, 9.4, vf, false);
+  mechonLado(-3.2, -5.6, 6, vp, true);
+  mechonLado(6.2, 8.6, 10, vf, false);
   // la oreja del otro lado apunta hacia el fondo: se ve corta, en escorzo, una punta ancha que asoma por detrás del pelo
   // (larga y fina parecía una antena)
   // (asoma por fuera del volumen del pelo, como en sus referencias)
