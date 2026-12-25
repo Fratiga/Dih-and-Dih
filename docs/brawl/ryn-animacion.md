@@ -91,5 +91,7 @@ Tus correcciones del 24-dic-2026:
   - el final se abre en varios mechones en punta, con las mechas claras siguiendo las ondas;
   - cada pose tiene su caída: echada atrás por la mano en el aplomo, cayendo atrás en el gesto, ondeando con el impulso en la orden y meciéndose en el remate.
 
+- **«Es un truco visual: cuando se mueve se ve que la parte de atrás es más delgada de lo que cubre el cuerpo».** Era así: la melena era una franja estrecha detrás de la espalda y el cuerpo disimulaba el resto. Ahora tiene su ancho real, sigue por detrás de todo el cuerpo hasta el otro lado de la espalda y se abre en ocho mechones a lo ancho, así que al desplazarse (al correr o girar) lo que asoma es una melena gruesa. Probado en la página local con la melena muy desplazada hacia atrás y hacia delante.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 

@@ -76,14 +76,16 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
   });
   // el final, abierto en cuatro mechones en punta
   const fin = (x: number, y: number, t: number) => sum(H(x + ola(y, 0.6), y * L), arrastre(t));
-  const puntas: V[] = [fin(-12.6, -33, 1.05), fin(-10.6, -30.5, 1), fin(-9.4, -34.5, 1.05), fin(-7.8, -31, 0.98), fin(-6.2, -33.5, 1), fin(-4.8, -30, 0.95)];
-  const ysD = [-27, -22, -17, -12, -7, -3, 1, 3.5], xsD = [-4.6, -5.2, -4.4, -4.8, -3.4, -1.6, 0.2, 2.5];
+  // la melena tiene su ancho real: sigue por detrás de todo el cuerpo hasta el otro lado de la espalda (25-dic-2026:
+  // era una franja estrecha que el cuerpo disimulaba, y al moverse asomaba delgada)
+  const puntas: V[] = [fin(-12.6, -33, 1.05), fin(-10.4, -30.5, 1), fin(-8.6, -34.5, 1.05), fin(-6.4, -31, 1), fin(-4.2, -34, 1), fin(-2, -30.5, 0.98), fin(0.2, -33.5, 0.98), fin(2, -30, 0.95)];
+  const ysD = [-27, -22, -17, -12, -7, -3, 1, 3.5], xsD = [2.6, 2, 2.8, 2.2, 2.6, 2.2, 1.8, 2.5];
   const delante: V[] = ysD.map((y, k) => {
     const t = 1 - k / (ysD.length - 1);
     return sum(H(xsD[k] + (k < 5 ? ola(y, 1.4) * 0.7 : 0), y * (y < 0 ? L : 1)), arrastre(t * 0.9));
   });
   const contorno = curvaSuave([...atras, ...puntas, ...delante], 3);
-  const centro = lerp(H(-7, -8), sum(H(-7, -8), arrastre(0.5)), 1);
+  const centro = sum(H(-5, -10), arrastre(0.5));
   for (let k = 0; k < contorno.length; k++) poligono(g, [centro, contorno[k], contorno[(k + 1) % contorno.length]], RYN.peloS);
   // la cara de fuera, con su volumen
   const fuera = curvaSuave([...atras, ...puntas.slice(0, 3)], 3);
