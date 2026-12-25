@@ -46,11 +46,17 @@ export function pintarPoseL(g: CanvasRenderingContext2D, p: PoseL, m: MarcasL): 
   abrigoLaia(g, N, W, C, p.abrigo ?? [0, 0]);
   // la melena, suelta, cae sobre la espalda del abrigo y por detrás del torso: por encima del torso tapaba el pecho (se
   // leía de perfil) y por detrás del abrigo no se veía (parecía pelo corto)
-  melenaLaia(g, cab, inc, 32, p.melena ?? [0, 0]);
+  // (no más larga que hasta el suelo: en las poses bajas se metía por él)
+  melenaLaia(g, cab, inc, Math.max(10, Math.min(32, q(0, 0)[1] - cab[1] - 6)), p.melena ?? [0, 0]);
   piernaLaia(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   piernaLaia(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   torsoLaia(g, N, W, C);
-  if (p.vaina) vainaLaia(g, Pq([p.C[0] + 2, p.C[1] - 1]), p.vaina === "llena");
+  // la vaina cuelga de la cadera hacia atrás y abajo, según la inclinación del cuerpo (fija, salía como un palo en las
+  // poses tumbadas, agachadas o en el aire)
+  if (p.vaina) {
+    const eje = Math.atan2(C[1] - W[1], C[0] - W[0]);
+    vainaLaia(g, Pq([p.C[0] + 2, p.C[1] - 1]), p.vaina === "llena", eje + gr(58));
+  }
   abrigoDelante(g, N, W, C, p.abrigo ?? [0, 0]);
   cuelloPiel(g, N, inc);
   cabezaLaia(g, cab, inc, p.cara);

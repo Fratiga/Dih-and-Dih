@@ -23,7 +23,7 @@ import { contornear, crearLienzos } from "./pixel.ts";
 import { anotarEstadoH, conceptoDeFotogramaH, dibujoAtrapadoH, dibujoDerrotaH, dibujoEntradaH, dibujoHooey, dibujoVictoriaH, suavizarH } from "./hooey-repertorio.ts";
 import type { DibujoH } from "./hooey-repertorio.ts";
 import { caraHooey, masa, sombreroHooey } from "./hooey-piezas.ts";
-import { laiaArte, nombreDibujoLaia } from "./laia-arte.ts";
+import { laiaArte, nombreDibujoLaia, usarMomentoLaia } from "./laia-arte.ts";
 import { CONTORNO } from "./torvrena-fuerte.ts";
 import type { ArteDatos } from "./esqueleto.ts";
 
@@ -83,7 +83,7 @@ const INICIO_CARRERA = 0.29;
 /* Momento de la partida, que pone el escenario antes de dibujar: la cuenta atrás (fotogramas que quedan) y el final
    (fotogramas desde el final, y quién ganó). Entrada, victoria y derrota se dibujan sobre lo que esté haciendo. */
 let momento = { cuenta: 0, fin: -1, ganadores: [] as number[] };
-export function usarMomento(m: { cuenta: number; fin: number; ganadores: number[] }): void { momento = m; }
+export function usarMomento(m: { cuenta: number; fin: number; ganadores: number[] }): void { momento = m; usarMomentoLaia(m); }
 function dibujoMomento(l: Luchador): Concepto | null {
   if (momento.cuenta > 0) {
     const t = 150 - momento.cuenta;   // la cuenta atrás dura 150 fotogramas

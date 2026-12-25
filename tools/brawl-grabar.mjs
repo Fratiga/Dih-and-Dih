@@ -380,11 +380,52 @@ GUIONES["hooey-aereos-contacto"] = {
 };
 
 /* ---------- Laia (24-dic-2026): índice 5 en PERSONAJES ---------- */
+for (const id of ["suelo", "aire", "aereos", "reacciones", "desplazamiento", "momentos"]) {
+  GUIONES[`laia-${id}`] = { ...GUIONES[id], luchadores: [5, 1] };
+}
+GUIONES["laia-aereos-contacto"] = { ...GUIONES["cassius-aereos-contacto"], luchadores: [5, 1] };
+GUIONES["laia-reposo"] = { luchadores: [5, 1], fuentes: ["maniqui", "maniqui"], pasos: [
+  paso("reposo (cambia el peso, juega con la daga, se aparta el pelo)", 0, 1, 370, COLOCAR(250, 480)),
+] };
 GUIONES["laia-fuerte"] = {
   luchadores: [5, 1], fuentes: ["maniqui", "maniqui"],
   pasos: [
     paso("estocada a fondo (conecta)", B.FUE, 1, 70, COLOCAR(220, 300)),
     paso("estocada a fondo (en el aire)", B.FUE, 1, 70, COLOCAR(200, 480)),
+  ],
+};
+GUIONES["laia-golpes"] = {
+  luchadores: [5, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    paso("cuchillada (ligero)", B.LIG, 1, 34, COLOCAR(250, 280)),
+    paso("dos puñaladas (medio)", B.MED, 1, 46, COLOCAR(250, 282)),
+    paso("estocada a fondo (fuerte)", B.FUE, 1, 70, COLOCAR(220, 300)),
+    paso("tajo al tobillo (ligero abajo)", B.ABA | B.LIG, 1, 30, COLOCAR(250, 280)),
+    paso("barrido (medio abajo)", B.ABA | B.MED, 1, 44, COLOCAR(250, 286)),
+    paso("desliza (fuerte abajo)", B.ABA | B.FUE, 1, 56, COLOCAR(220, 300)),
+    paso("cuchillada arriba", B.ARR | B.LIG, 1, 30, COLOCAR(250, 480)),
+    paso("arco arriba", B.ARR | B.MED, 1, 44, COLOCAR(250, 480)),
+    paso("desenvaina arriba (antiaéreo)", B.ARR | B.FUE, 1, 60, COLOCAR(250, 480)),
+    paso("resbalón (ligero corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 480)), paso("", B.DER | 2048 | B.LIG, 1, 50),
+    paso("burla (lanza la daga)", B.BUR, 1, 66, COLOCAR(250, 480)),
+  ],
+};
+GUIONES["laia-kit"] = {
+  luchadores: [5, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    ...mov("honda", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 40, COLOCAR(220, 420)),
+    ...mov("leer las intenciones (el rival le ataca: contraataque)", [B.ABA, B.ABA | B.IZQ, B.IZQ | B.LIG], 0, COLOCAR(285, 309)), paso("", 0, 1, 50, "", B.LIG),
+    ...mov("leer las intenciones (nadie le ataca)", [B.ABA, B.ABA | B.IZQ, B.IZQ | B.LIG], 50, COLOCAR(250, 320)),
+    ...mov("estocada al cielo", [B.ABA, B.ABA | B.DER, B.DER, B.DER | B.ARR | B.LIG], 70, COLOCAR(250, 480)),
+    ...mov("esconderse", [B.ABA, 0, B.ABA | B.LIG], 60, COLOCAR(250, 480)),
+    paso("agarre que falla", B.AGA, 1, 44, COLOCAR(250, 420)),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("manos largas", B.LIG, 1, 40),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("forma ajena", B.LIG | B.MED, 1, 50),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("lanzar adelante", B.DER, 1, 44),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("lanzar atrás", B.IZQ, 1, 46),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("lanzar arriba", B.ARR, 1, 44),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("lanzar abajo", B.ABA, 1, 48),
+    ...mov("por la espalda (definitiva)", [B.ABA, B.ABA | B.DER, B.DER | B.MED | B.FUE], 130, COLOCAR(200, 420) + "medidor(0, 300);"),
   ],
 };
 const G = GUIONES[guionId];

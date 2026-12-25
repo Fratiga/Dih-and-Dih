@@ -73,10 +73,10 @@ export function daga(g: CanvasRenderingContext2D, m: V, ang: number, reves = fal
 export function vainaLaia(g: CanvasRenderingContext2D, cadera: V, llena: boolean, ang = gr(152)): void {
   const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [-d[1], d[0]];
   const E = (x: number, y: number): V => sum(sum(cadera, por(d, x)), por(n, y));
-  poligono(g, [E(0, -1.2), E(20, -0.9), E(22, 0), E(20, 0.9), E(0, 1.2)], LAI.mango);
-  linea(g, ...E(1, -0.6), ...E(19, -0.4), "#4a3a44", 1);
-  linea(g, ...E(0.4, -1.4), ...E(0.4, 1.4), LAI.guardaS, 1);
-  rect(g, Math.round(E(21, 0)[0]), Math.round(E(21, 0)[1]), 1, 1, LAI.guardaS);
+  poligono(g, [E(0, -1), E(16, -0.8), E(18, 0), E(16, 0.8), E(0, 1)], LAI.mango);
+  linea(g, ...E(1, -0.4), ...E(15, -0.3), "#4a3a44", 1);
+  linea(g, ...E(0.4, -1.2), ...E(0.4, 1.2), LAI.guardaS, 1);
+  rect(g, Math.round(E(17, 0)[0]), Math.round(E(17, 0)[1]), 1, 1, LAI.guardaS);
   if (llena) {
     // la empuñadura asoma por delante de la cadera, hacia arriba y adelante, con la guarda de lazo
     linea(g, ...E(-0.6, 0), ...E(-4.4, 0), LAI.mango, 2);

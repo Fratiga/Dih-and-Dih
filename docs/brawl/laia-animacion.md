@@ -85,5 +85,71 @@ Poses nuevas:
 - **Guardia:** agazapado, con la daga al revés delante del pecho, el estoque envainado y la otra mano cerca de la empuñadura.
 - **Envaina.**
 
-El resto de estados usa de momento esa guardia, que respira, más un salto y un paso sencillos. El repertorio completo por bloques es lo siguiente.
+## 4. El repertorio completo (25-dic-2026)
+
+Está en `app/src/brawl/arte/laia-repertorio.ts`, con la misma técnica que el resto del elenco:
+- claves alineadas con las cajas de cada golpe;
+- intermedios antes de cada clave;
+- los ligeros y medios a su ritmo;
+- ciclos atados a la distancia;
+- dibujos de paso entre estados.
+
+El arma es siempre la daga al revés, en la mano lejana; la mano cercana queda libre. Por bloques:
+
+- **Reposo:** un bucle de 360 fotogramas. Cambia el peso de pierna, hace girar la daga entre los dedos y se aparta el flequillo. Respira en escalones de un píxel.
+- **Desplazamiento:**
+  - anda agazapado y sigiloso;
+  - corre bajo y volcado, con la melena y el abrigo detrás;
+  - arranca, derrapa, pivota y se asienta.
+- **Aire:**
+  - impulso, subir, cumbre, caer y caída rápida;
+  - doble salto con voltereta;
+  - aterrizar, salto en la pared, esquiva aérea (envuelto en el abrigo) e indefenso.
+- **Golpes de suelo:**
+  - cuchillada de revés;
+  - dos puñaladas;
+  - estocada a fondo;
+  - tajo al tobillo;
+  - barrido;
+  - deslizarse por el suelo;
+  - cuchillada y arco hacia arriba;
+  - desenvainar hacia arriba (el antiaéreo, con el estoque);
+  - resbalón al correr;
+  - burla: lanza la daga al aire y la recoge sin mirar.
+- **Aéreos:** giro con la daga (da una vuelta entera), puñalada de frente, patada atrás, tajo hacia arriba y puñalada hacia abajo. Los de Ligero y Fuerte usan los mismos dibujos a su tiempo.
+- **Especiales:**
+  - la honda: la saca, la hace girar por encima de la cabeza y suelta;
+  - Leer las intenciones: el ojo muy abierto, y luego le señala con la daga;
+  - el contraataque: aparece agachado a su espalda y le da la puñalada;
+  - Estocada al cielo: desenvaina en diagonal y vuela detrás de la punta;
+  - Esconderse: se envuelve en el abrigo y se agazapa;
+  - «Por la espalda»: desaparece, aparece detrás, puñaladas alternas y remata desenvainando a fondo.
+- **Agarres:**
+  - alcanzar, fallar y sujetar (con la daga delante);
+  - los cuatro lanzamientos;
+  - Manos largas: le mete la mano en el bolsillo;
+  - Forma ajena: le toca la cara y la suya se rompe en pedazos;
+  - rodillazo y golpe con el pomo.
+- **Defensa y reacciones:**
+  - cubrirse, guardia rota, esquiva y rueda;
+  - golpeado (leve, de frente y por la espalda) y despedido;
+  - tumbado, sentado, rodilla y levantarse;
+  - trastabillar, agarrado, atrapado y parado.
+- **Bordes y partida:**
+  - colgado y trepar;
+  - entrada: sale de las sombras y saca la daga dándole vueltas;
+  - victoria: la hace girar y se la guarda;
+  - derrota: sentado, abrazado a las rodillas.
+
+**Correcciones del primer repaso,** en la hoja de poses de `concepto-laia.html`:
+- La vaina salía siempre en la misma diagonal, como un palo. Ahora cuelga de la cadera según la inclinación del cuerpo.
+- Las estelas de la daga eran medias lunas gruesas que parecían guadañas. Ahora miden 2 px.
+- La melena se metía por el suelo en las poses bajas. Ahora no pasa del suelo.
+- Al alzar el brazo cercano (subir, la honda, apartarse el pelo, la victoria y Forma ajena), pasaba por delante de la cara. Ahora va por detrás de la cabeza.
+
+**Pendiente:**
+- dibujos propios para los aéreos de Ligero y Fuerte;
+- el dibujo de Forma ajena con la forma del rival;
+- que la burla imite al rival, como proponía el kit;
+- la melena del tumbado, que queda como un bulto junto a la cabeza.
 
