@@ -16,6 +16,8 @@ import { panelControles } from "./entrada/configurar.ts";
 import { ELENCO } from "./elenco.ts";
 import type { EntradaElenco } from "./elenco.ts";
 import { despertarAudio, ponerSonido, sonidoActivo } from "./render/sonido.ts";
+import { panelMovimientos } from "./lista-movimientos-ui.ts";
+import type { FichaMov } from "./lista-movimientos-ui.ts";
 
 function permitido(): boolean {
   if (import.meta.env.DEV) return true;
@@ -207,6 +209,7 @@ function pintarMenu(): void {
     carta.style.setProperty("--color", COLORES_CSS[i]);
     const marco = document.createElement("div");
     marco.className = "br-carta-marco";
+    let mov: HTMLButtonElement | null = null;
     if (!vacia) {
       marco.append(retrato(e, true, "br-carta-img"));
       const nom = document.createElement("div");
@@ -215,6 +218,9 @@ function pintarMenu(): void {
       if (e.pj === null) { const t = document.createElement("div"); t.className = "br-carta-pronto"; t.textContent = "Aún no se puede we jeje hola"; marco.append(t); }
       marco.onclick = () => { activo = i; pintarMenu(); };
       marco.title = "Elegir luchador para este jugador";
+      // la lista de movimientos de su personaje (y las de los demás jugadores, en pestañas)
+      mov = boton("Movimientos", "br-carta-mov");
+      mov.onclick = () => abrirMovimientosSeleccion(i);
     } else {
       const unir = boton("Añadir jugador", "br-carta-unir");
       unir.onclick = () => { r.fuente = i < 2 ? (i === 0 ? "teclado1" : "teclado2") : "ia2"; activo = i; guardar(); pintarMenu(); };
@@ -223,6 +229,7 @@ function pintarMenu(): void {
     const n = document.createElement("div");
     n.className = "br-carta-n"; n.textContent = `J${i + 1}`;
     carta.append(n, marco);
+    if (mov) carta.append(mov);
     carta.append(selector("Control", () => NOMBRE_FUENTE[r.fuente] + (r.fuente.startsWith("mando") && !mandos.includes(Number(r.fuente.slice(-1))) ? " (sin conectar)" : ""), (p) => { r.fuente = FUENTES[ciclo(FUENTES.indexOf(r.fuente), FUENTES.length, p)]; }));
     if (!vacia && estado.equipos) carta.append(selector("Equipo", () => EQUIPOS[r.equipo], (p) => { r.equipo = ciclo(r.equipo, EQUIPOS.length, p); }));
     cartas.append(carta);
@@ -304,6 +311,33 @@ function salirAlMenu(): void {
   pintarMenu();
 }
 
+/* La lista de movimientos (lista-movimientos-ui.ts): una pestaña por jugador con su personaje */
+function fichasSeleccion(): { fichas: FichaMov[]; ranura: number[] } {
+  const fichas: FichaMov[] = [], ranura: number[] = [];
+  estado.ranuras.forEach((r, i) => {
+    if (r.fuente === "nadie") return;
+    const e = entradaDe(r);
+    fichas.push({ pj: e.pj !== null ? PERSONAJES[e.pj].id : e.id, nombre: e.nombre, color: COLORES_CSS[i], etiqueta: `J${i + 1}` });
+    ranura.push(i);
+  });
+  return { fichas, ranura };
+}
+function abrirMovimientosSeleccion(i: number): void {
+  const { fichas, ranura } = fichasSeleccion();
+  const capa = document.createElement("div");
+  capa.className = "br-mov-capa";
+  capa.append(panelMovimientos(fichas, () => capa.remove(), Math.max(0, ranura.indexOf(i))));
+  ui.append(capa);
+}
+function pintarMovimientosPausa(): void {
+  const c = ultimaConfig;
+  if (!c) return;
+  raiz.dataset.pantalla = "movimientos";
+  ui.innerHTML = "";
+  const fichas: FichaMov[] = c.cfg.jugadores.map((j, i) => ({ pj: j.pj.id, nombre: c.nombres[i], color: COLORES_CSS[i], etiqueta: `J${i + 1}` }));
+  ui.append(panelMovimientos(fichas, () => pintarPausa()));
+}
+
 function pintarPausa(): void {
   if (!escena) return;
   escena.pausado = true;
@@ -313,11 +347,12 @@ function pintarPausa(): void {
   const caja = document.createElement("div");
   caja.className = "br-panel";
   caja.innerHTML = `<h2 class="br-panel-titulo">Pausa</h2>`;
-  const seguir = boton("Seguir", "br-principal"), revancha = boton("Empezar de nuevo"), menu = boton("Volver al menú");
+  const seguir = boton("Seguir", "br-principal"), movs = boton("Movimientos"), revancha = boton("Empezar de nuevo"), menu = boton("Volver al menú");
   seguir.onclick = reanudar;
+  movs.onclick = pintarMovimientosPausa;
   revancha.onclick = () => { void empezarPartida(true); };
   menu.onclick = salirAlMenu;
-  caja.append(seguir, revancha, menu);
+  caja.append(seguir, movs, revancha, menu);
   ui.append(caja);
   seguir.focus();
 }

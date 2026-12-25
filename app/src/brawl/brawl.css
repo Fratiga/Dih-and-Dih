@@ -99,3 +99,28 @@ html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--tex
 .br-a-luchar:disabled { background: var(--panel2); color: var(--tenue); opacity: 1; }
 .br-mas { margin-top: 14px; color: var(--tenue); font-size: 14px; }
 .br-mas > summary { cursor: pointer; color: var(--texto); font-weight: 800; }
+
+/* ---------- Lista de movimientos (lista-movimientos-ui.ts): plana, como el resto ---------- */
+.br-mov { width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+.br-mov-pestanas { display: flex; gap: 6px; flex-wrap: wrap; }
+.br-mov-pestana { border-top: 3px solid var(--color); padding: 6px 12px; font-size: 14px; }
+.br-mov-pestana.is-activa { background: var(--texto); color: var(--fondo); border-color: var(--texto); border-top-color: var(--color); }
+.br-mov-nota { margin: 2px 0 0; color: var(--tenue); font-size: 13px; }
+.br-mov-cuerpo { overflow: auto; min-height: 0; flex: 1; padding-right: 6px; }
+.br-mov-seccion { margin: 14px 0 4px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--acento); }
+.br-mov-tabla { border-collapse: collapse; width: 100%; font-size: 14px; }
+.br-mov-tabla td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.br-mov-nombre { font-weight: 800; white-space: nowrap; width: 1%; }
+.br-mov-entrada { font-weight: 800; white-space: nowrap; width: 1%; color: #ffd27a; }
+.br-mov-texto { color: var(--tenue); }
+.br-mov-comunes { margin-top: 16px; }
+.br-mov-comunes summary { cursor: pointer; font-weight: 800; }
+.br-mov-nada { color: var(--tenue); }
+.br-mov-capa { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11, 10, 16, .82); z-index: 5; }
+.br-carta-mov { font-size: 12px; padding: 3px 8px; margin-top: 4px; width: 100%; }
+@media (max-width: 700px) {
+  .br-mov-tabla, .br-mov-tabla tbody, .br-mov-tabla tr { display: block; }
+  .br-mov-tabla tr { padding: 6px 0; border-bottom: 1px solid var(--borde); }
+  .br-mov-tabla td { display: inline; border: 0; padding: 0 8px 0 0; white-space: normal; }
+  .br-mov-tabla td.br-mov-texto { display: block; padding-top: 2px; }
+}

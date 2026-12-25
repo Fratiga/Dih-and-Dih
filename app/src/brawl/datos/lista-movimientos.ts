@@ -1,0 +1,167 @@
+/* Brawl: la lista de movimientos de cada personaje, como en los juegos de pelea (pedido del usuario, 25-dic-2026). Se
+   ve en la pausa y desde la tarjeta de cada jugador en la selección (lista-movimientos-ui.ts).
+   Las flechas son relativas a hacia dónde mira el luchador: → es hacia delante y ← hacia atrás. «Golpe» es Ligero o Medio.
+   Cada personaje nuevo añade aquí su lista (LISTAS[id]) cuando su kit esté hecho; los que no la tengan ven solo la
+   parte común. */
+
+export interface FilaMov { nombre: string; entrada: string; texto: string }
+export interface SeccionMov { titulo: string; filas: FilaMov[] }
+
+/* Lo que vale para todos */
+export const COMUNES: SeccionMov[] = [
+  {
+    titulo: "Moverse",
+    filas: [
+      { nombre: "Andar y correr", entrada: "← →  ·  doble toque o Correr", texto: "Correr se mantiene con el botón Correr o tocando dos veces la dirección." },
+      { nombre: "Saltar", entrada: "Salto", texto: "Soltándolo enseguida, salto corto. En el aire queda otro salto, y uno en la pared por vuelo." },
+      { nombre: "Caída rápida", entrada: "↓ en el aire", texto: "Cae de golpe." },
+      { nombre: "Bajar de una plataforma", entrada: "↓ sobre ella", texto: "En las plataformas que se pueden atravesar." },
+    ],
+  },
+  {
+    titulo: "Golpes",
+    filas: [
+      { nombre: "Golpes de suelo", entrada: "Ligero · Medio · Fuerte", texto: "El Fuerte se carga manteniéndolo." },
+      { nombre: "Golpes bajos", entrada: "↓ + golpe", texto: "Agachado." },
+      { nombre: "Golpes hacia arriba", entrada: "↑ + golpe", texto: "↑ + Fuerte es el antiaéreo." },
+      { nombre: "Golpe a la carrera", entrada: "Ligero corriendo", texto: "Cada personaje tiene el suyo." },
+      { nombre: "Aéreos", entrada: "dirección + golpe en el aire", texto: "La dirección elige el golpe (neutro, adelante, atrás, arriba o abajo) y el botón, su fuerza." },
+    ],
+  },
+  {
+    titulo: "Defensa",
+    filas: [
+      { nombre: "Guardia", entrada: "Bloqueo", texto: "Se gasta con los golpes y se rompe. Justo en el primer instante del golpe, parada: el rival se queda paralizado." },
+      { nombre: "Esquivar y rodar", entrada: "Bloqueo + ↓ o ← →", texto: "En el sitio o rodando. Seguidas, cada vez cuestan más." },
+      { nombre: "Esquiva en el aire", entrada: "Bloqueo en el aire", texto: "Una por vuelo, en la dirección que se marque." },
+    ],
+  },
+  {
+    titulo: "Agarres",
+    filas: [
+      { nombre: "Agarrar", entrada: "Agarre", texto: "Gana a la guardia y pierde contra los golpes." },
+      { nombre: "Lanzar", entrada: "dirección con el rival agarrado", texto: "Adelante, atrás, arriba o abajo." },
+      { nombre: "Golpear al agarrado", entrada: "Ligero · Medio · Fuerte", texto: "Ligero lo deja cerca, Medio lo aleja y Fuerte remata con porcentaje alto." },
+      { nombre: "Agarre especial", entrada: "Ligero + Medio", texto: "Lo que haga cada personaje." },
+      { nombre: "Pasar por detrás o soltar", entrada: "Bloqueo · Agarre", texto: "Bloqueo pasa por detrás y lo deja de espaldas; Agarre otra vez lo suelta." },
+    ],
+  },
+  {
+    titulo: "Especiales y medidor",
+    filas: [
+      { nombre: "Especial", entrada: "movimiento de palanca + golpe", texto: "Cada personaje tiene sus movimientos (abajo, en su lista)." },
+      { nombre: "Especial potenciado", entrada: "movimiento + Fuerte", texto: "Gasta un segmento de medidor." },
+      { nombre: "Cancelar", entrada: "Ligero + Medio al acertar", texto: "Corta un golpe que dio o fue bloqueado. Un segmento." },
+      { nombre: "Definitiva", entrada: "movimiento + Medio y Fuerte", texto: "Con el medidor lleno (tres segmentos)." },
+      { nombre: "Burla", entrada: "Burla", texto: "Solo en el suelo y sin estar haciendo otra cosa." },
+    ],
+  },
+];
+
+export const LISTAS: Record<string, SeccionMov[]> = {
+  torvrena: [
+    {
+      titulo: "Arpones y trampas",
+      filas: [
+        { nombre: "Lo que lleva", entrada: "3 arpones · 2 trampas", texto: "El arpón que falla se queda en el escenario y se recoge. El rival enganchado no puede alejarse más que la cadena." },
+      ],
+    },
+    {
+      titulo: "Especiales",
+      filas: [
+        { nombre: "Arpón encadenado", entrada: "↓↘→ + golpe", texto: "Si engancha, repetirlo tira de la cadena y acerca al rival (al que está en el aire, lo baja). En el aire, en picado." },
+        { nombre: "Estudiar a la presa", entrada: "↓↙← + golpe", texto: "Mira al rival un momento: su siguiente golpe le hace más daño y lo aturde más. También en el aire." },
+        { nombre: "Escalada", entrada: "↓↘→↗ + golpe", texto: "Lanza un arpón hacia arriba o a una pared y tira de sí misma. Su recuperación." },
+        { nombre: "Trampa de mandíbula", entrada: "↓·↓ + golpe", texto: "Deja una trampa en el suelo; quien la pisa queda atrapado. En el aire, la lanza." },
+        { nombre: "Agarre especial", entrada: "Ligero + Medio agarrando", texto: "Le clava un arpón con cadena y lo aparta de un empujón." },
+      ],
+    },
+    {
+      titulo: "Siempre",
+      filas: [
+        { nombre: "Aguantar el impacto", entrada: "pasiva", texto: "Dos veces por vida, un golpe recibido mientras ataca no la interrumpe." },
+        { nombre: "Rematar a la bestia", entrada: "pasiva", texto: "Más daño contra rivales de 100 % o más, y contra los atrapados, enganchados, tumbados o agarrados." },
+        { nombre: "Burla", entrada: "Burla", texto: "Se cruje el cuello." },
+      ],
+    },
+    {
+      titulo: "Definitiva",
+      filas: [{ nombre: "Cacería", entrada: "movimiento + Medio y Fuerte", texto: "Los tres arpones en abanico, tira de todos los enganchados y remata con la hachuela." }],
+    },
+  ],
+
+  cassius: [
+    {
+      titulo: "La ballesta y el coraje",
+      filas: [
+        { nombre: "Coraje", entrada: "la barra amarilla", texto: "Empieza llena y la gastan la postura, cargar, disparar y los golpes que recibe. Se recupera presumiendo, acertando, marcando o descansando lejos del rival. Con poco, apunta peor; a cero, se le cae la ballesta." },
+        { nombre: "Cargador", entrada: "5 virotes", texto: "Se ven en el marcador. Sin virotes, la ballesta hace clic." },
+      ],
+    },
+    {
+      titulo: "Especiales",
+      filas: [
+        { nombre: "Desenfundar", entrada: "↓↙← + golpe", texto: "Saca la ballesta: postura de tiro (anda despacio y no se cubre). En el aire, disparo al vuelo." },
+        { nombre: "Marca del cazador", entrada: "←→ + golpe", texto: "Lanza una marca en arco: los virotes le hacen más daño al marcado y la mira se asienta sola." },
+        { nombre: "Tropezón", entrada: "↓↘→ + golpe", texto: "Echa a correr, tropieza y cae encima del rival. Si falla, se queda tirado." },
+        { nombre: "Golpe del céfiro", entrada: "←↙↓↘→ + golpe", texto: "Cruza al rival sin que le peguen; el siguiente virote pega más." },
+        { nombre: "Zancada", entrada: "↓↙←↖ + golpe", texto: "Un salto enorme hacia atrás y arriba. Su recuperación." },
+        { nombre: "Recargar", entrada: "↓·↓ + golpe", texto: "Fuera de la postura. Un virote cada medio segundo; cualquier acción la corta." },
+      ],
+    },
+    {
+      titulo: "En la postura de tiro",
+      filas: [
+        { nombre: "Recargar", entrada: "Ligero", texto: "Un virote cada medio segundo." },
+        { nombre: "Disparo de frente", entrada: "Medio (mantener para cargar)", texto: "Tres niveles de carga; cargado del todo, el virote atraviesa." },
+        { nombre: "Disparo alto", entrada: "Fuerte (mantener para cargar)", texto: "En diagonal hacia arriba, contra los que saltan." },
+        { nombre: "¡Cúbreme!", entrada: "↓·↓ + golpe", texto: "Billy, Voss o Victor aparecen y se comen el siguiente golpe. Medio segmento." },
+        { nombre: "Enfundar", entrada: "Bloqueo", texto: "Guarda la ballesta (y ya se puede cubrir)." },
+      ],
+    },
+    {
+      titulo: "Siempre",
+      filas: [
+        { nombre: "Agarre especial", entrada: "Ligero + Medio agarrando", texto: "A quemarropa: el único lanzamiento que hace daño de verdad. Gasta un virote." },
+        { nombre: "Patada de tierra", entrada: "↓ + Medio", texto: "Ciega un momento al de delante." },
+        { nombre: "Burla", entrada: "Burla", texto: "Presume y recupera coraje (un segundo quieto y vulnerable)." },
+      ],
+    },
+    {
+      titulo: "Definitiva",
+      filas: [{ nombre: "Sin Perdón", entrada: "movimiento + Medio y Fuerte", texto: "Vacía el cargador sobre el rival marcado (o el más cercano). Necesita virotes." }],
+    },
+  ],
+
+  hooey: [
+    {
+      titulo: "La furia",
+      filas: [
+        { nombre: "Barra de furia", entrada: "la barra roja", texto: "Se llena cuando le pegan." },
+        { nombre: "Entrar en furia", entrada: "↓·↓ + golpe", texto: "Gratis con la barra llena; si no, un segmento de medidor. Ocho segundos: pega más, sale menos despedido y sale un efecto de Magia salvaje." },
+        { nombre: "Magia salvaje", entrada: "al azar", texto: "Estallido necrótico que absorbe daño · teletransporte (↓·↓ otra vez) · espíritu que persigue · martillo arrojadizo (Medio) · espinas · luces que protegen · enredaderas que frenan · rayo de luz." },
+      ],
+    },
+    {
+      titulo: "Especiales",
+      filas: [
+        { nombre: "Tragar", entrada: "↓↘→ + golpe", texto: "Se traga al de delante, lo mastica y lo escupe: mantén ↑ o ← para escupirlo hacia arriba o hacia atrás. También se come los proyectiles." },
+        { nombre: "Hechizo de mentira", entrada: "←↙↓↘→ + golpe", texto: "Gestos de mago, no pasa nada... y martillazo. Potenciado (con Fuerte), sale una Magia salvaje de verdad." },
+        { nombre: "Estirarse", entrada: "↓↑ + golpe", texto: "Se estira hacia arriba como un chicle y lanza lo que toca. Su recuperación." },
+        { nombre: "Pulso", entrada: "Fuerte corriendo", texto: "El brazo se le hincha el triple y suelta un puñetazo enorme." },
+      ],
+    },
+    {
+      titulo: "Siempre",
+      filas: [
+        { nombre: "Ataque temerario", entrada: "Fuerte (el martillazo)", texto: "No lo interrumpen los golpes flojos, pero mientras lo hace sale más despedido." },
+        { nombre: "Cuerpo de slime", entrada: "pasiva", texto: "Los filos y las puntas le hacen un 25 % menos; el agua y el calor, un 25 % más. Al esquivar se hace charco." },
+        { nombre: "Burla", entrada: "Burla", texto: "Se rasca la oreja con el pie o se sacude como un perro mojado." },
+      ],
+    },
+    {
+      titulo: "Definitiva",
+      filas: [{ nombre: "Furia total", entrada: "movimiento + Medio y Fuerte", texto: "Salta y golpea el suelo: la onda alcanza a todos los de esa plataforma. Entra en furia doble y con la Magia salvaje reforzada." }],
+    },
+  ],
+};
