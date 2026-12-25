@@ -62,42 +62,42 @@ let tiempoPelo = 0;
 export function usarTiempoR(t: number): void { tiempoPelo = t; }
 export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuelo: V = [0, 0], largo = 1): void {
   const { H } = marco(piv, inc);
-  /* Muy larga (por los muslos) y voluminosa. Para que no se vea tiesa (25-dic-2026): ondas en S a lo largo de toda la
-     melena, la inercia que crece hacia abajo (la punta se va mucho más que la raíz) y el final abierto en varios
-     mechones en punta, no un bloque. Las ondas se mueven con el tiempo. */
+  /* La melena son mechones sueltos, no un bloque (25-dic-2026: «extremadamente tieso»; ondular el borde de una sola
+     masa no bastaba, seguía moviéndose entera como una tabla). Ocho mechones en dos capas, cada uno con su propia onda
+     y su fase, que se estrechan hacia la punta y acaban en un rizo; abajo quedan huecos entre ellos. La inercia crece
+     hacia la punta y cada mechón se mece a su ritmo con el tiempo. */
   const L = largo;
-  const ola = (y: number, fase: number) => Math.sin(y * 0.32 + fase + tiempoPelo / 11) * 1.7;
   const arrastre = (t: number): V => [vuelo[0] * Math.pow(t, 1.4) * 2, vuelo[1] * Math.pow(t, 1.4) * 1.4];
-  const ys = [10, 9.4, 6, 1, -5, -10, -15, -20, -25, -29];
-  const xs = [-1, -7, -10.4, -12, -12.6, -12.2, -12.8, -12.4, -12.8, -11.6];
-  const atras: V[] = ys.map((y, k) => {
-    const t = k / (ys.length - 1);
-    return sum(H(xs[k] + (k > 2 ? ola(y, 0) : 0), y * (y < 0 ? L : 1)), arrastre(t));
-  });
-  // el final, abierto en cuatro mechones en punta
-  const fin = (x: number, y: number, t: number) => sum(H(x + ola(y, 0.6), y * L), arrastre(t));
-  // la melena tiene su ancho real: sigue por detrás de todo el cuerpo hasta el otro lado de la espalda (25-dic-2026:
-  // era una franja estrecha que el cuerpo disimulaba, y al moverse asomaba delgada)
-  const puntas: V[] = [fin(-12.6, -33, 1.05), fin(-10.4, -30.5, 1), fin(-8.6, -34.5, 1.05), fin(-6.4, -31, 1), fin(-4.2, -34, 1), fin(-2, -30.5, 0.98), fin(0.2, -33.5, 0.98), fin(2, -30, 0.95)];
-  const ysD = [-27, -22, -17, -12, -7, -3, 1, 3.5], xsD = [2.6, 2, 2.8, 2.2, 2.6, 2.2, 1.8, 2.5];
-  const delante: V[] = ysD.map((y, k) => {
-    const t = 1 - k / (ysD.length - 1);
-    return sum(H(xsD[k] + (k < 5 ? ola(y, 1.4) * 0.7 : 0), y * (y < 0 ? L : 1)), arrastre(t * 0.9));
-  });
-  const contorno = curvaSuave([...atras, ...puntas, ...delante], 3);
-  const centro = sum(H(-5, -10), arrastre(0.5));
-  for (let k = 0; k < contorno.length; k++) poligono(g, [centro, contorno[k], contorno[(k + 1) % contorno.length]], RYN.peloS);
-  // la cara de fuera, con su volumen
-  const fuera = curvaSuave([...atras, ...puntas.slice(0, 3)], 3);
-  for (let k = 0; k + 1 < fuera.length; k++) poligono(g, [lerp(centro, fuera[k], 0.42), fuera[k], fuera[k + 1], lerp(centro, fuera[k + 1], 0.42)], RYN.pelo);
-  // las mechas claras siguen las ondas hasta las puntas
-  for (const [x, fase, hasta] of [[-10.4, 0.2, 2], [-8, 0.5, 4]] as [number, number, number][]) {
-    const m: V[] = [];
-    for (let y = 6; y >= -28; y -= 4) { const t = (6 - y) / 34; m.push(sum(H(x + ola(y, fase) * 0.9, y * (y < 0 ? L : 1)), arrastre(t))); }
-    m.push(puntas[hasta]);
-    const c = curvaSuave(m, 3);
-    for (let k = 0; k + 1 < c.length; k++) linea(g, ...c[k], ...c[k + 1], RYN.peloL, 1);
-  }
+  // el arranque, detrás de la cabeza: une las raíces para que no queden huecos arriba
+  poligono(g, curvaSuave([H(-1, 10), H(-7, 9.4), H(-10.6, 6), H(-12.4, 0), H(-12, -5), H(-2, -6), H(2.5, -2), H(2.5, 3.5)], 3), RYN.peloS);
+  const mechon = (x: number, largoM: number, ancho: number, fase: number, rizo: number, color: string, luz: string | null) => {
+    const n = 12, izq: V[] = [], der: V[] = [], centro: V[] = [];
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, y = 4 - t * largoM * L;
+      let dx = Math.sin(t * 5.2 + fase + tiempoPelo / (10 + fase)) * 1.9 * Math.pow(t, 0.6);
+      if (t > 0.8) dx += ((t - 0.8) / 0.2) ** 2 * 2.6 * rizo;   // el rizo de la punta
+      centro.push(sum(H(x + dx, y), arrastre(t)));
+    }
+    for (let k = 0; k <= n; k++) {
+      const a = centro[Math.max(0, k - 1)], b = centro[Math.min(n, k + 1)];
+      // anchos y solapados arriba (una melena con volumen); se estrechan y se separan solo hacia las puntas (si no,
+      // con el contorno entre ellos parecían rastas)
+      const t = k / n, d = uni(res(b, a)), nn: V = [-d[1], d[0]], w = (ancho + 1.6) * (t < 0.55 ? 1 : 1 - ((t - 0.55) / 0.45) * 0.85) / 2;
+      izq.push(sum(centro[k], por(nn, w))); der.push(sum(centro[k], por(nn, -w)));
+    }
+    poligono(g, curvaSuave([...izq, ...der.reverse()], 2), color);
+    if (luz) { const c = curvaSuave(centro.slice(1, n - 1), 2); for (let k = 0; k + 1 < c.length; k++) linea(g, ...c[k], ...c[k + 1], luz, 1); }
+  };
+  // capa de atrás (oscura): la más ancha, llega por detrás de todo el cuerpo
+  mechon(1.4, 30, 3.8, 3.7, 1, RYN.peloS, null);
+  mechon(-2.4, 33, 4, 2.9, -1, RYN.peloS, null);
+  mechon(-6, 31, 4, 2, 1, RYN.peloS, null);
+  mechon(-9.4, 34, 4.2, 1.1, -1, RYN.peloS, null);
+  mechon(-12, 30, 3.8, 0, 1, RYN.peloS, null);
+  // capa de delante (con luz): mechones más cortos y sueltos, con su mecha clara
+  mechon(-11, 27, 3.4, 0.6, -1, RYN.pelo, RYN.peloL);
+  mechon(-8.2, 31, 3.6, 1.6, 1, RYN.pelo, null);
+  mechon(-5, 25, 3.2, 2.5, -1, RYN.pelo, RYN.peloL);
 }
 /* La cara de Ryn, de tres cuartos mirando a la derecha: once columnas (de x -4 a 6 desde el centro de la cabeza) y
    doce filas (de y -5 a 6). s piel, d piel en sombra, w blanco del ojo, a iris ámbar, p pupila, l pestaña, b ceja, m

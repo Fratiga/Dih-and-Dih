@@ -93,5 +93,7 @@ Tus correcciones del 24-dic-2026:
 
 - **«Es un truco visual: cuando se mueve se ve que la parte de atrás es más delgada de lo que cubre el cuerpo».** Era así: la melena era una franja estrecha detrás de la espalda y el cuerpo disimulaba el resto. Ahora tiene su ancho real, sigue por detrás de todo el cuerpo hasta el otro lado de la espalda y se abre en ocho mechones a lo ancho, así que al desplazarse (al correr o girar) lo que asoma es una melena gruesa. Probado en la página local con la melena muy desplazada hacia atrás y hacia delante.
 
+- **«Extremadamente tieso».** Ondular el borde no bastaba: seguía siendo un solo bloque que se movía entero, como una tabla. La melena ahora son ocho mechones sueltos en dos capas (la de atrás oscura, la de delante con mecha clara). Cada uno tiene su propia onda y su fase, va lleno y solapado con los demás arriba y se estrecha y se separa hacia la punta, donde acaba en un rizo. Con el tiempo cada mechón se mece a su ritmo. Si se separaban desde arriba, con el contorno entre ellos parecían rastas.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 
