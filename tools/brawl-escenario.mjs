@@ -10,7 +10,8 @@
      --ancho 1920          ancho de la ventana (alto en 16:9)
      --capturas 4          cuántas capturas por calidad
      --cada 2500           milisegundos entre capturas
-     --luchadores 0,3,4    índices en PERSONAJES */
+     --luchadores 0,3,4    índices en PERSONAJES
+     --query dragon=0      parámetros extra para la dirección */
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -28,6 +29,7 @@ const CALIDADES = opt("calidad", "1,2").split(",").map(Number);
 const ANCHO = Number(opt("ancho", "1920")), ALTO = Math.round(ANCHO * 9 / 16);
 const CAPTURAS = Number(opt("capturas", "4")), CADA = Number(opt("cada", "2500"));
 const LUCHADORES = opt("luchadores", "0,3,4").split(",").map(Number);
+const EXTRA = opt("query", "");   // más parámetros para la dirección, p. ej. "dragon=0"
 
 const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const servidor = http.createServer((q, r) => {
@@ -69,7 +71,7 @@ try {
   await cdp("Emulation.setDeviceMetricsOverride", { width: ANCHO, height: ALTO, deviceScaleFactor: 1, mobile: false });
   fs.mkdirSync(SALIDA, { recursive: true });
   for (const q of CALIDADES) {
-    const url = `${ORIGEN}/app/dist-brawl/brawl.html?fondo3d=${q}`;
+    const url = `${ORIGEN}/app/dist-brawl/brawl.html?directo&fondo3d=${q}${EXTRA ? "&" + EXTRA : ""}`;
     await cdp("Page.navigate", { url }); await esperar(800);
     const menu = { ranuras: [0, 1, 2, 3].map((i) => ({ fuente: LUCHADORES[i] != null ? "ia2" : "nadie", pj: LUCHADORES[i] ?? 0, equipo: i % 2 })), escenario: ESCENARIO, reglas: 0, equipos: false, fuegoAmigo: false, cajas: false };
     await evaluar(`localStorage.setItem("compendioAdmin","1"); localStorage.setItem("brawlMenu", ${JSON.stringify(JSON.stringify(menu))}); true`);

@@ -18,6 +18,7 @@ import type { EntradaElenco } from "./elenco.ts";
 import { despertarAudio, ponerSonido, sonidoActivo } from "./render/sonido.ts";
 import { panelMovimientos } from "./lista-movimientos-ui.ts";
 import type { Fondo3D } from "./fondo3d/indice.ts";
+import { iniciarMenus, mapaVisible, pintarEscenarios, pintarPortada, pintarPrincipal, registrarVolver, soltarMenus } from "./interfaz/pantallas.ts";
 import type { FichaMov } from "./lista-movimientos-ui.ts";
 
 function permitido(): boolean {
@@ -67,6 +68,9 @@ const ui = document.getElementById("br-ui")!;
 let juego: Phaser.Game | null = null;
 let escena: EscenaPelea | null = null;
 let fondo: Fondo3D | null = null;
+let fondoDe = "";   // escenario del 3D montado (la revancha lo aprovecha)
+/* ?directo: sin portada ni mapa, directo a la selección y de ahí a la pelea (lo usan las herramientas de grabación) */
+const DIRECTO = new URLSearchParams(location.search).has("directo");
 /* Resolución del 3D respecto a la del pixel art (640×360): 1 = mismo tamaño de píxel que los luchadores.
    Se cambia con ?fondo3d=2 en la dirección (para comparar) y se recuerda. */
 const calidad3d = (() => {
@@ -79,7 +83,8 @@ let ultimaConfig: { cfg: ConfigPartida; fuentes: Fuente[]; nombres: string[]; en
 function ajustarEscala(): void {
   const k = Math.min(window.innerWidth / 640, window.innerHeight / 360);
   const entero = k >= 1 ? Math.floor(k) : k;
-  for (const lienzo of document.querySelectorAll<HTMLCanvasElement>("#br-juego canvas")) {   // el de Phaser y, debajo, el del escenario en 3D
+  raiz.style.setProperty("--k", String(entero));   // los menús miden sus letras en píxeles del pixel art
+  for (const lienzo of document.querySelectorAll<HTMLCanvasElement>("#br-juego canvas, #br-mundo canvas")) {   // Phaser, el escenario en 3D y el mapa del mundo
     lienzo.style.width = `${Math.round(640 * entero)}px`;
     lienzo.style.height = `${Math.round(360 * entero)}px`;
   }
@@ -161,8 +166,11 @@ function retrato(e: EntradaElenco, pick: boolean, clase: string): HTMLElement {
 }
 
 function pintarMenu(): void {
+  soltarMenus();
   capturarTeclado(false);
   raiz.dataset.pantalla = "menu";
+  mapaVisible(!DIRECTO);
+  if (!DIRECTO) registrarVolver(() => void pintarPrincipal());
   const mandos = mandosConectados();
   if (estado.ranuras[activo].fuente === "nadie") activo = Math.max(0, estado.ranuras.findIndex((r) => r.fuente !== "nadie"));
   ui.innerHTML = "";
@@ -173,12 +181,12 @@ function pintarMenu(): void {
   const cab = document.createElement("header");
   cab.className = "br-sel-cab";
   cab.innerHTML = `<h1 class="br-sel-titulo">Elige luchador</h1>`;
+  if (!DIRECTO) { const atras = boton("Volver", "br-sel-volver"); atras.onclick = () => void pintarPrincipal(); cab.prepend(atras); }
   const reglas = document.createElement("div");
   reglas.className = "br-sel-reglas";
-  reglas.append(
-    selector("Reglas", () => REGLAS[estado.reglas].texto, (p) => { estado.reglas = ciclo(estado.reglas, REGLAS.length, p); }),
-    selector("Escenario", () => ESCENARIOS_PRUEBA[estado.escenario].nombre, (p) => { estado.escenario = ciclo(estado.escenario, ESCENARIOS_PRUEBA.length, p); }),
-  );
+  reglas.append(selector("Reglas", () => REGLAS[estado.reglas].texto, (p) => { estado.reglas = ciclo(estado.reglas, REGLAS.length, p); }));
+  // el escenario se elige en el mapa del mundo (interfaz/pantallas.ts); con ?directo, aquí
+  if (DIRECTO) reglas.append(selector("Escenario", () => ESCENARIOS_PRUEBA[estado.escenario].nombre, (p) => { estado.escenario = ciclo(estado.escenario, ESCENARIOS_PRUEBA.length, p); }));
   cab.append(reglas);
   caja.append(cab);
 
@@ -256,9 +264,9 @@ function pintarMenu(): void {
   aviso.className = "br-aviso";
   aviso.textContent = puede ? "" : noJugables.length ? `${noJugables.map((e) => e.nombre).join(" y ")} aun no w.`
     : activos.length < 2 && !libre ? "Hacen falta al menos dos luchadores (o elige Entrenamiento en las reglas)." : "Los equipos tienen que ser al menos dos.";
-  const empezar = boton("¡A luchar!", "br-a-luchar");
+  const empezar = boton(DIRECTO ? "¡A luchar!" : "Elegir escenario", "br-a-luchar");
   empezar.disabled = !puede;
-  empezar.onclick = () => { void empezarPartida(); };
+  empezar.onclick = () => { if (DIRECTO) void empezarPartida(); else void pintarEscenarios(() => pintarMenu()); };
   caja.append(aviso, empezar);
 
   // el resto de opciones, plegadas
@@ -281,8 +289,10 @@ function pintarMenu(): void {
   ui.append(caja);
 }
 
-async function empezarPartida(revancha = false): Promise<void> {
+async function empezarPartida(revancha = false, fondoListo: Fondo3D | null = null): Promise<void> {
   despertarAudio();
+  soltarMenus();
+  mapaVisible(false);
   if (!revancha || !ultimaConfig) {
     const regla = REGLAS[estado.reglas];
     const activos = estado.ranuras.map((r, i) => ({ r, i })).filter(({ r }) => r.fuente !== "nadie");
@@ -302,11 +312,19 @@ async function empezarPartida(revancha = false): Promise<void> {
   ui.innerHTML = "";
   raiz.dataset.pantalla = "pelea";
   capturarTeclado(true);
-  fondo?.destruir(); fondo = null;
-  if (c.cfg.escenario.fondo3d) {
-    const { montarFondo } = await import("./fondo3d/indice.ts");
-    fondo = montarFondo(document.getElementById("br-juego")!, c.cfg.escenario, calidad3d);
+  const juegoEl = document.getElementById("br-juego")!;
+  if (fondoListo) {
+    // el 3D de la vista previa del mapa pasa tal cual a la pelea
+    if (fondo !== fondoListo) fondo?.destruir();
+    fondo = fondoListo; juegoEl.prepend(fondo.lienzo);
+  } else if (!(revancha && fondo && fondoDe === c.cfg.escenario.id)) {
+    fondo?.destruir(); fondo = null;
+    if (c.cfg.escenario.fondo3d) {
+      const { montarFondo } = await import("./fondo3d/indice.ts");
+      fondo = montarFondo(juegoEl, c.cfg.escenario, calidad3d);
+    }
   }
+  fondoDe = c.cfg.escenario.id;
   const datos: DatosPelea = {
     partida: new Partida(c.cfg), fuentes: c.fuentes, nombres: c.nombres, entrenamiento: c.entrenamiento,
     alTerminar: (p) => pintarResultados(p),
@@ -417,5 +435,18 @@ window.addEventListener("gamepaddisconnected", () => { if (raiz.dataset.pantalla
 /* Para depurar desde la consola (solo admin): brawl.escena() */
 (window as unknown as { brawl: unknown }).brawl = { escena: () => escena, dibujo: nombreDibujo };
 
+iniciarMenus({
+  raiz, ui, escenarios: ESCENARIOS_PRUEBA, calidad3d,
+  escenarioActual: () => estado.escenario,
+  irSeleccion: (entrenamiento) => {
+    const libre = REGLAS.findIndex((r) => r.id === "libre");
+    if (entrenamiento) estado.reglas = libre; else if (estado.reglas === libre) estado.reglas = 0;
+    guardar(); pintarMenu();
+  },
+  panelControles, sonidoActivo, ponerSonido, despertarAudio, ajustarEscala,
+  empezar: (indice, f) => { estado.escenario = indice; guardar(); ultimaConfig = null; void empezarPartida(false, f); },
+});
+
 if (!permitido()) window.location.replace("../../minijuegos.html");
-else pintarMenu();
+else if (DIRECTO) pintarMenu();
+else void pintarPortada();

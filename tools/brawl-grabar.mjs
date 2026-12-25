@@ -525,7 +525,7 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
   await cdp("Page.enable");
   await cdp("Emulation.setDeviceMetricsOverride", { width: 640, height: 360, deviceScaleFactor: 1, mobile: false });
-  const url = `${ORIGEN}/app/dist-brawl/brawl.html`;
+  const url = `${ORIGEN}/app/dist-brawl/brawl.html?directo`;   // sin portada ni mapa: directo a la selección
   await cdp("Page.navigate", { url });
   await esperar(800);
   const menu = {

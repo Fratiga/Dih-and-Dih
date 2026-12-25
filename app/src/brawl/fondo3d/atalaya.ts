@@ -353,33 +353,25 @@ export function construirAtalaya(ctx: Contexto): void {
       return g;
     };
     const alaI = ala(1), alaD = ala(-1);
-    dr.scale.setScalar(2.1);
-    const PERIODO = 28;
-    // aliento: un chorro de llamas de la boca a la ciudad
-    const aliento: THREE.Sprite[] = [];
-    for (let i = 0; i < 34; i++) { const sp = new THREE.Sprite(matsLlama[i % 4]); sp.center.set(0.5, 0.5); sp.visible = false; escena.add(sp); aliento.push(sp); }
-    const destello = new THREE.PointLight(0xff7a30, 0, 9000, 1.2); escena.add(destello);
-    const boca = new THREE.Vector3();
+    // solo una silueta negra, muy lejos, contra el resplandor del cielo: no se le ve nada más (decisión del usuario)
+    const negro = new THREE.MeshBasicMaterial({ color: 0x0d0809, fog: false, side: THREE.DoubleSide });
+    dr.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = negro; });
+    dr.scale.setScalar(2.4);
+    dr.visible = false;
+    // pasa de vez en cuando, con esperas distintas entre una pasada y la siguiente
+    const ra = azar(77), CRUCE = 16;
+    let inicio = Number(new URLSearchParams(location.search).get("dragon") ?? 25), espera = 0;   // ?dragon=0 lo hace pasar al empezar (para revisarlo)
     ctx.animar((t) => {
-      const v = ((t + 9) % PERIODO) / PERIODO;   // empieza a mitad de camino para que se vea pronto
-      const x2 = 6000 - v * 12500, z = -3600 - Math.sin(v * Math.PI) * 500, y = -250 + Math.sin(v * 7) * 50 + Math.sin(v * Math.PI) * 140;
+      if (t > inicio + CRUCE) { espera = 45 + ra() * 60; inicio = t + espera; }
+      const v = (t - inicio) / CRUCE;
+      dr.visible = v >= 0 && v <= 1;
+      if (!dr.visible) return;
+      const x2 = 14000 - v * 30000, z = -15000, y = 380 + Math.sin(v * 5) * 60 + Math.sin(v * Math.PI) * 220;
       dr.position.set(x2, y, z);
-      const echa = v > 0.4 && v < 0.6, k = echa ? Math.sin(((v - 0.4) / 0.2) * Math.PI) : 0;
-      dr.rotation.set(0, Math.PI, -0.05 - k * 0.32 + Math.sin(t * 1.6) * 0.04);   // al escupir agacha la cabeza
-      const aleteo = Math.sin(t * 4.6);
+      dr.rotation.set(0, Math.PI, -0.04 + Math.sin(t * 1.6) * 0.04);
+      const aleteo = Math.sin(t * 3.6);
       alaI.rotation.x = aleteo * 0.6 + 0.1; alaD.rotation.x = -aleteo * 0.6 - 0.1;
       cola.forEach((c, i) => { c.rotation.y = Math.sin(t * 2.2 - i * 0.8) * 0.18; c.rotation.z = Math.sin(t * 1.7 - i) * 0.08; });
-      dr.updateMatrixWorld(); boca.set(226, 24, 0).applyMatrix4(dr.matrixWorld);
-      destello.intensity = k * 2.2; destello.position.set(boca.x - 400, cotaCiudad + 300, z - 400);
-      brasa.intensity = 1.25 + k * 0.9;
-      aliento.forEach((sp, i) => {
-        sp.visible = k > 0.05;
-        if (!sp.visible) return;
-        const u = (t * 1.3 + i / aliento.length) % 1, abre = Math.sin(i * 2.3) * u * 160;
-        sp.position.set(boca.x - 40 - u * 520 + abre, boca.y - 20 - u * u * 1300, boca.z + u * 200 + abre);
-        const tam = (70 + u * 520) * Math.min(1, k * 2); sp.scale.set(tam, tam * 1.15, 1);
-        sp.material = matsLlama[(Math.floor(t * 12) + i) % 4];
-      });
     });
   }
 }

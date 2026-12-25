@@ -61,13 +61,13 @@ Código en `app/src/brawl/fondo3d/`:
 - Un metro son 28 unidades (los luchadores miden unos 50 px).
 - Las texturas de los planos se reducen un poco (`DENSIDAD`) para que su grano se parezca al del pixel art.
 
-**Resolución.** El 3D se dibuja por defecto a 640×360, el mismo tamaño de píxel que los luchadores, y se amplía como el resto del juego. Se puede probar a doble resolución con `?fondo3d=2` en la dirección (queda guardado).
+**Resolución.** El 3D se dibuja a 640×360, el mismo tamaño de píxel que los luchadores, y se amplía como el resto del juego. **El usuario eligió esta resolución el 25-dic-2026.** `?fondo3d=2` en la dirección queda solo para comparar.
 
 | | Resolución 1 | Resolución 2 |
 |---|---|---|
 | Aspecto | Píxeles del mismo tamaño que los de los luchadores. Todo se lee como pixel art | Más detalle lejos (ventanas, llamas finas), pero se nota que son dos técnicas |
 | Coste | Mínimo | 4 veces más píxeles |
-| Recomendación | Esta, salvo que el usuario prefiera la otra | |
+| Decisión | **Elegida** (25-dic-2026) | |
 
 **Rendimiento** (la gráfica integrada del usuario):
 - sin MSAA;
@@ -77,7 +77,22 @@ Código en `app/src/brawl/fondo3d/`:
 
 **Cómo se conecta.** `DefEscenario.fondo3d` nombra el escenario 3D. `main.ts` lo monta al empezar la partida y `pelea.ts` le pasa la cámara (desplazamiento y sacudida) en cada fotograma. Los escenarios de prueba siguen con su fondo plano.
 
-**Capturas.** `node tools/brawl-escenario.mjs <carpeta> --dist <juego compilado> --calidad 1,2` abre el juego compilado, empieza una partida de CPU en el escenario y guarda capturas a 1920×1080. Imprime los errores de la página, así una captura en negro no pasa desapercibida.
+**Capturas.**
+- `node tools/brawl-escenario.mjs <carpeta> --dist <juego compilado> --calidad 1,2` empieza una partida de CPU en un escenario y guarda capturas a 1920×1080. `--query dragon=0` hace pasar al dragón al empezar.
+- `node tools/brawl-menus.mjs <carpeta> --dist <juego compilado>` recorre los menús con teclas (portada, menú, selección, mapa, vista previa) y guarda una captura de cada uno. Con `--pasos` se le da otro recorrido.
+- Las dos imprimen los errores de la página, así una captura en negro no pasa desapercibida.
+- Las herramientas que graban la pelea (`brawl-grabar.mjs`, `brawl-escenario.mjs`) abren el juego con `?directo`: sin portada ni mapa, directo a la selección de siempre con el escenario en un selector.
+
+## 3b. El mapa del mundo en 3D
+
+Código en `app/src/brawl/mapa3d/mundo.ts` (el mapa) e `interfaz/` (las pantallas sobre él y la navegación con teclado y mando).
+- **Datos:** los del mapa vectorial del sitio, sin copiarlos.
+  - `data/mapa-mundo.json`: las costas y los estados salen de sus anillos de arcos; el relieve de sus iconos (montañas, colinas, bosques, dunas, volcanes con humo); además ríos, lagos, hielo y fronteras.
+  - `data/mapa.js`: la posición de los lugares.
+- **Ambiente:** el mar se mueve con oleaje de píxeles, pasan nubes y humean los volcanes.
+- **Cámara:** cada pantalla es una vista (punto, distancia, inclinación, rumbo). Cambiar de pantalla es un viaje de cámara que se eleva a mitad de camino si el salto es largo. Al llegar, se mece despacio.
+- **Rendimiento:** 640×360, tope de 30 fotogramas por segundo, y el bucle se para durante la pelea.
+- **Escenarios en el mapa:** `datos/escenarios-mapa.ts` dice dónde está cada uno (`lugarId`) y su línea de texto. Los que aún no existen salen como «Pronto»; los de prueba van aparte, sin punto.
 
 ## 4. El recorrido del jugador
 
@@ -85,15 +100,15 @@ Estado a 25-dic-2026. Lo marcado como propuesta es lo que se construye en las et
 
 ### Portada
 - **Función:** entrar en el juego y despertar el audio.
-- **Personalidad:** propuesta: vuelo de cámara sobre el mapa del mundo en 3D (relieve, costas, ríos y nombres de `data/mapa-mundo.json`) que termina sobre el logo.
-- **Presentación:** el logo se monta sobre el mapa; pulsar cualquier botón lleva la cámara al menú sin corte.
-- **Hoy:** no existe. Se entra directo al menú de prueba.
+- **Personalidad:** vuelo de cámara sobre el mapa del mundo en 3D, desde el mar del sur hasta Brurland.
+- **Presentación:** las letras del logo caen una a una; «Pulsa cualquier botón» parpadea. Cualquier tecla, clic o botón del mando lleva la cámara al menú sin corte.
+- **Hoy:** hecha (25-dic-2026). Falta música.
 
 ### Menú principal
 - **Función:** Jugar, Entrenamiento, Controles, Opciones, Créditos.
 - **Personalidad:** propuesta: el mismo mapa, con la cámara a la deriva sobre una región distinta cada vez. Las opciones son pocas, grandes, sobre la escena y sin panel detrás.
 - **Presentación:** al elegir, la cámara viaja hacia lo que sigue.
-- **Hoy:** un panel HTML con todo junto (jugadores, escenario, reglas, controles). Funciona, pero es un menú de prueba.
+- **Hoy:** hecho (25-dic-2026). Jugar, Entrenamiento, Controles y Sonido, sobre el mapa, con la cámara meciéndose sobre una región distinta cada vez y su nombre en una esquina. Teclado, mando y ratón. Faltan Opciones (vídeo, volúmenes) y Créditos.
 
 ### Selección de personajes
 - **Función:**
@@ -108,13 +123,18 @@ Estado a 25-dic-2026. Lo marcado como propuesta es lo que se construye en las et
 
   Detrás, el mapa 3D vuela a la región de cada uno al pasar por encima. Es un sitio del mundo que le pertenece, sin texto que lo explique. **Antes de asignar regiones hay que confirmarlas con el usuario.**
 - **Presentación:** cursor de jugador con forma propia, reacción al confirmar (la pose «pick» de los retratos del usuario) y paneles por jugador.
-- **Hoy:** cuadrícula al estilo de Smash con los retratos del usuario (normal y «pick»), paneles por jugador y botón de movimientos.
+- **Hoy:** cuadrícula al estilo de Smash con los retratos del usuario (normal y «pick»), paneles por jugador y botón de movimientos. Desde el 25-dic-2026 va sobre el mapa, tiene «Volver» (y Escape) al menú y termina en «Elegir escenario».
 
 ### Selección de escenario
 - **Función:** elegir escenario y variante (normal o neutral sin peligros), ver su descripción y su música.
 - **Personalidad:** el mapa 3D del mundo con un punto por escenario. Al elegir una región, la cámara se acerca. La vista previa es el propio escenario en 3D, vivo, sin miniaturas hechas a mano.
 - **Presentación:** la cámara baja del mapa al escenario y de ahí a la presentación del combate, sin corte.
-- **Hoy:** un selector de texto en el menú.
+- **Hoy:** hecha (25-dic-2026).
+  - Lista a la izquierda y banderines en el mapa; la cámara vuela al sitio del escenario elegido.
+  - Franja inferior con nombre, modalidad y una línea de texto.
+  - Al aceptar, la cámara baja hasta el sitio y aparece el escenario en 3D, vivo. «¡A luchar!» empieza la pelea con ese mismo 3D, sin volver a cargarlo.
+  - Los escenarios sin 3D (los de prueba) empiezan directamente.
+  - Falta música y elegir variante (normal o neutral).
 
 ### Presentación del combate
 - **Función:** quién contra quién, dónde, cuenta atrás.
@@ -148,11 +168,10 @@ Los de la lista de `docs/juego-de-pelea.md`, más los que salen de los planos 3D
 
 | Escenario | Modalidad | Fuente | Suceso ambiental (propuesta) | Estado |
 |---|---|---|---|---|
-| La atalaya de la balista | Brawl | Cronología, capítulo III, «La herida» | El dragón cruza el cielo y escupe fuego sobre Kigan | **Prototipo hecho** |
+| La atalaya de la balista | Brawl | Cronología, capítulo III, «La herida». Incluye el antiguo «El castillo y la balista» (fusionados el 25-dic-2026) | La silueta del dragón, muy lejos, cruza el cielo de vez en cuando | **Prototipo hecho** |
 | La Taberna del Gigante | Brawl | Gareth y su taberna (capítulo III); salas 3D de la taberna en `js/salas3d` | Gareth detrás de la barra; clientes que reaccionan | Por hacer |
 | Claro de la Espesura | Duel | Plano de La Espesura (`js/plano-3d-bosque.js`) | Fauna del bestiario que cruza al fondo | Por hacer |
 | Hipódromo | Brawl | Hipódromo en vivo y sus criaturas | Gradas con público; una carrera al fondo | Por hacer |
-| El castillo y la balista | Brawl | Lista original | Fusionado con la atalaya. Pendiente de confirmar | |
 | El vientre de la bestia | Brawl | Lista original | Paredes de carne y corazones que laten | Por hacer |
 | Laboratorio de Dexter | Brawl | Lista original | El tanque de Viktor y la consola | Por hacer |
 | El refugio | Duel o Brawl | Cronología, capítulo II | Oleadas de kobolds contra las barricadas al fondo | Propuesta |
@@ -166,18 +185,16 @@ Kigan, la noche del asedio. Los protagonistas se abren paso hasta una atalaya de
 | Fondo lejano | Kigan ardiendo a los pies del castillo, el golfo a la derecha y dos cordilleras nevadas de Brurland entre el humo |
 | Fondo intermedio | El resto del castillo, más abajo: murallas, torres con tejado de pizarra, el palacio con las ventanas encendidas y estandartes granate y oro que ondean |
 | Plano principal | La azotea de la atalaya (plataforma principal) con su parapeto almenado detrás, dos andamios de madera con antorchas (plataformas laterales) y el torreón con la balista (plataforma alta) |
-| Ambiente | Fuegos animados, columnas de humo, pavesas que suben, estrellas entre el humo y el dragón. Cada 28 s cruza el cielo y, a mitad de camino, agacha la cabeza y escupe fuego sobre la ciudad. El resplandor ilumina el castillo |
+| Ambiente | Fuegos animados, columnas de humo, pavesas que suben, estrellas entre el humo y el dragón. **Decisión del usuario (25-dic-2026): del dragón solo se ve la silueta, a lo lejos, pasando de vez en cuando; no quiere que se le vea.** Es una silueta negra contra el resplandor del cielo; cruza en 16 s y vuelve tras una espera de 45 a 105 s, distinta cada vez |
 
 La disposición de las plataformas es la del Brawl de prueba. Se rehará cuando se diseñe el escenario de verdad.
 
-**Pendiente de decidir:**
-- el aspecto del dragón (la cronología no lo describe);
-- si Sigismund, que no va en el juego, debería aparecer de algún modo (propuesta: no).
+**Pendiente de decidir:** si Sigismund, que no va en el juego, debería aparecer de algún modo (propuesta: no).
 
 ## 6. Etapas
 
-1. **Dirección visual y arquitectura.** Este documento y el prototipo de la atalaya. *Hecho, pendiente de aprobación.*
-2. **El mapa del mundo en 3D:** portada, menú principal y selección de escenario sobre él.
+1. **Dirección visual y arquitectura.** Este documento y el prototipo de la atalaya. *Hecho (25-dic-2026).*
+2. **El mapa del mundo en 3D:** portada, menú principal y selección de escenario sobre él. *Hecho (25-dic-2026), pendiente de la prueba del usuario.*
 3. **Selección de personajes:** presentaciones propias, cursores, colores, CPU y azar.
 4. **Escenarios:** la atalaya terminada, la Taberna del Gigante y el Claro de la Espesura (los dos de la primera versión), con su música.
 5. **Presentación, HUD y resultados:** recorrido de cámara, entradas, recursos propios en el HUD, poses de victoria y estadísticas.
@@ -193,11 +210,11 @@ Estado a 25-dic-2026: ✔ hecho, ◐ a medias o de prueba, ✗ falta.
 
 | Elemento | Estado |
 |---|---|
-| Portada y carga | ✗ |
-| Menú principal | ◐ menú de prueba |
+| Portada y carga | ✔ sobre el mapa 3D |
+| Menú principal | ◐ falta Opciones y Créditos |
 | Selección de modo | ◐ dentro del menú (reglas) |
 | Selección de personajes | ◐ |
-| Selección de escenario | ◐ selector de texto |
+| Selección de escenario | ✔ en el mapa, con vista previa viva |
 | Confirmar y cancelar | ◐ |
 | Pausa | ✔ con lista de movimientos |
 | Resultados y revancha | ◐ tabla |
@@ -210,9 +227,9 @@ Estado a 25-dic-2026: ✔ hecho, ◐ a medias o de prueba, ✗ falta.
 | Retratos de los personajes | ✔ retratos del usuario, normal y «pick» |
 | Ilustraciones de selección | ✗ |
 | Colores alternativos | ✗ |
-| Fondos de menú | ✗ (el mapa 3D) |
+| Fondos de menú | ✔ el mapa 3D |
 | Escenarios completos | ◐ la atalaya, prototipo |
-| Miniaturas de escenarios | El propio 3D, en vivo |
+| Miniaturas de escenarios | ✔ el propio 3D, en vivo |
 | Elementos ambientales animados | ◐ la atalaya |
 | Poses de victoria | ◐ dibujadas, sin pantalla que las use |
 | Iconografía propia | ✗ |
@@ -244,10 +261,11 @@ Estado a 25-dic-2026: ✔ hecho, ◐ a medias o de prueba, ✗ falta.
 
 | Elemento | Estado |
 |---|---|
-| Asignación de controles | ✔ teclado y mando, con restablecer |
+| Asignación de controles | ✔ teclado y mando, con restablecer; también desde el menú principal |
+| Navegación de menús con mando | ◐ portada, menú y mapa; falta la selección de luchador |
 | Conflictos de teclas | ✗ sin aviso |
 | Detección de mandos | ✔ |
-| Opciones de pantalla y de resolución del 3D | ◐ solo `?fondo3d=` |
+| Opciones de pantalla | ✗ (la resolución del 3D ya está decidida) |
 | Escala de interfaz, contraste | ✗ |
 | Pausa y reanudación | ✔ |
 

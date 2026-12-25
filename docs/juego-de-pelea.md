@@ -210,7 +210,7 @@ Cada escenario es un archivo de datos: plataformas (sólidas o atravesables, fij
 |---|---|---|
 | La Taberna del Gigante | Brawl | Suelo y mesas como plataformas, Gareth detrás de la barra |
 | Claro de la Espesura | Duel | Una plataforma principal, sin distracciones |
-| El castillo y la balista | Brawl | Murallas y la atalaya con la balista que hirió al dragón |
+| La atalaya de la balista | Brawl | La atalaya de Kigan con la balista que hirió al dragón. Antes «El castillo y la balista»; fusionados el 25-dic-2026. En 3D (`docs/brawl/direccion-visual.md`) |
 | El vientre de la bestia | Brawl | Paredes de carne y corazones que laten |
 | Laboratorio de Dexter | Brawl | El tanque de Viktor y la consola |
 | Hipódromo | Brawl | Gradas y público |
