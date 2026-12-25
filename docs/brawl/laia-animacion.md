@@ -64,5 +64,26 @@ De paso apareció un fallo: en el torso, lo que se llamaba «delante» apuntaba 
 
 **La melena suelta (24-dic-2026, tu comentario: «parece cola de caballo, no es la idea»):** salía de un punto de la nuca como un tubo estrecho atado. Ahora es una cortina ancha que nace de toda la parte de atrás de la cabeza y cae suelta sobre la espalda del abrigo, por detrás del torso, con solo la punta atada.
 
-Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue el kit en la simulación y la secuencia completa del golpe en el juego.
+Aprobadas el 24-dic-2026 («aceptable»).
+
+## 3. La secuencia completa en el juego (24-dic-2026)
+
+La estocada a fondo se juega entera (`app/src/brawl/arte/laia-repertorio.ts`, `fotogramaFuerte`). Sobre los tiempos del golpe (impulso en el 8, activo del 13 al 15, total 44):
+
+| Ticks | Qué hace |
+|---|---|
+| 0-6 | De la guardia a echar mano a la empuñadura |
+| 7-11 | Desenvaina al salir |
+| 12-19 | A fondo; el impacto se sostiene durante la pausa del golpe |
+| 20-33 | Vuelve y sacude el estoque |
+| 34-39 | Envaina, con la hoja hacia atrás |
+| 40 en adelante | Vuelve a la guardia |
+
+Antes de cada clave van uno o dos intermedios. Se grabó en el juego con `node tools/brawl-grabar.mjs laia-fuerte <carpeta>`, conectando con el maniquí y en el aire.
+
+Poses nuevas:
+- **Guardia:** agazapado, con la daga al revés delante del pecho, el estoque envainado y la otra mano cerca de la empuñadura.
+- **Envaina.**
+
+El resto de estados usa de momento esa guardia, que respira, más un salto y un paso sencillos. El repertorio completo por bloques es lo siguiente.
 

@@ -1,0 +1,105 @@
+/* Brawl: Laia, el ladrón cambiante. Kit aprobado el 24-dic-2026 (docs/brawl/laia-kit.md).
+   Fuente: su ficha (Laia Kieff, cambiante, pícaro Inquisitivo de nivel 7; Destreza 18, Sabiduría 18; daga, «daga cool»,
+   estoque, honda con 4 piedritas; Sigilo y Perspicacia), su bio, la crónica y su carta de Triunfos.
+   Ligero y rápido, más ladrón que espadachín: cuchilladas cortas con la daga empuñada al revés y el estoque envainado,
+   que solo saca para la estocada a fondo (el Fuerte). El Ataque furtivo, la honda, Leer las intenciones, Esconderse,
+   Forma ajena, Manos largas y las pasivas viven en sim/kit-laia.ts.
+   Cajas en píxeles, relativas a los pies, mirando a la derecha. Las cifras son de partida y se ajustan probando. */
+import "../../sim/kit-laia.ts";
+import { conRitmo } from "../ritmo.ts";
+import { TORVRENA } from "./torvrena.ts";
+import { CASSIUS } from "./cassius.ts";
+import { HOOEY } from "./hooey.ts";
+import type { CajaGolpe, DefPersonaje, DefProyectil, Golpe, IdGolpe } from "../../sim/tipos.ts";
+
+const c = (x: number, y: number, w: number, h: number, ini: number, fin: number, dano: number, angulo: number, base: number, escala: number, grupo = 1, pausaExtra = 0): CajaGolpe =>
+  ({ x, y, w, h, ini, fin, dano, angulo, base, escala, grupo, pausaExtra });
+
+/* La piedra de la honda: sale en arco, pega poco y corta lo que esté haciendo el rival */
+const piedra = (vy: number, vx = 6): DefProyectil => ({
+  w: 6, h: 6, vx, vy, gravedad: 0.22, vida: 80, x: 14, y: -46, dano: 4, angulo: 40, base: 3.5, escala: 0.15, fuerza: 1, tag: "piedra",
+});
+
+/* sin el ritmo lento de los ligeros y medios (datos/ritmo.ts): para comparar tiempos */
+export const LAIA_BASE: DefPersonaje = {
+  id: "laia", nombre: "Laia",
+  ancho: 22, alto: 60, mRetroceso: 1.1,
+  caminar: 1.8, correr: 4.4, accSuelo: 0.5, friccion: 0.55,      // el más rápido del elenco (Destreza 18)
+  accAire: 0.32, velAire: 3.1, friccionAire: 0.07,
+  gravedad: 0.46, caidaMax: 7.0, caidaRapida: 10.5,
+  salto: 9.6, saltoCorto: 6.3, saltoAire: 8.8, saltosAire: 1,
+  paredVx: 4.0, paredVy: 8.8, esquivaAire: 72, rodar: 72,
+  aguante: 80,           // CA 12: la guardia floja
+  disjunto: 8,           // la hoja de la daga
+  kit: "laia",
+  // piedras (honda, 4), escondido (ticks), leido (índice del rival leído + 1) y leidoT, esquivaT (tick desde el que vuelve
+  // la Esquiva asombrosa), forma (1 Torvrena, 2 Cassius, 3 Hooey; 0 él mismo) y formaT, y los avisos del kit
+  recursos: { piedras: 4, escondido: 0, escEx: 0, leido: 0, leidoT: 0, leyendo: 0, esquivaT: 0, forma: 0, formaT: 0, contra: 0, furtivo: 0, defi: 0 },
+  movimientos: [
+    { pasos: "2,3,6,9", golpe: "esp_arriba" },                     // ↓↘→↗: Estocada al cielo (la recuperación)
+    { pasos: "2,3,6", golpe: "esp_neutral" },                      // ↓↘→: la honda
+    { pasos: "2,1,4", golpe: "esp_lado" },                         // ↓↙←: Leer las intenciones
+    { pasos: "1|2|3,4|5|6|7|8|9,1|2|3", golpe: "esp_abajo" },      // ↓·↓: Esconderse
+  ],
+  golpes: {
+    // ---- con la daga, empuñada al revés: cuchilladas cortas y rápidas ----
+    ligero: { total: 16, tipo: "cortante", cajas: [c(6, -40, 16, 10, 4, 6, 4, 40, 4, 0.25)] },
+    medio: { total: 26, tipo: "perforante", cajas: [c(6, -42, 18, 12, 6, 7, 3, 40, 3, 0.1, 1), c(6, -36, 20, 12, 10, 12, 5, 38, 5.5, 0.45, 2)] },   // dos puñaladas
+    // ---- la estocada a fondo: desenvaina al lanzarse y se tira a fondo con el estoque (la animación de referencia) ----
+    fuerte: { total: 44, tipo: "perforante", sinFriccion: true, impulsos: [{ t: 8, vx: 7 }, { t: 16, vx: 0.6 }], cajas: [c(12, -42, 38, 10, 13, 15, 13, 30, 8, 1.0, 1, 2)] },
+    ligero_abajo: { total: 15, tipo: "cortante", cajas: [c(6, -10, 18, 8, 4, 6, 3, 20, 4, 0.2)] },              // tajo al tobillo
+    medio_abajo: { total: 26, tipo: "cortante", cajas: [c(4, -12, 26, 10, 8, 10, 7, 25, 6, 0.45)] },             // barrido con la daga
+    fuerte_abajo: { total: 36, tipo: "cortante", sinFriccion: true, impulsos: [{ t: 6, vx: 5 }, { t: 16, vx: 0 }], cajas: [c(8, -12, 28, 12, 8, 15, 10, 30, 7, 0.8)] },   // se desliza por el suelo con la daga por delante
+    ligero_arriba: { total: 16, tipo: "cortante", cajas: [c(-2, -66, 16, 20, 4, 7, 4, 88, 4.5, 0.25)] },
+    medio_arriba: { total: 26, tipo: "cortante", cajas: [c(4, -60, 22, 24, 8, 9, 7, 92, 6, 0.45), c(-12, -76, 28, 22, 9, 11, 7, 92, 6, 0.45)] },
+    // antiaéreo: desenvaina hacia arriba
+    antiaereo: { total: 40, tipo: "perforante", cajas: [c(6, -50, 20, 30, 12, 13, 12, 85, 8, 0.95), c(-4, -84, 22, 40, 13, 16, 12, 88, 8, 0.95)] },
+    carrera: { total: 30, tipo: "cortante", sinFriccion: true, impulsos: [{ t: 1, vx: 4.6 }, { t: 14, vx: 0.5 }], cajas: [c(6, -36, 22, 24, 6, 12, 7, 35, 6, 0.45)] },
+    // ---- aéreos de Medio (los de Ligero y Fuerte salen de estos: sim/aereos.ts) ----
+    aire_neutro: { total: 26, aereo: true, aterrizaje: 7, tipo: "cortante", cajas: [c(-18, -48, 40, 34, 6, 12, 7, 50, 6, 0.45)] },       // vuelta con la daga
+    aire_adelante: { total: 26, aereo: true, aterrizaje: 8, tipo: "perforante", cajas: [c(8, -44, 24, 20, 7, 10, 9, 40, 6.5, 0.6)] },   // puñalada de frente
+    aire_atras: { total: 24, aereo: true, aterrizaje: 7, cajas: [c(-28, -38, 20, 18, 6, 9, 9, 140, 7, 0.6)] },                          // patada atrás
+    aire_arriba: { total: 24, aereo: true, aterrizaje: 7, tipo: "cortante", cajas: [c(-10, -76, 30, 24, 6, 10, 7, 85, 6, 0.5)] },
+    aire_abajo: { total: 32, aereo: true, aterrizaje: 11, tipo: "perforante", cajas: [c(-6, -8, 18, 16, 9, 14, 9, 270, 5.5, 0.5)] },   // puñalada hacia abajo
+    // ---- especiales (reglas en sim/kit-laia.ts) ----
+    esp_neutral: { total: 30, cajas: [], proyectil: { t: 12, def: piedra(-2.4) } },                          // la honda
+    esp_neutral_aire: { total: 30, aereo: true, aterrizaje: 8, cajas: [], proyectil: { t: 12, def: piedra(-0.6) } },
+    esp_lado: { total: 40, cajas: [] },                                                                      // Leer las intenciones: contraataque del 4 al 22
+    esp_k_contra: { total: 26, tipo: "perforante", cajas: [c(6, -40, 22, 14, 4, 7, 9, 40, 7, 0.7, 1, 2)] },  // la puñalada por la espalda del contraataque
+    esp_arriba: { total: 34, indefenso: true, tipo: "perforante", impulsos: [{ t: 5, vx: 3.4, vy: -10 }], cajas: [c(4, -60, 22, 26, 6, 12, 6, 75, 6.5, 0.5)] },   // Estocada al cielo
+    esp_abajo: { total: 22, cajas: [] },                                                                     // Esconderse (t 10)
+    // ---- agarre: Manos largas (Ligero), Forma ajena (Ligero y Medio) y lanzamientos flojos ----
+    agarre: { total: 30, agarre: true, cajas: [c(6, -46, 22, 40, 6, 8, 0, 0, 0, 0)] },
+    agarre_ligero: { total: 18, cajas: [], lanzamiento: { t: 7, dano: 2, angulo: 20, base: 3, escala: 0 } },          // le roba medidor (t 6)
+    agarre_especial: { total: 34, cajas: [], lanzamiento: { t: 14, dano: 3, angulo: 30, base: 5, escala: 0.2 } },     // le toca la cara y toma su forma (t 13)
+    lanzar_adelante: { total: 24, cajas: [], lanzamiento: { t: 9, dano: 6, angulo: 38, base: 6, escala: 0.45 } },
+    lanzar_atras: { total: 26, cajas: [], lanzamiento: { t: 10, dano: 7, angulo: 145, base: 6.5, escala: 0.5 } },
+    lanzar_arriba: { total: 24, cajas: [], lanzamiento: { t: 9, dano: 6, angulo: 88, base: 6, escala: 0.45 } },
+    lanzar_abajo: { total: 28, cajas: [], lanzamiento: { t: 11, dano: 6, angulo: 270, base: 0, escala: 0, tumbar: true } },
+    burla: { total: 60, cajas: [] },                                                                         // imita el reposo del rival (sin efecto)
+    levantarse: { total: 28, cajas: [c(-30, -14, 60, 14, 8, 12, 5, 30, 5.5, 0.25)] },
+    // «Por la espalda»: desaparece (t 12), aparece detrás del rival (t 18), cinco puñaladas furtivas y remata desenvainando
+    definitiva: {
+      total: 84, invulnerable: [1, 64], tipo: "perforante",
+      cajas: [
+        c(6, -44, 24, 24, 26, 27, 3, 40, 1.5, 0.02, 1), c(6, -40, 24, 24, 32, 33, 3, 40, 1.5, 0.02, 2), c(6, -46, 24, 24, 38, 39, 3, 40, 1.5, 0.02, 3),
+        c(6, -42, 24, 24, 44, 45, 3, 40, 1.5, 0.02, 4), c(6, -38, 24, 24, 50, 51, 3, 40, 1.5, 0.02, 5),
+        c(8, -44, 40, 12, 60, 62, 10, 35, 9, 1.0, 6, 4),
+      ],
+    },
+  },
+};
+
+/* Forma ajena (sim/kit-laia.ts): con la forma de un rival, sus golpes normales salen en lugar de los suyos. Se guardan
+   aquí, ya con su ritmo, con el nombre esp_k_f<forma>_<golpe>. Las formas son los personajes de la campaña con kit; los
+   que se añadan después hay que sumarlos a FORMAS_LAIA. */
+export const FORMAS_LAIA: { id: string; def: DefPersonaje }[] = [{ id: "torvrena", def: TORVRENA }, { id: "cassius", def: CASSIUS }, { id: "hooey", def: HOOEY }];
+export const NORMALES_COPIABLES: IdGolpe[] = ["ligero", "medio", "fuerte", "ligero_abajo", "medio_abajo", "fuerte_abajo", "ligero_arriba", "medio_arriba", "antiaereo"];
+const conFormas = (def: DefPersonaje): DefPersonaje => {
+  const golpes = { ...def.golpes } as Record<string, Golpe>;
+  FORMAS_LAIA.forEach((f, k) => {
+    for (const id of NORMALES_COPIABLES) { const g = f.def.golpes[id]; if (g) golpes[`esp_k_f${k + 1}_${id}`] = g; }
+  });
+  return { ...def, golpes: golpes as DefPersonaje["golpes"] };
+};
+export const LAIA: DefPersonaje = conFormas(conRitmo(LAIA_BASE));

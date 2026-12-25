@@ -1,0 +1,166 @@
+/* Pruebas del kit de Laia (docs/brawl/laia-kit.md): movimientos propios, Ataque furtivo, honda, Leer las intenciones,
+   Esconderse, Manos largas, Forma ajena, Esquiva asombrosa, Evasión, estocada a fondo, Estocada al cielo y «Por la
+   espalda». Desde app/: node tests/brawl-laia.test.ts */
+import { Partida } from "../src/brawl/sim/partida.ts";
+import { B } from "../src/brawl/sim/tipos.ts";
+import type { DefPersonaje, Luchador } from "../src/brawl/sim/tipos.ts";
+import { U } from "../src/brawl/sim/cfg.ts";
+import { MANIQUI_LIGERO } from "../src/brawl/datos/maniquies.ts";
+import { LAIA } from "../src/brawl/datos/personajes/laia.ts";
+import { TORVRENA } from "../src/brawl/datos/personajes/torvrena.ts";
+import { DUEL_PRUEBA } from "../src/brawl/datos/escenarios.ts";
+import { IABasica } from "../src/brawl/ia/basica.ts";
+
+let fallos = 0, ok = 0;
+const afirma = (c: boolean, m: string) => { if (c) ok++; else { fallos++; console.log("FALLA:", m); } };
+const { ABA, DER, IZQ, ARR, LIG, MED, FUE, AGA } = B;
+
+/* el suelo de DUEL_PRUEBA va de x 130 a 510 */
+function partida(xc = 300, xr = 330, rival: DefPersonaje = MANIQUI_LIGERO, semilla = 3) {
+  const p = new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj: LAIA, equipo: 0 }, { pj: rival, equipo: 1 }], vidas: 3, tiempo: 0, fuegoAmigo: false, semilla });
+  p.paso([0, 0]);
+  const [c, r] = p.luchadores;
+  c.x = xc * U; c.dir = 1; r.x = xr * U; r.dir = -1;
+  c.recursos.esquivaT = 1e9;   // sin la Esquiva asombrosa, salvo donde se prueba
+  p.paso([0, 0]); p.paso([0, 0]);
+  return { p, c, r };
+}
+function meter(p: Partida, c: Luchador, entradas: number[], despues = 4, rival = 0): string | null {
+  let golpe: string | null = null;
+  for (const e of [...entradas, ...Array(despues).fill(0)]) { p.paso([e, rival]); if (!golpe && c.estado === "ataque") golpe = c.golpe; }
+  return golpe;
+}
+const esperar = (p: Partida, n: number, e = 0, er = 0) => { for (let i = 0; i < n; i++) p.paso([e, er]); };
+/* espera hasta que el rival recibe daño (o n ticks); devuelve cuánto */
+function danoAl(p: Partida, r: Luchador, n = 40): number { const a = r.porcentaje; for (let i = 0; i < n && r.porcentaje === a; i++) p.paso([0, 0]); return r.porcentaje - a; }
+
+// 1. Movimientos propios
+{
+  const a = partida(200, 480); afirma(meter(a.p, a.c, [ABA, ABA | DER, DER | LIG], 0) === "esp_neutral", "↓↘→ + golpe: la honda");
+  const b = partida(200, 480); afirma(meter(b.p, b.c, [ABA, ABA | IZQ, IZQ | LIG], 0) === "esp_lado", "↓↙← + golpe: Leer las intenciones");
+  const c = partida(200, 480); afirma(meter(c.p, c.c, [ABA, ABA | DER, DER, DER | ARR | LIG], 0) === "esp_arriba", "↓↘→↗ + golpe: Estocada al cielo");
+  const d = partida(200, 480); afirma(meter(d.p, d.c, [ABA, 0, ABA | LIG], 0) === "esp_abajo", "↓·↓ + golpe: Esconderse");
+}
+// 2. La honda: gasta una piedra, lanza una piedra en arco y la recupera a los 4 s
+{
+  const { p, c } = partida(200, 480);
+  meter(p, c, [ABA, ABA | DER, DER | LIG], 16);
+  const pr = p.proyectiles.find((x) => x.tag === "piedra");
+  afirma(!!pr && c.recursos.piedras === 3, "lanza una piedra y le quedan 3");
+  afirma(!!pr && pr.vy < 0 && pr.g > 0, "la piedra sale en arco");
+  esperar(p, 240);
+  afirma(c.recursos.piedras === 4, "a los 4 s recupera la piedra");
+  c.recursos.piedras = 0;
+  afirma(meter(p, c, [ABA, ABA | DER, DER | LIG], 0) !== "esp_neutral", "sin piedras no sale la honda");
+}
+// 3. Ataque furtivo: de frente, un Ligero hace 4; por la espalda, 6
+{
+  const a = partida(300, 324);
+  meter(a.p, a.c, [LIG], 0);
+  afirma(danoAl(a.p, a.r) === 4, "de frente el Ligero hace 4");
+  const b = partida(300, 324);
+  b.r.dir = 1;   // le da la espalda
+  meter(b.p, b.c, [LIG], 0);
+  afirma(danoAl(b.p, b.r) === 6, "por la espalda hace un 50 % más (6)");
+}
+// 4. Leer las intenciones: si le atacan en la ventana, aparece a su espalda y le da una puñalada furtiva
+{
+  const { p, c, r } = partida(300, 324);
+  meter(p, c, [ABA, ABA | IZQ, IZQ | LIG], 0);
+  let contra = false;
+  for (let t = 0; t < 40; t++) { p.paso([0, t === 2 ? LIG : 0]); if (c.golpe === "esp_k_contra") contra = true; }
+  afirma(contra, "le atacan leyendo: sale el contraataque");
+  afirma(c.x > r.x, "aparece al otro lado del rival (a su espalda)");
+  afirma(r.porcentaje > 0 && c.porcentaje === 0, "el rival recibe la puñalada y Laia no recibe nada");
+}
+// 5. Leer las intenciones sin ataque: el rival queda leído y el siguiente golpe es furtivo
+{
+  const { p, c, r } = partida(300, 324);
+  meter(p, c, [ABA, ABA | IZQ, IZQ | LIG], 40);
+  afirma(c.recursos.leido === r.idx + 1, "el rival de delante queda leído");
+  meter(p, c, [LIG], 0);
+  afirma(danoAl(p, r) === 6, "leído, el Ligero de frente es furtivo (6)");
+}
+// 6. Esconderse: queda escondido, su primer golpe al salir es furtivo, y lo descubre
+{
+  const { p, c, r } = partida(300, 324);
+  meter(p, c, [ABA, 0, ABA | LIG], 24);
+  afirma(c.recursos.escondido > 0, "se esconde");
+  meter(p, c, [LIG], 0);
+  afirma(danoAl(p, r) === 6, "el golpe al salir del escondite es furtivo (6)");
+  afirma(c.recursos.escondido === 0, "atacar lo descubre");
+  const q = partida(300, 324);
+  meter(q.p, q.c, [ABA, 0, ABA | LIG], 24);
+  esperar(q.p, 260);
+  afirma(q.c.recursos.escondido === 0, "a los 4 s se acaba");
+}
+// 7. Manos largas: Ligero con el rival agarrado le roba medio segmento de medidor
+{
+  const { p, c, r } = partida(300, 322);
+  r.medidor = 100; c.medidor = 0;
+  for (let t = 0; t < 14; t++) p.paso([t === 0 ? AGA : 0, 0]);
+  afirma(c.estado === "agarrando", "agarra al rival");
+  meter(p, c, [LIG], 20);
+  // (después del robo, el golpecito que sigue le devuelve al rival 1 de medidor por recibir daño)
+  afirma(r.medidor <= 51 && c.medidor >= 50, `le roba 50 de medidor (rival ${r.medidor}, Laia ${c.medidor})`);
+}
+// 8. Forma ajena: agarra a Torvrena, toma su forma y su Ligero sale como el de ella
+{
+  const { p, c } = partida(300, 324, TORVRENA);
+  for (let t = 0; t < 14; t++) p.paso([t === 0 ? AGA : 0, 0]);
+  meter(p, c, [LIG | MED], 40);
+  afirma(c.recursos.forma === 1 && c.recursos.formaT > 0, "toma la forma de Torvrena");
+  esperar(p, 30);
+  afirma(meter(p, c, [LIG], 0) === "esp_k_f1_ligero", "con su forma, el Ligero es el de Torvrena");
+  esperar(p, 500);
+  afirma(c.recursos.forma === 0, "a los 8 s vuelve a ser él");
+}
+// 9. Esquiva asombrosa: el primer golpe le hace la mitad; el siguiente, entero
+{
+  const { p, c, r } = partida(300, 322);
+  c.recursos.esquivaT = 0;
+  p.golpear(r, c, { dano: 10, angulo: 40, base: 2, escala: 0 });
+  // (golpear no lleva autor de caja: también cuenta la Evasión, mitad otra vez)
+  afirma(c.porcentaje === 3 || c.porcentaje === 2, `golpe de área con Esquiva asombrosa: la mitad de la mitad (${c.porcentaje})`);
+  esperar(p, 60);
+  const antes = c.porcentaje;
+  p.golpear(r, c, { dano: 10, angulo: 40, base: 2, escala: 0 });
+  afirma(c.porcentaje - antes === 5, `después, solo la Evasión: la mitad (${c.porcentaje - antes})`);
+}
+// 10. La estocada a fondo cruza medio escenario y alcanza lejos
+{
+  const { p, c, r } = partida(250, 330);
+  const x0 = c.x;
+  afirma(meter(p, c, [FUE], 0) === "fuerte", "Fuerte: la estocada a fondo");
+  const d = danoAl(p, r, 30);
+  afirma(d >= 13, `alcanza a un rival a 80 px (${d})`);
+  afirma(c.x - x0 > 30 * U, `se lanza hacia delante (${Math.round((c.x - x0) / U)} px)`);
+}
+// 11. Estocada al cielo: sube
+{
+  const { p, c } = partida(250, 480);
+  const y0 = c.y;
+  meter(p, c, [ABA, ABA | DER, DER, DER | ARR | LIG], 10);
+  afirma(c.y < y0 - 30 * U, "Estocada al cielo: sube");
+}
+// 12. «Por la espalda»: aparece detrás del rival y todas sus puñaladas son furtivas
+{
+  const { p, c, r } = partida(180, 420);
+  c.medidor = 300;
+  afirma(meter(p, c, [ABA, ABA | DER, DER | MED | FUE], 0) === "definitiva", "sale «Por la espalda»");
+  // (la definitiva congela la partida 20 ticks al empezar; aparece detrás en su tick 18)
+  esperar(p, 42);
+  afirma(c.x > r.x, "aparece a la espalda del rival");
+  esperar(p, 70);
+  afirma(r.porcentaje >= 30, `la ráfaga furtiva hace daño (${r.porcentaje})`);
+}
+// 13. CPU contra CPU: Laia aguanta una partida corta sin romper nada
+{
+  const p = new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj: LAIA, equipo: 0 }, { pj: TORVRENA, equipo: 1 }], vidas: 2, tiempo: 60 * 30, fuegoAmigo: false, semilla: 5 });
+  const ias = [new IABasica(3), new IABasica(3)];
+  for (let t = 0; t < 60 * 30 && !p.fin; t++) p.paso(ias.map((ia, i) => ia.decidir(p, i)));
+  afirma(p.luchadores.every((l) => Number.isFinite(l.x) && Number.isFinite(l.porcentaje)), "partida de CPU sin valores rotos");
+}
+
+console.log(`${ok} bien, ${fallos} mal`);
+if (fallos) process.exit(1);

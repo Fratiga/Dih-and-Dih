@@ -23,6 +23,7 @@ import { contornear, crearLienzos } from "./pixel.ts";
 import { anotarEstadoH, conceptoDeFotogramaH, dibujoAtrapadoH, dibujoDerrotaH, dibujoEntradaH, dibujoHooey, dibujoVictoriaH } from "./hooey-repertorio.ts";
 import type { DibujoH } from "./hooey-repertorio.ts";
 import { caraHooey, masa, sombreroHooey } from "./hooey-piezas.ts";
+import { laiaArte, nombreDibujoLaia } from "./laia-arte.ts";
 import { CONTORNO } from "./torvrena-fuerte.ts";
 import type { ArteDatos } from "./esqueleto.ts";
 
@@ -369,12 +370,13 @@ const hooeyArte: ArtePersonaje = {
   mano() { return null; },
 };
 
-export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte, cassius: cassiusArte, hooey: hooeyArte };
+export const ARTE: Record<string, ArtePersonaje> = { torvrena: torvrenaArte, cassius: cassiusArte, hooey: hooeyArte, laia: laiaArte };
 
 /* Para revisar (grabador y hoja de evaluación): el nombre del dibujo de Torvrena que se ve en este fotograma */
 export function nombreDibujo(l: Luchador, golpe: Golpe | null): string {
   if (l.pj === "cassius") return dibujosC.get(l)?.c.nombre ?? "";
   if (l.pj === "hooey") return dibujosH.get(l)?.c.nombre ?? "";
+  if (l.pj === "laia") return nombreDibujoLaia(l);
   if (l.pj !== "torvrena") return "";
   if (enFuerte(l)) return dibujoFuerte(l.golpeT).nombre.replace(/^\d\. /, "");
   if (enCaza(l)) return dibujoCaza(l.golpeT).nombre;

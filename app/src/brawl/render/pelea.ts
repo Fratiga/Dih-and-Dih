@@ -480,7 +480,7 @@ export class EscenaPelea extends Phaser.Scene {
       const rotA = rot || (arte.giro ? arte.giro(l, p.golpeDe(l)) * l.dir : 0);
       sp.img.setPosition(Math.round(fx + temblor), Math.round(fy) + (rotA ? -Math.round(h / 2) : 0)).setFlipX(l.dir < 0).setRotation(rotA)
         .setOrigin(arte.OX / arte.ANCHO, rotA ? (arte.OY - h / 2) / arte.ALTO : arte.OY / arte.ALTO)
-        .setAlpha(invul && (p.tick >> 2) % 2 ? 0.45 : 1).setVisible(true);
+        .setAlpha(invul && (p.tick >> 2) % 2 ? 0.45 : (l.recursos.escondido ?? 0) > 0 ? 0.2 : 1).setVisible(true);   // escondido (Laia): casi invisible
       // fotogramas de impacto: quien recibe se aplasta y se estira alternando durante la pausa del golpe
       if (golpeado) { const k = (l.pausa >> 1) & 1; sp.img.setScale(k ? 1.1 : 0.94, k ? 0.9 : 1.06); }
       else sp.img.setScale(1, 1);

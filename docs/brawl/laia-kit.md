@@ -114,3 +114,27 @@ Desaparece, aparece detrás del rival leído (o del más cercano) y le da una r�
 2. **Definitiva:** «Por la espalda». «Sin rasgos» queda descartada.
 3. **Animación de referencia:** la estocada a fondo (el Fuerte).
 4. **Colores:** me pasas una referencia (pendiente).
+
+## En la simulación (24-dic-2026)
+
+El kit vive en `app/src/brawl/sim/kit-laia.ts`, que se registra solo, y los datos en `app/src/brawl/datos/personajes/laia.ts`. Pruebas: `node tests/brawl-laia.test.ts`, 34 comprobaciones.
+
+- **Ataque furtivo:** +50 % de daño. Lo dispara cualquiera de estas condiciones: el rival de espaldas, el rival ocupado (atacando a otro o recuperando un golpe fallado), un aliado de Laia a menos de 40 px del rival, el rival leído, el primer golpe al salir del escondite y toda la definitiva. **Pendiente:** que también aturda más; hoy solo sube el daño.
+- **Honda:** 4 piedras, que se recuperan de una en una cada 4 s. La piedra hace 4.
+- **Leer las intenciones:** contraataca del tick 4 al 22. Si le pegan en ese tramo, no recibe el golpe, aparece a la espalda de quien le atacó y le da una puñalada furtiva. Si nadie le ataca, el rival de delante queda leído 4 s.
+- **Esconderse:** 4 s, o 6 potenciado. En la pantalla se ve al 20 % de opacidad.
+- **Manos largas:** roba 50 de medidor.
+- **Forma ajena:** 8 s. Copia los golpes normales de suelo de Torvrena, Cassius y Hooey (`FORMAS_LAIA`). **Pendiente:**
+  - los aéreos, que necesitan un gancho nuevo del motor;
+  - el dibujo con la forma del rival;
+  - los personajes que se añadan después (hay que sumarlos a la lista);
+  - con los maniquíes no copia nada.
+- **Esquiva asombrosa:** la mitad de daño y de retroceso, una vez cada 8 s.
+- **Evasión:** la mitad de daño de los golpes sin caja ni proyectil (ondas y estallidos de los kits).
+- **Por la espalda:** aparece detrás del rival en su tick 18, contando la congelación de 20 ticks del inicio. En las pruebas hace 40 de daño al maniquí.
+- **Estocada a fondo (Fuerte):**
+  - impulso de 7 px/tick en el tick 8;
+  - caja larga de 38 px a la altura del pecho, del tick 13 al 15;
+  - 13 de daño;
+  - en total, 44 ticks.
+

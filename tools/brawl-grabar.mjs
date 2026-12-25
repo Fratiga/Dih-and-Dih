@@ -378,6 +378,14 @@ GUIONES["hooey-aereos-contacto"] = {
   ...GUIONES["cassius-aereos-contacto"], luchadores: [4, 1],
 };
 
+/* ---------- Laia (24-dic-2026): índice 5 en PERSONAJES ---------- */
+GUIONES["laia-fuerte"] = {
+  luchadores: [5, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    paso("estocada a fondo (conecta)", B.FUE, 1, 70, COLOCAR(220, 300)),
+    paso("estocada a fondo (en el aire)", B.FUE, 1, 70, COLOCAR(200, 480)),
+  ],
+};
 const G = GUIONES[guionId];
 if (!G) { console.error(`Guion desconocido: ${guionId}. Hay: ${Object.keys(GUIONES).join(", ")}`); process.exit(1); }
 
