@@ -84,35 +84,43 @@ export function cabezaDarian(g: CanvasRenderingContext2D, piv: V, inc: number, c
   filas.forEach((f, y) => f.forEach((ch, x) => { if (ch !== ".") rect(g, x0 + x, y0 + y, 1, 1, COLOR[ch]); }));
   return { ojo: [x0 + 11, y0 + 8] };
 }
-/* El pelo: plantilla dibujada a mano (tools/darian/pelo-mano.py, con su vista previa ampliada), de veinticuatro columnas
-   (x -13 a 10 desde el centro de la cabeza) y catorce filas (y -3 a 10). Sale de debajo de la banda por los dos lados,
-   abierto y desgreñado como en su retrato: mechones que acaban en punta a la altura de la barbilla, uno levantado hacia
-   fuera a cada lado, el brillo solo arriba (debajo de la banda, la sombra) y las separaciones entre mechones en oscuro.
-   El lado de la izquierda (el cercano y la nuca) es más ancho que el de la derecha, que queda detrás de la mejilla.
-   Va por detrás de la cabeza. Letras: L luz, h pelo, j sombra, d separación. */
+/* El pelo: plantilla dibujada a mano (tools/darian/pelos-variantes.py, la variante «estrecho», con su vista previa
+   ampliada en tools/darian/pelo-previa.py), de veinticuatro columnas (x -13 a 10 desde el centro de la cabeza) y
+   diecisiete filas (y -3 a 13). Sale de debajo de la banda por los dos lados, desgreñado como en su retrato, y baja hasta
+   el almófar en mechones que acaban en punta, con una punta levantada hacia fuera a la izquierda; el brillo solo arriba
+   (debajo de la banda, la sombra) y las separaciones entre mechones en oscuro. Recogido: sale poco más que la banda (el
+   25-dic-2026 el usuario eligió esta forma entre cuatro y pidió que no fuera tan ancho). El lado de la izquierda (el
+   cercano y la nuca) es más ancho que el de la derecha, que queda detrás de la mejilla. Va por detrás de la cabeza.
+   Letras: L luz, h pelo, j sombra, d separación. */
 const PELO_BASE = [
   "........................",
   "....j................h..",
-  "...jhhjddddddddddddhLhj.",
-  "..jhLLhjddddddddddd.Lhj.",
-  ".jjhhLLhjddddddddddhLhhj",
-  "jjhjhhhLhddddddddddhdLhj",
-  ".jhdjhhhhdddddddddhhdhj.",
-  "..jhdjhhhhddddddddLhjdhj",
-  ".jhhjdjhhjddddddddhhjdj.",
-  "jjhhjjdhhj........hjjhj.",
-  "j.jhj.jhj........jhj.jj.",
-  "j..j...j..........j...j.",
-  "...j....................",
+  "...jhhjddddddddddddhLj..",
+  "...jLLhjddddddddddd.Lj..",
+  "...jhLLhjddddddddddhLj..",
+  "..jjhhhLhddddddddddhdLj.",
+  "...jdhhhhdddddddddhhdj..",
+  "...jhdjhhhddddddddLhdj..",
+  "...jhhdjhjddddddddhhjj..",
+  "..jjhjdhhj........hjdj..",
+  "...jhjdjhj........hjdj..",
+  "...jhjjdhj........hjjj..",
+  "...jj.jjj.........j.j...",
+  "...j.j..j...........j...",
+  ".....j..................",
+  "........................",
   "........................",
 ];
+/* El pelo se vuelve plateado en ciertos momentos (idea del usuario del 25-dic-2026; cuáles, por decidir) */
+export const PELO_BEIGE: Record<string, string> = { L: DAR.peloL, h: DAR.pelo, j: DAR.peloS, d: DAR.peloO };
+export const PELO_PLATA: Record<string, string> = { L: "#ffffff", h: "#dfe2e8", j: "#a4a9b4", d: "#646a76" };
 /* cab: centro de la cabeza (el de cabezaDarian); inc: la misma inclinación, para que suba y baje con ella; vuelo: la
-   inercia, que solo mueve las puntas (de la fila 3 abajo, más cuanto más abajo) */
-export function peloDarian(g: CanvasRenderingContext2D, cab: V, inc = 0, vuelo: V = [0, 0]): void {
-  const COLOR: Record<string, string> = { L: DAR.peloL, h: DAR.pelo, j: DAR.peloS, d: DAR.peloO };
+   inercia, que solo mueve las puntas (de la fila 6 abajo, más cuanto más abajo); plata: el pelo plateado */
+export function peloDarian(g: CanvasRenderingContext2D, cab: V, inc = 0, vuelo: V = [0, 0], plata = false): void {
+  const COLOR = plata ? PELO_PLATA : PELO_BEIGE;
   const x0 = Math.round(cab[0]) - 13, y0 = Math.round(cab[1]) - 3 + Math.max(-1, Math.min(1, Math.round(inc * 4)));
   PELO_BASE.forEach((f, y) => {
-    const k = Math.max(0, (y - 5) / 8) * 0.5, dx = Math.round(vuelo[0] * k), dy = Math.round(vuelo[1] * k);
+    const k = Math.max(0, (y - 5) / 11) * 0.5, dx = Math.round(vuelo[0] * k), dy = Math.round(vuelo[1] * k);
     [...f].forEach((ch, x) => { if (ch !== ".") rect(g, x0 + x + dx, y0 + y + dy, 1, 1, COLOR[ch]); });
   });
 }
