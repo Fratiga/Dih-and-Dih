@@ -11,6 +11,7 @@ import { anchoTexto, dibujarTexto } from "./letra.ts";
 import { IABasica } from "../ia/basica.ts";
 import { ARTE, usarMomento, usarRivales } from "../arte/indice.ts";
 import { dibujarHudEledar, dibujarMundoEledar, dibujarProyectilEledar } from "./eledar-efectos.ts";
+import { dibujarHudDarian, dibujarMundoDarian, dibujarProyectilDarian } from "./darian-efectos.ts";
 import { contornear, crearLienzos } from "../arte/pixel.ts";
 import { EFECTOS, crearTexturasEfectos } from "./efectos-px.ts";
 import { SON, sonidoGolpe } from "./sonido.ts";
@@ -611,8 +612,10 @@ export class EscenaPelea extends Phaser.Scene {
       }
     }
     dibujarMundoEledar(g, p);   // Eledar: el zorro, la Carta roja y La Estrella (render/eledar-efectos.ts)
+    dibujarMundoDarian(g, p);   // Darian: Abrir el núcleo y la Barrera (render/darian-efectos.ts)
     for (const pr of this.p.proyectiles) {
       if (dibujarProyectilEledar(g, pr, p.tick)) continue;
+      if (dibujarProyectilDarian(g, pr, p.tick)) continue;
       if (pr.efecto === "enganchar" || pr.recogible) {
         // arpón: asta, punta y la cadena hasta la mano de quien lo lanzó
         // apunta hacia donde vuela (los que van rectos se ven igual que siempre)
@@ -730,6 +733,7 @@ export class EscenaPelea extends Phaser.Scene {
         if (mg) for (let d = 0; d < mg; d++) m.fillStyle(0xb89cf0, 1).fillRect(90 + d * 4, 25, 2, 3);
       }
       dibujarHudEledar(m, l, 90);   // Eledar: la mano
+      dibujarHudDarian(m, l, 90);   // Darian: los dientes, el Cauterizante y Demasiado Terco
       const ret = this.retratos[i], arteR = ARTE[l.pj];
       if (ret && arteR) {
         const ctx = ret.tex.getContext();

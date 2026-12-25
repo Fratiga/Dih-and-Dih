@@ -26,10 +26,12 @@ export interface PoseD {
   capa?: V; faldon?: V; pelo?: V;                         // vuelos (inercia)
   espada?: OpcionesDesgarro;                              // dientes, ojo, latido
   brazoDetras?: boolean;                                  // el brazo alzado sobre la cabeza va por detrás de ella
+  plata?: boolean;                                        // el pelo plateado (Injerto del Dominio y la Barrera de Demasiado Terco)
   efectos?: (g: CanvasRenderingContext2D, m: MarcasD) => void;
   fondo?: (g: CanvasRenderingContext2D, m: MarcasD) => void;
 }
-export type MarcasD = { punta: V; filo: V; ojo: V };
+/* Dónde quedó cada cosa en el lienzo tras pintar: la punta y el filo de Desgarro, el ojo, la mano y la punta del muñón */
+export type MarcasD = { punta: V; filo: V; ojo: V; mano?: V; munon?: V };
 
 const Pq = (p: V): V => q(p[0], p[1]);
 
@@ -41,6 +43,9 @@ export function pintarPoseD(g: CanvasRenderingContext2D, p: PoseD, m: MarcasD): 
   // el muñón, en el hombro de delante (por detrás del torso: asoma por el borde)
   const hombroL: V = [N[0] + fr[0] * 6.5, N[1] + fr[1] * 6.5 + 2];
   munon(g, hombroL, Pq(p.munon.hacia), p.munon.largo, p.munon.ondula ?? 0);
+  { const h = Pq(p.munon.hacia), dx = h[0] - hombroL[0], dy = h[1] - hombroL[1], d = Math.hypot(dx, dy) || 1, l = 2 + Math.max(5, p.munon.largo);
+    m.munon = [hombroL[0] + (dx / d) * l, hombroL[1] + (dy / d) * l]; }
+  m.mano = Pq(p.bD.m);
   piernaDarian(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   piernaDarian(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   faldonDarian(g, W, C, Math.max(12, Math.min(24, q(0, 0)[1] - C[1] - 6)), p.faldon ?? [0, 0]);
@@ -48,7 +53,7 @@ export function pintarPoseD(g: CanvasRenderingContext2D, p: PoseD, m: MarcasD): 
   mantoDarian(g, N, W);
   almofar(g, N, cab);
   // el pelo sale del yelmo por detrás y cae sobre la malla del hombro
-  peloDarian(g, cab, inc, p.pelo ?? [0, 0]);
+  peloDarian(g, cab, inc, p.pelo ?? [0, 0], !!p.plata);
   const brazo = () => {
     const r = desgarro(g, Pq(p.bD.m), gr(p.bD.ang), p.espada ?? {});
     m.punta = r.punta; m.filo = r.filo;
@@ -58,6 +63,13 @@ export function pintarPoseD(g: CanvasRenderingContext2D, p: PoseD, m: MarcasD): 
   if (p.brazoDetras) brazo();
   m.ojo = cabezaDarian(g, cab, inc, p.cara).ojo;
   if (!p.brazoDetras) brazo();
+}
+
+/* Un fotograma del juego: la pose y sus efectos (que pueden cambiar sin cambiar la pose, como una estela) */
+export interface FotogramaD { pose: PoseD; efectos?: (g: CanvasRenderingContext2D, m: MarcasD) => void }
+export function conceptoDeFotogramaD(f: FotogramaD): Concepto {
+  const m: MarcasD = { punta: [0, 0], filo: [0, 0], ojo: [0, 0] }, p = f.pose, ef = f.efectos;
+  return { nombre: p.nombre, texto: p.texto, cuerpo: (g) => pintarPoseD(g, p, m), fondo: p.fondo && ((g) => p.fondo!(g, m)), efectos: ef && ((g) => ef(g, m)) };
 }
 
 export function conceptoD(p: PoseD): Concepto {

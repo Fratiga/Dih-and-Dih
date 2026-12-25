@@ -18,7 +18,7 @@ const conRetrato = (id: string, nombre: string, pj: number | null): EntradaElenc
 export const ELENCO: EntradaElenco[] = [
   conRetrato("torvrena", "Torvrena", 0),
   conRetrato("cassius", "Cassius", 3),
-  conRetrato("darian", "Darian", null),
+  conRetrato("darian", "Darian", 7),
   conRetrato("eledar", "Eledar", 6),
   conRetrato("hooey", "Hooey", 4),
   conRetrato("laia", "Laia", 5),
