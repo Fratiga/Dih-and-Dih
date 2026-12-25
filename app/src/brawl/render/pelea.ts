@@ -10,6 +10,7 @@ import type { Fuente } from "../entrada/controles.ts";
 import { anchoTexto, dibujarTexto } from "./letra.ts";
 import { IABasica } from "../ia/basica.ts";
 import { ARTE, usarMomento, usarRivales } from "../arte/indice.ts";
+import { dibujarHudEledar, dibujarMundoEledar, dibujarProyectilEledar } from "./eledar-efectos.ts";
 import { contornear, crearLienzos } from "../arte/pixel.ts";
 import { EFECTOS, crearTexturasEfectos } from "./efectos-px.ts";
 import { SON, sonidoGolpe } from "./sonido.ts";
@@ -609,7 +610,9 @@ export class EscenaPelea extends Phaser.Scene {
         g.fillStyle(0xc9ced6, 1).fillTriangle(x + 6, y - 8, x + 10, y - 6, x + 5, y - 3);
       }
     }
+    dibujarMundoEledar(g, p);   // Eledar: el zorro, la Carta roja y La Estrella (render/eledar-efectos.ts)
     for (const pr of this.p.proyectiles) {
+      if (dibujarProyectilEledar(g, pr, p.tick)) continue;
       if (pr.efecto === "enganchar" || pr.recogible) {
         // arpón: asta, punta y la cadena hasta la mano de quien lo lanzó
         // apunta hacia donde vuela (los que van rectos se ven igual que siempre)
@@ -726,6 +729,7 @@ export class EscenaPelea extends Phaser.Scene {
         const mg = enF || (l.recursos.magiaT ?? 0) > 0 ? l.recursos.magia ?? 0 : 0;
         if (mg) for (let d = 0; d < mg; d++) m.fillStyle(0xb89cf0, 1).fillRect(90 + d * 4, 25, 2, 3);
       }
+      dibujarHudEledar(m, l, 90);   // Eledar: la mano
       const ret = this.retratos[i], arteR = ARTE[l.pj];
       if (ret && arteR) {
         const ctx = ret.tex.getContext();

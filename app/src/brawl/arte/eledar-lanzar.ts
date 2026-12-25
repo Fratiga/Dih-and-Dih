@@ -29,6 +29,7 @@ export interface PoseE {
   bLDelante?: boolean;                                                          // el brazo del mazo pasa por delante del pecho
   bDDetras?: boolean;                                                           // el brazo que lanza va por detrás del cuerpo (armado)
   carta?: { p: V; ang: number; brillo?: number };                              // una carta suelta (la que vuela)
+  oculto?: boolean;                                                             // no se dibuja el cuerpo (el Paso brumoso: solo la niebla)
   efectos?: (g: CanvasRenderingContext2D, m: MarcasE) => void;
   fondo?: (g: CanvasRenderingContext2D, m: MarcasE) => void;
 }
@@ -43,6 +44,8 @@ export function pz(cad: V, tob: V, punta: V, adelante = 1): PiernaE {
 }
 
 export function pintarPoseE(g: CanvasRenderingContext2D, p: PoseE, m: MarcasE): void {
+  m.mano = Pq(p.bD.m); m.boca = Pq(p.cab);
+  if (p.oculto) return;
   const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N);
   const palo = p.palo ?? "bastos";
   const rod: [V, V] = [Pq(p.pL[1]), Pq(p.pD[1])];
@@ -179,7 +182,8 @@ const desplaza = (p: PoseE, dx: number, dy: number): PoseE => {
   const m = (v: V): V => [v[0] + dx, v[1] + dy];
   return { ...p, N: m(p.N), cab: m(p.cab), W: [p.W[0] + dx / 2, p.W[1] + dy / 2], bL: { ...p.bL, h: m(p.bL.h), c: m(p.bL.c), m: m(p.bL.m) }, bD: { ...p.bD, h: m(p.bD.h), c: m(p.bD.c), m: m(p.bD.m) } };
 };
-export function fotogramaLanzar(t: number, palo: Palo = "bastos"): FotogramaE | null {
+/* enJuego: la carta que vuela es el proyectil de la partida (render/pelea.ts); el dibujo no la repite */
+export function fotogramaLanzar(t: number, palo: Palo = "bastos", enJuego = false): FotogramaE | null {
   const con = (p: PoseE): PoseE => ({ ...p, palo });
   if (t < 0 || t >= TOTAL_LANZAR) return null;
   if (t <= 0) return { pose: con(GUARDIA), fase: "guardia" };
@@ -196,6 +200,7 @@ export function fotogramaLanzar(t: number, palo: Palo = "bastos"): FotogramaE | 
   if (t <= 17) {
     // suelta: la carta vuela a 8 px por fotograma desde la mano, con la estela de su palo
     const cx = 34 + (t - SUELTA) * 8;
+    if (enJuego) return { pose: con({ ...LANZA, carta: undefined }), fase: "lanza", efectos: () => {} };
     const pose = con({ ...LANZA, carta: cx < 60 ? { p: [cx, -48], ang: 0, brillo: 1 } : undefined });
     // la estela, corta y solo detrás de la carta (de la mano a la carta parecía un palo de billar)
     return { pose, fase: "lanza", efectos: (g, m) => { if (cx < 60) estelaCarta(g, [Math.max(m.mano[0] + 3, m.carta[0] - 16), m.carta[1]], [m.carta[0] - 5, m.carta[1]], palo); } };

@@ -379,6 +379,47 @@ GUIONES["hooey-aereos-contacto"] = {
   ...GUIONES["cassius-aereos-contacto"], luchadores: [4, 1],
 };
 
+/* ---------- Eledar (25-dic-2026): índice 6 en PERSONAJES ---------- */
+for (const id of ["suelo", "aire", "aereos", "reacciones", "desplazamiento", "momentos"]) {
+  GUIONES[`eledar-${id}`] = { ...GUIONES[id], luchadores: [6, 1] };
+}
+GUIONES["eledar-aereos-contacto"] = { ...GUIONES["cassius-aereos-contacto"], luchadores: [6, 1] };
+GUIONES["eledar-reposo"] = { luchadores: [6, 1], fuentes: ["maniqui", "maniqui"], pasos: [
+  paso("reposo (cambia el peso, baraja, mira la carta de arriba)", 0, 1, 370, COLOCAR(250, 480)),
+] };
+GUIONES["eledar-golpes"] = {
+  luchadores: [6, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    paso("corte (ligero)", B.LIG, 1, 34, COLOCAR(250, 280)),
+    paso("abanico (medio)", B.MED, 1, 46, COLOCAR(250, 282)),
+    paso("golpe certero (fuerte)", B.FUE, 1, 70, COLOCAR(220, 300)),
+    paso("carta baja (ligero abajo)", B.ABA | B.LIG, 1, 30, COLOCAR(250, 280)),
+    paso("barrido (medio abajo)", B.ABA | B.MED, 1, 44, COLOCAR(250, 286)),
+    paso("abanico del suelo (fuerte abajo)", B.ABA | B.FUE, 1, 60, COLOCAR(220, 290)),
+    paso("carta arriba", B.ARR | B.LIG, 1, 30, COLOCAR(250, 480)),
+    paso("arco de cartas", B.ARR | B.MED, 1, 44, COLOCAR(250, 480)),
+    paso("espiral de cartas (antiaéreo)", B.ARR | B.FUE, 1, 60, COLOCAR(250, 480)),
+    paso("deslizamiento (ligero corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 480)), paso("", B.DER | 2048 | B.LIG, 1, 50),
+  ],
+};
+GUIONES["eledar-kit"] = {
+  luchadores: [6, 1], fuentes: ["maniqui", "maniqui"],
+  pasos: [
+    ...mov("lanzar carta", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 50, COLOCAR(200, 330)),
+    ...mov("carta roja", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.LIG], 60, COLOCAR(220, 300)),
+    ...mov("fuego fatuo (con el zorro)", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.LIG], 60, COLOCAR(200, 330) + "e.p.luchadores[0].recursos.zorro = 1;"),
+    ...mov("paso brumoso", [B.ABA, B.ARR | B.LIG], 60, COLOCAR(250, 480)),
+    ...mov("mulligan", [B.ABA, 0, B.ABA | B.LIG], 60, COLOCAR(250, 480)),
+    paso("afortunado (burla)", B.BUR, 1, 60, COLOCAR(250, 480)),
+    paso("agarre que falla", B.AGA, 1, 44, COLOCAR(250, 420)),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("toque vampírico", B.LIG | B.MED, 1, 40),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("lanzar adelante", B.DER, 1, 44),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("lanzar atrás", B.IZQ, 1, 46),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("lanzar arriba", B.ARR, 1, 44),
+    paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso("lanzar abajo", B.ABA, 1, 48),
+    ...mov("la estrella (definitiva)", [B.ABA, B.ABA | B.DER, B.DER | B.MED | B.FUE], 140, COLOCAR(200, 420) + "medidor(0, 300);"),
+  ],
+};
 /* ---------- Laia (24-dic-2026): índice 5 en PERSONAJES ---------- */
 for (const id of ["suelo", "aire", "aereos", "reacciones", "desplazamiento", "momentos"]) {
   GUIONES[`laia-${id}`] = { ...GUIONES[id], luchadores: [5, 1] };

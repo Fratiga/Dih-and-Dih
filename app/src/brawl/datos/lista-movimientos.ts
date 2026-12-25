@@ -164,4 +164,35 @@ export const LISTAS: Record<string, SeccionMov[]> = {
       filas: [{ nombre: "Furia total", entrada: "movimiento + Medio y Fuerte", texto: "Salta y golpea el suelo: la onda alcanza a todos los de esa plataforma. Entra en furia doble y con la Magia salvaje reforzada." }],
     },
   ],
+
+  eledar: [
+    {
+      titulo: "La tirada",
+      filas: [
+        { nombre: "La mano", entrada: "5 cartas en el marcador", texto: "Cada especial gasta la de arriba y su palo decide el efecto. La carta vuelve a los 4 segundos. Con la mano vacía, sale una carta en blanco." },
+        { nombre: "Los palos", entrada: "el color de la carta", texto: "Bastos quema y trae al zorro · Copas frena (la figura clava) · Oros le baja a Eledar la mitad del daño que hace · Espadas empuja más (la figura atraviesa). Las figuras pegan más." },
+        { nombre: "Zorro de los destinos", entrada: "con una carta de bastos", texto: "El zorro le acompaña: el siguiente golpe que reciba hace la mitad de daño." },
+      ],
+    },
+    {
+      titulo: "Especiales",
+      filas: [
+        { nombre: "Lanzar carta", entrada: "↓↘→ + golpe", texto: "Lanza la carta de arriba, recta y rápida." },
+        { nombre: "Carta roja", entrada: "←↙↓↘→ + golpe", texto: "La carta cae a media distancia y estalla un momento después. Con el zorro, Fuego fatuo: el zorro corre y estalla en llamas, más fuerte cuantos más bastos tenga en la mano." },
+        { nombre: "Paso brumoso", entrada: "↓↑ + golpe", texto: "Desaparece en la niebla y reaparece más arriba. Su recuperación. Con una carta de espadas arriba, deja un trueno donde estaba." },
+        { nombre: "Mulligan", entrada: "↓·↓ + golpe", texto: "Rehace la mano entera. Casi un segundo quieto." },
+      ],
+    },
+    {
+      titulo: "Siempre",
+      filas: [
+        { nombre: "Toque vampírico", entrada: "Ligero + Medio agarrando", texto: "Le hace daño y a Eledar le baja el porcentaje." },
+        { nombre: "Afortunado", entrada: "Burla", texto: "Tres veces por vida: manda la carta de arriba al fondo de la mano." },
+      ],
+    },
+    {
+      titulo: "Definitiva",
+      filas: [{ nombre: "La Estrella", entrada: "movimiento + Medio y Fuerte", texto: "Cae una estrella sobre cada rival. Después rehace la mano con cinco figuras." }],
+    },
+  ],
 };

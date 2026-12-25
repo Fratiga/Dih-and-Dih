@@ -478,6 +478,8 @@ Lo planteaste como «heavy hitter» con agarres, que disfruta golpear con su mar
 
 #### Eledar: el que juega con las cartas que le tocan · aprobado (24-dic-2026)
 
+En el juego desde el 25-dic-2026, con su repertorio entero (docs/brawl/eledar-animacion.md, §4), pendiente de evaluación.
+
 Un tirador de cartas que se prepara la mano. No sabe qué le va a salir, pero cada carta pega distinto según su palo, y decidir cuándo gastarla o cambiarla es su juego. Es la versión del Side B, la que sigue viva. En el Side A murió en Brurland de un arponazo.
 
 **Fuentes:**

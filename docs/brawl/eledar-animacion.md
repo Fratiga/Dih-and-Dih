@@ -112,5 +112,28 @@ La estela iba de la mano a la carta y parecía un palo de billar. Ahora es corta
 
 **La boca** (25-dic-2026, el usuario: «me preocupa que esté sonriendo con esa cara de bobo más de lo necesario»): de normal lleva la boca seria, una línea corta como la de «Arma» (la media sonrisa no te gustó). La sonrisa ancha con los dientes queda para el final, cuando se luce en el remate.
 
-Pendiente de tu aprobación. Después, el repertorio entero.
+Aprobada por el usuario («Ok ahora sigue si», 25-dic-2026). Con la boca: seria de normal y la sonrisa ancha solo en el remate.
+
+## 4. El personaje entero (25-dic-2026)
+
+Eledar ya se puede elegir en el Brawl (índice 6 en PERSONAJES, retrato en el elenco).
+
+- **Reglas:** `app/src/brawl/sim/kit-eledar.ts` (la tirada, los cuatro palos, Lanzar carta, Carta roja, el zorro y el Fuego
+  fatuo, Paso brumoso, Mulligan, Afortunado, Toque vampírico y La Estrella). Datos en `app/src/brawl/datos/personajes/eledar.ts`.
+  Pruebas: `node tests/brawl-eledar.test.ts` (39).
+- **Arte:** `arte/eledar-repertorio.ts` (todas las poses, con su descripción), `arte/eledar-arte.ts` (el puente con el
+  juego) y `render/eledar-efectos.ts` (cartas que vuelan, el zorro, la Carta roja en el suelo, el cielo de La Estrella y la
+  mano en el marcador: cinco cartas con el color de su palo, las figuras con filete dorado, el zorro y la suerte).
+- Lanzar carta usa la secuencia aprobada tal cual; en el juego la carta que vuela es el proyectil, así que el dibujo no la repite.
+- **Grabar:** `node tools/brawl-grabar.mjs eledar-<guion>` (reposo, desplazamiento, golpes, suelo, kit, aire, aereos,
+  aereos-contacto, reacciones, momentos). Hoja de evaluación: `node tools/brawl-textos-eledar.ts > <carpeta>/textos.json` y
+  `python tools/brawl-pdf-eledar.py <carpeta> docs/brawl/eledar-evaluacion.pdf` (no se sube: pesa 45 MB).
+
+Corregido al revisarlo grabado: tumbado (salía boca abajo con las piernas en el aire; ahora de espaldas y plano), la Carta
+roja (se lanzaba por arriba; ahora por lo bajo, y la carta sale de la mano), el zorro (marrón apagado; ahora claro, con halo
+y una llamita en la cola), la victoria y la derrota (la mano tapaba la cara) y la entrada (las cartas no se movían).
+El dibujo de la entrada, la victoria y la derrota no cambiaba porque el reloj de la partida está parado en esos momentos:
+el caché del dibujo cuenta también el momento.
+
+Pendiente de tu evaluación con el PDF.
 
