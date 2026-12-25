@@ -5,6 +5,8 @@ html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--tex
 .br-raiz { position: fixed; inset: 0; display: grid; place-items: center; }
 #br-juego { position: absolute; inset: 0; display: grid; place-items: center; }
 #br-juego canvas { image-rendering: pixelated; display: block; }
+#br-juego > canvas { grid-area: 1 / 1; position: relative; z-index: 1; }
+#br-juego > canvas.br-fondo3d { z-index: 0; }   /* el escenario en 3D, debajo de Phaser (fondo3d/motor.ts) */
 .br-raiz[data-pantalla="menu"] #br-juego { visibility: hidden; }
 .br-ui { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .br-ui > * { pointer-events: auto; }

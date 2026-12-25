@@ -17,6 +17,7 @@ import { ELENCO } from "./elenco.ts";
 import type { EntradaElenco } from "./elenco.ts";
 import { despertarAudio, ponerSonido, sonidoActivo } from "./render/sonido.ts";
 import { panelMovimientos } from "./lista-movimientos-ui.ts";
+import type { Fondo3D } from "./fondo3d/indice.ts";
 import type { FichaMov } from "./lista-movimientos-ui.ts";
 
 function permitido(): boolean {
@@ -65,15 +66,23 @@ const raiz = document.getElementById("br-raiz")!;
 const ui = document.getElementById("br-ui")!;
 let juego: Phaser.Game | null = null;
 let escena: EscenaPelea | null = null;
+let fondo: Fondo3D | null = null;
+/* Resolución del 3D respecto a la del pixel art (640×360): 1 = mismo tamaño de píxel que los luchadores.
+   Se cambia con ?fondo3d=2 en la dirección (para comparar) y se recuerda. */
+const calidad3d = (() => {
+  const q = Number(new URLSearchParams(location.search).get("fondo3d"));
+  if (q >= 1 && q <= 3) { try { localStorage.setItem("brawlFondo3d", String(q)); } catch { /* sin almacenamiento */ } return q; }
+  try { return Number(localStorage.getItem("brawlFondo3d")) || 1; } catch { return 1; }
+})();
 let ultimaConfig: { cfg: ConfigPartida; fuentes: Fuente[]; nombres: string[]; entrenamiento: boolean } | null = null;
 
 function ajustarEscala(): void {
-  const lienzo = document.querySelector<HTMLCanvasElement>("#br-juego canvas");
-  if (!lienzo) return;
   const k = Math.min(window.innerWidth / 640, window.innerHeight / 360);
   const entero = k >= 1 ? Math.floor(k) : k;
-  lienzo.style.width = `${Math.round(640 * entero)}px`;
-  lienzo.style.height = `${Math.round(360 * entero)}px`;
+  for (const lienzo of document.querySelectorAll<HTMLCanvasElement>("#br-juego canvas")) {   // el de Phaser y, debajo, el del escenario en 3D
+    lienzo.style.width = `${Math.round(640 * entero)}px`;
+    lienzo.style.height = `${Math.round(360 * entero)}px`;
+  }
 }
 window.addEventListener("resize", ajustarEscala);
 
@@ -85,6 +94,7 @@ function crearJuego(): Promise<void> {
       parent: "br-juego",
       width: 640, height: 360,
       backgroundColor: "#0b0a10",
+      transparent: true,   // deja ver el escenario en 3D (fondo3d/); los de prueba pintan su cielo en la cámara
       pixelArt: true,
       fps: { target: 60, limit: 60 },
       audio: { noAudio: true },
@@ -292,10 +302,16 @@ async function empezarPartida(revancha = false): Promise<void> {
   ui.innerHTML = "";
   raiz.dataset.pantalla = "pelea";
   capturarTeclado(true);
+  fondo?.destruir(); fondo = null;
+  if (c.cfg.escenario.fondo3d) {
+    const { montarFondo } = await import("./fondo3d/indice.ts");
+    fondo = montarFondo(document.getElementById("br-juego")!, c.cfg.escenario, calidad3d);
+  }
   const datos: DatosPelea = {
     partida: new Partida(c.cfg), fuentes: c.fuentes, nombres: c.nombres, entrenamiento: c.entrenamiento,
     alTerminar: (p) => pintarResultados(p),
     alPausar: () => pintarPausa(),
+    fondo,
   };
   const mgr = juego!.scene;
   if (mgr.getScene("pelea")) mgr.remove("pelea");
@@ -308,6 +324,7 @@ async function empezarPartida(revancha = false): Promise<void> {
 function salirAlMenu(): void {
   if (juego && juego.scene.getScene("pelea")) juego.scene.remove("pelea");
   escena = null;
+  fondo?.destruir(); fondo = null;
   pintarMenu();
 }
 
@@ -363,6 +380,7 @@ function reanudar(): void {
   raiz.dataset.pantalla = "pelea";
   capturarTeclado(true);
   escena.pausado = false;
+  fondo?.reanudar();
 }
 
 function pintarResultados(p: Partida): void {

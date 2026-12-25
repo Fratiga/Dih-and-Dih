@@ -169,6 +169,7 @@ export interface DefEscenario {
   apariciones: { x: number; y: number }[];       // 4 puntos de salida (pies)
   reaparicion: { x: number; y: number };         // plataforma de reaparición (pies)
   colores?: { cielo: string; fondo: string; suelo: string; borde: string };
+  fondo3d?: string;                              // escenario dibujado en 3D (fondo3d/indice.ts); sin él, el fondo plano de prueba
 }
 
 export type IdEstado =

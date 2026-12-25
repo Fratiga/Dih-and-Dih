@@ -28,6 +28,8 @@ export interface DatosPelea {
   entrenamiento: boolean;
   alTerminar: (p: Partida) => void;
   alPausar: () => void;
+  /* Escenario en 3D (fondo3d/motor.ts): va debajo, se dibuja con la cámara de Phaser */
+  fondo?: { dibujar(scrollX: number, scrollY: number, ox: number, oy: number): void; reanudar(): void } | null;
 }
 
 const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
@@ -107,7 +109,7 @@ export class EscenaPelea extends Phaser.Scene {
 
   create(): void {
     const esc = this.p.cfg.escenario;
-    this.cameras.main.setBackgroundColor(esc.colores?.cielo ?? "#1d2433");
+    if (!this.d.fondo) this.cameras.main.setBackgroundColor(esc.colores?.cielo ?? "#1d2433");
     try {
       const v = (this.cameras.main as unknown as { filters: { internal: { addVignette: (x: number, y: number, r: number, s: number) => { strength: number } } } }).filters.internal.addVignette(0.5, 0.5, 0.9, 0.3);
       this.vineta = v;
@@ -170,6 +172,7 @@ export class EscenaPelea extends Phaser.Scene {
   /* ---------- Escenario (se dibuja una vez) ---------- */
 
   private dibujarEscenario(): void {
+    if (this.d.fondo) return;   // el escenario en 3D ya dibuja sus plataformas
     const e = this.p.cfg.escenario;
     const col = e.colores ?? { cielo: "#1d2433", fondo: "#2a3246", suelo: "#5a5f6e", borde: "#8a90a0" };
     const n = (s: string) => parseInt(s.slice(1), 16);
@@ -414,6 +417,10 @@ export class EscenaPelea extends Phaser.Scene {
       const media = vivos.reduce((s, l) => s + l.x, 0) / vivos.length / U;
       const objetivo = Math.round(Math.max(-12, Math.min(12, (media - 320) * 0.08)));
       cam.scrollX += Math.sign(objetivo - cam.scrollX);
+    }
+    if (this.d.fondo) {
+      const sac = (cam as unknown as { shakeEffect?: { _offsetX?: number; _offsetY?: number } }).shakeEffect;
+      this.d.fondo.dibujar(cam.scrollX, cam.scrollY, sac?._offsetX ?? 0, sac?._offsetY ?? 0);
     }
     p.luchadores.forEach((l, i) => this.dibujarLuchador(l, i));
     this.dibujarEfectos();

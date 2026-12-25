@@ -32,4 +32,22 @@ export const BRAWL_PRUEBA: DefEscenario = {
   colores: { cielo: "#221d2a", fondo: "#33293b", suelo: "#6b5240", borde: "#a07c5c" },
 };
 
-export const ESCENARIOS_PRUEBA: DefEscenario[] = [DUEL_PRUEBA, BRAWL_PRUEBA];
+/* La atalaya de la balista (Kigan, la noche del asedio del dragón): primer escenario en 3D
+   (fondo3d/atalaya.ts). De momento con la misma disposición que el Brawl de prueba. */
+export const ATALAYA: DefEscenario = {
+  id: "atalaya", nombre: "La atalaya de la balista", modalidad: "brawl",
+  ancho: 640, alto: 360,
+  plataformas: [
+    { x: 70, y: 270, w: 500, h: 130, tipo: "solida", pared: true, etiquetas: ["piedra"] },
+    { x: 262, y: 138, w: 116, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+    { x: 120, y: 200, w: 112, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+    { x: 408, y: 200, w: 112, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+  ],
+  limites: { izq: -170, der: 810, arr: -230, aba: 500 },
+  apariciones: [{ x: 150, y: 270 }, { x: 490, y: 270 }, { x: 270, y: 270 }, { x: 370, y: 270 }],
+  reaparicion: { x: 320, y: 80 },
+  colores: { cielo: "#2b1d20", fondo: "#3a2a2c", suelo: "#7a7268", borde: "#a89c8a" },
+  fondo3d: "atalaya",
+};
+
+export const ESCENARIOS_PRUEBA: DefEscenario[] = [DUEL_PRUEBA, BRAWL_PRUEBA, ATALAYA];
