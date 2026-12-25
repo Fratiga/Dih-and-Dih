@@ -48,7 +48,7 @@ export function pintarPoseD(g: CanvasRenderingContext2D, p: PoseD, m: MarcasD): 
   mantoDarian(g, N, W);
   almofar(g, N, cab);
   // el pelo sale del yelmo por detrás y cae sobre la malla del hombro
-  peloDarian(g, cab, 12, p.pelo ?? [0, 0]);
+  peloDarian(g, cab, inc, p.pelo ?? [0, 0]);
   const brazo = () => {
     const r = desgarro(g, Pq(p.bD.m), gr(p.bD.ang), p.espada ?? {});
     m.punta = r.punta; m.filo = r.filo;

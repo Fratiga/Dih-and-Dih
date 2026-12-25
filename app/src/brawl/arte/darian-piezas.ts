@@ -26,12 +26,12 @@ export const DAR = {
   banda: "#8e98a4", bandaS: "#5a626e",
   mascara: "#6e7783", mascaraS: "#4a515c", mascaraL: "#98a1ac", agujero: "#141619",
   hueco: "#1d1719", ojo: "#e6eef2", iris: "#5aa8d8",
-  pelo: "#ddd5bc", peloS: "#a69c82", peloL: "#f4eedc",
+  pelo: "#ddd5bc", peloS: "#a69c82", peloL: "#f4eedc", peloO: "#6e6650",
   malla: "#8a909a", mallaS: "#585e68", mallaL: "#b6bcc4",
   sobre: "#26302b", sobreS: "#171d1a", sobreL: "#3b4a42", emblema: "#ddd6c2", emblemaS: "#a8a08a",
   capa: "#2b3646", capaS: "#1a212c", capaL: "#405068",
   cuero: "#5e4128", cueroS: "#3d2918", cueroL: "#8a6240", hebilla: "#a8a090",
-  carne: "#a42c36", carneS: "#6a1620", carneL: "#d4545c", vena: "#3e0810", tendon: "#ecc0b0", borde: "#2e070c",
+  carne: "#a42c36", carneS: "#6a1620", carneL: "#d4545c", fibra: "#e8948a", vena: "#3e0810", tendon: "#ecc0b0", borde: "#2e070c",
   bota: "#3a2e26", botaS: "#241c17", botaL: "#5a4a3e",
   hueso: "#dccca8", huesoS: "#a8946c", huesoL: "#f6ecd6", huesoO: "#2a1a12", poro: "#8c7650", diente: "#f6f1e4",
   venaD: "#9a1c28", venaDS: "#5e0e16", ojoD: "#e8c040", pupila: "#141014", parpado: "#4a1018",
@@ -44,10 +44,10 @@ const px = (g: CanvasRenderingContext2D, p: V, c: string, w = 1, h = 1) => rect(
    Plantilla de tres cuartos mirando a la derecha, dibujada a mano a partir de su retrato: diecisiete columnas (x -8 a 8
    desde el centro) y diecisiete filas (y -9 a 7). El yelmo redondo con el refuerzo del centro y una espiral grabada a cada
    lado; la banda ancha de la frente; debajo, en la sombra, los dos ojos claros y cansados; la máscara en punta, partida
-   por la arista del centro, con los agujeros a los dos lados y un arañazo; el pelo pálido sale por los dos lados y baja
-   desgreñado; debajo de la máscara, la tela oscura. Letras: a acero, s acero en sombra, l acero en luz, g grabado, r
+   por la arista del centro, con los agujeros a los dos lados y un arañazo; debajo de la máscara, la tela oscura. El pelo va
+   en su propia plantilla (PELO_BASE), por detrás. Letras: a acero, s acero en sombra, l acero en luz, g grabado, r
    refuerzo, b banda, B banda en sombra, k hueco oscuro, e blanco del ojo, i iris, m máscara, M máscara en sombra, x
-   arañazo, n arista de la máscara, o agujero, h pelo, j pelo en sombra. */
+   arañazo, n arista de la máscara, o agujero. */
 const CABEZA_BASE = [
   "......ssall......",
   "....ssaaarlll....",
@@ -57,14 +57,14 @@ const CABEZA_BASE = [
   ".sssaaaaaraaall..",
   "Bbbbbbbbbrbbbbbb.",
   "BBBBBBBBBsBBBBBB.",
-  "hhkeikkkkkeikkhh.",
-  "hjkmmmmmmnmmmmkh.",
-  "hjjmommxmnmmomhh.",
-  "hjjMmmomxnmmmMhh.",
-  ".hjjMommmnmomhh..",
-  "..hjjMmmmnmmMh...",
-  "..hjjkMmmnmMk....",
-  "...hjkkkMnMkk....",
+  "..keikkkkkeikk...",
+  "..kmmmmmmnmmmmk..",
+  "...mommxmnmmom...",
+  "...MmmomxnmmmM...",
+  "....Mommmnmom....",
+  ".....MmmmnmmM....",
+  ".....kMmmnmMk....",
+  ".....kkkMnMkk....",
   "........kMk......",
 ];
 export interface CaraDarian { ojos?: "abiertos" | "entornados" | "brillo"; }
@@ -78,24 +78,43 @@ export function cabezaDarian(g: CanvasRenderingContext2D, piv: V, inc: number, c
   const COLOR: Record<string, string> = {
     a: DAR.acero, s: DAR.aceroS, l: DAR.aceroL, g: DAR.grabado, r: DAR.aceroL, b: DAR.banda, B: DAR.bandaS,
     k: DAR.hueco, e: cara.ojos === "brillo" ? "#ffffff" : DAR.ojo, i: cara.ojos === "brillo" ? "#bfe8ff" : DAR.iris,
-    m: DAR.mascara, M: DAR.mascaraS, x: DAR.mascaraL, n: DAR.mascaraS, o: DAR.agujero, h: DAR.pelo, j: DAR.peloS,
+    m: DAR.mascara, M: DAR.mascaraS, x: DAR.mascaraL, n: DAR.mascaraS, o: DAR.agujero,
   };
   const x0 = Math.round(piv[0]) - 8, y0 = Math.round(piv[1]) - 9 + Math.max(-1, Math.min(1, Math.round(inc * 4)));
   filas.forEach((f, y) => f.forEach((ch, x) => { if (ch !== ".") rect(g, x0 + x, y0 + y, 1, 1, COLOR[ch]); }));
   return { ojo: [x0 + 11, y0 + 8] };
 }
-/* El pelo de detrás: sale de debajo de la banda por la nuca y cae desgreñado hasta los hombros, en mechones que acaban en
-   punta (va por detrás de la cabeza y por encima del almófar). cab: centro de la cabeza; vuelo: la inercia */
-export function peloDarian(g: CanvasRenderingContext2D, cab: V, largo = 12, vuelo: V = [0, 0]): void {
-  const b = [Math.round(cab[0]), Math.round(cab[1])] as V;
-  // mechones del lado de atrás: [x de arriba, ancho, largo relativo, color]
-  for (const [x, w, l, c] of [[-8.5, 3, 1, DAR.peloS], [-6, 3, 0.8, DAR.pelo], [-10, 2, 0.65, DAR.peloS]] as [number, number, number, string][]) {
-    const a = sum(b, [x, -2]), p = sum(sum(b, [x - 1.5, -2 + largo * l]), por(vuelo, l));
-    poligono(g, [sum(a, [0, 0]), sum(a, [w, 0]), sum(p, [w * 0.6, -2]), p, sum(p, [-0.4, -3])], c);
-  }
-  linea(g, ...sum(b, [-6, 0]), ...sum(sum(b, [-7, largo * 0.7]), por(vuelo, 0.7)), DAR.peloL, 1);
-  // un mechón del otro lado asoma por debajo de la máscara
-  poligono(g, [sum(b, [5, 1]), sum(b, [8, 1]), sum(sum(b, [8, 8]), por(vuelo, 0.6)), sum(sum(b, [6.5, 10]), por(vuelo, 0.7)), sum(b, [5, 6])], DAR.peloS);
+/* El pelo: plantilla dibujada a mano (tools/darian/pelo-mano.py, con su vista previa ampliada), de veinticuatro columnas
+   (x -13 a 10 desde el centro de la cabeza) y catorce filas (y -3 a 10). Sale de debajo de la banda por los dos lados,
+   abierto y desgreñado como en su retrato: mechones que acaban en punta a la altura de la barbilla, uno levantado hacia
+   fuera a cada lado, el brillo solo arriba (debajo de la banda, la sombra) y las separaciones entre mechones en oscuro.
+   El lado de la izquierda (el cercano y la nuca) es más ancho que el de la derecha, que queda detrás de la mejilla.
+   Va por detrás de la cabeza. Letras: L luz, h pelo, j sombra, d separación. */
+const PELO_BASE = [
+  "........................",
+  "....j................h..",
+  "...jhhjddddddddddddhLhj.",
+  "..jhLLhjddddddddddd.Lhj.",
+  ".jjhhLLhjddddddddddhLhhj",
+  "jjhjhhhLhddddddddddhdLhj",
+  ".jhdjhhhhdddddddddhhdhj.",
+  "..jhdjhhhhddddddddLhjdhj",
+  ".jhhjdjhhjddddddddhhjdj.",
+  "jjhhjjdhhj........hjjhj.",
+  "j.jhj.jhj........jhj.jj.",
+  "j..j...j..........j...j.",
+  "...j....................",
+  "........................",
+];
+/* cab: centro de la cabeza (el de cabezaDarian); inc: la misma inclinación, para que suba y baje con ella; vuelo: la
+   inercia, que solo mueve las puntas (de la fila 3 abajo, más cuanto más abajo) */
+export function peloDarian(g: CanvasRenderingContext2D, cab: V, inc = 0, vuelo: V = [0, 0]): void {
+  const COLOR: Record<string, string> = { L: DAR.peloL, h: DAR.pelo, j: DAR.peloS, d: DAR.peloO };
+  const x0 = Math.round(cab[0]) - 13, y0 = Math.round(cab[1]) - 3 + Math.max(-1, Math.min(1, Math.round(inc * 4)));
+  PELO_BASE.forEach((f, y) => {
+    const k = Math.max(0, (y - 5) / 8) * 0.5, dx = Math.round(vuelo[0] * k), dy = Math.round(vuelo[1] * k);
+    [...f].forEach((ch, x) => { if (ch !== ".") rect(g, x0 + x + dx, y0 + y + dy, 1, 1, COLOR[ch]); });
+  });
 }
 /* El almófar: la capucha de malla que rodea el cuello como un tubo grueso, desde debajo de la máscara hasta los hombros,
    con los anillos en hileras verticales (como en su retrato) */
@@ -194,64 +213,92 @@ export function capaDarian(g: CanvasRenderingContext2D, N: V, C: V, vuelo: V = [
 
 
 /* ---------- El brazo de carne y el muñón ----------
-   El brazo que le queda (el cercano) es carne viva, delgado y fibroso como el resto de él: músculo rojo al descubierto
-   con las fibras marcadas, el hueso del codo asomando, tendones claros, una vena gruesa que lo recorre y late, y un filo
-   oscuro alrededor para que no se confunda con la sobrevesta ni con el muñón. late: el latido (0-1). */
+   El brazo que le queda (el cercano) es carne viva, delgado como el resto de él. Para que no se lea como una manga roja
+   va partido en piezas que se distinguen: la hombrera de acero de la armadura y un jirón de la manga de malla que la
+   carne se ha comido; el brazo en dos haces de músculo con una grieta oscura entre ellos, donde asoma el hueso; el codo
+   de hueso al aire; el antebrazo con el cúbito al descubierto por un lado y las fibras estriadas por el otro; los
+   tendones claros de la muñeca; la mano huesuda con los nudillos pelados. Un filo oscuro alrededor lo separa del cuerpo.
+   late: el latido (0-1): los haces se hinchan y los nudos de la vena engordan. */
 export type ManoDarian = "agarre" | "abierta" | "puno";
+const segD = (a: V, b: V) => { const d = uni(res(b, a)); return { d, n: [-d[1], d[0]] as V }; };
 export function brazoCarne(g: CanvasRenderingContext2D, h: V, c: V, m: V, tipo: ManoDarian = "agarre", late = 0): void {
-  const hin = late * 0.4;
-  miembro(g, h, c, 4 + hin, 3.4 + hin, DAR.borde, DAR.borde, null);
-  miembro(g, c, m, 3.5 + hin, 2.9 + hin, DAR.borde, DAR.borde, null);
-  miembro(g, h, c, 3 + hin, 2.4 + hin, DAR.carne, DAR.carneS, DAR.carneL);
-  miembro(g, c, m, 2.5 + hin, 1.9 + hin, DAR.carne, DAR.carneS, DAR.carneL);
-  const seg = (a: V, b: V) => { const d = uni(res(b, a)); return { d, n: [-d[1], d[0]] as V }; };
-  const s1 = seg(h, c), s2 = seg(c, m);
-  // las fibras: una línea oscura por el medio de cada tramo y una clara en el borde de la luz
-  linea(g, ...sum(lerp(h, c, 0.15), por(s1.n, 0.4)), ...sum(lerp(h, c, 0.85), por(s1.n, 0.2)), DAR.carneS, 1);
-  linea(g, ...sum(lerp(c, m, 0.15), por(s2.n, 0.3)), ...sum(lerp(c, m, 0.8), por(s2.n, 0.2)), DAR.carneS, 1);
-  linea(g, ...sum(lerp(h, c, 0.2), por(s1.n, -1.6)), ...sum(lerp(h, c, 0.8), por(s1.n, -1.4)), DAR.carneL, 1);
-  // la vena gruesa: baja por el lado de dentro hasta la mano, se hincha con el latido
-  const v = [sum(lerp(h, c, 0.1), por(s1.n, 1.6)), sum(lerp(h, c, 0.6), por(s1.n, 1.2)), sum(c, por(s2.n, 1.6)), sum(lerp(c, m, 0.5), por(s2.n, 1)), sum(m, por(s2.n, 0.6))];
-  for (let i = 0; i + 1 < v.length; i++) linea(g, ...v[i], ...v[i + 1], DAR.vena, late > 0.5 ? 2 : 1);
-  // el hueso del codo, que asoma, y el tendón de la muñeca
-  px(g, sum(c, por(s1.n, -1.4)), DAR.hueso, 2, 1);
-  px(g, sum(c, por(s1.n, -1.2)), DAR.huesoL);
-  linea(g, ...sum(lerp(c, m, 0.6), por(s2.n, -1)), ...sum(lerp(c, m, 0.92), por(s2.n, -0.8)), DAR.tendon, 1);
-  // el hombro sale de debajo del manto
-  disco(g, h[0], h[1], 3.4, DAR.capa);
-  px(g, sum(h, [-1, -2]), DAR.capaL, 2, 1);
+  const hin = late * 0.35, s1 = segD(h, c), s2 = segD(c, m);
+  const A = (a: V, b: V, s: { d: V; n: V }, k: number, o: number): V => sum(lerp(a, b, k), por(s.n, o));
+  // el filo oscuro de todo el brazo
+  miembro(g, h, c, 3.3 + hin, 2.9 + hin, DAR.borde, DAR.borde, null);
+  miembro(g, c, m, 3 + hin, 2.4 + hin, DAR.borde, DAR.borde, null);
+  // el brazo: el haz de detrás en sombra y el de delante con su luz; entre los dos, la grieta
+  miembro(g, A(h, c, s1, 0, -1), A(h, c, s1, 1, -0.8), 1.5 + hin, 1.2 + hin, DAR.carneS, DAR.carneS, null);
+  miembro(g, A(h, c, s1, 0, 0.8), A(h, c, s1, 0.95, 0.6), 1.7 + hin, 1.3 + hin, DAR.carne, DAR.carneS, DAR.carneL);
+  linea(g, ...A(h, c, s1, 0.3, -0.3), ...A(h, c, s1, 0.9, -0.2), DAR.vena, 1);
+  px(g, A(h, c, s1, 0.45, 1.6), DAR.fibra);
+  // el antebrazo: la carne por un lado y el cúbito al aire por el otro, en una franja continua
+  miembro(g, A(c, m, s2, 0, 0.7), A(c, m, s2, 1, 0.5), 1.7 + hin, 1.3 + hin, DAR.carne, DAR.carneS, DAR.carneL);
+  // (en líneas de un píxel: un polígono tan fino casi no se rasteriza)
+  linea(g, ...A(c, m, s2, 0.1, -0.1), ...A(c, m, s2, 0.8, 0), DAR.huesoO, 1);
+  linea(g, ...A(c, m, s2, 0.1, -1), ...A(c, m, s2, 0.8, -0.9), DAR.hueso, 1);
+  linea(g, ...A(c, m, s2, 0.1, -1.9), ...A(c, m, s2, 0.78, -1.7), DAR.huesoL, 1);
+  // la vena, por dentro, con un nudo que late
+  const v = [A(h, c, s1, 0.25, 2.1), A(h, c, s1, 0.8, 1.9), A(c, m, s2, 0.2, 1.9), A(c, m, s2, 0.8, 1.5)];
+  for (let i = 0; i + 1 < v.length; i++) linea(g, ...v[i], ...v[i + 1], DAR.vena, 1);
+  if (late > 0.5) px(g, sum(v[2], [-0.5, -0.5]), DAR.vena, 2, 2);
+  // el codo: el hueso al aire, con su contorno
+  const codo = sum(c, por(s1.n, -0.8));
+  disco(g, codo[0], codo[1], 1.8, DAR.huesoO);
+  disco(g, codo[0], codo[1], 1.2, DAR.hueso);
+  px(g, sum(codo, [-0.5, -0.8]), DAR.huesoL);
   manoCarne(g, m, s2.d, tipo);
+  hombrera(g, h, s1.d, s1.n);
 }
+/* La hombrera: el acero de la armadura sobre el hombro, una cúpula y una lámina, con un contorno oscuro para que no se
+   pierda contra el almófar. d: hacia el codo; n: el lado de dentro del brazo */
+export function hombrera(g: CanvasRenderingContext2D, h: V, d: V, n: V): void {
+  const P = (a: number, b: number): V => sum(sum(h, por(d, a * 0.85)), por(n, b * 0.85));
+  // el contorno oscuro de todo, y la cúpula
+  poligono(g, curvaSuave([P(-4.4, -3.6), P(-5.2, 0), P(-4.4, 3.8), P(-0.6, 5.2), P(4.6, 4.4), P(4.8, -4.4), P(-0.6, -5.2)], 3), DAR.hueco);
+  poligono(g, curvaSuave([P(-3.6, -2.8), P(-4.2, 0), P(-3.6, 3), P(-0.6, 4.2), P(0.8, 4), P(0.8, -4), P(-0.6, -4.2)], 3), DAR.acero);
+  poligono(g, curvaSuave([P(-3.4, -2.4), P(-3.8, 0.6), P(-2, 1.2), P(-1.6, -2.8)], 2), DAR.aceroL);
+  // las dos láminas que bajan por el brazo, cada una más estrecha y más oscura
+  poligono(g, [P(1.8, -3.8), P(1.8, 3.8), P(2.6, 3.6), P(2.6, -3.6)], DAR.banda);
+  poligono(g, [P(3.6, -3.2), P(3.6, 3.2), P(4, 3), P(4, -3)], DAR.aceroS);
+  px(g, P(-2.6, -1.4), "#ffffff");
+}
+/* La mano huesuda: cerrada sobre la empuñadura, los nudillos de hueso pelado en fila */
 export function manoCarne(g: CanvasRenderingContext2D, m: V, dir: V, tipo: ManoDarian): void {
   const n: V = [-dir[1], dir[0]];
   if (tipo === "abierta") {
+    disco(g, m[0], m[1], 2.6, DAR.borde);
     for (const k of [-2, 0, 2]) linea(g, ...sum(m, por(n, k * 0.8)), ...sum(sum(m, por(dir, 4)), por(n, k)), DAR.carne, 1);
     disco(g, m[0], m[1], 2, DAR.carne);
-  } else {
-    // la mano huesuda cerrada: los nudillos claros
-    disco(g, m[0], m[1], 2.6, DAR.borde);
-    disco(g, m[0], m[1], 1.9, DAR.carne);
-    px(g, sum(m, por(n, -1.2)), DAR.carneL);
-    px(g, sum(sum(m, por(n, -0.2)), por(dir, 0.8)), DAR.carneL);
+    return;
   }
+  disco(g, m[0], m[1], 2.8, DAR.borde);
+  disco(g, m[0], m[1], 2.1, DAR.carne);
+  px(g, sum(m, por(n, 1.2)), DAR.carneS);
+  for (const k of [-1.2, 0.2]) px(g, sum(sum(m, por(dir, 1.4)), por(n, k)), DAR.huesoL);
 }
-/* La carne que le ha crecido sobre la empuñadura de Desgarro: la mano y la espada están unidas. Un bulto de carne cubre
-   el puño y unos filamentos trepan por la base de la hoja, retorciéndose. m: la mano; ang: hacia dónde va la hoja
-   (radianes); late: el latido */
+/* La carne que le ha crecido sobre la empuñadura de Desgarro: la mano y la espada están unidas. Un rodete de carne cubre
+   la guarda y de él salen dos tiras que trepan por la base de la hoja, ondulando; la vena del brazo entra en la de la
+   espada. m: la mano; ang: hacia dónde va la hoja (radianes); late: el latido */
 export function venasEmpunadura(g: CanvasRenderingContext2D, m: V, ang: number, late = 0): void {
   const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [d[1], -d[0]];
   const E = (a: number, b: number): V => sum(sum(m, por(d, a)), por(n, b));
-  // el bulto sobre el puño y la guarda
-  poligono(g, curvaSuave([E(-3, -2.6), E(1, -3.2), E(4.2, -2.4), E(5, 0), E(4.2, 2.4), E(1, 3), E(-3, 2.4)], 3), DAR.carneS);
-  poligono(g, curvaSuave([E(-2, -1.8), E(1.4, -2.4), E(3.8, -1.4), E(4, 1), E(1.4, 2), E(-2, 1.6)], 3), DAR.carne);
-  px(g, E(1, -1.6), DAR.carneL); px(g, E(3, -1), DAR.carneL);
-  // los filamentos que trepan por la hoja (el de en medio sigue a la vena)
-  const ond = late * 0.8;
-  for (const [b0, b1, l] of [[-2.6, -3.4, 4], [0.4, 0.8 + ond, 6], [2.4, 3, 3]] as [number, number, number][]) {
-    linea(g, ...E(4.4, b0), ...E(4.4 + l * 0.5, (b0 + b1) / 2 + 0.6), DAR.carneS, 1);
-    linea(g, ...E(4.4 + l * 0.5, (b0 + b1) / 2 + 0.6), ...E(4.4 + l, b1), DAR.carneS, 1);
-    px(g, E(4.4 + l, b1), DAR.carne);
+  const ond = late * 0.7;
+  // las dos tiras: salen del rodete y suben por la hoja
+  for (const [b0, fase, l] of [[-2.2, 0, 7], [2, 2.2, 5]] as [number, number, number][]) {
+    let prev = E(3.4, b0);
+    for (let i = 1; i <= 5; i++) {
+      const a = 3.4 + (l * i) / 5, b = b0 * (1 - i / 7) + Math.sin(i * 1.3 + fase) * (0.9 + ond);
+      const p = E(a, b);
+      linea(g, ...prev, ...p, i < 3 ? DAR.carne : DAR.carneS, 1);
+      prev = p;
+    }
   }
+  // el rodete de carne sobre la guarda
+  poligono(g, curvaSuave([E(1.4, -3.4), E(4.4, -3.4), E(5.2, 0), E(4.4, 3.2), E(1.4, 3.2)], 3), DAR.borde);
+  poligono(g, curvaSuave([E(2, -2.6), E(4, -2.6), E(4.6, 0), E(4, 2.4), E(2, 2.4)], 3), DAR.carne);
+  linea(g, ...E(2.4, -1.8), ...E(4, -1.6), DAR.carneL, 1);
+  px(g, E(3, 1.4), DAR.carneS);
 }
 
 /* El muñón del brazo que perdió contra Harrow: carne del dominio, más oscura que la suya, que se come el hombro de
@@ -309,10 +356,11 @@ export function desgarro(g: CanvasRenderingContext2D, m: V, ang: number, o: Opci
   const largo = o.largo ?? 40, late = o.late ?? 0, hin = late * 0.9, rojo = (o.rojo ?? 0) > 0.5;
   const base = rojo ? "#e8823c" : DAR.hueso, sombra = rojo ? "#b8501c" : DAR.huesoS, luz = rojo ? "#ffd27a" : DAR.huesoL;
   // el pomo: un nudo de hueso; la empuñadura queda bajo la carne
-  linea(g, ...E(-7, 0), ...E(3, 0), DAR.huesoO, 4);
-  linea(g, ...E(-7, 0), ...E(3, 0), DAR.huesoS, 2);
-  disco(g, ...E(-8, 0), 2.4, DAR.huesoO);
-  disco(g, ...E(-8, 0), 1.6, DAR.hueso);
+  // (corto por detrás de la mano: de largo se montaba sobre el antebrazo)
+  linea(g, ...E(-4, 0), ...E(3, 0), DAR.huesoO, 4);
+  linea(g, ...E(-4, 0), ...E(3, 0), DAR.huesoS, 2);
+  disco(g, ...E(-4.6, 0), 2, DAR.huesoO);
+  disco(g, ...E(-4.6, 0), 1.2, DAR.hueso);
   // la hoja
   const a0 = 3.5, A = (k: number) => a0 + (largo - a0) * k;
   const curva = (k: number) => Math.sin(k * Math.PI) * 2.4;
