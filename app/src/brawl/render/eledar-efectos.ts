@@ -4,6 +4,7 @@
    - el zorro de los destinos a sus pies, y el Fuego fatuo (marca «zorro») corriendo envuelto en llamas;
    - la Carta roja: vuela en arco, queda en el suelo latiendo y estalla;
    - La Estrella: una estrella cae sobre cada rival;
+   - los trucos: el rayo de hielo (marca «escarcha») y la hoguera de Crear fogata;
    - la mano en el marcador: cinco cartas con el color de su palo (las figuras con filete dorado), el zorro y la suerte. */
 import type Phaser from "phaser";
 import type { Partida } from "../sim/partida.ts";
@@ -67,6 +68,15 @@ export function dibujarProyectilEledar(g: G, pr: Proyectil, tick: number): boole
     carta(g, x, y, c, tick / 2.5);
     return true;
   }
+  if (pr.tag === "escarcha") {
+    // un rayo de hielo: halo celeste, núcleo blanco y cristales que se quedan atrás
+    const x0 = Math.round(x - dir * 16), x1 = Math.round(x + dir * 5), yy = Math.round(y);
+    g.lineStyle(4, 0x8fdcff, 0.35).lineBetween(x0, yy, x1, yy);
+    g.lineStyle(2, 0xbfeaff, 1).lineBetween(x0 + dir * 4, yy, x1, yy);
+    g.fillStyle(0xffffff, 1).fillRect(Math.min(x1, x1 - dir * 6), yy, 6, 1);
+    for (let k = 0; k < 4; k++) { const cx = Math.round(x - dir * (6 + k * 6)), cy = yy + ((k + (tick >> 1)) % 3) - 1; g.fillStyle(k % 2 ? 0xffffff : 0x8fdcff, 0.9 - k * 0.15).fillRect(cx, cy - 1, 1, 3).fillRect(cx - 1, cy, 3, 1); }
+    return true;
+  }
   if (pr.tag === "zorro") {
     for (let k = 1; k <= 3; k++) g.fillStyle(0xff9a4a, 0.3 - k * 0.08).fillRect(Math.round(x - dir * (8 + k * 4)), Math.round(y + 2), 4, 3);
     zorro(g, x, y + 6, dir, tick, 0.9, true);
@@ -85,6 +95,7 @@ export function dibujarMundoEledar(g: G, p: Partida): void {
       zorro(g, l.x / U - l.dir * 16, l.y / U, l.dir, p.tick, 0.8 + 0.15 * Math.sin(p.tick / 9), l.estado === "caminar" || l.estado === "correr");
     }
     if (R.roja) carta_roja(g, l, p.tick);
+    if (R.fogT > 0) fogata(g, R.fogX / U, R.fogY / U, R.fogT, p.tick);
     if (l.estado === "ataque" && l.golpe === "definitiva") la_estrella(g, p, l);
   }
 }
@@ -106,6 +117,32 @@ function carta_roja(g: G, l: Luchador, tick: number): void {
   g.fillStyle(MARCO, 1).fillRect(Math.round(tx) - 4, Math.round(ty) - 2, 8, 2);
   g.fillStyle(0xd8343f, 1).fillRect(Math.round(tx) - 3, Math.round(ty) - 2, 6, 1);
   g.fillStyle(colorDe(c), 1).fillRect(Math.round(tx), Math.round(ty) - 2, 1, 1);
+}
+/* La hoguera de Crear fogata: solo fuego, sin leña (pedido del usuario): tres lenguas que salen del suelo, ondulan y se
+   afinan en punta; crecen al prender y menguan al apagarse */
+function fogata(g: G, x: number, y: number, queda: number, tick: number): void {
+  const k = Math.min(1, (120 - queda) / 6, queda / 14);
+  x = Math.round(x); y = Math.round(y);
+  const lengua = (cx: number, h: number, w: number, fase: number) => {
+    h = Math.round(h * k);
+    for (let i = 0; i < h; i++) {
+      const f = i / h, ancho = Math.max(1, Math.round(w * Math.pow(1 - f, 0.8)));
+      const dx = Math.round(Math.sin(tick / 4 + fase + i * 0.6) * f * 1.6), yy = y - 1 - i, x0 = cx + dx - (ancho >> 1);
+      g.fillStyle(f > 0.7 ? 0xc8402a : 0xff8a3d, 1).fillRect(x0, yy, ancho, 1);
+      if (ancho >= 3 && f < 0.6) g.fillStyle(f < 0.3 ? 0xfff1b8 : 0xffd27a, 1).fillRect(x0 + 1, yy, ancho - 2, 1);
+    }
+  };
+  const vive = (n: number) => ((tick >> 2) + n) % 3;
+  lengua(x - 3, 8 + vive(1), 4, 1.7);
+  lengua(x + 3, 9 - vive(2), 4, 3.1);
+  lengua(x, 13 + vive(0), 6, 0);
+  llamasFogata(g, x, y - 3 - Math.round(13 * k), tick, k);
+}
+function llamasFogata(g: G, x: number, y: number, tick: number, k: number): void {
+  for (let i = 0; i < 3; i++) {
+    const t = (tick + i * 7) % 22, dx = ((i * 5) % 7) - 3 + Math.round(Math.sin(t / 3 + i));
+    g.fillStyle(t < 9 ? 0xffd27a : 0xc8402a, k * (1 - t / 22)).fillRect(x + dx, Math.round(y - t * 0.7), 1, 1);
+  }
 }
 function la_estrella(g: G, p: Partida, l: Luchador): void {
   const t = l.golpeT;

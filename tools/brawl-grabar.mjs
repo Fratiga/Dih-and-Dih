@@ -449,6 +449,8 @@ GUIONES["eledar-kit"] = {
     ...mov("lanzar carta", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 50, COLOCAR(200, 330)),
     ...mov("carta roja", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.LIG], 60, COLOCAR(220, 300)),
     ...mov("fuego fatuo (con el zorro)", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.LIG], 60, COLOCAR(200, 330) + "e.p.luchadores[0].recursos.zorro = 1;"),
+    ...mov("rayo de escarcha (truco con Medio)", [B.ABA, B.ABA | B.DER, B.DER | B.MED], 50, COLOCAR(200, 300)),
+    ...mov("crear fogata (truco con Medio)", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.MED], 100, COLOCAR(220, 400)),
     ...mov("paso brumoso", [B.ABA, B.ARR | B.LIG], 60, COLOCAR(250, 480)),
     ...mov("mulligan", [B.ABA, 0, B.ABA | B.LIG], 60, COLOCAR(250, 480)),
     paso("afortunado (burla)", B.BUR, 1, 60, COLOCAR(250, 480)),

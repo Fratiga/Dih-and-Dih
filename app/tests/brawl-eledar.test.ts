@@ -197,6 +197,37 @@ afirma(PERSONAJES.includes(ELEDAR), "Eledar está en la lista de personajes");
   afirma(mano(c).every((v) => esFigura(v)), "y rehace la mano con cinco figuras");
 }
 
+// ---- los trucos, con Medio: no gastan carta ----
+{
+  const { p, c, r } = partida(250, 330);
+  const antes = mano(c).join();
+  afirma(meter(p, c, [ABA, ABA | DER, DER | MED], 0) === "esp_k_escarcha", "↓↘→ + Medio: Rayo de escarcha");
+  pasos(p, 10);
+  afirma(p.proyectiles.some((pr) => pr.tag === "escarcha"), "sale el rayo de hielo");
+  afirma(mano(c).join() === antes, "el truco no gasta carta");
+  pasos(p, 20);
+  afirma(r.porcentaje > 0 && (r.recursos.eFrio ?? 0) > 0, "el rayo le da y le frena");
+}
+{
+  const { p, c, r } = partida(250, 300);
+  const antes = mano(c).join();
+  afirma(meter(p, c, [IZQ, ABA | IZQ, ABA, ABA | DER, DER | MED], 0) === "esp_k_fogata", "media luna + Medio: Crear fogata");
+  c.recursos.zorro = 0;
+  pasos(p, 14);
+  afirma(c.recursos.fogT > 0 && mano(c).join() === antes, "prende la hoguera delante, sin gastar carta");
+  r.x = c.recursos.fogX; r.vx = 0;
+  const pct = r.porcentaje;
+  pasos(p, 40);
+  afirma(r.porcentaje > pct && (r.recursos.eArde ?? 0) > 0, "quema a quien está dentro");
+  pasos(p, ELEDAR_CFG.fogata.dura);
+  afirma(c.recursos.fogT === 0, "y se apaga a los dos segundos");
+}
+{
+  const { p, c } = partida(250, 330);
+  c.recursos.zorro = 1;
+  afirma(meter(p, c, [IZQ, ABA | IZQ, ABA, ABA | DER, DER | MED], 0) === "esp_k_fogata", "con el zorro, Medio sigue sacando la fogata (el Fuego fatuo es con Ligero)");
+}
+
 // ---- la CPU juega con él sin romper nada ----
 {
   const p = new Partida({ escenario: DUEL_PRUEBA, jugadores: [{ pj: ELEDAR, equipo: 0 }, { pj: ELEDAR, equipo: 1 }], vidas: 3, tiempo: 0, fuegoAmigo: false, semilla: 9 });

@@ -177,8 +177,10 @@ export const LISTAS: Record<string, SeccionMov[]> = {
     {
       titulo: "Especiales",
       filas: [
-        { nombre: "Lanzar carta", entrada: "↓↘→ + golpe", texto: "Lanza la carta de arriba, recta y rápida." },
-        { nombre: "Carta roja", entrada: "←↙↓↘→ + golpe", texto: "La carta cae a media distancia y estalla un momento después. Con el zorro, Fuego fatuo: el zorro corre y estalla en llamas, más fuerte cuantos más bastos tenga en la mano." },
+        { nombre: "Lanzar carta", entrada: "↓↘→ + Ligero", texto: "Lanza la carta de arriba, recta y rápida." },
+        { nombre: "Rayo de escarcha", entrada: "↓↘→ + Medio", texto: "Un truco: no gasta carta. Un rayo de hielo recto que frena al rival." },
+        { nombre: "Carta roja", entrada: "←↙↓↘→ + Ligero", texto: "La carta cae a media distancia y estalla un momento después. Con el zorro, Fuego fatuo: el zorro corre y estalla en llamas, más fuerte cuantos más bastos tenga en la mano." },
+        { nombre: "Crear fogata", entrada: "←↙↓↘→ + Medio", texto: "Un truco: no gasta carta. Prende una hoguera en el suelo, delante, que quema a quien la pisa durante dos segundos." },
         { nombre: "Paso brumoso", entrada: "↓↑ + golpe", texto: "Desaparece en la niebla y reaparece más arriba. Su recuperación. Con una carta de espadas arriba, deja un trueno donde estaba." },
         { nombre: "Mulligan", entrada: "↓·↓ + golpe", texto: "Rehace la mano entera. Casi un segundo quieto." },
       ],

@@ -383,6 +383,31 @@ const FUEGO_LLAMA = P("Fuego fatuo: llama", "Chasquea los dedos y el zorro espec
 const FUEGO_ORDENA = P("Fuego fatuo", "Señala al rival con el brazo estirado: el zorro sale corriendo envuelto en llamas.", PERFIL, {
   vista: 0.4, bD: br([2, -46], [11, -47], [20, -49], "abierta"), cara: { boca: "seria" },
 });
+// Los trucos (con Medio, sin carta): Rayo de escarcha y Crear fogata
+const llamita = (g: CanvasRenderingContext2D, p: V, t = 0): void => {
+  const x = Math.round(p[0]), y = Math.round(p[1]), v = t & 1;
+  g.fillStyle = "#c8402a"; g.fillRect(x - 2, y - 2, 5, 3);
+  g.fillStyle = "#ff9a4a"; g.fillRect(x - 1, y - 4 - v, 3, 4);
+  g.fillStyle = "#fff1b8"; g.fillRect(x, y - 3 - v, 1, 2);
+};
+const ESCARCHA_ARMA = P("Rayo de escarcha: arma", "Recoge la mano junto al pecho con dos dedos estirados; la escarcha se le forma en las yemas.", GUARDIA, {
+  vista: 0.7, C: [-1, -27], W: [-1, -37], N: [-1, -47], cab: [1, -55.5], cara: { boca: "seria" },
+  bD: br([-4, -46], [-3, -39], [2, -43], "abierta"), pL: pz([2, -27], [8, -1], [13, 0]), pD: pz([-3, -27], [-7, -1], [-2, 0]),
+  efectos: (g, m) => destellos(g, [m.mano[0] + 2, m.mano[1] - 2], "copas"),
+});
+const ESCARCHA = P("Rayo de escarcha", "Estira el brazo de golpe y apunta con dos dedos: el rayo de hielo sale recto, a la altura del pecho.", PERFIL, {
+  C: [1, -27], W: [2, -37], N: [4, -47], cab: [6, -55], vista: 0.3, cara: { boca: "seria" },
+  bD: br([3, -46], [12, -46], [21, -46], "abierta"), pL: pz([3, -27], [10, -1], [15, 0]), pD: pz([-1, -27], [-7, -1], [-2, 0]),
+  vuelo: [-3, 0], efectos: (g, m) => destellos(g, [m.mano[0] + 3, m.mano[1]], "copas"),
+});
+const FOGATA_ARMA = P("Crear fogata: arma", "Alza la palma hacia arriba y en ella prende una llamita, que mira de reojo.", GUARDIA, {
+  inc: 8, cara: { boca: "seria" }, bD: br([-4, -46], [1, -40], [7, -43], "abierta"),
+  efectos: (g, m) => llamita(g, [m.mano[0] + 1, m.mano[1] - 2]),
+});
+const FOGATA = P("Crear fogata", "Vuelca la mano hacia el suelo, delante, inclinado: la llama cae y prende la hoguera.", PERFIL, {
+  C: [0, -26], W: [2, -36], N: [5, -45], cab: [8, -52.5], inc: 18, vista: 0.4, cara: { boca: "seria" },
+  bD: br([4, -44], [11, -37], [17, -30], "abierta"), pL: pz([2, -26], [10, -1], [15, 0]), pD: pz([-2, -26], [-7, -1], [-2, 0]),
+});
 // Paso brumoso: niebla plateada, desaparece y reaparece más arriba
 const BRUMA_ENCOGE = P("Paso brumoso: se envuelve", "Se envuelve en el abrigo y una niebla plateada le rodea.", AGACHADO, {
   bD: br([-3, -34], [2, -30], [5, -33], "mazo", -80), vuelo: [0, 2],
@@ -479,6 +504,8 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   aire_abajo: [[0, AB_ARMA], [10, AB_LLUVIA], [17, CUMBRE]],
   esp_lado: [[0, ROJA_ARMA], [10, ROJA_LANZA], [18, GUARDIA]],
   esp_k_fuego: [[0, FUEGO_LLAMA], [8, FUEGO_ORDENA], [20, GUARDIA]],
+  esp_k_escarcha: [[0, ESCARCHA_ARMA], [8, ESCARCHA], [18, GUARDIA]],
+  esp_k_fogata: [[0, FOGATA_ARMA], [11, FOGATA], [22, GUARDIA]],
   esp_abajo: [[0, MULL_A], [36, MULL_FIN], [44, GUARDIA]],
   burla: [[0, BURLA_A], [30, BURLA_GUINO], [48, GUARDIA]],
   definitiva: [[0, EST_ALZA], [20, EST_LLAMA], [38, EST_CAE], [70, MULL_FIN], [76, GUARDIA]],
@@ -647,7 +674,7 @@ export const POSES_ELEDAR: Record<string, PoseE[]> = {
   "Defensa y reacciones": [CUBRE, CUBRE_GOLPE, ROTA_A, ROTA_B, AGAZAPA, RUEDA, GOLPEADO, GOLPEADO_LEVE, GOLPEADO_ESPALDA, DESPEDIDO_A, DESPEDIDO_B, DESPEDIDO_ESPALDA, TUMBADO, DESPEGA, SENTADO, TRASTABILLA, AGARRADO_A, AGARRADO_B, ATRAPADO_A, ATRAPADO_B, PARADO],
   "Golpes de suelo": [L_ARMA, L_CORTE, L_RECOGE, M_ARMA, M_ABANICO, M_SIGUE, F_SACA, F_CARGA, F_ESTOCADA, F_SIGUE, LA_ARMA, LA_CORTE, MA_ARMA, MA_BARRE, FA_ARMA, FA_GOLPE, LU_DA, MU_ARMA, MU_ARCO, AA_ARMA, AA_ESPIRAL, CA_DESLIZA],
   "Aéreos": [AN_ARMA, AN_A, AN_B, AD_ARMA, AD_TAJO, AT_MIRA, AT_COZ, AU_ARMA, AU_ABANICO, AB_ARMA, AB_LLUVIA],
-  "Especiales": [SACA, ARMA, LANZA, REMATE, ROJA_ARMA, ROJA_LANZA, FUEGO_LLAMA, FUEGO_ORDENA, BRUMA_ENCOGE, BRUMA_SALE, MULL_A, MULL_B, MULL_FIN],
+  "Especiales": [SACA, ARMA, LANZA, REMATE, ROJA_ARMA, ROJA_LANZA, FUEGO_LLAMA, FUEGO_ORDENA, ESCARCHA_ARMA, ESCARCHA, FOGATA_ARMA, FOGATA, BRUMA_ENCOGE, BRUMA_SALE, MULL_A, MULL_B, MULL_FIN],
   "Agarres": [AGA_ALCANZA, SUJETA, AG_GOLPE, LAN_AD, LAN_AT_GIRA, LAN_AT, LAN_AR_AGACHA, LAN_AR, LAN_AB_ALZA, LAN_AB, VAMP_TOCA, VAMP_DRENA],
   "Burla, definitiva y partida": [BURLA_A, BURLA_B, BURLA_GUINO, EST_ALZA, EST_LLAMA, EST_CAE, ENTRA_REPARTE, ENTRA_REVERENCIA, VIC_ABANICO, DERROTA],
 };

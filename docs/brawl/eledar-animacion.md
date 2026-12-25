@@ -135,5 +135,10 @@ y una llamita en la cola), la victoria y la derrota (la mano tapaba la cara) y l
 El dibujo de la entrada, la victoria y la derrota no cambiaba porque el reloj de la partida está parado en esos momentos:
 el caché del dibujo cuenta también el momento.
 
+Los trucos (25-dic-2026, pedido del usuario): Rayo de escarcha y Crear fogata con Medio en los especiales, sin gastar
+carta. Poses «Rayo de escarcha: arma» / «Rayo de escarcha» (dos dedos estirados, perfil al soltar) y «Crear fogata: arma» /
+«Crear fogata» (llamita en la palma y la mano volcada hacia el suelo). En el mundo, el rayo de hielo y la hoguera, que es
+solo fuego, sin leña (el usuario pidió quitar los troncos).
+
 Pendiente de tu evaluación con el PDF.
 

@@ -24,10 +24,10 @@ export const ELEDAR_BASE: DefPersonaje = {
   disjunto: 3,          // el filo de la carta
   kit: "eledar",
   // la mano (m0..m4, m0 la de arriba), las cartas que vuelven (r0..r4), el zorro, la suerte (Afortunado), la Carta roja
-  // en el suelo (roja, rojaT, rojaX, rojaY, rojaC, rojaDir) y si ya robó la primera mano (lista)
+  // en el suelo (roja, rojaT, rojaX, rojaY, rojaC, rojaDir), la fogata (fogT, fogX, fogY) y si ya robó la primera mano (lista)
   recursos: {
     m0: 0, m1: 0, m2: 0, m3: 0, m4: 0, r0: 0, r1: 0, r2: 0, r3: 0, r4: 0,
-    zorro: 0, suerte: 3, roja: 0, rojaT: 0, rojaX: 0, rojaY: 0, rojaC: 0, rojaDir: 1, lista: 0,
+    zorro: 0, suerte: 3, roja: 0, rojaT: 0, rojaX: 0, rojaY: 0, rojaC: 0, rojaDir: 1, lista: 0, fogT: 0, fogX: 0, fogY: 0,
   },
   movimientos: [
     { pasos: "4,1,2,3,6", golpe: "esp_lado" },                     // media luna hacia delante: Carta roja (o Fuego fatuo)
@@ -57,6 +57,8 @@ export const ELEDAR_BASE: DefPersonaje = {
     esp_neutral: { total: 34, cajas: [] },                                                          // Lanzar carta (la carta sale en el 14)
     esp_lado: { total: 30, cajas: [] },                                                             // Carta roja (sale en el 12)
     esp_k_fuego: { total: 28, cajas: [] },                                                          // Fuego fatuo (el zorro sale en el 10)
+    esp_k_escarcha: { total: 28, cajas: [] },                                                       // Rayo de escarcha (con Medio; sale en el 9)
+    esp_k_fogata: { total: 30, cajas: [] },                                                         // Crear fogata (con Medio; prende en el 12)
     esp_arriba: { total: 26, indefenso: true, invulnerable: [3, 12], impulsos: [{ t: 6, vx: 3, vy: -9.8 }], cajas: [] },   // Paso brumoso
     esp_abajo: { total: 48, cajas: [] },                                                            // Mulligan (rehace la mano en el 36)
     // agarre y lanzamientos
