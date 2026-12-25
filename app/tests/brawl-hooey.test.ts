@@ -122,6 +122,14 @@ const FURIA_MOV = [ABA, 0, ABA | LIG];
   afirma(r.porcentaje >= 6 + 3 * 2, `masticado y escupido (${r.porcentaje} %)`);
   afirma(r.x > h.x + 20 * U || r.ix > 0, "lo escupe hacia delante");
 }
+// 6b. Escupir hacia atrás: sale despedido hacia atrás (hacia donde Hooey tenía la espalda al tragárselo)
+{
+  const { p, h, r } = partida(300, 336);
+  meter(p, h, TRAGAR, 0);
+  for (let i = 0; i < 75; i++) p.paso([IZQ, 0]);
+  esperar(p, 30);
+  afirma(r.x < h.x - 10 * U, `escupido hacia atrás: el rival queda detrás (${Math.round((r.x - h.x) / U)} px)`);
+}
 // 7. Tragar se come los proyectiles que le llegan de frente
 {
   const { p, h } = partida(300, 480);

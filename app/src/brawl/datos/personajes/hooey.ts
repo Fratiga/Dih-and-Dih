@@ -72,7 +72,8 @@ export const HOOEY_BASE: DefPersonaje = {
     esp_k_traga: { total: 60, cajas: [], lanzamiento: { t: 999, dano: 0, angulo: 0, base: 0, escala: 0 } },   // lo tiene dentro y lo mastica (el kit lo escupe a los 46)
     esp_k_escupe: { total: 24, cajas: [], lanzamiento: { t: 3, dano: 6, angulo: 30, base: 7.5, escala: 0.65 } },
     esp_k_escupe_arriba: { total: 24, cajas: [], lanzamiento: { t: 3, dano: 6, angulo: 85, base: 7.5, escala: 0.6 } },
-    esp_k_escupe_atras: { total: 26, cajas: [], lanzamiento: { t: 4, dano: 6, angulo: 150, base: 7.5, escala: 0.65 } },
+    // hacia atrás: se da la vuelta (sim/kits.ts) y lo escupe hacia su nuevo frente (con 150 se sumaban los dos giros y salía hacia delante)
+    esp_k_escupe_atras: { total: 26, cajas: [], lanzamiento: { t: 4, dano: 6, angulo: 30, base: 7.5, escala: 0.65 } },
     // Hechizo de mentira: gestos de conjuro, no pasa nada... y martillazo
     esp_lado: { total: 52, cajas: [c(10, -34, 34, 34, 28, 31, 13, 45, 7.5, 0.9, 1, 2)] },
     // estirarse hacia arriba: la recuperación; lo que toca arriba se queda pegado (primer golpe flojo) y sale despedido

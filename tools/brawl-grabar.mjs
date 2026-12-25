@@ -354,6 +354,7 @@ GUIONES["hooey-kit"] = {
   pasos: [
     ...mov("tragar, masticar y escupir", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 100, COLOCAR(285, 318)),
     ...mov("tragar y escupir arriba", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 0, COLOCAR(285, 318)), paso("", B.ARR, 90, 20),
+    ...mov("tragar y escupir atrás", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 0, COLOCAR(285, 318)), paso("", B.IZQ, 90, 20),
     ...mov("tragar que falla", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 40, COLOCAR(250, 480)),
     ...mov("hechizo de mentira", [B.IZQ, B.ABA | B.IZQ, B.ABA, B.ABA | B.DER, B.DER | B.LIG], 70, COLOCAR(250, 296)),
     ...mov("estirarse hacia arriba", [B.ABA, B.ARR | B.LIG], 70, COLOCAR(250, 480)),

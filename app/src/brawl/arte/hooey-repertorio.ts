@@ -95,7 +95,7 @@ export const GUARDIA: PoseH = {
   capa: [0, 0], sombrero: { ang: -8 },
   martillo: { ang: 87, cara: 1, una: true },
 };
-const GUARDIA_B = con(GUARDIA, { C: [1, -8], N: [0, -29], cab: [4, -35], ancho: 12.6, bL: { h: [-1, -22], c: [4, -16], m: [8, -15], tipo: "abierta" }, pL: pz([4, -8], [7, 0], [13, 0]), pD: pz([-2, -8], [-4, 0], [2, 0], -1), capa: [-1, 0] }, "Guardia: cambia el peso", "Se deja caer sobre la otra pierna: la masa se ladea y se ensancha un poco.");
+const GUARDIA_B = con(GUARDIA, { C: [1, -8], N: [0, -29], cab: [4, -35], ancho: 12.6, bL: { h: [-1, -22], c: [4, -16], m: [8, -15], tipo: "abierta" }, pL: pz([4, -8], [7, 0], [13, 0]), pD: pz([-2, -8], [-4, 0], [2, 0], -1), capa: [-1, 0] }, "Guardia: cambia el peso", "Deja caer el peso hacia un lado: la masa se ladea y se ensancha un poco.");
 /* gestos de perro (bio: «más de uno lo confunda con un perro») */
 const LADEA = con(GUARDIA, { cab: [4, -36], inc: -18, sombrero: { ang: -14, punta: [-2, 0] } }, "Ladea la cabeza", "Ladea la cabeza como un perro que oye algo raro.");
 const OLFATEA = con(GUARDIA, { N: [0, -30], cab: [6, -37], inc: -12, efectos: (g) => { const a = q(15, -38), b = q(15, -34); linea(g, a[0], a[1], a[0] + 2, a[1], HOO.dientes, 1); linea(g, b[0], b[1], b[0] + 3, b[1], HOO.dientes, 1); } }, "Olfatea", "Estira el morro y olfatea el aire.");
@@ -126,64 +126,59 @@ const GUARDIA_FURIA: PoseH = con(GUARDIA, {
 }, "Guardia en furia", "Encorvado y con la masa hinchada, aprieta el martillo a dos manos, levantado: no espera, quiere pegar.");
 
 /* ---------- Desplazamiento ----------
-   Andar: el paso corto y pesado de una masa; cada pie apoyado se queda quieto en el suelo mientras el cuerpo avanza
-   (ciclos atados a la distancia, arte/indice.ts) y la masa se aplasta al cargar el peso. El martillo, al hombro. */
-/* CICLO_ANDAR: lo que avanza en un ciclo de dos pasos; con 22 movía las piernas demasiado rápido para lo despacio que
-   anda (el usuario, 24-dic-2026). La zancada es la mitad del ciclo, para que el pie apoyado no patine */
-export const CICLO_ANDAR = 32, CICLO_CORRER = 34;
-function pie(f: number, off: number, L: number, alzar: number): V {
-  const t = ((f % 1) + 1) % 1;
-  if (t < 0.5) return [off + L / 2 - L * (t / 0.5), 0];
-  const u = (t - 0.5) / 0.5;
-  return [off - L / 2 + L * u, -alzar * Math.sin(Math.PI * u)];
-}
+   Como una babosa (el usuario, 25-dic-2026: sin pies, salvo para patear): se desliza sobre su base plana, que ondula
+   hacia atrás mientras avanza, y deja un rastro de baba brillante. Sin pies no hay nada que patine, así que el ciclo va
+   lento y no depende de la zancada. El martillo, al hombro al andar y arrastrando al correr. */
+export const CICLO_ANDAR = 44, CICLO_CORRER = 40;
+const rastro = (x0: number, n: number) => (g: CanvasRenderingContext2D) => {
+  for (let i = 0; i < n; i++) { const p = q(x0 - i * 6, -1); rect(g, p[0], p[1], 3, 1, HOO.slimeB); }
+};
 export function andar(f: number): PoseH {
-  const a = f * Math.PI * 2, bote = Math.round(Math.abs(Math.sin(a * 2)) * 1.2), k = 0.05 * Math.cos(a * 4);
-  const L = CICLO_ANDAR / 2, pd = pie(f, -1, L, 3), pl = pie(f + 0.5, 3, L, 3);
-  const C: V = [0, -9 - bote];
+  const a = f * Math.PI * 2, k = 0.035 * Math.cos(a * 2), avance = Math.round(Math.sin(a) * 1.2);
   const base: PoseH = {
-    nombre: "Andar", texto: "Paso corto y pesado de masa, con el martillo al hombro; la masa se aplasta cada vez que carga el peso en un pie.",
-    C, N: [1, -30 - bote], cab: [5, -36 - bote], inc: 4, ancho: 12, panza: 1, cara: {},
-    bD: { h: [2, -25 - bote], c: [7, -31 - bote], m: [3, -33 - bote], tipo: "agarre" },
-    bL: { h: [-2, -23 - bote], c: [-2 + 4 * Math.cos(a), -16 - bote], m: [-1 + 6 * Math.cos(a), -13 - bote], tipo: "abierta" },
-    pL: pz([3, C[1]], [pl[0], pl[1]], [pl[0] + 6, pl[1]]), pD: pz([-3, C[1]], [pd[0], pd[1]], [pd[0] + 6, pd[1]], -1),
+    nombre: "Andar", texto: "Se desliza como una babosa sobre su base, que ondula hacia atrás a cada empujón, con el martillo al hombro y un rastro de baba detrás.",
+    C: [avance, -8], N: [2 + avance, -30], cab: [6 + avance, -36], inc: 4, ancho: 12, panza: 1, cara: {}, ola: -a * 2,
+    bD: { h: [3, -25], c: [8, -31], m: [4, -33], tipo: "agarre" },
+    bL: { h: [-1, -23], c: [2, -16], m: [5, -14], tipo: "abierta" },
+    pL: pz([3, -8], [6, 0], [12, 0]), pD: pz([-3, -8], [-5, 0], [1, 0], -1),
     capa: [-1 - Math.cos(a), 0], sombrero: { ang: -6, punta: [Math.round(Math.cos(a * 2)), 0] },
     martillo: { ang: 205, cara: 1, una: true },
+    efectos: rastro(-14, 3),
   };
   return masaK(base, k);
 }
-/* Correr: inclinado hacia delante, arrastrando el martillo por detrás con la cabeza rascando el suelo */
+/* Correr: volcado hacia delante y bajo, la base ondulando deprisa, arrastrando el martillo con la cabeza rascando el
+   suelo */
 export function correr(f: number): PoseH {
-  const a = f * Math.PI * 2, bote = Math.round(Math.abs(Math.sin(a * 2)) * 2.4), k = 0.08 * Math.cos(a * 4);
-  const pd = pie(f, 1, 17, 5), pl = pie(f + 0.5, 5, 17, 5);
-  const C: V = [2, -9 - bote];
+  const a = f * Math.PI * 2, k = 0.06 * Math.cos(a * 2), avance = Math.round(Math.sin(a) * 2);
   const base: PoseH = {
-    nombre: "Correr", texto: "Corre volcado hacia delante, arrastrando el martillo detrás con la cabeza rascando el suelo; la masa bota y se estira a cada zancada.",
-    C, N: [9, -29 - bote], cab: [14, -33 - bote], inc: 12, ancho: 12, panza: 0, cara: {},
-    bD: { h: [3, -24 - bote], c: [-4, -19 - bote], m: [-9, -15 - bote], tipo: "agarre" },
-    bL: { h: [6, -24 - bote], c: [11 + 3 * Math.cos(a), -20 - bote], m: [15 + 4 * Math.cos(a), -21 - bote], tipo: "puno" },
-    pL: pz([5, C[1]], [pl[0], pl[1]], [pl[0] + 6, pl[1]]), pD: pz([-1, C[1]], [pd[0], pd[1]], [pd[0] + 6, pd[1]], -1),
-    capa: [-6, -3 - bote], sombrero: { ang: -16, punta: [-4, -2] },
-    martillo: { ang: 160 - bote * 2, cara: -1, una: true, detras: true },
+    nombre: "Correr", texto: "Se desliza deprisa como una babosa con prisa, volcado hacia delante y bajo, arrastrando el martillo con la cabeza rascando el suelo.",
+    C: [2 + avance, -8], N: [11 + avance, -27], cab: [16 + avance, -30], inc: 14, ancho: 12.5, panza: 0, cara: {}, ola: -a * 3,
+    bD: { h: [4, -22], c: [-3, -17], m: [-8, -14], tipo: "agarre" },
+    bL: { h: [8, -22], c: [13, -19], m: [17, -20], tipo: "puno" },
+    pL: pz([5, -8], [9, 0], [15, 0]), pD: pz([-1, -8], [-3, 0], [3, 0], -1),
+    capa: [-6, -3], sombrero: { ang: -16, punta: [-4, -2] },
+    martillo: { ang: 160, cara: -1, una: true, detras: true },
+    efectos: rastro(-16, 4),
   };
   return masaK(base, k);
 }
 const ARRANCA: PoseH = con(correr(0.25), {
   C: [0, -7], N: [8, -25], cab: [13, -28], inc: 18, ancho: 13.5,
   pL: pz([4, -7], [10, 0], [16, 0]), pD: pz([-3, -7], [-10, -1], [-5, 0], -1), capa: [-5, -1],
-}, "Arranca", "Se agacha y empuja con la pierna de atrás: la masa se aplasta antes de salir disparada.");
+}, "Arranca", "Se aplasta contra el suelo antes de salir disparada la masa hacia delante.");
 const DERRAPE: PoseH = con(GUARDIA, {
   C: [-2, -8], N: [-6, -27], cab: [-2, -32], inc: -10, ancho: 13.5,
   bD: { h: [-2, -22], c: [4, -17], m: [8, -14], tipo: "agarre" }, bL: { h: [-5, -24], c: [-10, -28], m: [-14, -30], tipo: "abierta" },
   pL: pz([2, -8], [11, 0], [17, 0]), pD: pz([-5, -8], [-6, 0], [0, 0], -1),
   martillo: { ang: 30, cara: 1, una: true }, capa: [5, -2], sombrero: { ang: 0, punta: [4, 0] },
-}, "Derrape", "Clava el pie de delante y se echa atrás con todo el peso; el martillo se le va hacia delante por la inercia y la masa se desparrama.");
+}, "Derrape", "Frena pegando la base al suelo y se echa atrás con todo el peso; el martillo se le va hacia delante por la inercia y la masa se desparrama.");
 const PIVOTE: PoseH = con(GUARDIA, {
   C: [0, -8], N: [0, -29], cab: [1, -35], inc: -4, ancho: 13,
   bD: { h: [3, -22], c: [6, -18], m: [5, -16], tipo: "agarre" }, bL: { h: [-3, -23], c: [-7, -19], m: [-9, -15], tipo: "abierta" },
   pL: pz([3, -8], [4, 0], [8, 0]), pD: pz([-3, -8], [-3, 0], [3, 0], -1),
   martillo: { ang: 25, cara: 1, una: true }, capa: [-3, 0],
-}, "Pivote", "Gira sobre los pies, con la masa todavía yéndose hacia el lado de antes.");
+}, "Pivote", "Gira sobre su base, con la masa todavía yéndose hacia el lado de antes.");
 const ASIENTA: PoseH = con(masaK(GUARDIA, -0.08), {}, "Asienta", "La masa se asienta tras frenar: un pequeño aplastamiento y vuelve a su forma.");
 
 /* ---------- Agacharse, saltar y caer ---------- */
@@ -196,7 +191,7 @@ export const AGACHADO: PoseH = con(GUARDIA, {
 }, "Agachado", "Agachado: la masa aplastada y ancha, pegada al suelo, con el martillo apoyado delante.");
 const IMPULSO: PoseH = con(AGACHADO, { C: [0, -5], N: [1, -18], cab: [5, -22], ancho: 16.5, capa: [0, 2] }, "Impulso", "Se aplasta todo lo que puede, como un muelle, antes de saltar.");
 const SUBE: PoseH = {
-  nombre: "Sube", texto: "Sube estirado y estrecho, con los brazos arriba y el martillo levantado; las piernas cuelgan.",
+  aire: true, nombre: "Sube", texto: "Sube estirado y estrecho como una gota al revés, con los brazos arriba y el martillo levantado.",
   C: [0, -10], N: [0, -38], cab: [2, -45], inc: -6, ancho: 9.5, cara: {},
   bD: { h: [2, -34], c: [6, -42], m: [7, -50], tipo: "agarre" }, bL: { h: [-3, -34], c: [-7, -42], m: [-8, -49], tipo: "abierta" },
   pL: pz([2, -10], [3, -2], [8, -1]), pD: pz([-2, -10], [-3, -1], [2, 0], -1),
@@ -204,7 +199,7 @@ const SUBE: PoseH = {
   martillo: { ang: -150, cara: 1, una: true, detras: true },
 };
 const CUMBRE: PoseH = {
-  nombre: "Cumbre", texto: "Arriba del todo: redondo como una bola, con los brazos y las piernas abiertos y el martillo atrás.",
+  aire: true, nombre: "Cumbre", texto: "Arriba del todo: redondo como una bola, con los brazos abiertos y el martillo atrás.",
   C: [0, -12], N: [0, -32], cab: [4, -37], inc: 2, ancho: 13, cara: {},
   bD: { h: [3, -27], c: [10, -29], m: [15, -26], tipo: "agarre" }, bL: { h: [-3, -27], c: [-9, -30], m: [-13, -28], tipo: "abierta" },
   pL: pz([3, -12], [7, -6], [12, -6]), pD: pz([-3, -12], [-6, -6], [-1, -5], -1),
@@ -212,7 +207,7 @@ const CUMBRE: PoseH = {
   martillo: { ang: -20, cara: 1, una: true },
 };
 const CAE: PoseH = {
-  nombre: "Cae", texto: "Cae estirado hacia abajo: la masa se alarga hacia los pies, los brazos se le van arriba y la capa sube.",
+  aire: true, nombre: "Cae", texto: "Cae estirado hacia abajo: la masa se alarga hacia la base, los brazos se le van arriba y la capa sube.",
   C: [0, -7], N: [0, -31], cab: [3, -37], inc: 4, ancho: 10.5, cara: {},
   bD: { h: [2, -29], c: [7, -36], m: [9, -43], tipo: "agarre" }, bL: { h: [-3, -29], c: [-7, -36], m: [-9, -42], tipo: "abierta" },
   pL: pz([2, -7], [4, 0], [9, 0]), pD: pz([-2, -7], [-3, 0], [2, 0], -1),
@@ -224,7 +219,7 @@ const CAE_RAPIDA: PoseH = con(CAE, {
   pL: pz([1, -7], [2, 1], [6, 1]), pD: pz([-1, -7], [-1, 1], [3, 1], -1), capa: [0, -11], martillo: { ang: -95, cara: 1, una: true, detras: true },
 }, "Caída rápida", "Se deja caer como una gota pesada, con la punta hacia el suelo: todo estirado hacia abajo.");
 const ATERRIZA: PoseH = con(IMPULSO, { C: [0, -4], N: [1, -16], cab: [5, -20], ancho: 18, capa: [0, 3], efectos: (g) => gotas(g, [0, -6], 4, 20) }, "Aterriza", "Aterriza aplastado como un charco gordo, salpicando gotas de masa.");
-const PATALEA_A: PoseH = con(CUMBRE, { ancho: 14.5, N: [0, -30], bD: { h: [3, -26], c: [11, -24], m: [16, -20], tipo: "agarre" }, bL: { h: [-3, -26], c: [-10, -23], m: [-15, -18], tipo: "abierta" }, pL: pz([3, -12], [9, -8], [14, -9]), pD: pz([-3, -12], [-9, -9], [-4, -6], -1) }, "Doble salto", "Se infla de golpe para saltar en el aire: los brazos y las piernas hacia fuera.");
+const PATALEA_A: PoseH = con(CUMBRE, { ancho: 14.5, N: [0, -30], bD: { h: [3, -26], c: [11, -24], m: [16, -20], tipo: "agarre" }, bL: { h: [-3, -26], c: [-10, -23], m: [-15, -18], tipo: "abierta" }, pL: pz([3, -12], [9, -8], [14, -9]), pD: pz([-3, -12], [-9, -9], [-4, -6], -1) }, "Doble salto", "Se infla de golpe para saltar en el aire, con los brazos hacia fuera.");
 const PATALEA_B: PoseH = con(SUBE, { ancho: 9 }, "Doble salto B", "Y se estira de nuevo hacia arriba.");
 const ESQUIVA_AIRE: PoseH = con(CUMBRE, {
   C: [0, -16], N: [0, -24], cab: [5, -27], inc: 6, ancho: 17, bD: { h: [3, -20], c: [10, -19], m: [14, -18], tipo: "abierta" }, bL: { h: [-3, -20], c: [-10, -19], m: [-14, -18], tipo: "abierta" },
@@ -232,7 +227,7 @@ const ESQUIVA_AIRE: PoseH = con(CUMBRE, {
 }, "Esquiva en el aire", "Se aplana como un disco en el aire y el golpe le pasa por encima o por debajo.");
 const INDEFENSO_A: PoseH = con(CUMBRE, { inc: 30, cab: [6, -35], bD: { h: [3, -27], c: [8, -33], m: [12, -38], tipo: "abierta" }, bL: { h: [-3, -27], c: [-8, -33], m: [-11, -38], tipo: "abierta" }, martillo: { ang: 60, cara: 1, una: true }, sombrero: { ang: 10, punta: [3, 2] } }, "Indefenso", "Sin fuerzas, se le escurre todo hacia arriba mientras cae.");
 const INDEFENSO_B: PoseH = con(INDEFENSO_A, { inc: 20, ancho: 12, bD: { h: [3, -27], c: [9, -31], m: [14, -34], tipo: "abierta" }, bL: { h: [-3, -27], c: [-9, -31], m: [-13, -35], tipo: "abierta" } }, "Indefenso B", "Agita los brazos de masa, sin poder hacer nada.");
-const SALTO_PARED: PoseH = con(SUBE, { C: [2, -10], N: [-2, -37], cab: [0, -43], inc: -14, pL: pz([2, -10], [8, -6], [12, -7]), pD: pz([-2, -10], [4, -3], [8, -4]) }, "Salto en la pared", "Se despega de la pared estirándose hacia arriba, con las piernas todavía pegadas a ella.");
+const SALTO_PARED: PoseH = con(SUBE, { C: [2, -10], N: [-2, -37], cab: [0, -43], inc: -14, pL: pz([2, -10], [8, -6], [12, -7]), pD: pz([-2, -10], [4, -3], [8, -4]) }, "Salto en la pared", "Se despega de la pared estirándose hacia arriba, con la base todavía pegada a ella.");
 
 /* ---------- Defensa y reacciones ---------- */
 
@@ -263,11 +258,11 @@ const GOLPEADO: PoseH = {
 };
 const GOLPEADO_LEVE: PoseH = con(ma(GUARDIA, GOLPEADO, 0.5), {}, "Golpeado leve", "Un golpe flojo: la masa se hunde un poco y vuelve.");
 const GOLPEADO_ESPALDA: PoseH = con(GOLPEADO, { N: [4, -27], cab: [7, -32], inc: 22, capa: [-4, -3], sombrero: { ang: 10, alza: 2, punta: [-3, 1] } }, "Golpeado por la espalda", "El golpe por detrás lo dobla hacia delante.");
-const DESPEDIDO_A: PoseH = con(GOLPEADO, {
+const DESPEDIDO_A: PoseH = con(GOLPEADO, { aire: true,
   C: [0, -14], N: [-6, -32], cab: [-5, -38], inc: -30, ancho: 12, onda: 3,
   bD: { h: [-2, -28], c: [4, -34], m: [9, -38], tipo: "abierta" }, bL: { h: [-5, -29], c: [-11, -34], m: [-15, -38], tipo: "abierta" },
   pL: pz([3, -14], [9, -9], [14, -10]), pD: pz([-3, -14], [-7, -8], [-2, -6], -1), capa: [6, 2], sombrero: { ang: -26, alza: 4, punta: [5, 2] },
-}, "Despedido", "Sale despedido con la masa ondulando, los brazos y las piernas atrás.");
+}, "Despedido", "Sale despedido con la masa ondulando y los brazos atrás.");
 const DESPEDIDO_B: PoseH = con(DESPEDIDO_A, { inc: -20, ancho: 13.5, onda: 3.4, bD: { h: [-2, -28], c: [5, -31], m: [11, -33], tipo: "abierta" } }, "Despedido B", "La masa sigue ondulando mientras vuela.");
 const DESPEDIDO_ESPALDA: PoseH = con(DESPEDIDO_A, { N: [5, -31], cab: [9, -35], inc: 26, capa: [-5, 0] }, "Despedido por la espalda", "Despedido hacia delante, doblado sobre sí mismo.");
 const TUMBADO: PoseH = {
@@ -290,11 +285,11 @@ const AGARRADO_A: PoseH = con(GUARDIA, {
 }, "Agarrado", "Lo tienen agarrado: empuja con las dos manos de masa.");
 const AGARRADO_B: PoseH = con(AGARRADO_A, { N: [-6, -28], cab: [-5, -33], inc: -16, ancho: 13, bD: { h: [-2, -23], c: [-8, -24], m: [-12, -22], tipo: "puno" } }, "Agarrado: tira", "Tira hacia atrás estirándose como un chicle.");
 const AGARRADO_C: PoseH = con(AGARRADO_A, { ancho: 14, onda: 2.4 }, "Agarrado: se retuerce", "Se retuerce intentando escurrirse.");
-const ATRAPADO_A: PoseH = con(AGACHADO, { N: [-4, -22], cab: [-2, -27], inc: -10, cara: { ceno: true }, bD: { h: [0, -15], c: [3, -9], m: [4, -3], tipo: "puno" }, bL: { h: [-3, -15], c: [0, -9], m: [2, -3], tipo: "puno" }, martillo: { ang: 0, cara: 1, una: true, suelto: [8, -3] } }, "Atrapado", "El pie atrapado: tira de la pierna con las dos manos.");
+const ATRAPADO_A: PoseH = con(AGACHADO, { N: [-4, -22], cab: [-2, -27], inc: -10, cara: { ceno: true }, bD: { h: [0, -15], c: [3, -9], m: [4, -3], tipo: "puno" }, bL: { h: [-3, -15], c: [0, -9], m: [2, -3], tipo: "puno" }, martillo: { ang: 0, cara: 1, una: true, suelto: [8, -3] } }, "Atrapado", "La base atrapada: tira de la masa con las dos manos.");
 const ATRAPADO_B: PoseH = con(ATRAPADO_A, { N: [-8, -21], cab: [-6, -25], ancho: 16 }, "Atrapado: tirón", "Tira estirándose hacia atrás.");
 const PARADO: PoseH = con(GOLPEADO_LEVE, { onda: 1 }, "Parado", "Le han parado el golpe: se queda congelado un momento.");
 const COLGADO_A: PoseH = {
-  nombre: "Colgado", texto: "Colgado del borde por una mano, estirado como un chicle, con el martillo en la otra.",
+  aire: true, nombre: "Colgado", texto: "Colgado del borde por una mano, estirado como un chicle, con el martillo en la otra.",
   C: [-2, 6], N: [0, -14], cab: [-3, -16], inc: -30, ancho: 10, cara: { ceno: true },
   bD: { h: [1, -14], c: [4, -22], m: [6, -30], tipo: "agarre" }, bL: { h: [-3, -12], c: [-6, -4], m: [-6, 2], tipo: "agarre" },
   pL: pz([0, 6], [2, 14], [6, 14]), pD: pz([-3, 6], [-3, 15], [1, 15], -1),
@@ -371,7 +366,7 @@ const MAB_SIGUE: PoseH = con(MAB_DA, { N: [8, -18], cab: [12, -21], bD: { h: [6,
 
 /* Fuerte abajo (activo 17-20): el barrigazo. Se estira hacia arriba, se deja caer de barriga y la masa se desparrama a
    los dos lados */
-const BAR_ALZA: PoseH = con(SUBE, { C: [0, -10], N: [1, -40], cab: [4, -46], inc: -6, ancho: 9, cara: { ceno: true }, bD: { h: [2, -36], c: [5, -44], m: [6, -51], tipo: "agarre" }, bL: { h: [-2, -36], c: [-5, -44], m: [-5, -50], tipo: "puno" }, pL: pz([2, -10], [3, -1], [8, 0]), pD: pz([-2, -10], [-3, -1], [2, 0], -1), martillo: { ang: -95, cara: 1, una: true, detras: true }, capa: [0, 4] }, "Barrigazo: se alza", "Se estira de puntillas todo lo alto que puede, con los brazos arriba.");
+const BAR_ALZA: PoseH = con(SUBE, { C: [0, -10], N: [1, -40], cab: [4, -46], inc: -6, ancho: 9, cara: { ceno: true }, bD: { h: [2, -36], c: [5, -44], m: [6, -51], tipo: "agarre" }, bL: { h: [-2, -36], c: [-5, -44], m: [-5, -50], tipo: "puno" }, pL: pz([2, -10], [3, -1], [8, 0]), pD: pz([-2, -10], [-3, -1], [2, 0], -1), martillo: { ang: -95, cara: 1, una: true, detras: true }, capa: [0, 4] }, "Barrigazo: se alza", "Se estira todo lo alto que puede, con los brazos arriba.");
 const BAR_CAE: PoseH = {
   nombre: "Barrigazo: cae", texto: "Se deja caer hacia delante como un árbol, tieso.",
   C: [2, -8], N: [14, -24], cab: [20, -26], inc: 40, ancho: 10, cara: { ceno: true },
@@ -394,7 +389,7 @@ const LAR_ARMA: PoseH = con(AGACHADO, { bL: { h: [0, -15], c: [4, -10], m: [6, -
 const LAR_DA: PoseH = con(GUARDIA, { N: [2, -32], cab: [5, -37], inc: -14, ancho: 10.5, bL: { h: [4, -28], c: [10, -42], m: [13, -56], tipo: "puno" }, bLDelante: true, cara: { ceno: true }, efectos: trazo([13, -50], [14, -62], 2) }, "Puñetazo arriba", "El brazo de masa se estira de golpe hacia arriba.");
 
 /* Medio arriba (activo 9-12): arco del martillo por encima de la cabeza, de delante a atrás */
-const MAR_ARMA: PoseH = con(MED_DA, { N: [4, -28], cab: [8, -33], bD: { h: [4, -23], c: [10, -20], m: [14, -16], tipo: "agarre" }, bL: { h: [2, -24], c: [8, -21], m: [11, -18], tipo: "agarre" }, martillo: { ang: 30, cara: 1 }, efectos: undefined }, "Arco: arma", "Baja el martillo por delante de las rodillas para coger impulso.");
+const MAR_ARMA: PoseH = con(MED_DA, { N: [4, -28], cab: [8, -33], bD: { h: [4, -23], c: [10, -20], m: [14, -16], tipo: "agarre" }, bL: { h: [2, -24], c: [8, -21], m: [11, -18], tipo: "agarre" }, martillo: { ang: 30, cara: 1 }, efectos: undefined }, "Arco: arma", "Baja el martillo por delante de la barriga para coger impulso.");
 const MAR_DA: PoseH = con(MARTILLO_ARRIBA, { N: [1, -37], cab: [5, -42], inc: -6, martillo: { ang: -95, cara: -1, detras: true }, efectos: arcoGolpe([0, -40], 24, 34, -50, -130) }, "Arco", "Sube el martillo por delante y lo pasa por encima de la cabeza.");
 const MAR_SIGUE: PoseH = con(MAR_DA, { N: [-3, -35], cab: [0, -40], inc: -16, bD: { h: [-2, -34], c: [-6, -43], m: [-10, -49], tipo: "agarre" }, bL: { h: [-4, -34], c: [-8, -42], m: [-11, -46], tipo: "agarre" }, martillo: { ang: -150, cara: -1, detras: true }, efectos: undefined }, "Arco: sigue", "El martillo sigue hacia atrás y le arrastra.");
 
@@ -411,13 +406,13 @@ const PANZA_DESLIZA: PoseH = con(BAR_PLAF, {
 }, "Panzada", "Resbala de barriga por el suelo con los puños por delante.");
 
 /* Pulso (Fuerte corriendo, activo 14-17): el brazo se le hincha el triple y suelta un puñetazo enorme */
-const PUL_ARMA: PoseH = con(DERRAPE, { cara: { ceno: true }, bD: { h: [-2, -24], c: [-8, -26], m: [-12, -24], tipo: "puno" }, gordo: 1.6, martillo: { ang: 150, cara: 1, una: true, mano: "L", detras: true }, bL: { h: [-4, -23], c: [-7, -20], m: [-9, -18], tipo: "agarre" } }, "Pulso: frena", "Frena en seco, planta los pies y echa atrás el brazo, que ya empieza a hincharse.");
+const PUL_ARMA: PoseH = con(DERRAPE, { cara: { ceno: true }, bD: { h: [-2, -24], c: [-8, -26], m: [-12, -24], tipo: "puno" }, gordo: 1.6, martillo: { ang: 150, cara: 1, una: true, mano: "L", detras: true }, bL: { h: [-4, -23], c: [-7, -20], m: [-9, -18], tipo: "agarre" } }, "Pulso: frena", "Frena en seco pegando la base al suelo y echa atrás el brazo, que ya empieza a hincharse.");
 const PUL_HINCHA: PoseH = con(PUL_ARMA, { gordo: 2.4, C: [-1, -8], N: [-4, -28], cab: [0, -33], ancho: 13, onda: 1 }, "Pulso: se hincha", "El brazo se le hincha el triple mientras tiembla de fuerza.");
 const PUL_DA: PoseH = con(PUM_DA, { bD: { h: [5, -26], c: [15, -28], m: [26, -29], tipo: "puno" }, bL: { h: [3, -24], c: [-3, -21], m: [-6, -19], tipo: "agarre" }, bLDelante: false, gordo: 2.6, martillo: { ang: 150, cara: 1, una: true, mano: "L", detras: true }, efectos: (g) => { trazo([22, -29], [36, -29], 4)(g); } }, "Pulso", "¡El puñetazo de las apuestas de fuerza! El brazo hinchado sale disparado con todo el peso detrás.");
 const PUL_SIGUE: PoseH = con(PUL_DA, { gordo: 1.6, onda: 2, efectos: undefined }, "Pulso: se deshincha", "El brazo se deshincha poco a poco, temblando.");
 
 /* La burla: se rasca detrás de la oreja con el pie o se sacude como un perro mojado (sin efecto) */
-const RASCA_A: PoseH = con(SENTADO_PERRO, { cab: [1, -32], inc: -22, pD: pz([-4, -4], [2, -18], [5, -24]), sombrero: { ang: -22, punta: [-2, 0] } }, "Burla: se rasca", "Sentado, se rasca detrás de la oreja con el pie, como un perro.");
+const RASCA_A: PoseH = con(SENTADO_PERRO, { patas: true, cab: [1, -32], inc: -22, pD: pz([-4, -4], [2, -18], [5, -24]), sombrero: { ang: -22, punta: [-2, 0] } }, "Burla: se rasca", "Sentado, se rasca detrás de la oreja con el pie, como un perro.");
 const RASCA_B: PoseH = con(RASCA_A, { pD: pz([-4, -4], [1, -16], [4, -21]) }, "Burla: se rasca B", "Y otra vez.");
 const SACUDE_A: PoseH = con(GUARDIA, { N: [-4, -29], cab: [-1, -34], inc: -20, onda: 3.2, ancho: 13.5, martillo: { ang: 0, cara: 1, una: true, suelto: [8, -3] }, bD: { h: [2, -22], c: [-3, -24], m: [-7, -22], tipo: "abierta" }, bL: { h: [-3, -22], c: [-9, -21], m: [-13, -18], tipo: "abierta" }, capa: [5, -3], sombrero: { ang: -24, punta: [5, 0] }, efectos: (g) => gotas(g, [-2, -26], 4, 20) }, "Burla: se sacude", "Se sacude como un perro mojado: la masa se retuerce hacia un lado...");
 const SACUDE_B: PoseH = con(SACUDE_A, { N: [4, -29], cab: [8, -34], inc: 20, bD: { h: [4, -22], c: [10, -24], m: [14, -22], tipo: "abierta" }, bL: { h: [1, -22], c: [6, -21], m: [10, -18], tipo: "abierta" }, capa: [-5, -3], sombrero: { ang: 10, punta: [-5, 0] }, efectos: (g) => gotas(g, [2, -26], 4, 20) }, "Burla: se sacude B", "...y hacia el otro, salpicando gotas.");
@@ -467,19 +462,19 @@ const AAR_DA = A("Martillo arriba", "Lo sube de delante a arriba con los brazos 
 const AAR_SIGUE = A("Martillo arriba: sigue", "El martillo sigue hacia atrás.", { bD: BR([-1, -31], [-5, -40], [-10, -44]), bL: BR([-3, -31], [-7, -39], [-11, -41]), martillo: { ang: -160, cara: -1, detras: true } });
 
 /* Abajo Medio (activo 11-15): martillo en picado, por debajo de los pies */
-const AAB_ARMA = A("Picado: arma", "Sube el martillo por encima de la cabeza, encogiendo las piernas.", { bD: BR([1, -30], [3, -40], [1, -48]), bL: BR([-1, -30], [1, -39], [-1, -45]), martillo: { ang: -100, cara: 1, detras: true }, pL: pz([3, -12], [8, -9], [12, -10]), pD: pz([-3, -12], [1, -8], [5, -8]), cara: { ceno: true } });
-const AAB_DA = A("Picado", "Lo clava hacia abajo entre los pies con los brazos estirados: el hierro por debajo de él.", { C: [0, -16], N: [2, -36], cab: [6, -40], inc: 26, ancho: 11, bD: BR([3, -30], [5, -20], [6, -12]), bL: BR([1, -30], [3, -20], [3, -13]), martillo: { ang: 88, cara: 1 }, pL: pz([3, -16], [9, -12], [13, -14]), pD: pz([-3, -16], [-7, -12], [-4, -10], -1), cara: { ceno: true }, efectos: trazo([7, 4], [7, 14], 3) });
+const AAB_ARMA = A("Picado: arma", "Sube el martillo por encima de la cabeza, encogiéndose.", { bD: BR([1, -30], [3, -40], [1, -48]), bL: BR([-1, -30], [1, -39], [-1, -45]), martillo: { ang: -100, cara: 1, detras: true }, pL: pz([3, -12], [8, -9], [12, -10]), pD: pz([-3, -12], [1, -8], [5, -8]), cara: { ceno: true } });
+const AAB_DA = A("Picado", "Lo clava hacia abajo con los brazos estirados: el hierro por debajo de él.", { C: [0, -16], N: [2, -36], cab: [6, -40], inc: 26, ancho: 11, bD: BR([3, -30], [5, -20], [6, -12]), bL: BR([1, -30], [3, -20], [3, -13]), martillo: { ang: 88, cara: 1 }, pL: pz([3, -16], [9, -12], [13, -14]), pD: pz([-3, -16], [-7, -12], [-4, -10], -1), cara: { ceno: true }, efectos: trazo([7, 4], [7, 14], 3) });
 const AAB_SIGUE = A("Picado: sigue", "El martillo tira de él hacia abajo.", { C: [0, -14], N: [1, -34], cab: [5, -38], inc: 18, bD: BR([3, -28], [5, -19], [5, -11]), bL: BR([1, -28], [3, -19], [2, -12]), martillo: { ang: 95, cara: 1 }, onda: 1 });
 
 /* Ligeros: con el cuerpo */
 /* en los de Ligero el martillo va atrás, colgando de una mano, para que no tape el golpe del cuerpo */
 const ATRAS_UNA = { ang: 150, cara: 1, una: true, detras: true } as const;
 const ANL_ARMA = A("Se infla: encoge", "Se encoge un instante.", { ancho: 10, N: [0, -30], cab: [3, -35], martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]) });
-const ANL_DA = A("Se infla", "Se infla de golpe en todas direcciones, como un globo, con los brazos y las piernas fuera: un empujón de masa.", { ancho: 21, panza: 2, N: [0, -35], cab: [4, -41], bD: BR([6, -25], [15, -26], [21, -25], "abierta"), bL: BR([-6, -25], [-15, -26], [-21, -25], "abierta"), pL: pz([5, -12], [11, -6], [16, -6]), pD: pz([-5, -12], [-11, -6], [-6, -4], -1), martillo: { ang: 0, cara: 1, una: true, suelto: [24, -28] }, efectos: (g) => { vibra(g, [0, -26], 22); } });
+const ANL_DA = A("Se infla", "Se infla de golpe en todas direcciones, como un globo, con los brazos fuera: un empujón de masa.", { ancho: 21, panza: 2, N: [0, -35], cab: [4, -41], bD: BR([6, -25], [15, -26], [21, -25], "abierta"), bL: BR([-6, -25], [-15, -26], [-21, -25], "abierta"), pL: pz([5, -12], [11, -6], [16, -6]), pD: pz([-5, -12], [-11, -6], [-6, -4], -1), martillo: { ang: 0, cara: 1, una: true, suelto: [24, -28] }, efectos: (g) => { vibra(g, [0, -26], 22); } });
 const AAL_DA = A("Puñetazo aéreo", "Un puñetazo de masa hacia delante.", { bL: BR([4, -24], [15, -25], [25, -25], "puno"), bLDelante: true, cara: { ceno: true }, martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]), efectos: trazo([20, -25], [30, -25], 2) });
 const ATL_DA = A("Codazo de masa", "Echa atrás el codo de masa sin mirar.", { bD: BR([-2, -25], [-12, -25], [-19, -23], "puno"), bL: BR([2, -26], [8, -22], [11, -20]), martillo: { ang: 60, cara: 1, una: true, mano: "L" }, efectos: trazo([-16, -24], [-26, -24], 2) });
 const ARL_DA = A("Cabezazo", "Se estira de cabeza hacia arriba: el sombrero por delante.", { N: [1, -36], cab: [3, -43], inc: -20, ancho: 10, martillo: { ang: 110, cara: 1, una: true }, bD: BR([2, -30], [7, -27], [11, -25], "abierta"), bL: BR([-2, -30], [-7, -27], [-11, -25], "abierta"), sombrero: { ang: -6, punta: [0, -4] }, efectos: trazo([2, -66], [2, -76], 2) });
-const ABL_DA = A("Pisotón de rana", "Estira de golpe las dos patas de rana hacia abajo.", { C: [0, -12], martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]), pL: pz([3, -12], [4, -2], [9, -1]), pD: pz([-3, -12], [-3, -2], [2, -1], -1), efectos: trazo([3, 2], [3, 10], 2) });
+const ABL_DA = A("Pisotón de rana", "Saca de golpe dos patas de rana y las estira hacia abajo: las únicas patas que tiene, solo para patear.", { C: [0, -12], patas: true, martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]), pL: pz([3, -12], [4, -2], [9, -1]), pD: pz([-3, -12], [-3, -2], [2, -1], -1), efectos: trazo([3, 2], [3, 10], 2) });
 
 /* Fuertes */
 const MOL_A = A("Molinete", "Hace girar el martillo a su alrededor a dos manos: delante...", { bD: BR([3, -26], [11, -24], [15, -22]), bL: BR([1, -26], [8, -24], [11, -21]), martillo: { ang: 0, cara: 1 }, cara: { ceno: true }, efectos: arcoGolpe([0, -28], 22, 34, 120, 0) });
@@ -502,7 +497,7 @@ const GOLPES_AIRE: Partial<Record<IdGolpe, Clave[]>> = {
   aire_adelante_l: [[0, ma(CUMBRE, ANL_ARMA)], [4, AAL_DA], [8, con(AAL_DA, { efectos: undefined }, "Puñetazo aéreo: sigue")]],
   aire_atras_l: [[0, ma(CUMBRE, ANL_ARMA)], [4, ATL_DA], [8, con(ATL_DA, { efectos: undefined }, "Codazo de masa: sigue")]],
   aire_arriba_l: [[0, ANL_ARMA], [4, ARL_DA], [8, con(ARL_DA, { efectos: undefined }, "Cabezazo: sigue")]],
-  aire_abajo_l: [[0, con(ANL_ARMA, { pL: pz([3, -12], [8, -9], [12, -10]), pD: pz([-3, -12], [1, -8], [5, -8]) })], [5, ABL_DA], [10, con(ABL_DA, { efectos: undefined }, "Pisotón de rana: sigue")]],
+  aire_abajo_l: [[0, con(ANL_ARMA, { patas: true, pL: pz([3, -12], [8, -9], [12, -10]), pD: pz([-3, -12], [1, -8], [5, -8]) })], [5, ABL_DA], [10, con(ABL_DA, { efectos: undefined }, "Pisotón de rana: sigue")]],
   aire_neutro_f: [[0, ANE_ARMA], [10, MOL_A], [13, MOL_B], [16, MOL_C], [19, MOL_D], [22, ma(MOL_D, CUMBRE)], [30, CUMBRE]],
   aire_adelante_f: [[0, AAD_ARMA], [13, AADF_DA], [17, AAD_SIGUE], [26, ma(AAD_SIGUE, CUMBRE)], [34, CUMBRE]],
   aire_atras_f: [[0, ATF_ARMA], [12, ATF_DA], [17, ma(ATF_DA, CUMBRE)], [28, CUMBRE]],
@@ -548,7 +543,7 @@ const HEC_DA: PoseH = con(IMPACTO, { nombre: "Hechizo: martillazo", texto: "Y re
 /* Estirarse hacia arriba (activo 8-14 y 18-20): la recuperación; la masa se estira como un chicle */
 const EST_ENCOGE: PoseH = con(IMPULSO, { cara: { ceno: true } }, "Estirarse: se encoge", "Se aplasta para coger impulso.");
 const EST_ESTIRA: PoseH = {
-  nombre: "Estirarse", texto: "Se estira hacia arriba como un chicle, con el brazo por delante para agarrar lo que toque.",
+  aire: true, nombre: "Estirarse", texto: "Se estira hacia arriba como un chicle, con el brazo por delante para agarrar lo que toque.",
   C: [0, -10], N: [0, -52], cab: [2, -58], inc: -10, ancho: 6.5, cara: { ceno: true },
   // el brazo que agarra pasa por detrás de la cabeza y la mano asoma por encima del sombrero (por delante lo cruzaba)
   bL: BR([1, -50], [3, -70], [4, -88], "abierta"), bD: { h: [-1, -48], c: [-4, -56], m: [-5, -64], tipo: "agarre" },

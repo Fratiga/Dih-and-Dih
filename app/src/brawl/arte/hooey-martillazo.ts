@@ -6,6 +6,7 @@
    Orden de capas: martillo (si va por detrás), capa, brazo lejano, pierna lejana, masa, pierna cercana, cara, cuello
    de la capa, sombrero, martillo (si va por delante), mano lejana sobre el mango y brazo cercano. */
 import { q } from "./torvrena-fuerte.ts";
+import { OY } from "./torvrena.ts";
 import type { Concepto, V } from "./torvrena-fuerte.ts";
 import { lerp, por, rayas, res, sum, uni, polvo } from "./torvrena-fuerte.ts";
 import {
@@ -33,8 +34,11 @@ export interface PoseH {
   sombrero?: { ang?: number; punta?: V; alza?: number };    // inclinación extra (grados), doblez de la punta, separación
   // el martillo: en la mano D (o en la L), a dos manos salvo «una»; ang en grados (del puño a la cabeza)
   martillo?: { ang: number; cara?: number; detras?: boolean; mano?: "D" | "L"; una?: boolean; suelto?: V };
-  panzaLlena?: number;
-  gordo?: number;                                           // el brazo cercano hinchado (el Pulso)                                      // tiene a alguien dentro (Tragar): la barriga se hincha y se le ve la sombra
+  panzaLlena?: number;                                      // tiene a alguien dentro (Tragar): la barriga se hincha y se le ve la sombra
+  gordo?: number;                                           // el brazo cercano hinchado (el Pulso)
+  patas?: boolean;                                          // saca las patas (solo para patear: el usuario, 25-dic-2026, lo quiere como una babosa)
+  ola?: number;                                             // la base de babosa ondula al deslizarse (fase)
+  aire?: boolean;                                           // en el aire: la base es el fondo redondo de una gota, no la base plana
   bLDelante?: boolean;                                      // el brazo lejano pasa por delante del cuerpo (agarrar, cubrirse)
   efectos?: (g: CanvasRenderingContext2D, m: MarcasH) => void;
   fondo?: (g: CanvasRenderingContext2D, m: MarcasH) => void;
@@ -43,6 +47,12 @@ export type MarcasH = { golpe: V; cabezaMartillo: V; boca: V; centro: V };
 
 const Pq = (p: V): V => q(p[0], p[1]);
 
+/* La base de babosa, a ras de suelo en las poses de suelo (la base de la masa a menos de 12 px del suelo) y pegada a
+   la masa en el aire o colgado. y: altura de C en el lienzo */
+function piso(yC: number): number {
+  const y = yC - OY;   // altura en la pose (0 = el suelo)
+  return y > -12 && y < -1 ? OY - 2.8 : yC + 5.5;
+}
 /* Las elipses de la masa para una pose: tronco (a lo largo de C→N), base ancha (sobre los pies) y cabeza con morro */
 export function partesMasa(p: PoseH): { partes: Elipse[]; centro: V; rx: number; ry: number } {
   const C = Pq(p.C), N = Pq(p.N), cab = Pq(p.cab);
@@ -56,6 +66,9 @@ export function partesMasa(p: PoseH): { partes: Elipse[]; centro: V; rx: number;
   const partes: Elipse[] = [
     { c: medio, rx: largo / 2 + 4, ry: ancho, ang, onda: p.onda, fase: 0 },
     { c: sum(C, [0, -3]), rx: ancho + 2.5, ry: 5.5, ang: 0, onda: p.onda ? p.onda * 0.6 : 0, fase: 1.3 },
+    // el pie de babosa: sin patas, la masa se apoya en el suelo con una base plana y ancha (que ondula al deslizarse)
+    p.aire ? { c: sum(C, [1, 1]), rx: ancho * 0.9 + 1, ry: 4.6, ang: 0, onda: p.onda ? p.onda * 0.5 : 0, fase: 0.7 }
+      : { c: [C[0] + 1, piso(C[1])], rx: ancho * 1.05 + 3, ry: 3.4, ang: 0, onda: p.ola !== undefined ? 1.6 : p.onda ? p.onda * 0.5 : 0, fase: p.ola ?? 0.7 },
     { c: cab, rx: 10.5, ry: 8, ang: inc },
     { c: sum(cab, [Math.cos(inc) * 7 + Math.sin(inc) * 1.6, Math.sin(inc) * 7 - Math.cos(inc) * 1.6]), rx: 5.6, ry: 4.2, ang: inc },
   ];
@@ -77,10 +90,10 @@ export function pintarPoseH(g: CanvasRenderingContext2D, p: PoseH, m: MarcasH): 
   if (p.martillo?.detras) mart();
   capaHooey(g, N, C, ry, p.capa ?? [0, 0]);
   if (!p.bLDelante) brazoHooey(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo);
-  piernaHooey(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
+  if (p.patas) piernaHooey(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   masa(g, partes, [sum(centro, [-ry * 0.3, rx * 0.25]), sum(centro, [ry * 0.2, rx * 0.45])]);
   if (p.panzaLlena) panza(g, centro, ry, p.panzaLlena);
-  piernaHooey(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
+  if (p.patas) piernaHooey(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   m.boca = caraHooey(g, cab, inc, p.cara).boca;
   // el cuello de la capa: del broche, bajo el morro, a la nuca
   const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
@@ -136,6 +149,7 @@ export function mezclaH(a: PoseH, b: PoseH, k: number, nombre = `${a.nombre} →
       ? { ...c.martillo!, ang: mAng(a.martillo.ang, b.martillo.ang, k), suelto: a.martillo.suelto && b.martillo.suelto ? mv(a.martillo.suelto, b.martillo.suelto, k) : undefined }
       : c.martillo,
     panzaLlena: mn(a.panzaLlena ?? 0, b.panzaLlena ?? 0, k), gordo: mn(a.gordo ?? 1, b.gordo ?? 1, k),
+    ola: a.ola !== undefined && b.ola !== undefined ? mn(a.ola, b.ola, k) : c.ola,
   };
 }
 
@@ -149,7 +163,7 @@ const enMango = (m: V, ang: number, a: number): V => [m[0] + Math.cos(gr(ang)) *
 const ANG_PREPARA = 162;
 export const PREPARA: PoseH = {
   nombre: "1. Preparación",
-  texto: "Se aplasta como un muelle, con las piernas muy abiertas, y agarra el mango con las dos manos; la cabeza del martillo arrastra por el suelo detrás de él, levantando polvo. Silueta baja y ancha.",
+  texto: "Se aplasta como un muelle, con la base desparramada, y agarra el mango con las dos manos; la cabeza del martillo arrastra por el suelo detrás de él, levantando polvo. Silueta baja y ancha.",
   C: [-1, -7], N: [-5, -24], cab: [-1, -28], inc: -4, ancho: 14, panza: 1.5,
   cara: { ceno: true },
   // el hombro cercano, bajo: así el cuello de la capa se ve pasar por debajo de la cabeza hasta la espalda
@@ -182,7 +196,7 @@ export const CARGA: PoseH = {
 const ANG_IMPACTO = 16;
 export const IMPACTO: PoseH = {
   nombre: "3. Impacto",
-  texto: "Se vuelca entero detrás del martillo y se aplasta contra el golpe: tronco corto y ancho, la pierna de atrás estirada y el hierro clavado de cara en el suelo, con grietas y esquirlas. Silueta larga y plana hacia delante.",
+  texto: "Se vuelca entero detrás del martillo y se aplasta contra el golpe: tronco corto y ancho, la masa estirada hacia atrás y el hierro clavado de cara en el suelo, con grietas y esquirlas. Silueta larga y plana hacia delante.",
   C: [2, -7], N: [13, -21], cab: [20, -22], inc: 18, ancho: 14, panza: 2,
   cara: {},
   bD: { h: [12, -20], c: [17, -16], m: [21, -12], tipo: "agarre" },
