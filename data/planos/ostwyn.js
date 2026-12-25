@@ -112,6 +112,18 @@ window.PLANOS.ostwyn = {
     abandonado: { empeno: 1 }
   },
 
+  // suelo de la maqueta 3D: campo seco, calles empedradas y ennegrecidas por el humo
+  suelo: { calle: "#b8b289", empedrado: "#b8af9b", manzana: "#c8bd9e", camino: "#cfc3a6" },
+  // fauna: cuervos sobre el Alzadero, la horca y las fosas abiertas; bonemares y sabuesos corruptos en los controles y junto a los carros
+  fauna: [
+    { especie: "cuervo", en: "monumento:alzadero", n: 14, radio: 70, alto: 48 },
+    { especie: "cuervo", en: "plaza", n: 8, radio: 40, alto: 32 },
+    { especie: "cuervo", en: "decorados:fosa", n: 1, radio: 14, alto: 14 },
+    { especie: "bonemare", en: "decorados:control", n: 2, radio: 9 },
+    { especie: "sabueso", en: "decorados:control", n: 1, radio: 7 },
+    { especie: "bonemare", en: "decorados:carro", n: 1, radio: 4 }
+  ],
+
   lugares: [
     { id: "palacio", icono: "castillo", en: "castillo", nombre: "Palacio de la Administración",
       texto: "<p>El antiguo palacio del gobernador brurlandés. Ahora gobierna desde aquí la administración de la Unión de Osses. De las torres cuelgan sus estandartes y la puerta la guardan trolls.</p>" },

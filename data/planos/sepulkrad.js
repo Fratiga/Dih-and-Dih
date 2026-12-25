@@ -111,7 +111,16 @@ window.PLANOS.sepulkrad = {
   // la maqueta 3D
   poblacion: { vivos: 0.32, alzados: 0.43, trolls: 0.25, pieles: ["#8a7a5a", "#6e6a4a", "#7a5a4a", "#9a8a6a", "#5f6a58"] },
   ambiente: { niebla: 0xa7aa9c },
-  suelo: { calle: "#cfc8b6", manzana: "#a39b89" },
+  suelo: { calle: "#8e8979", empedrado: "#aaa394", manzana: "#9a9282", camino: "#b3ac9b" },   // fuera, tierra muerta; dentro, losas grises
+  // fauna del bestiario de Osses: budgers volando dentro de la fosa y sobre la ciudad, bonemares en la Plaza de Armas y en las puertas, sabuesos corruptos ante el Trono
+  fauna: [
+    { especie: "budger", en: "sitio:columna", n: 16, radio: 200, alto: -30 },
+    { especie: "budger", en: "sitio:columna", n: 8, radio: 520, alto: 75 },
+    { especie: "bonemare", en: "sitio:plaza:armas", n: 10, radio: 28 },
+    { especie: "bonemare", en: "puertas", n: 2, radio: 8 },
+    { especie: "sabueso", en: "sitio:trono", dy: 14, n: 6, radio: 12 },
+    { especie: "sabueso", en: "puertas", n: 1, radio: 6 }
+  ],
   tonosArboles: [0x9a9686, 0x8a8676, 0xa8a492, 0x7a7668],
   estandarte: { fondo: "#3d3a38", franja: "#9a9486" },
 

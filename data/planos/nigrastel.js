@@ -89,6 +89,15 @@ window.PLANOS.nigrastel = {
   suelo: { calle: "#a4a37c", manzana: "#7f766a", empedrado: "#77716a", camino: "#a39b8c" },   // fuera, hierba seca; dentro, calles de piedra oscura y patios de tierra
   estandarte: { fondo: "#3a0f14", franja: "#c23a3a" },
 
+  // fauna: halcones de los cetreros imperiales sobre la torre, caballos de guerra junto a los campamentos, bueyes de los convoyes en el Foro
+  fauna: [
+    { especie: "halcon", en: "sitio:palacio", n: 7, radio: 90, alto: 150 },
+    { especie: "caballo", x: 330, y: 795, n: 12, radio: 30 },
+    { especie: "caballo", x: 2260, y: 1395, n: 10, radio: 30 },
+    { especie: "caballo", x: 360, y: 1555, n: 8, radio: 26 },
+    { especie: "buey", en: "sitio:plaza:foro", n: 6, radio: 30 }
+  ],
+
   lugares: [
     { id: "palacio", icono: "castillo", en: "sitio:palacio", nombre: "El Palacio de la Corona",
       texto: "<p>Su torre se ve desde cualquier punto de Kretor en un día despejado. Con el humo de las forjas, eso pasa pocas veces al año. Desde aquí gobierna la Corte Imperial.</p>" },

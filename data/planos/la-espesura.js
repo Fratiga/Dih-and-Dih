@@ -58,6 +58,18 @@ window.PLANOS["la-espesura"] = {
     { id: "prado", nombre: "Prados del linde", x: 1600, y: 1600, ancho: 300, fuera: true }
   ],
 
+  // suelo de la maqueta 3D (los prados del linde) y fauna: kelbis en los claros y el prado, conejos, pájaros sobre el bosque
+  suelo: { calle: "#a8ac72" },
+  fauna: [
+    { especie: "kelbi", en: "sitio:viejos", n: 4, radio: 30 },
+    { especie: "kelbi", en: "sitio:quebrados", n: 6, radio: 50 },
+    { especie: "kelbi", x: 1650, y: 1600, n: 8, radio: 110 },
+    { especie: "conejo", x: 900, y: 1610, n: 10, radio: 120 },
+    { especie: "conejo", x: 1950, y: 1560, n: 8, radio: 90 },
+    { especie: "pajaro", x: 1150, y: 650, n: 14, radio: 260, alto: 60 },
+    { especie: "pajaro", x: 800, y: 1000, n: 8, radio: 150, alto: 45 }
+  ],
+
   lugares: [
     // Side B
     { id: "raices", icono: "memorial", en: "sitio:raices", nombre: "Donde yacía la armadura", lado: "B",

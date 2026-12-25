@@ -128,6 +128,9 @@ window.PLANOS.kigan = {
     abandonado: { empeno: 1, taberna: 1 }
   },
 
+  // suelo de la maqueta 3D: campo de hierba seca, calles de piedra clara dentro de la ciudad
+  suelo: { calle: "#c3bf92", empedrado: "#d7cdb7", manzana: "#cdc2a2", camino: "#ddd1b4" },
+
   lugares: [
     // Lugares conocidos (texto y Side desde la ficha de Kigan)
     { id: "castillo-tormentoso", icono: "castillo", en: "castillo", subseccion: "Castillo Tormentoso" },

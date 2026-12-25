@@ -51,6 +51,7 @@ export function construirFosa(ctx) {
   /* ---------------- superficie: manzanas, plazas y pretil ---------------- */
   {
     const m = new Malla().usar("grano"), S = P.suelo || {}, man = color(S.manzana || "#a39b89"), rec = color("#b6a888");
+    if (S.empedrado) { m.usar("empedrado"); anillo(m, F.radio, modelo.rCerco, 0.1, color(S.empedrado), 200); m.usar("grano"); }   // las calles de la ciudad, enlosadas
     for (const z of modelo.manzanas) sectorSuelo(m, z.poly, 0.18, z.recinto ? rec : variar(man, (z.poly[0][0] % 7) * 0.004));
     m.usar("empedrado"); const losa = color("#c3bcac");
     for (const p of modelo.plazas) if (p.poly) sectorSuelo(m, p.poly, 0.24, losa);

@@ -17,8 +17,9 @@ import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
 import { construirRecinto } from "./plano-3d-recinto.js?v=33";
 import { construirBosque } from "./plano-3d-bosque.js?v=3";
 import { construirOcupacion } from "./plano-3d-ocupacion.js?v=5";
-import { construirFosa } from "./plano-3d-fosa.js?v=3";
+import { construirFosa } from "./plano-3d-fosa.js?v=4";
 import { construirAnillos } from "./plano-3d-anillos.js?v=6";
+import { construirFauna } from "./plano-3d-fauna.js?v=2";
 
 const PISO = 3.3;           // metros por piso
 const ALTO_TIERRA = 9;      // la tierra está sobre el mar: el borde son los acantilados
@@ -318,7 +319,9 @@ export function montar(caja, modelo, opciones = {}) {
       m.ang = ang; m.poligono(pl(p.poly), 0.15, tonos[Math.floor(p.tono * tonos.length)]);
     }
     m.ang = 0; m.usar("grano");
-    const urb = color("#ddd0ae");
+    // calles empedradas dentro de la ciudad: el suelo de cada celda urbana, por debajo de las manzanas
+    if (P.suelo && P.suelo.empedrado) { const emp = color(P.suelo.empedrado); m.usar("empedrado"); for (const c of modelo.celdas) if (c.zona === "ciudad" && (c.tierra || c.poly)) m.poligono(pl(c.tierra || c.poly), 0.1, emp); m.usar("grano"); }
+    const urb = color((P.suelo && P.suelo.manzana) || "#ddd0ae");
     for (const c of modelo.celdas) if ((c.zona === "ciudad" || c.zona === "arrabal" || c.zona === "fuera") && c.manzana) m.poligono(pl(c.manzana), 0.2, urb);
     const piedra = color("#e6dbc0");
     m.usar("empedrado");
@@ -433,6 +436,8 @@ export function montar(caja, modelo, opciones = {}) {
   const fosa3d = modelo.tipo === "fosa" ? construirFosa({ THREE, Malla, tejado, color, variar, X, Z, agregar, escena, modelo }) : null;
   /* ---------------- ciudad de anillos: murallas negras, palacio, forjas con humo, obras y campamentos (js/plano-3d-anillos.js) ---------------- */
   const anillos3d = modelo.tipo === "anillos" ? construirAnillos({ THREE, Malla, tejado, color, variar, X, Z, agregar, escena, modelo }) : null;
+  /* ---------------- fauna propia de cada lugar: animales que pacen y aves que vuelan (js/plano-3d-fauna.js) ---------------- */
+  const fauna = P.fauna ? construirFauna({ THREE, X, Z, escena, modelo, altura }) : null;
 
   /* ---------------- castillo antiguo (solo planos sin recinto real) ---------------- */
   if (!real && modelo.fortaleza && modelo.fortaleza.recinto && modelo.fortaleza.recinto.length >= 3) {
@@ -839,13 +844,19 @@ export function montar(caja, modelo, opciones = {}) {
 
   /* ---------------- dibujo bajo demanda ---------------- */
   let pedido = false, vivo = true, aLaVista = true, conVida = true, bucle = 0, ultimo = 0;
-  function quiereVida() { return !!vida && conVida && vivo && aLaVista && !document.hidden && orb.radio < VIDA_RADIO; }
+  // la gente solo de cerca; los animales (sobre todo las aves) también un poco más lejos
+  const FAUNA_RADIO = 1800;
+  function despierto() { return conVida && vivo && aLaVista && !document.hidden; }
+  function quiereVida() { return !!vida && despierto() && orb.radio < VIDA_RADIO; }
+  function quiereFauna() { return !!fauna && despierto() && orb.radio < FAUNA_RADIO; }
   function latido(t) {
     bucle = 0;
-    const extras = [recinto, fosa3d].filter(Boolean);
-    if (!quiereVida()) { if (vida && vida.grupo.visible) { vida.grupo.visible = false; for (const x of extras) x.grupo.visible = false; pedir(); } return; }
-    if (!vida.grupo.visible) { vida.grupo.visible = true; for (const x of extras) x.grupo.visible = true; ultimo = t; }
-    if (t - ultimo >= 50) { const dt = Math.min(0.2, (t - ultimo) / 1000); vida.actualizar(dt); for (const x of extras) x.actualizar(dt); ultimo = t; dibujar(); }
+    const extras = [recinto, fosa3d].filter(Boolean), gente = quiereVida(), animales = quiereFauna();
+    if (!gente && vida && vida.grupo.visible) { vida.grupo.visible = false; for (const x of extras) x.grupo.visible = false; pedir(); }
+    if (!gente && !animales) return;
+    if (gente && !vida.grupo.visible) { vida.grupo.visible = true; for (const x of extras) x.grupo.visible = true; ultimo = t; }
+    if (!ultimo) ultimo = t;
+    if (t - ultimo >= 50) { const dt = Math.min(0.2, (t - ultimo) / 1000); if (gente) { vida.actualizar(dt); for (const x of extras) x.actualizar(dt); } if (animales) fauna.actualizar(dt); ultimo = t; dibujar(); }
     bucle = requestAnimationFrame(latido);
   }
   function despertar() { if (!bucle && vivo) bucle = requestAnimationFrame(latido); }
