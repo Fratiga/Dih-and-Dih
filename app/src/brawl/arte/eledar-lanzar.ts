@@ -133,7 +133,7 @@ export const LANZA: PoseE = {
   pL: pz([5, -25], [15, -1], [21, 0]), pD: pz([-1, -25], [-16, -2], [-12, 0]),
   vuelo: [-6, -3],
   carta: { p: [42, -48], ang: 0, brillo: 1 },
-  efectos: (g, m) => estelaCarta(g, [m.mano[0] + 4, m.mano[1]], [m.carta[0] - 5, m.carta[1]], "bastos"),
+  efectos: (g, m) => estelaCarta(g, [m.carta[0] - 16, m.carta[1]], [m.carta[0] - 5, m.carta[1]], "bastos"),
 };
 
 /* 4. Remate: abierta, en uve. Se vuelve de nuevo hacia el público: alza el brazo de lanzar por detrás, con los dedos
@@ -153,5 +153,75 @@ export const REMATE: PoseE = {
   efectos: (g, m) => destellos(g, m.mano, "bastos"),
 };
 
+/* La guardia: de tres cuartos, el mazo pegado al pecho y la otra mano suelta junto a la cadera, sonriendo. De ella sale
+   el golpe y a ella vuelve */
+export const GUARDIA: PoseE = {
+  nombre: "Guardia",
+  texto: "De tres cuartos, con el mazo pegado al pecho y la otra mano suelta junto a la cadera, sonriendo.",
+  C: [0, -27], W: [0, -37.5], N: [1, -47.5], cab: [2, -56], inc: 0, vista: 0.85,
+  cara: { boca: "sonrisa" },
+  bL: { h: [6, -46], c: [8, -40], m: [3, -39], tipo: "mazo", ang: -80 },
+  bD: { h: [-5, -46], c: [-6, -38], m: [-4, -31], tipo: "puno" },
+  pL: pz([3, -27], [7, -1], [12, 0]), pD: pz([-3, -27], [-5, -1], [0, 0]),
+  bLDelante: true,
+};
+
 export const CLAVES_ELEDAR: PoseE[] = [SACA, ARMA, LANZA, REMATE];
+
+/* ---------- La secuencia: intermedios y temporización (60 fotogramas por segundo) ----------
+   Saca 0-8 (dos intermedios desde la guardia; la carta gira entre los dedos), Arma 9-13 (dos intermedios; se enrosca un
+   píxel más cada fotograma), Lanza 14-17 (suelta: la carta sale a 8 px por fotograma con su estela), Remate 18-27 (un
+   intermedio; destellos que giran y respira) y vuelta a la guardia 28-33. En el juego, la carta (el proyectil) sale en
+   el fotograma 14. Los intermedios van más cerca del destino: el movimiento arranca rápido y llega seco. */
+export const SUELTA = 14, TOTAL_LANZAR = 34;
+export interface FotogramaE { pose: PoseE; fase: string; efectos?: (g: CanvasRenderingContext2D, m: MarcasE) => void }
+const desplaza = (p: PoseE, dx: number, dy: number): PoseE => {
+  const m = (v: V): V => [v[0] + dx, v[1] + dy];
+  return { ...p, N: m(p.N), cab: m(p.cab), W: [p.W[0] + dx / 2, p.W[1] + dy / 2], bL: { ...p.bL, h: m(p.bL.h), c: m(p.bL.c), m: m(p.bL.m) }, bD: { ...p.bD, h: m(p.bD.h), c: m(p.bD.c), m: m(p.bD.m) } };
+};
+export function fotogramaLanzar(t: number, palo: Palo = "bastos"): FotogramaE | null {
+  const con = (p: PoseE): PoseE => ({ ...p, palo });
+  if (t < 0 || t >= TOTAL_LANZAR) return null;
+  if (t <= 0) return { pose: con(GUARDIA), fase: "guardia" };
+  if (t <= 1) return { pose: con(mezclaE(GUARDIA, SACA, 0.4, "Saca (paso)")), fase: "saca" };
+  if (t <= 2) return { pose: con(mezclaE(GUARDIA, SACA, 0.8, "Saca (paso)")), fase: "saca" };
+  if (t <= 8) {
+    // la carta gira entre los dedos: cambia de ángulo cada dos fotogramas
+    const ang = [-95, -78, -95, -112][(t >> 1) & 3];
+    return { pose: con({ ...SACA, bD: { ...SACA.bD, ang } }), fase: "saca", efectos: (g, m) => destellos(g, [m.mano[0], m.mano[1] - 6], palo) };
+  }
+  if (t <= 9) return { pose: con(mezclaE(SACA, ARMA, 0.4, "Arma (paso)")), fase: "arma" };
+  if (t <= 10) return { pose: con(mezclaE(SACA, ARMA, 0.8, "Arma (paso)")), fase: "arma" };
+  if (t <= 13) return { pose: con(desplaza(ARMA, -(t - 11), 0)), fase: "arma" };            // se enrosca como un muelle
+  if (t <= 17) {
+    // suelta: la carta vuela a 8 px por fotograma desde la mano, con la estela de su palo
+    const cx = 34 + (t - SUELTA) * 8;
+    const pose = con({ ...LANZA, carta: cx < 60 ? { p: [cx, -48], ang: 0, brillo: 1 } : undefined });
+    // la estela, corta y solo detrás de la carta (de la mano a la carta parecía un palo de billar)
+    return { pose, fase: "lanza", efectos: (g, m) => { if (cx < 60) estelaCarta(g, [Math.max(m.mano[0] + 3, m.carta[0] - 16), m.carta[1]], [m.carta[0] - 5, m.carta[1]], palo); } };
+  }
+  if (t <= 18) return { pose: con(mezclaE(LANZA, REMATE, 0.7, "Remate (paso)")), fase: "remate" };
+  if (t <= 27) {
+    // el «¡tachán!»: los destellos giran alrededor de la mano y respira (un píxel)
+    const giro = (t - 19) % 4;
+    const p = desplaza(REMATE, 0, t >= 23 ? -1 : 0);
+    return { pose: con(p), fase: "remate", efectos: (g, m) => destellos(g, [m.mano[0] + [0, 1, 0, -1][giro], m.mano[1] + [-1, 0, 1, 0][giro]], palo) };
+  }
+  if (t <= 30) return { pose: con(mezclaE(REMATE, GUARDIA, 0.45, "Vuelve")), fase: "vuelve" };
+  return { pose: con(mezclaE(REMATE, GUARDIA, 0.85, "Vuelve")), fase: "vuelve" };
+}
+/* La demostración, para revisar: guardia, el golpe entero con cada palo y guardia otra vez */
+export function demostracionE(): FotogramaE[] {
+  const fs: FotogramaE[] = [];
+  for (let t = 0; t < 10; t++) fs.push({ pose: GUARDIA, fase: "guardia" });
+  for (const palo of ["bastos", "copas"] as Palo[]) {
+    for (let t = 0; t < TOTAL_LANZAR; t++) fs.push(fotogramaLanzar(t, palo)!);
+    for (let t = 0; t < 8; t++) fs.push({ pose: { ...GUARDIA, palo }, fase: "guardia" });
+  }
+  return fs;
+}
+export function conceptoDeFotogramaE(f: FotogramaE): Concepto {
+  const m: MarcasE = { mano: [0, 0], carta: [0, 0], boca: [0, 0] };
+  return { nombre: f.pose.nombre, texto: f.fase, cuerpo: (g) => pintarPoseE(g, f.pose, m), efectos: f.efectos && ((g) => f.efectos!(g, m)) };
+}
 export const CONCEPTOS_ELEDAR: Concepto[] = CLAVES_ELEDAR.map(conceptoE);

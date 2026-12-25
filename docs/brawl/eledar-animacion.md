@@ -88,5 +88,27 @@ Novena ronda (25-dic-2026): «sigue sin parecerse». Esta vez reduje tu ilustrac
 - **El pelo** se peina hacia atrás, hacia la oreja, y por ese lado baja hasta la mejilla y sobresale con unas puntas por detrás.
 - **Un mechón** baja por el centro de la frente hasta el ojo cercano.
 
-Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego y, después, el repertorio por bloques.
+Estado (25-dic-2026): las cuatro poses, aprobadas por el usuario («adelante»).
+
+## 3. Intermedios y temporización
+
+Las poses son datos (puntos del cuerpo) y los intermedios salen de mezclarlas (`mezclaE` en `arte/eledar-lanzar.ts`), como en Cassius. Los intermedios van más cerca del destino: el movimiento arranca rápido y llega seco. Fotogramas a 60 por segundo, 34 en total:
+
+| Tramo | Fotogramas | Dibujos |
+|---|---|---|
+| Saca | 0-8 | dos intermedios desde la guardia (1-2); saca la carta y la hace girar entre los dedos, cambiando de ángulo cada dos fotogramas, con destellos (3-8) |
+| Arma | 9-13 | dos intermedios (9-10); se enrosca un píxel más en cada fotograma, como un muelle (11-13) |
+| Lanza | 14-17 | la suelta en el 14 (en el juego, el proyectil sale ahí): la carta vuela a 8 px por fotograma con una estela corta del color de su palo, y el brazo se queda estirado |
+| Remate | 18-27 | un intermedio (18); el «¡tachán!», con los destellos girando alrededor de la mano y respirando un píxel (19-27) |
+| Vuelta | 28-33 | dos intermedios de vuelta a la guardia |
+
+El paso de «Arma» a «Lanza» es de un solo fotograma: es el latigazo, seco a propósito.
+
+![La secuencia completa](referencias/eledar-lanzar.gif)
+
+*Guardia, el golpe con una carta de Bastos, guardia, el golpe con una de Copas y guardia.*
+
+La estela iba de la mano a la carta y parecía un palo de billar. Ahora es corta y va solo detrás de la carta.
+
+Pendiente de tu aprobación. Después, el repertorio entero.
 
