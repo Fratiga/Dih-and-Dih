@@ -40,6 +40,46 @@ export interface CaraEledar {
   boca?: "sonrisa" | "abierta" | "seria";
   ojo?: "abierto" | "guino" | "cerrado";
 }
+/* El pelo, fila a fila: [y, tramos [x desde, x hasta, color]], con o el pelo, s su sombra y l su luz (las luces en
+   arco siguen las ondas). Coordenadas desde el centro de la cara, mirando a la derecha */
+type FilaPelo = [number, [number, number, "o" | "s" | "l"][]];
+const PELO_TRES: FilaPelo[] = [
+  // con una fila menos de alto que la primera versión (se iba a tupé) y el gancho fino
+  [-13, [[-4, -3, "o"], [0, 2, "o"]]],                                          // dos rizos arriba
+  [-12, [[-6, 5, "o"], [-4, -3, "l"], [1, 2, "l"]]],
+  [-11, [[-8, 7, "o"], [-6, -5, "l"], [4, 5, "l"], [-1, -1, "s"]]],
+  [-10, [[-8, 8, "o"], [0, 2, "l"]]],                                           // el mechón grande sale de la raya
+  [-9, [[-9, 8, "o"], [3, 5, "l"], [-3, -3, "s"]]],
+  [-8, [[-9, 8, "o"], [6, 7, "l"], [-1, 0, "s"]]],
+  [-7, [[-9, -4, "o"], [0, 8, "o"], [1, 4, "s"]]],                              // la sombra bajo el mechón
+  [-6, [[-9, -4, "o"], [6, 7, "o"]]],                                           // el gancho baja por delante
+  [-5, [[-9, -4, "o"], [7, 7, "o"]]],
+  [-4, [[-9, -5, "o"], [6, 6, "o"]]],                                           // la punta del gancho, sobre la ceja
+  [-3, [[-9, -5, "o"]]],
+  [-2, [[-10, -6, "o"], [-5, -5, "o"]]],                                        // el mechón de la sien
+  [-1, [[-9, -6, "o"]]],
+  [0, [[-9, -7, "o"]]],
+  [1, [[-8, -7, "o"]]],                                                         // puntas de la nuca
+  [2, [[-8, -8, "o"]]],
+];
+const PELO_PERFIL: FilaPelo[] = [
+  [-13, [[-4, -3, "o"], [0, 2, "o"]]],
+  [-12, [[-7, 5, "o"], [-4, -3, "l"], [1, 2, "l"]]],
+  [-11, [[-9, 7, "o"], [-7, -6, "l"], [4, 5, "l"], [-1, -1, "s"]]],
+  [-10, [[-9, 8, "o"], [0, 2, "l"]]],
+  [-9, [[-9, 8, "o"], [3, 5, "l"], [-4, -4, "s"]]],
+  [-8, [[-9, 9, "o"], [6, 7, "l"], [-2, -1, "s"]]],
+  [-7, [[-9, -2, "o"], [1, 9, "o"], [2, 5, "s"]]],
+  [-6, [[-9, -3, "o"], [7, 8, "o"]]],
+  [-5, [[-9, -3, "o"], [8, 8, "o"]]],
+  [-4, [[-9, -4, "o"], [7, 7, "o"]]],
+  [-3, [[-9, -4, "o"]]],
+  [-2, [[-10, -5, "o"]]],
+  [-1, [[-9, -5, "o"]]],
+  [0, [[-9, -6, "o"]]],
+  [1, [[-8, -7, "o"]]],
+  [2, [[-8, -8, "o"]]],
+];
 let lienzoCabE: CanvasRenderingContext2D | null = null;
 export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraEledar = {}, vista = 0): { boca: V } {
   if (!lienzoCabE) { const c = document.createElement("canvas"); c.width = 48; c.height = 48; lienzoCabE = c.getContext("2d")!; }
@@ -47,6 +87,10 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
   h.clearRect(0, 0, 48, 48);
   const R = (x: number, y: number, w: number, hh: number, c: string) => rect(h, X + x, Y + y, w, hh, c);
   const tres = vista >= 0.5;
+  const pelo = (filas: FilaPelo[]) => {
+    const color = { o: ELE.pelo, s: ELE.peloS, l: ELE.peloL };
+    for (const [y, tramos] of filas) for (const [x0, x1, c] of tramos) R(x0, y, x1 - x0 + 1, 1, color[c]);
+  };
   const ojoAbierto = (x: number, i: number) => {
     const guino = cara.ojo === "guino" && i === 0, cerrado = cara.ojo === "cerrado";
     if (guino || cerrado) { R(x - 1, -1, 1, 1, ELE.ojoS); R(x, -2, 2, 1, ELE.ojoS); R(x + 2, -1, 1, 1, ELE.ojoS); return; }
@@ -70,15 +114,9 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
     ojoAbierto(-2, 0); ojoAbierto(3, 1);
     R(-3, -4, 3, 1, ELE.pelo); R(3, -4, 3, 1, ELE.pelo); R(5, -5, 1, 1, ELE.pelo);   // cejas, la de delante levantada
     boca(0);
-    // el pelo: volumen arriba peinado hacia atrás, remolino sobre la frente, la nuca corta con puntas
-    R(-4, -12, 8, 1, ELE.pelo); R(-6, -11, 12, 1, ELE.pelo); R(-7, -10, 15, 3, ELE.pelo); R(-7, -7, 16, 1, ELE.pelo);
-    R(-8, -9, 2, 9, ELE.pelo); R(-9, -6, 1, 5, ELE.pelo); R(-8, 0, 1, 2, ELE.pelo);
-    R(-6, -6, 4, 1, ELE.pelo); R(-6, -5, 2, 2, ELE.pelo);        // el pelo sobre la sien
-    R(1, -6, 4, 1, ELE.pelo); R(2, -5, 2, 1, ELE.pelo); R(3, -4, 1, 1, ELE.peloS);   // el mechón, en dos puntas
-    R(0, -5, 1, 1, ELE.pelo);
-    R(8, -9, 1, 2, ELE.pelo);                                    // el remolino sobresale por delante
-    R(-3, -11, 5, 1, ELE.peloL); R(-6, -9, 4, 1, ELE.peloL); R(1, -9, 4, 1, ELE.peloL);
-    R(-1, -7, 6, 1, ELE.peloS);
+    // el pelo, de las referencias del usuario (24-dic-2026): ondulado y con volumen, el mechón grande que sale de la raya,
+    // cruza la frente y se curva en gancho por delante, un mechón sobre la sien y la nuca corta con puntas
+    pelo(PELO_TRES);
     // la oreja de elfo, larga y en punta hacia atrás y arriba, por encima del pelo
     poligono(h, [[X - 5, Y - 2], [X - 5, Y + 2], [X - 8, Y + 1], [X - 14, Y - 7], [X - 9, Y - 3]], ELE.piel);
     linea(h, X - 6, Y, X - 11, Y - 5, ELE.pielS, 1);
@@ -91,14 +129,7 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
     ojoAbierto(3, 0);
     R(2, -4, 3, 1, ELE.pelo);
     boca(3);
-    R(-5, -12, 10, 1, ELE.pelo); R(-7, -11, 13, 1, ELE.pelo); R(-8, -10, 15, 3, ELE.pelo); R(-8, -7, 14, 1, ELE.pelo);
-    // la nuca, corta (con más pelo, de perfil hacía casco)
-    R(-8, -9, 6, 9, ELE.pelo); R(-9, -6, 1, 4, ELE.pelo); R(-8, 0, 2, 1, ELE.pelo);
-    R(3, -6, 4, 1, ELE.pelo); R(4, -5, 2, 1, ELE.pelo); R(5, -4, 1, 1, ELE.peloS);    // el mechón
-    R(7, -9, 1, 2, ELE.pelo);
-    R(-5, -11, 6, 1, ELE.peloL); R(-8, -9, 5, 1, ELE.peloL); R(1, -9, 4, 1, ELE.peloL);
-    R(-6, -4, 1, 4, ELE.peloL);
-    R(0, -7, 6, 1, ELE.peloS);
+    pelo(PELO_PERFIL);
     poligono(h, [[X - 3, Y - 2], [X - 3, Y + 2], [X - 6, Y + 1], [X - 12, Y - 7], [X - 7, Y - 3]], ELE.piel);
     linea(h, X - 4, Y, X - 9, Y - 5, ELE.pielS, 1);
   }

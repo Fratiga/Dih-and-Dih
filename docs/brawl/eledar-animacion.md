@@ -70,5 +70,12 @@ Sexta ronda (24-dic-2026): «se ve re deforme aún». El fallo era de construcci
 - **De perfil:** con su nariz, su barbilla y la nuca corta.
 - **En las dos:** el pelo con volumen, el remolino que sobresale y el mechón en dos puntas, y la oreja larga de elfo por encima del pelo.
 
+Séptima ronda (24-dic-2026): el pelo, con las referencias que mandaste (seis dibujos suyos). La cara se queda como estaba. Lo que comparten las referencias y ahora tiene, dibujado fila a fila en las dos vistas:
+- **Ondulado y con volumen:** dos rizos en el contorno de arriba y luces en arco que siguen las ondas.
+- **El mechón grande:** sale de la raya, cruza la frente, con su luz por encima y su sombra debajo, y se curva en gancho por delante, por encima de la ceja sin taparla.
+- **Un mechón sobre la sien** y **la nuca corta, con puntas.**
+
+La primera prueba se iba a tupé y alargaba la cabeza; quedó una fila más baja, con el gancho fino.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego y, después, el repertorio por bloques.
 
