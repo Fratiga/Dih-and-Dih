@@ -126,6 +126,7 @@ export class Malla {
 /* Lo que recibe cada escenario para construirse */
 export interface Contexto {
   escena: THREE.Scene;
+  calidad: number;          // resolución del 3D respecto a 640×360 (las partículas miden su tamaño en píxeles del lienzo)
   def: DefEscenario;
   tx: Texturas;
   mat: Record<string, THREE.Material>;
@@ -143,7 +144,7 @@ export type ConstruirEscenario = (ctx: Contexto) => void;
 
 export class Fondo3D {
   readonly lienzo: HTMLCanvasElement;
-  private renderer: THREE.WebGLRenderer;
+  readonly renderer: THREE.WebGLRenderer;
   private escena = new THREE.Scene();
   private camara: THREE.PerspectiveCamera;
   private anims: ((t: number, dt: number) => void)[] = [];
@@ -174,7 +175,7 @@ export class Fondo3D {
       mat[k] = m;
     }
     const ctx: Contexto = {
-      escena: this.escena, def, tx, mat,
+      escena: this.escena, def, tx, mat, calidad,
       agregar: (m, padre2) => {
         if (m.vacia()) return null;
         const { geo, claves } = m.geometria();
@@ -201,12 +202,17 @@ export class Fondo3D {
   }
 
   /* Cada fotograma de Phaser: la cámara sigue el desplazamiento de la de Phaser (y su sacudida) */
+  /* Rendimiento: con la cámara quieta, el ambiente se dibuja a 30 fotogramas por segundo como mucho.
+     Si la cámara se mueve o tiembla, se dibuja enseguida para no desfasarse de los luchadores. */
   dibujar(scrollX: number, scrollY = 0, ox = 0, oy = 0): void {
     const ahora = performance.now();
+    const cx = ANCHO / 2 + scrollX + ox, cy = -ALTO / 2 - scrollY - oy + this.alto;
+    const movida = cx !== this.camara.position.x || cy !== this.camara.position.y;
+    if (!movida && this.ultimo && ahora - this.ultimo < 1000 / 30 - 1) return;
     const dt = this.ultimo ? Math.min(0.1, (ahora - this.ultimo) / 1000) : 1 / 60;
     this.ultimo = ahora; this.t += dt;
     for (const f of this.anims) f(this.t, dt);
-    this.camara.position.set(ANCHO / 2 + scrollX + ox, -ALTO / 2 - scrollY - oy + this.alto, DIST);
+    this.camara.position.set(cx, cy, DIST);
     this.renderer.render(this.escena, this.camara);
   }
 
@@ -225,3 +231,57 @@ export class Fondo3D {
     this.lienzo.remove();
   }
 }
+
+/* ---------- Partículas: cientos de llamas, bocanadas o pájaros en una sola llamada de dibujo ----------
+   Cada partícula tiene posición, tamaño (en unidades del mundo), transparencia y fotograma (la textura
+   es una tira de «cuadros» fotogramas cuadrados). Se ven como cuadrados de cara a la cámara, con la
+   misma niebla que la escena. El que las usa rellena los arrays y llama a «actualizar». */
+export class Particulas {
+  readonly puntos: THREE.Points;
+  readonly pos: Float32Array; readonly tam: Float32Array; readonly alfa: Float32Array; readonly cuadro: Float32Array;
+  private geo = new THREE.BufferGeometry();
+  constructor(readonly n: number, mapa: THREE.Texture, cuadros = 1, opciones: { niebla?: THREE.Fog | null; altoPx?: number; fov?: number } = {}) {
+    this.pos = new Float32Array(n * 3); this.tam = new Float32Array(n); this.alfa = new Float32Array(n); this.cuadro = new Float32Array(n);
+    this.geo.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
+    this.geo.setAttribute("tam", new THREE.BufferAttribute(this.tam, 1));
+    this.geo.setAttribute("alfa", new THREE.BufferAttribute(this.alfa, 1));
+    this.geo.setAttribute("cuadro", new THREE.BufferAttribute(this.cuadro, 1));
+    const f = opciones.niebla ?? null, alto = opciones.altoPx ?? ALTO, fov = opciones.fov ?? FOV;
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: {
+        mapa: { value: mapa }, cuadros: { value: cuadros },
+        escala: { value: (alto / 2) / Math.tan((fov / 2) * Math.PI / 180) },
+        colNiebla: { value: f ? f.color.clone() : new THREE.Color(0) }, cerca: { value: f ? f.near : 1e9 }, lejos: { value: f ? f.far : 2e9 },
+      },
+      vertexShader: `
+        attribute float tam; attribute float alfa; attribute float cuadro;
+        uniform float escala; uniform float cerca; uniform float lejos;
+        varying float vAlfa; varying float vCuadro; varying float vNiebla;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = tam * escala / max(1.0, -mv.z);
+          vAlfa = alfa; vCuadro = cuadro; vNiebla = smoothstep(cerca, lejos, -mv.z);
+        }`,
+      fragmentShader: `
+        uniform sampler2D mapa; uniform float cuadros; uniform vec3 colNiebla;
+        varying float vAlfa; varying float vCuadro; varying float vNiebla;
+        void main() {
+          vec4 c = texture2D(mapa, vec2((gl_PointCoord.x + vCuadro) / cuadros, 1.0 - gl_PointCoord.y));
+          c.a *= vAlfa;
+          if (c.a < 0.03) discard;
+          c.rgb = mix(c.rgb, colNiebla, vNiebla);
+          gl_FragColor = c;
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.puntos = new THREE.Points(this.geo, mat);
+    this.puntos.frustumCulled = false;
+  }
+  actualizar(): void {
+    for (const k of ["position", "tam", "alfa", "cuadro"]) (this.geo.attributes[k] as THREE.BufferAttribute).needsUpdate = true;
+  }
+}
+

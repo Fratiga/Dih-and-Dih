@@ -12,7 +12,7 @@
      cada cierto tiempo y escupe fuego sobre la ciudad.
    Nada de esto tapa a los luchadores: el lienzo 3D va entero por debajo del de Phaser. */
 import * as THREE from "three";
-import { Malla } from "./motor.ts";
+import { ALTO, Malla, Particulas } from "./motor.ts";
 import type { Contexto } from "./motor.ts";
 
 const C = (h: number) => new THREE.Color(h);
@@ -167,10 +167,11 @@ export function construirAtalaya(ctx: Contexto): void {
       g.fillRect(7, 6, 2, 12); g.fillRect(4, 9, 8, 2);
     });
     const mat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
+    const mastiles = new Malla().usar("liso");
     for (const p of estandartes) {
       const g = new THREE.PlaneGeometry(150, 90, 6, 1); g.translate(75, -45, 0);
       const m = new THREE.Mesh(g, mat); m.position.copy(p); m.position.y += 8; escena.add(m);
-      const mastil = new Malla().usar("liso").caja(-3, 0, -3, 3, 110, 3, C(0x3a2a20)); const ms = ctx.agregar(mastil); ms?.position.set(p.x, p.y - 100, p.z);
+      mastiles.caja(p.x - 3, p.y - 100, p.z - 3, p.x + 3, p.y + 10, p.z + 3, C(0x3a2a20));
       const base = g.attributes.position.array.slice() as Float32Array, fase = r() * 6;
       ctx.animar((t) => {
         const a = g.attributes.position as THREE.BufferAttribute;
@@ -178,6 +179,7 @@ export function construirAtalaya(ctx: Contexto): void {
         a.needsUpdate = true;
       });
     }
+    ctx.agregar(mastiles);
   }
 
   /* ---------- Kigan ardiendo, a los pies del castillo ---------- */
@@ -232,8 +234,6 @@ export function construirAtalaya(ctx: Contexto): void {
   }
 
   /* ---------- fuego, humo, pavesas y antorchas ---------- */
-  const fotogramas = (pintar: (g: CanvasRenderingContext2D, f: number) => void, w: number, h: number, n: number) =>
-    Array.from({ length: n }, (_, f) => ctx.lienzo(w, h, (g) => pintar(g, f)));
   const llama = (g: CanvasRenderingContext2D, f: number) => {
     const rr = azar(90 + f);
     const capas: [string, number][] = [["#7a1c10", 1], ["#d8461c", 0.78], ["#f5a030", 0.52], ["#ffe6a0", 0.26]];
@@ -245,28 +245,30 @@ export function construirAtalaya(ctx: Contexto): void {
       }
     }
   };
-  const texLlama = fotogramas(llama, 16, 24, 4);
-  const matsLlama = texLlama.map((t) => new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: true }));
-  const llamas: { s: THREE.Sprite; fase: number }[] = [];
-  const ponerLlama = (p: THREE.Vector3, tam: number) => {
-    const s = new THREE.Sprite(matsLlama[0]); s.center.set(0.5, 0); s.position.copy(p); s.scale.set(tam * 0.66, tam, 1);
-    escena.add(s); llamas.push({ s, fase: Math.floor(r() * 4) });
-  };
-  for (const p of fuegos) ponerLlama(p, 70 + r() * 80);
-  // antorchas en la atalaya: en los postes de los andamios y a los lados del torreón
-  const puntosAntorcha: THREE.Vector3[] = [];
-  for (const p of laterales) puntosAntorcha.push(new THREE.Vector3(p.x + 8, Y(p.y) + 26, -38), new THREE.Vector3(p.x + p.w - 8, Y(p.y) + 26, -38));
-  puntosAntorcha.push(new THREE.Vector3(alta.x + 4, suelo + 60, -42), new THREE.Vector3(alta.x + alta.w - 4, suelo + 60, -42));
-  for (const p of puntosAntorcha) {
-    const m = new Malla().usar("liso").caja(-2, -14, -2, 2, 0, 2, C(0x2a1a12)); const me = ctx.agregar(m); me?.position.copy(p);
-    ponerLlama(p, 16);
-  }
+  // todas las llamas (incendios y antorchas) en un solo sistema de partículas: una llamada de dibujo.
+  // La tira tiene 4 fotogramas cuadrados de 24×24 con la llama de 16 de ancho en el centro.
+  const tiraLlama = ctx.lienzo(96, 24, (g) => { for (let f = 0; f < 4; f++) { g.save(); g.translate(f * 24 + 4, 0); llama(g, f); g.restore(); } });
+  const teas: THREE.Vector3[] = [];
+  for (const p of laterales) teas.push(new THREE.Vector3(p.x + 8, Y(p.y) + 26, -38), new THREE.Vector3(p.x + p.w - 8, Y(p.y) + 26, -38));
+  teas.push(new THREE.Vector3(alta.x + 4, suelo + 60, -42), new THREE.Vector3(alta.x + alta.w - 4, suelo + 60, -42));
+  const mangos = new Malla().usar("liso");
+  for (const p of teas) mangos.caja(p.x - 2, p.y - 14, p.z - 2, p.x + 2, p.y, p.z + 2, C(0x2a1a12));
+  ctx.agregar(mangos);
+  const llamas = [...fuegos.map((p) => ({ p, tam: 70 + r() * 80 })), ...teas.map((p) => ({ p, tam: 16 }))];
+  const fases = llamas.map(() => Math.floor(r() * 4));
+  const fuego = new Particulas(llamas.length, tiraLlama, 4, { niebla: escena.fog as THREE.Fog, altoPx: ALTO * ctx.calidad });
+  llamas.forEach((l, i) => { fuego.pos[i * 3] = l.p.x; fuego.pos[i * 3 + 1] = l.p.y + l.tam / 2; fuego.pos[i * 3 + 2] = l.p.z; fuego.tam[i] = l.tam; fuego.alfa[i] = 1; });
+  fuego.actualizar(); escena.add(fuego.puntos);
+  let ultimoCuadro = -1;
   ctx.animar((t) => {
     const f = Math.floor(t * 10);
-    for (const l of llamas) l.s.material = matsLlama[(f + l.fase) % 4];
+    if (f === ultimoCuadro) return;
+    ultimoCuadro = f;
+    for (let i = 0; i < llamas.length; i++) fuego.cuadro[i] = (f + fases[i]) % 4;
+    (fuego.puntos.geometry.attributes.cuadro as THREE.BufferAttribute).needsUpdate = true;
   });
 
-  // columnas de humo sobre la ciudad
+  // columnas de humo sobre la ciudad, también en un solo sistema
   const texHumo = ctx.lienzo(32, 32, (g) => {
     const rr = azar(7);
     for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
@@ -274,20 +276,17 @@ export function construirAtalaya(ctx: Contexto): void {
       if (d < 1) { const v = d < 0.55 ? 92 : 72; g.fillStyle = `rgba(${v},${v - 14},${v - 18},${d < 0.8 ? 1 : 0.6})`; g.fillRect(x, y, 1, 1); }
     }
   });
-  const bocanadas: { s: THREE.Sprite; base: THREE.Vector3; fase: number; vel: number }[] = [];
   const focos = fuegos.filter(() => r() < 0.3).slice(0, 10);
-  for (const f of focos) for (let k = 0; k < 6; k++) {
-    const m = new THREE.SpriteMaterial({ map: texHumo, transparent: true, depthWrite: false, opacity: 0.5 });
-    const s = new THREE.Sprite(m); escena.add(s);
-    bocanadas.push({ s, base: f.clone(), fase: k / 6, vel: 0.05 + r() * 0.03 });
-  }
+  const bocanadas = focos.flatMap((f) => Array.from({ length: 6 }, (_, k) => ({ base: f.clone(), fase: k / 6, vel: 0.05 + r() * 0.03 })));
+  const columnas = new Particulas(bocanadas.length, texHumo, 1, { niebla: escena.fog as THREE.Fog, altoPx: ALTO * ctx.calidad });
+  escena.add(columnas.puntos);
   ctx.animar((t) => {
-    for (const b of bocanadas) {
+    bocanadas.forEach((b, i) => {
       const v = (t * b.vel + b.fase) % 1;
-      b.s.position.set(b.base.x + v * 900 + Math.sin(v * 5 + b.fase * 9) * 60, b.base.y + 100 + v * 2600, b.base.z);
-      const tam = 260 + v * 1400; b.s.scale.set(tam, tam, 1);
-      (b.s.material as THREE.SpriteMaterial).opacity = 0.55 * Math.min(1, v * 6) * (1 - v);
-    }
+      columnas.pos[i * 3] = b.base.x + v * 900 + Math.sin(v * 5 + b.fase * 9) * 60; columnas.pos[i * 3 + 1] = b.base.y + 100 + v * 2600; columnas.pos[i * 3 + 2] = b.base.z;
+      columnas.tam[i] = 260 + v * 1400; columnas.alfa[i] = 0.55 * Math.min(1, v * 6) * (1 - v);
+    });
+    columnas.actualizar();
   });
 
   // pavesas que suben por delante del castillo

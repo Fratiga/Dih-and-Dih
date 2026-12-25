@@ -433,7 +433,7 @@ window.addEventListener("gamepadconnected", () => { if (raiz.dataset.pantalla ==
 window.addEventListener("gamepaddisconnected", () => { if (raiz.dataset.pantalla === "menu") pintarMenu(); });
 
 /* Para depurar desde la consola (solo admin): brawl.escena() */
-(window as unknown as { brawl: unknown }).brawl = { escena: () => escena, dibujo: nombreDibujo };
+(window as unknown as { brawl: unknown }).brawl = { escena: () => escena, dibujo: nombreDibujo, fondo: () => fondo };
 
 iniciarMenus({
   raiz, ui, escenarios: ESCENARIOS_PRUEBA, calidad3d,

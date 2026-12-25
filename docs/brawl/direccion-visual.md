@@ -70,6 +70,8 @@ Código en `app/src/brawl/fondo3d/`:
 | Decisión | **Elegida** (25-dic-2026) | |
 
 **Rendimiento** (la gráfica integrada del usuario):
+- `Particulas` (en `motor.ts`): cientos de llamas, bocanadas o pájaros en una sola llamada de dibujo, con tamaño, transparencia, fotograma y niebla por partícula. La atalaya pasó de 438 a 33 llamadas de dibujo por fotograma;
+- con la cámara quieta, el 3D de la pelea se dibuja a 30 fotogramas por segundo como mucho; si la cámara se mueve o tiembla, se dibuja enseguida;
 - sin MSAA;
 - una malla por material y capa, con colores por vértice;
 - three.js se carga aparte, solo al empezar una partida en un escenario 3D;
@@ -85,13 +87,36 @@ Código en `app/src/brawl/fondo3d/`:
 
 ## 3b. El mapa del mundo en 3D
 
-Código en `app/src/brawl/mapa3d/mundo.ts` (el mapa) e `interfaz/` (las pantallas sobre él y la navegación con teclado y mando).
-- **Datos:** los del mapa vectorial del sitio, sin copiarlos.
-  - `data/mapa-mundo.json`: las costas y los estados salen de sus anillos de arcos; el relieve de sus iconos (montañas, colinas, bosques, dunas, volcanes con humo); además ríos, lagos, hielo y fronteras.
-  - `data/mapa.js`: la posición de los lugares.
-- **Ambiente:** el mar se mueve con oleaje de píxeles, pasan nubes y humean los volcanes.
+Código en `app/src/brawl/mapa3d/`:
+- `mundo.ts`: la cámara y el bucle;
+- `construir-mundo.ts`: lo que hay dentro;
+- `interfaz/`: las pantallas sobre él y la navegación con teclado y mando.
+
+**Datos:** los del mapa vectorial del sitio, sin copiarlos.
+- `data/mapa-mundo.json`: costas, estados, lagos, relieve (iconos), ríos, caminos y rutas marítimas.
+- `data/mapa.js` y `data/lugares.js`: los 362 lugares con punto y sus etiquetas.
+
+**Cómo se hace.** Las tierras se pintan en lienzos pequeños: máscara, costa suavizada, interior, montañas, biomas, estados y campos. De ahí salen la altura de una malla de terreno y una textura pintada píxel a píxel, de un texel por unidad, para que campos, playas y biomas queden nítidos como el pixel art.
+
+**Qué hay** (rehecho el 25-dic-2026 porque el usuario lo vio «muy vacío y aburrido»):
+- **Relieve:** la tierra sube desde la playa, las montañas del mapa forman cordilleras con roca y nieve, y la costa baja suave hasta el agua.
+- **Mar:** más claro cerca de la orilla, con espuma y oleaje.
+- **Biomas:** desierto, ceniza volcánica, bosque y tundra según los iconos del mapa y las etiquetas de los lugares (`desierto`, `volcánico`, `bosque`, `montaña`). Además, prados de dos tonos y campos de cultivo alrededor de pueblos y ciudades.
+- **Árboles:** bosques densos donde el mapa los pone y arboledas sueltas en los biomas verdes.
+- **Lugares según su etiqueta:**
+  - aldea: unas casas;
+  - ciudad o mercante: casas, muralla y torre;
+  - capital: castillo con estandarte del color de su reino;
+  - fortaleza, catedral con aguja, ruinas.
+
+  Los costeros cuyo punto cae en el agua se arriman a tierra.
+- **Ambiente:** barcos por las 26 rutas marítimas más largas, humo de chimeneas y volcanes, bandadas de pájaros, nubes, ríos, caminos y fronteras sobre el relieve.
 - **Cámara:** cada pantalla es una vista (punto, distancia, inclinación, rumbo). Cambiar de pantalla es un viaje de cámara que se eleva a mitad de camino si el salto es largo. Al llegar, se mece despacio.
-- **Rendimiento:** 640×360, tope de 30 fotogramas por segundo, y el bucle se para durante la pelea.
+- **Rendimiento** (25-dic-2026, el usuario notó tirones):
+  - lo que se mueve va instanciado (barcos, nubes, estandartes) o en partículas (humo, pájaros), y los árboles y las casas son mallas instanciadas;
+  - el mapa pasó de 287 a 21 llamadas de dibujo por fotograma;
+  - 30 fotogramas por segundo cuando la cámara viaja y 20 cuando se mece, y el bucle se para durante la pelea;
+  - pintar la textura del terreno tarda 1 o 2 segundos al cargar; mientras tanto se lee «Cargando el mundo…».
 - **Escenarios en el mapa:** `datos/escenarios-mapa.ts` dice dónde está cada uno (`lugarId`) y su línea de texto. Los que aún no existen salen como «Pronto»; los de prueba van aparte, sin punto.
 
 ## 4. El recorrido del jugador
