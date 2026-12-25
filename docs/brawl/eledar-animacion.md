@@ -83,5 +83,10 @@ Octava ronda (25-dic-2026): «no se parece». En la séptima lo había peinado h
 - **El mechón de la sien:** cuelga delante de la oreja hasta la mejilla.
 - **Arriba, redondeado,** sin tupé, y **la nuca corta.**
 
+Novena ronda (25-dic-2026): «sigue sin parecerse». Esta vez reduje tu ilustración al tamaño real de la cabeza del sprite y la reflejé, porque en ella mira a la izquierda y en el juego mira a la derecha. Las dos veces anteriores había colocado la raya y el flequillo al revés. Copiando esa silueta:
+- **La raya** va en el lado de la cara, con la frente despejada en ese lado.
+- **El pelo** se peina hacia atrás, hacia la oreja, y por ese lado baja hasta la mejilla y sobresale con unas puntas por detrás.
+- **Un mechón** baja por el centro de la frente hasta el ojo cercano.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego y, después, el repertorio por bloques.
 
