@@ -2,13 +2,13 @@
    Cada pose es un cuerpo entero descrito por sus puntos, como en Torvrena y Laia. Coordenadas en píxeles desde los
    pies, mirando a la derecha. D: el brazo que le queda (el cercano a la cámara, de carne viva, con Desgarro) y la pierna
    cercana; L: la pierna lejana. Donde estaba el otro brazo, el muñón de carne del dominio (en el hombro de delante, en
-   tres cuartos de frente). Es enorme: cadera a 30 px del suelo, cuello a 52, cabeza a 59; muslo 15 y pierna 14,5.
+   tres cuartos de frente). Es enorme por estatura y armadura, no por músculo (está mal alimentado): cadera a 30 px del suelo, cuello a 52, cabeza a 59; muslo 15 y pierna 14,5.
    Orden de capas: capa y pelo, muñón, pierna lejana, pierna cercana, faldón, torso, almófar, cabeza, Desgarro y el brazo
    de carne. */
 import { arco, lerp, polvo, q, rayas } from "./torvrena-fuerte.ts";
 import type { Concepto, V } from "./torvrena-fuerte.ts";
 import { ik } from "./pixel.ts";
-import { almofar, brazoCarne, cabezaDarian, capaDarian, desgarro, faldonDarian, munon, peloDarian, piernaDarian, torsoDarian, venasEmpunadura } from "./darian-piezas.ts";
+import { almofar, brazoCarne, cabezaDarian, capaDarian, desgarro, faldonDarian, mantoDarian, munon, peloDarian, piernaDarian, torsoDarian, venasEmpunadura } from "./darian-piezas.ts";
 import type { CaraDarian, ManoDarian, OpcionesDesgarro } from "./darian-piezas.ts";
 
 const gr = (x: number) => (x * Math.PI) / 180;
@@ -39,15 +39,16 @@ export function pintarPoseD(g: CanvasRenderingContext2D, p: PoseD, m: MarcasD): 
   const fr: V = f1[0] < 0 ? [-f1[0], -f1[1]] : f1;   // hacia delante
   capaDarian(g, N, C, p.capa ?? [0, 0]);
   // el muñón, en el hombro de delante (por detrás del torso: asoma por el borde)
-  const hombroL: V = [N[0] + fr[0] * 8.5, N[1] + fr[1] * 8.5 + 2];
+  const hombroL: V = [N[0] + fr[0] * 6.5, N[1] + fr[1] * 6.5 + 2];
   munon(g, hombroL, Pq(p.munon.hacia), p.munon.largo, p.munon.ondula ?? 0);
   piernaDarian(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   piernaDarian(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   faldonDarian(g, W, C, Math.max(12, Math.min(24, q(0, 0)[1] - C[1] - 6)), p.faldon ?? [0, 0]);
   torsoDarian(g, N, W, C);
+  mantoDarian(g, N, W);
   almofar(g, N, cab);
   // el pelo sale del yelmo por detrás y cae sobre la malla del hombro
-  peloDarian(g, cab, 14, p.pelo ?? [0, 0]);
+  peloDarian(g, cab, 12, p.pelo ?? [0, 0]);
   const brazo = () => {
     const r = desgarro(g, Pq(p.bD.m), gr(p.bD.ang), p.espada ?? {});
     m.punta = r.punta; m.filo = r.filo;
@@ -99,7 +100,7 @@ export const PREPARA: PoseD = {
   texto: "Carga el peso en la pierna de atrás y alza a Desgarro por encima del hombro, la hoja hacia arriba y atrás; el muñón de carne apunta al rival. La espada abre el ojo a medias. Silueta alta y estrecha.",
   C: [-1, -29], W: [-3, -40], N: [-5, -52], cab: [-3, -59], inc: -4,
   cara: { ojos: "entornados" },
-  bD: { h: [-12, -49], c: [-17, -58], m: [-12, -66], tipo: "agarre", ang: -118 },
+  bD: { h: [-11, -49], c: [-16, -58], m: [-11, -66], tipo: "agarre", ang: -118 },
   brazoDetras: true,
   munon: { largo: 2, hacia: [18, -46], ondula: 0.5 },
   pD: pz([-4, -29], [-8, 0], [-2, 0], -1), pL: pz([2, -29], [10, -1], [16, 0]),
@@ -115,7 +116,7 @@ export const CARGA: PoseD = {
   texto: "Abre las piernas y se hunde, con el pecho hacia la cámara; Desgarro se va muy atrás y abajo, el brazo estirado, y los tentáculos del muñón se estiran hacia delante, de contrapeso. La espada palpita con el ojo abierto. Silueta ancha y baja.",
   C: [-2, -25], W: [-3, -36], N: [-4, -48], cab: [-2, -55], inc: 4,
   cara: { ojos: "abiertos" },
-  bD: { h: [-13, -46], c: [-21, -41], m: [-27, -36], tipo: "agarre", ang: 158 },
+  bD: { h: [-10, -46], c: [-19, -42], m: [-26, -37], tipo: "agarre", ang: 158 },
   munon: { largo: 8, hacia: [22, -40], ondula: 2 },
   pD: pz([-6, -25], [-17, 0], [-11, 0], -1), pL: pz([2, -25], [15, 0], [21, 0]),
   capa: [-2, 2], faldon: [0, 1], pelo: [-1, 0],
@@ -129,7 +130,7 @@ export const IMPACTO: PoseD = {
   texto: "Se vuelca entero hacia delante y Desgarro cae en diagonal de arriba abajo, el brazo y la hoja en línea; la pierna de atrás estirada del todo. Los dientes de la hoja muerden. Silueta larga, del pie de atrás a la punta.",
   C: [4, -25], W: [8, -35], N: [12, -46], cab: [15, -52], inc: 14,
   cara: { ojos: "abiertos" },
-  bD: { h: [4, -45], c: [14, -42], m: [24, -37], tipo: "agarre", ang: 34 },
+  bD: { h: [6, -43], c: [15, -40], m: [24, -36], tipo: "agarre", ang: 34 },
   munon: { largo: 3, hacia: [6, -62], ondula: 3 },
   pD: pz([1, -25], [-17, -1], [-12, 0], -1), pL: pz([6, -25], [18, 0], [24, 0]),
   capa: [-8, -5], faldon: [-4, -1], pelo: [-6, -2],
@@ -151,7 +152,7 @@ export const SIGUE: PoseD = {
   texto: "El peso de Desgarro lo arrastra: la hoja sigue hasta morder el suelo delante de él y él se dobla encima; la espada palpita hinchada y el muñón se agita detrás. Silueta doblada.",
   C: [3, -27], W: [6, -37], N: [9, -48], cab: [12, -54], inc: 20,
   cara: { ojos: "entornados" },
-  bD: { h: [1, -46], c: [8, -39], m: [12, -33], tipo: "agarre", ang: 62 },
+  bD: { h: [3, -44], c: [9, -38], m: [13, -31], tipo: "agarre", ang: 62 },
   munon: { largo: 4, hacia: [0, -60], ondula: 5 },
   pD: pz([0, -27], [-11, -1], [-6, 0], -1), pL: pz([5, -27], [14, 0], [20, 0]),
   capa: [3, -1], faldon: [2, 0], pelo: [3, 0],

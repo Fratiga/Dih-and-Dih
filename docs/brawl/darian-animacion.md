@@ -4,7 +4,7 @@ Se trabaja siguiendo la [guía de animación](guia-de-animacion.md), §6. El kit
 
 ## 1. Quién es y cómo se mueve
 
-Darian es el más grande y el más pesado del elenco. Es un caballero de unos cincuenta años con un solo brazo: el otro lo perdió contra Harrow. Lleva un yelmo con nasal, una máscara de metal agujereada, almófar y cota de malla, la sobrevesta oscura con la cornamenta blanca y la capa. El brazo que le queda es carne viva. Sus venas se meten en la empuñadura de Desgarro, el mandoble de costilla viva con dientes, venas y un ojo. Donde estaba el otro brazo le sale carne del dominio, que se estira en tentáculos.
+Darian es el más grande y el más pesado del elenco. Es grande por estatura y por la armadura, no por músculo: está mal alimentado, y la cota de malla le queda holgada sobre unos hombros huesudos. Es un caballero de unos cincuenta años con un solo brazo: el otro lo perdió contra Harrow. Su cabeza sale de su retrato de la selección y de tus referencias: yelmo redondo con banda y una espiral grabada a cada lado, los ojos cansados en la sombra bajo la banda, la máscara en punta con agujeros y el pelo pálido y desgreñado saliendo por los dos lados hasta los hombros. Lleva el almófar alrededor del cuello, el manto azul oscuro sobre los hombros, la sobrevesta oscura con la cornamenta blanca y la capa. El brazo que le queda es carne viva. Sus venas se meten en la empuñadura de Desgarro, el mandoble de costilla viva con dientes, venas y un ojo. Donde estaba el otro brazo le sale carne del dominio, que se estira en tentáculos.
 
 - **Peso:** el que más tiene. Arranca tarde, frena tarde y no retrocede. Cada golpe empieza en los pies y le mueve el cuerpo entero.
 - **Ritmo:** el arma manda. Desgarro pesa y el cuerpo va detrás de ella: preparación larga, caída brutal y un seguimiento en el que la espada lo arrastra.
@@ -12,7 +12,8 @@ Darian es el más grande y el más pesado del elenco. Es un caballero de unos ci
 - **Lo que está vivo:** Desgarro abre y cierra el ojo, palpita (la hoja se hincha y las venas engordan) y le crecen dientes en el filo. El brazo de carne late con ella: las venas, los bultos y los tendones al descubierto. El muñón se retuerce.
 - **Secundario:** la capa (con retraso), el faldón desflecado de la sobrevesta y el pelo pálido que sale del yelmo.
 - **Siempre:**
-  - el yelmo con nasal y la máscara agujereada con los dos ojos claros;
+  - el yelmo redondo con la banda y las espirales, la máscara en punta con agujeros y los dos ojos claros;
+  - el pelo pálido a los dos lados de la máscara;
   - la cornamenta blanca en el pecho;
   - el brazo rojo de carne viva con las venas metidas en la empuñadura;
   - Desgarro de hueso marfil con su ojo amarillo y las venas rojas.
@@ -42,3 +43,9 @@ Correcciones del primer borrador (25-dic-2026), revisado a ×4 y ×8:
 - **Brazo alzado:** en la preparación tapaba media cara. Ahora pasa por detrás de la cabeza.
 - **Brazo cruzado:** en el impacto se confundía con el muñón y parecía una bufanda roja. Lleva un filo oscuro alrededor y la mano sale de la silueta.
 - **Cornamenta:** el almófar la tapaba. Ha bajado al pecho.
+
+Segunda pasada (25-dic-2026, tras tus notas):
+- **Cuerpo:** se veía ancho de músculo. Ahora tiene el torso estrecho, los hombros caídos, piernas y brazo delgados, y la malla le cuelga y sobra bajo el cinturón.
+- **Cabeza y pelo:** no se parecía. Rehecha a mano desde su retrato: yelmo redondo con el refuerzo del centro y las espirales, banda ancha, ojos en la sombra, máscara en punta partida por la arista, con agujeros y un arañazo, y el pelo a los dos lados. Se han añadido el almófar en tubo y el manto azul.
+- **Brazo:** fibroso, con las fibras marcadas, el hueso del codo asomando, el tendón de la muñeca y una vena gruesa. Un filo oscuro lo separa del cuerpo. La carne le ha crecido sobre la empuñadura y trepa por la base de la hoja.
+- **Desgarro:** una costilla curva con contorno propio, el surco del tuétano con poros, una vena de un píxel con nudos que se hinchan al latir, el ojo con párpado de carne y pupila rasgada, y los dientes con encías donde aún no han salido.
