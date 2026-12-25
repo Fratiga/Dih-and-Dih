@@ -40,45 +40,46 @@ export interface CaraEledar {
   boca?: "sonrisa" | "abierta" | "seria";
   ojo?: "abierto" | "guino" | "cerrado";
 }
-/* El pelo, fila a fila: [y, tramos [x desde, x hasta, color]], con o el pelo, s su sombra y l su luz (las luces en
-   arco siguen las ondas). Coordenadas desde el centro de la cara, mirando a la derecha */
+/* El pelo, fila a fila: [y, tramos [x desde, x hasta, color]], con o el pelo, s su sombra y l su luz. Coordenadas desde
+   el centro de la cara, mirando a la derecha. De las referencias del usuario (24-dic-2026): el pelo cae hacia delante.
+   Un flequillo largo sale de la raya (en el lado de atrás), cruza la frente en diagonal y baja hasta la ceja; el mechón
+   grande cae sobre el lado del ojo de delante, con la punta junto al rabillo; un mechón cuelga delante de la oreja
+   hasta la mejilla; arriba es redondeado y la nuca, corta. (Peinado hacia atrás y con volumen «no se parece».) */
 type FilaPelo = [number, [number, number, "o" | "s" | "l"][]];
 const PELO_TRES: FilaPelo[] = [
-  // con una fila menos de alto que la primera versión (se iba a tupé) y el gancho fino
-  [-13, [[-4, -3, "o"], [0, 2, "o"]]],                                          // dos rizos arriba
-  [-12, [[-6, 5, "o"], [-4, -3, "l"], [1, 2, "l"]]],
-  [-11, [[-8, 7, "o"], [-6, -5, "l"], [4, 5, "l"], [-1, -1, "s"]]],
-  [-10, [[-8, 8, "o"], [0, 2, "l"]]],                                           // el mechón grande sale de la raya
-  [-9, [[-9, 8, "o"], [3, 5, "l"], [-3, -3, "s"]]],
-  [-8, [[-9, 8, "o"], [6, 7, "l"], [-1, 0, "s"]]],
-  [-7, [[-9, -4, "o"], [0, 8, "o"], [1, 4, "s"]]],                              // la sombra bajo el mechón
-  [-6, [[-9, -4, "o"], [6, 7, "o"]]],                                           // el gancho baja por delante
-  [-5, [[-9, -4, "o"], [7, 7, "o"]]],
-  [-4, [[-9, -5, "o"], [6, 6, "o"]]],                                           // la punta del gancho, sobre la ceja
-  [-3, [[-9, -5, "o"]]],
-  [-2, [[-10, -6, "o"], [-5, -5, "o"]]],                                        // el mechón de la sien
-  [-1, [[-9, -6, "o"]]],
-  [0, [[-9, -7, "o"]]],
-  [1, [[-8, -7, "o"]]],                                                         // puntas de la nuca
-  [2, [[-8, -8, "o"]]],
+  [-13, [[-3, 2, "o"]]],
+  [-12, [[-6, 5, "o"], [-3, 0, "l"]]],
+  [-11, [[-7, 6, "o"], [-5, -4, "l"], [1, 3, "l"]]],
+  [-10, [[-8, 7, "o"], [-2, -2, "s"]]],                                         // la raya, en el lado de atrás
+  [-9, [[-8, 7, "o"], [0, 3, "l"]]],                                            // la luz del flequillo, en arco
+  [-8, [[-8, 7, "o"], [4, 5, "l"]]],
+  [-7, [[-8, -4, "o"], [-2, 7, "o"], [5, 6, "l"]]],                             // asoma la frente bajo la raya
+  [-6, [[-8, -4, "o"], [0, 7, "o"], [1, 2, "s"]]],                              // el flequillo baja en diagonal
+  [-5, [[-8, -4, "o"], [2, 7, "o"], [3, 3, "s"]]],
+  [-4, [[-8, -4, "o"], [4, 6, "o"]]],                                           // tapa el final de la ceja de delante
+  [-3, [[-8, -4, "o"], [5, 6, "o"]]],
+  [-2, [[-6, -4, "o"], [6, 6, "o"]]],                                           // la punta, junto al rabillo del ojo
+  [-1, [[-6, -4, "o"]]],                                                        // el mechón delante de la oreja
+  [0, [[-5, -4, "o"]]],
+  [1, [[-4, -4, "o"]]],
+  [-9, [[-9, -9, "o"]]], [-8, [[-9, -9, "o"]]], [-7, [[-9, -9, "o"]]], [-6, [[-9, -9, "s"]]],   // la nuca, corta
 ];
 const PELO_PERFIL: FilaPelo[] = [
-  [-13, [[-4, -3, "o"], [0, 2, "o"]]],
-  [-12, [[-7, 5, "o"], [-4, -3, "l"], [1, 2, "l"]]],
-  [-11, [[-9, 7, "o"], [-7, -6, "l"], [4, 5, "l"], [-1, -1, "s"]]],
-  [-10, [[-9, 8, "o"], [0, 2, "l"]]],
-  [-9, [[-9, 8, "o"], [3, 5, "l"], [-4, -4, "s"]]],
-  [-8, [[-9, 9, "o"], [6, 7, "l"], [-2, -1, "s"]]],
-  [-7, [[-9, -2, "o"], [1, 9, "o"], [2, 5, "s"]]],
-  [-6, [[-9, -3, "o"], [7, 8, "o"]]],
-  [-5, [[-9, -3, "o"], [8, 8, "o"]]],
-  [-4, [[-9, -4, "o"], [7, 7, "o"]]],
-  [-3, [[-9, -4, "o"]]],
-  [-2, [[-10, -5, "o"]]],
-  [-1, [[-9, -5, "o"]]],
-  [0, [[-9, -6, "o"]]],
-  [1, [[-8, -7, "o"]]],
-  [2, [[-8, -8, "o"]]],
+  [-13, [[-4, 2, "o"]]],
+  [-12, [[-7, 5, "o"], [-4, -1, "l"]]],
+  [-11, [[-8, 6, "o"], [-6, -5, "l"], [1, 3, "l"]]],
+  [-10, [[-9, 7, "o"]]],
+  [-9, [[-9, 8, "o"], [1, 4, "l"]]],
+  [-8, [[-9, 8, "o"], [5, 6, "l"]]],
+  [-7, [[-9, 8, "o"], [6, 7, "l"]]],
+  [-6, [[-9, -2, "o"], [2, 8, "o"], [3, 4, "s"]]],                              // el flequillo cae sobre la frente
+  [-5, [[-9, -2, "o"], [4, 8, "o"]]],
+  [-4, [[-9, -3, "o"], [5, 7, "o"]]],
+  [-3, [[-9, -3, "o"], [6, 7, "o"]]],                                           // hasta la ceja
+  [-2, [[-8, -2, "o"]]],
+  [-1, [[-7, -2, "o"]]],                                                        // el mechón delante de la oreja
+  [0, [[-6, -2, "o"]]],
+  [1, [[-2, -2, "o"]]],
 ];
 let lienzoCabE: CanvasRenderingContext2D | null = null;
 export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraEledar = {}, vista = 0): { boca: V } {

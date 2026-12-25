@@ -77,5 +77,11 @@ Séptima ronda (24-dic-2026): el pelo, con las referencias que mandaste (seis di
 
 La primera prueba se iba a tupé y alargaba la cabeza; quedó una fila más baja, con el gancho fino.
 
+Octava ronda (25-dic-2026): «no se parece». En la séptima lo había peinado hacia atrás, con volumen y un gancho, y en todas tus referencias el pelo cae hacia delante:
+- **Flequillo largo:** sale de la raya, en el lado de atrás, cruza la frente en diagonal y baja hasta la ceja.
+- **El mechón grande:** cae sobre el lado del ojo de delante, con la punta junto al rabillo, sin taparlo.
+- **El mechón de la sien:** cuelga delante de la oreja hasta la mejilla.
+- **Arriba, redondeado,** sin tupé, y **la nuca corta.**
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la secuencia completa del golpe en el juego y, después, el repertorio por bloques.
 
