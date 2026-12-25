@@ -714,6 +714,25 @@ Ficha completa con `node tests/diag-ritmo.ts` (arranque = primer fotograma activ
 
 **Recomendación (no aplicada):** dejar los aéreos con un factor menor, por ejemplo ×1,15, o sin ralentizar, y mantener ×1,35 solo en los de suelo, que es donde el usuario veía que no se leían. Es una decisión de jugabilidad.
 
+#### Laia: el ladrón cambiante · aprobado (24-dic-2026)
+
+El kit entero, con sus fuentes y tus decisiones, está en [docs/brawl/laia-kit.md](brawl/laia-kit.md); la animación, en [docs/brawl/laia-animacion.md](brawl/laia-animacion.md).
+
+- **Quién es:** Laia Kieff, cambiante, pícaro Inquisitivo de nivel 7. Ligero y el más rápido del elenco. Más ladrón que espadachín: pelea con la daga empuñada al revés y lleva el estoque envainado en la cadera.
+- **Mecánica propia, Ataque furtivo:** +50 % de daño por la espalda, contra un rival ocupado o leído, con un aliado pegado al rival y al salir del escondite.
+- **Especiales:**
+  - honda (↓↘→, 4 piedras);
+  - Leer las intenciones (↓↙←, contraataque por la espalda);
+  - Estocada al cielo (↓↘→↗);
+  - Esconderse (↓·↓).
+- **Agarres:**
+  - Manos largas (Ligero) roba medidor;
+  - Forma ajena (Ligero y Medio) copia el aspecto y los golpes normales del rival.
+- **Pasivas:** Esquiva asombrosa y Evasión.
+- **Definitiva:** «Por la espalda».
+- **Fuerte:** la estocada a fondo; desenvaina al salir. Es su animación de referencia.
+- **Sin ballesta:** es de Cassius.
+
 ### Referencias de aspecto
 
 - **Hooey Magoo** (`assets/protagonistas/magoo.png`): slime verde con forma de rana o perro sentado, sombrero de mago morado oscuro con cinta morada, capa negra. Lleva un martillo a dos manos (ficha).
