@@ -101,10 +101,11 @@ const LADEA = con(GUARDIA, { cab: [4, -36], inc: -18, sombrero: { ang: -14, punt
 const OLFATEA = con(GUARDIA, { N: [0, -30], cab: [6, -37], inc: -12, efectos: (g) => { const a = q(15, -38), b = q(15, -34); linea(g, a[0], a[1], a[0] + 2, a[1], HOO.dientes, 1); linea(g, b[0], b[1], b[0] + 3, b[1], HOO.dientes, 1); } }, "Olfatea", "Estira el morro y olfatea el aire.");
 const SENTADO_PERRO: PoseH = con(GUARDIA, {
   C: [-2, -4], N: [-3, -26], cab: [1, -32], inc: -4, ancho: 13,
-  bD: { h: [2, -18], c: [6, -10], m: [8, 0], tipo: "abierta" }, bL: { h: [0, -19], c: [5, -10], m: [5, 0], tipo: "abierta" },
+  // el martillo, tumbado en el suelo sin soltarlo (suelto, saltaba de la mano al suelo de un fotograma a otro)
+  bD: { h: [2, -18], c: [7, -10], m: [9, -3], tipo: "agarre" }, bL: { h: [0, -19], c: [5, -10], m: [5, 0], tipo: "abierta" },
   pL: pz([2, -4], [8, 0], [13, 0]), pD: pz([-5, -4], [-6, 0], [-1, 0], -1),
-  martillo: { ang: 2, cara: 1, una: true, suelto: [-6, -3] }, capa: [-2, 2],
-}, "Se sienta", "Se sienta como un perro, con las dos manos apoyadas delante y el martillo tumbado a un lado.");
+  martillo: { ang: 0, cara: 1, una: true }, capa: [-2, 2],
+}, "Se sienta", "Se sienta como un perro, con una mano apoyada delante y la otra sobre el martillo tumbado en el suelo.");
 const BUCLE_REPOSO: [number, PoseH][] = [[0, GUARDIA], [80, GUARDIA_B], [150, LADEA], [190, GUARDIA], [250, OLFATEA], [285, GUARDIA_B], [340, SENTADO_PERRO], [410, GUARDIA]];
 function reposo(t: number): PoseH {
   const x = t % 460;
@@ -127,7 +128,9 @@ const GUARDIA_FURIA: PoseH = con(GUARDIA, {
 /* ---------- Desplazamiento ----------
    Andar: el paso corto y pesado de una masa; cada pie apoyado se queda quieto en el suelo mientras el cuerpo avanza
    (ciclos atados a la distancia, arte/indice.ts) y la masa se aplasta al cargar el peso. El martillo, al hombro. */
-export const CICLO_ANDAR = 22, CICLO_CORRER = 34;
+/* CICLO_ANDAR: lo que avanza en un ciclo de dos pasos; con 22 movía las piernas demasiado rápido para lo despacio que
+   anda (el usuario, 24-dic-2026). La zancada es la mitad del ciclo, para que el pie apoyado no patine */
+export const CICLO_ANDAR = 32, CICLO_CORRER = 34;
 function pie(f: number, off: number, L: number, alzar: number): V {
   const t = ((f % 1) + 1) % 1;
   if (t < 0.5) return [off + L / 2 - L * (t / 0.5), 0];
@@ -136,8 +139,8 @@ function pie(f: number, off: number, L: number, alzar: number): V {
 }
 export function andar(f: number): PoseH {
   const a = f * Math.PI * 2, bote = Math.round(Math.abs(Math.sin(a * 2)) * 1.2), k = 0.05 * Math.cos(a * 4);
-  const pd = pie(f, -1, 11, 3), pl = pie(f + 0.5, 3, 11, 3);
-  const C: V = [0, -8 - bote];
+  const L = CICLO_ANDAR / 2, pd = pie(f, -1, L, 3), pl = pie(f + 0.5, 3, L, 3);
+  const C: V = [0, -9 - bote];
   const base: PoseH = {
     nombre: "Andar", texto: "Paso corto y pesado de masa, con el martillo al hombro; la masa se aplasta cada vez que carga el peso en un pie.",
     C, N: [1, -30 - bote], cab: [5, -36 - bote], inc: 4, ancho: 12, panza: 1, cara: {},
@@ -276,7 +279,7 @@ const TUMBADO: PoseH = {
   martillo: { ang: 0, cara: 1, una: true, suelto: [6, -3] },
 };
 const DESPEGA: PoseH = con(TUMBADO, { N: [-16, -12], cab: [-21, -15], inc: -60 }, "Despega", "Se despega del suelo como una masa pegajosa.");
-const SENTADO: PoseH = con(SENTADO_PERRO, { cab: [0, -31], inc: -10, martillo: { ang: 0, cara: 1, una: true, suelto: [8, -3] } }, "Sentado", "Se sienta, todavía blando.");
+const SENTADO: PoseH = con(SENTADO_PERRO, { cab: [0, -31], inc: -10 }, "Sentado", "Se sienta, todavía blando.");
 const RODILLA: PoseH = con(AGACHADO, { bD: { h: [5, -15], c: [9, -9], m: [12, -3], tipo: "agarre" }, martillo: { ang: -5, cara: 1, una: true } }, "Se levanta", "Recoge la masa y el martillo para levantarse.");
 const INCORPORA: PoseH = con(ma(AGACHADO, GUARDIA, 0.6), {}, "Se incorpora", "Recupera la forma de un tirón.");
 const TRASTABILLA: PoseH = con(GUARDIA, { N: [-4, -29], cab: [-2, -35], inc: -12, onda: 1.6, bL: { h: [-4, -23], c: [-10, -25], m: [-14, -23], tipo: "abierta" }, capa: [3, 0] }, "Trastabilla", "Rebota hacia atrás y la masa tiembla.");
@@ -723,6 +726,21 @@ export function dibujoHooey(l: Luchador, golpe: Golpe | null, fase: (ciclo: numb
     case "indefenso": return Fx(ciclo([[0, INDEFENSO_A], [6, INDEFENSO_B]], 12, l.t));
     default: return null;
   }
+}
+/* Transición entre estados (24-dic-2026, el usuario veía saltos bruscos del martillo): al cambiar de estado o de golpe,
+   cuatro fotogramas mezclan el último dibujo con el nuevo. Recibir un golpe no se suaviza: tiene que ser seco */
+const SECOS = new Set(["aturdido", "ko", "tumbado", "agarrado", "guardiaRota", "paralizado"]);
+const suaves = new WeakMap<Luchador, { clave: string; desde: PoseH | null; t: number; ultima: PoseH | null; espejo: boolean }>();
+export function suavizarH(l: Luchador, d: DibujoH | null): DibujoH | null {
+  if (!d) return d;
+  const clave = `${l.estado}|${l.estado === "ataque" ? l.golpe : ""}`;
+  let s = suaves.get(l);
+  if (!s) { s = { clave, desde: null, t: 9, ultima: null, espejo: !!d.espejo }; suaves.set(l, s); }
+  if (s.clave !== clave) { s.desde = SECOS.has(l.estado) || s.espejo !== !!d.espejo ? null : s.ultima; s.t = 0; s.clave = clave; }
+  let pose = d.f.pose;
+  if (s.desde && s.t < 4) { pose = mezclaH(s.desde, pose, (s.t + 1) / 5, pose.nombre); s.t++; }
+  s.ultima = pose; s.espejo = !!d.espejo;
+  return pose === d.f.pose ? d : { ...d, f: { ...d.f, pose, efectos: d.f.efectos } };
 }
 /* La trampa de Torvrena sobre Hooey: tira del pie */
 export function dibujoAtrapadoH(t: number): DibujoH { return F(ciclo([[0, ATRAPADO_A], [10, ATRAPADO_B]], 20, t)); }

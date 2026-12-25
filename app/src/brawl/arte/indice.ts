@@ -20,7 +20,7 @@ import { conceptoDeFotograma } from "./cassius-disparo.ts";
 import { cabezaCassius, ponchoCassius, secuaz, usarPaletaC, usarTiempoC, usarVientoC } from "./cassius-piezas.ts";
 import type { Secuaz } from "./cassius-piezas.ts";
 import { contornear, crearLienzos } from "./pixel.ts";
-import { anotarEstadoH, conceptoDeFotogramaH, dibujoAtrapadoH, dibujoDerrotaH, dibujoEntradaH, dibujoHooey, dibujoVictoriaH } from "./hooey-repertorio.ts";
+import { anotarEstadoH, conceptoDeFotogramaH, dibujoAtrapadoH, dibujoDerrotaH, dibujoEntradaH, dibujoHooey, dibujoVictoriaH, suavizarH } from "./hooey-repertorio.ts";
 import type { DibujoH } from "./hooey-repertorio.ts";
 import { caraHooey, masa, sombreroHooey } from "./hooey-piezas.ts";
 import { laiaArte, nombreDibujoLaia } from "./laia-arte.ts";
@@ -305,7 +305,7 @@ function dibujoDeHooey(l: Luchador, golpe: Golpe | null, tick: number): { c: Con
     if (l.estado !== "caminar" && l.estado !== "correr") arranque.delete(l);
     const trampa = l.marcas.find((m) => m.tipo === "atrapado");
     if (trampa && (l.estado === "quieto" || l.estado === "caminar")) d = dibujoAtrapadoH(Math.max(0, 50 - trampa.t));
-    else d = dibujoHooey(l, golpe, (ciclo) => fase(l, ciclo, 0.25));
+    else d = suavizarH(l, dibujoHooey(l, golpe, (ciclo) => fase(l, ciclo, 0.25)));
   }
   if (!d) return null;
   const c = conceptoDeFotogramaH(d.f);

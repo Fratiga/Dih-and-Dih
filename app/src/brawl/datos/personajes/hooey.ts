@@ -26,7 +26,7 @@ export const HOOEY_BASE: DefPersonaje = {
   // efecto) y magiaT (ticks de una tirada suelta, la del hechizo potenciado), y los contadores de cada efecto
   recursos: { furia: 0, enFuria: 0, magia: 0, magiaT: 0, fuerte: 0, escudo: 0, telT: 0, espT: 0, rayoT: 0, martillo: 0, traga: 0, ult: 0, onda: 0, trEx: 0 },
   movimientos: [
-    { pasos: "4,1,2,3,6", golpe: "esp_lado" },                     // ←↙↓↘→, la media luna: el Hechizo de mentira (el gesto amplio de conjurar)
+    { pasos: "4,1,2,3,6", golpe: "esp_lado", ventana: 26 },        // ←↙↓↘→, la media luna: el Hechizo de mentira (el gesto amplio de conjurar); cinco direcciones no caben en 15 ticks con el teclado
     { pasos: "2,3,6", golpe: "esp_neutral" },                      // ↓↘→: Tragar (el más usado, el movimiento más cómodo)
     { pasos: "1|2|3,7|8|9", golpe: "esp_arriba" },                 // ↓↑: estirarse hacia arriba
     { pasos: "1|2|3,4|5|6|7|8|9,1|2|3", golpe: "esp_abajo" },      // ↓·↓: entrar en furia

@@ -119,6 +119,8 @@ export function conceptoH(p: PoseH): Concepto {
    pose más cercana. */
 const mv = (a: V, b: V, k: number): V => lerp(a, b, k);
 const mn = (a: number, b: number, k: number) => a + (b - a) * k;
+/* ángulos por el camino corto (de 170 a -170 son 20 grados, no 340: si no, el martillo daba casi una vuelta) */
+const mAng = (a: number, b: number, k: number) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
 const mbH = (a: BrazoH, b: BrazoH, k: number): BrazoH => ({ h: mv(a.h, b.h, k), c: mv(a.c, b.c, k), m: mv(a.m, b.m, k), tipo: k < 0.5 ? a.tipo : b.tipo });
 const mpH = (a: [V, V, V, V], b: [V, V, V, V], k: number): [V, V, V, V] => [mv(a[0], b[0], k), mv(a[1], b[1], k), mv(a[2], b[2], k), mv(a[3], b[3], k)];
 export function mezclaH(a: PoseH, b: PoseH, k: number, nombre = `${a.nombre} → ${b.nombre}`): PoseH {
@@ -131,7 +133,7 @@ export function mezclaH(a: PoseH, b: PoseH, k: number, nombre = `${a.nombre} →
     capa: mv(a.capa ?? [0, 0], b.capa ?? [0, 0], k),
     sombrero: { ang: mn(a.sombrero?.ang ?? -8, b.sombrero?.ang ?? -8, k), punta: mv(a.sombrero?.punta ?? [0, 0], b.sombrero?.punta ?? [0, 0], k), alza: mn(a.sombrero?.alza ?? 0, b.sombrero?.alza ?? 0, k) },
     martillo: a.martillo && b.martillo && (a.martillo.mano ?? "D") === (b.martillo.mano ?? "D") && !a.martillo.suelto === !b.martillo.suelto
-      ? { ...c.martillo!, ang: mn(a.martillo.ang, b.martillo.ang, k), suelto: a.martillo.suelto && b.martillo.suelto ? mv(a.martillo.suelto, b.martillo.suelto, k) : undefined }
+      ? { ...c.martillo!, ang: mAng(a.martillo.ang, b.martillo.ang, k), suelto: a.martillo.suelto && b.martillo.suelto ? mv(a.martillo.suelto, b.martillo.suelto, k) : undefined }
       : c.martillo,
     panzaLlena: mn(a.panzaLlena ?? 0, b.panzaLlena ?? 0, k), gordo: mn(a.gordo ?? 1, b.gordo ?? 1, k),
   };

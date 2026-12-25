@@ -46,6 +46,17 @@ const FURIA_MOV = [ABA, 0, ABA | LIG];
   esperar(p, 60);
   afirma(meter(p, h, ESTIRAR, 0) === "esp_arriba", "↓↑ + Ligero es estirarse hacia arriba");
 }
+// 1b. La media luna hecha despacio, como con el teclado (4 ticks por dirección: 20 ticks) y dándose la vuelta al
+// mantener ← al principio: sigue saliendo el hechizo, hacia donde miraba al empezar
+{
+  const { p, h } = partida(300, 480);
+  const lenta: number[] = [];
+  for (const d of [IZQ, ABA | IZQ, ABA, ABA | DER, DER]) for (let i = 0; i < 4; i++) lenta.push(d);
+  lenta[lenta.length - 1] |= LIG;
+  let g: string | null = null, dir = 0;
+  for (const e of [...lenta, 0, 0, 0]) { p.paso([e, 0]); if (!g && h.estado === "ataque") { g = h.golpe; dir = h.dir; } }
+  afirma(g === "esp_lado" && dir === 1, `la media luna lenta saca el hechizo hacia delante (${g}, ${dir})`);
+}
 // 2. La furia se llena con el daño (30 por punto) y cuesta un segmento si no está llena
 {
   const { p, h } = partida(300, 480);

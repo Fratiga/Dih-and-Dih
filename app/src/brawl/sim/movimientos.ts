@@ -32,7 +32,10 @@ const SECUENCIAS: [Movimiento, ((d: number) => boolean)[]][] = [
 ];
 export const VENTANA_MOVIMIENTO = 15;   // ticks en que tiene que caber la secuencia
 export const MARGEN_GOLPE = 6;          // ticks máximos entre la última dirección de la secuencia y el golpe
-export const LARGO_HISTORIA = VENTANA_MOVIMIENTO + MARGEN_GOLPE;
+/* lo que se guarda de historia: lo bastante para la ventana más larga de un movimiento propio (la media luna del
+   Hechizo de mentira de Hooey, 26; con 15 no le salía al usuario con el teclado, 24-dic-2026) */
+export const VENTANA_MAX = 30;
+export const LARGO_HISTORIA = VENTANA_MAX + MARGEN_GOLPE;
 
 /* ¿La historia de direcciones (de la más antigua a la actual) termina con un movimiento? Si caben varios, gana el que
    terminó más tarde (andar hacia delante y hacer ↓↘→ contiene también →↓↘, pero lo último fue →); a igualdad, el orden
@@ -83,7 +86,11 @@ function detectarRel(hist: number[], propias: SecuenciaPropia[] | null, valeInic
         if (--i < 0) break;
       }
     }
-    if (i < 0 && fin - j <= ventana && fin > mejorFin && valeInicio(j)) { mejor = { mov, ini: j, fin }; mejorFin = fin; }
+    // el primer paso puede estar mantenido varios ticks (← con el teclado) y, mientras, darle la vuelta: vale cualquier
+    // tick de ese tramo en que todavía miraba hacia donde empezó (antes solo se miraba el último, ya girado)
+    let ini = j;
+    if (i < 0 && !valeInicio(ini)) for (let k = j - 1; k >= 0 && pasos[0](hist[k]); k--) if (valeInicio(k)) { ini = k; break; }
+    if (i < 0 && fin - ini <= ventana && fin > mejorFin && valeInicio(ini)) { mejor = { mov, ini, fin }; mejorFin = fin; }
   }
   return mejor;
 }
