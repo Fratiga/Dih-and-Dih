@@ -148,9 +148,9 @@ $$;
 -- id, nombre, afinidad, atq, vida, fila, vel, rasgos, zona, rango, texto
 with u (id, nombre, afinidad, atq, vida, fila, vel, rasgos, zona, rango, texto) as (values
   -- Juramento
-  ('legionario', 'Legionario', 'juramento', 2, 4, 'V', 3, '{"provocar":1}', null, 'hueste', 'Escudo alto y paso firme. Los golpes van primero contra él.'),
+  ('legionario', 'Legionario', 'juramento', 2, 4, 'V', 3, '{"provocar":1}', null, 'hueste', 'Escudo alto. Los enemigos le golpean primero.'),
   ('peregrino', 'Peregrino del Alba', 'juramento', 1, 3, 'R', 2, '{"sanador":2}', null, 'hueste', 'Cura 2 al aliado más herido. Si nadie lo necesita, ataca.'),
-  ('vigia', 'Vigía de la Grieta', 'juramento', 1, 6, 'V', 1, '{"provocar":1,"barrera":1}', null, 'hueste', 'Goliat que escucha el hielo. El primer golpe que recibe no le hace nada.'),
+  ('vigia', 'Vigía de la Grieta', 'juramento', 1, 6, 'V', 1, '{"provocar":1,"barrera":1}', null, 'hueste', 'Goliat de la grieta. El primer golpe que recibe no le hace daño.'),
   -- Cacería
   ('lobo', 'Lobo', 'caceria', 2, 2, 'V', 5, '{"cazador":1}', null, 'hueste', '+1 de daño contra unidades ya heridas.'),
   ('halcon', 'Halcón Linire', 'caceria', 2, 2, 'R', 6, '{"vuela":1}', null, 'hueste', 'Vuela: golpea primero a la retaguardia enemiga.'),
@@ -160,7 +160,7 @@ with u (id, nombre, afinidad, atq, vida, fila, vel, rasgos, zona, rango, texto) 
   -- Carne
   ('kobold', 'Kobold', 'carne', 1, 1, 'V', 4, '{"manada":3}', null, 'hueste', '+1 de ataque por cada otro Kobold vivo (hasta +3).'),
   ('cubo', 'Cubo gelatinoso', 'carne', 2, 5, 'V', 1, '{"absorber":1}', null, 'hueste', 'Cada vez que mata, gana +1/+1.'),
-  ('guillotina', 'Guillotina', 'carne', 4, 4, 'V', 3, '{"arrollar":1}', null, 'hueste', 'Una gata enorme con un apetito que no se acaba. Arrolla.'),
+  ('guillotina', 'Guillotina', 'carne', 4, 4, 'V', 3, '{"arrollar":1}', null, 'hueste', 'Una gata enorme. Arrolla.'),
   ('dragarto', 'Dragarto', 'carne', 3, 6, 'V', 2, '{"arrollar":1}', null, 'hueste', 'Arrollar: el daño que sobra al matar pasa a la siguiente unidad.'),
   ('hidra', 'Hidra', 'carne', 3, 7, 'V', 2, '{"regen":2}', null, 'hueste', 'Recupera 2 de vida al empezar su turno.'),
   ('ent', 'Ent Mayor', 'carne', 2, 6, 'V', 1, '{"provocar":1,"aura_carne":1}', null, 'hueste', 'Provocar. Tus demás unidades de Carne tienen +1 de ataque.'),
@@ -192,7 +192,7 @@ with u (id, nombre, afinidad, atq, vida, fila, vel, rasgos, zona, rango, texto) 
 
   -- Las dunas de Mravec
   ('carapek', 'Carapek', 'carne', 1, 4, 'V', 2, '{"duro":1}', 'mravec', 'normal', 'Caparazón de arena prensada. Recibe 1 menos de daño.'),
-  ('zumbral', 'Zumbral', 'caceria', 2, 2, 'R', 6, '{"vuela":1}', 'mravec', 'normal', 'Zumba sobre las dunas y cae sobre la retaguardia.'),
+  ('zumbral', 'Zumbral', 'caceria', 2, 2, 'R', 6, '{"vuela":1}', 'mravec', 'normal', 'Insecto volador. Ataca a la retaguardia.'),
   ('melkora', 'Melkora', 'sombra', 2, 3, 'R', 5, '{"vuela":1,"veneno":1}', 'mravec', 'normal', 'Abeja colosal. Vuela y su aguijón envenena.'),
   ('customex', 'Customex', 'carne', 2, 5, 'V', 2, '{"provocar":1}', 'mravec', 'normal', 'Guarda el hormiguero con el cuerpo.'),
   ('segantula', 'Segantula', 'sombra', 3, 4, 'V', 5, '{"veneno":2}', 'mravec', 'normal', 'Veneno espeso: 2 rondas de daño.'),
@@ -208,7 +208,7 @@ with u (id, nombre, afinidad, atq, vida, fila, vel, rasgos, zona, rango, texto) 
   -- La costa de Genevia
   ('pinzaro', 'Pinzaro', 'caceria', 3, 3, 'V', 4, '{}', 'genevia', 'normal', 'Un camarón del tamaño de un bote de remos.'),
   ('tenazur', 'Tenazur', 'juramento', 2, 5, 'V', 2, '{"duro":1}', 'genevia', 'normal', 'Cangrejo colosal de caparazón durísimo.'),
-  ('escualopo', 'Escualopo', 'caceria', 3, 2, 'V', 7, '{}', 'genevia', 'normal', 'Rápido como el agua que lo trae.'),
+  ('escualopo', 'Escualopo', 'caceria', 3, 2, 'V', 7, '{}', 'genevia', 'normal', 'Muy rápido.'),
   ('medusa_e', 'Medusa de Genevia', 'sombra', 1, 2, 'R', 3, '{"veneno":2}', 'genevia', 'normal', 'Sus filamentos envenenan.'),
   ('hipocampo', 'Hipocampo', 'arcano', 1, 3, 'R', 4, '{"sanador":2}', 'genevia', 'normal', 'Cura 2 al aliado más herido.'),
   ('kelpie', 'Kelpie', 'carne', 2, 4, 'V', 4, '{"al_entrar_aturdir":1}', 'genevia', 'normal', 'Al llegar, el enemigo con más ataque pierde su siguiente turno.'),
@@ -238,37 +238,37 @@ on conflict (id) do update set nombre = excluded.nombre, afinidad = excluded.afi
   vel = excluded.vel, rasgos = excluded.rasgos, zona = excluded.zona, rango = excluded.rango, coste = excluded.coste, texto = excluded.texto;
 
 insert into hueste_zonas (id, nombre, lugar, texto, jefe, requiere, orden) values
-  ('mravec', 'Las dunas de Mravec', 'Mravec', 'Arena que se mueve sola, hormigueros del tamaño de un pueblo y, en el centro, la Madre del Desierto.', 'madre', null, 1),
-  ('genevia', 'La costa de Genevia', 'Genevia', 'Calas, arrecifes y lo que la marea deja varado. Más allá de la rompiente espera el Kraken.', 'kraken', 'mravec', 2),
-  ('osses', 'El osario de Osses', 'Osses', 'Galerías de hueso bajo el Trono de Ceniza. Al fondo duerme el Dragón de la Podredumbre.', 'podredumbre', 'genevia', 3)
+  ('mravec', 'Las dunas de Mravec', 'Mravec', 'Dunas y hormigueros gigantes. En el centro vive la Madre del Desierto.', 'madre', null, 1),
+  ('genevia', 'La costa de Genevia', 'Genevia', 'Costa de arrecifes. El Kraken caza mar adentro.', 'kraken', 'mravec', 2),
+  ('osses', 'El osario de Osses', 'Osses', 'Galerías bajo el Trono de Ceniza. Al fondo está el Dragón de la Podredumbre.', 'podredumbre', 'genevia', 3)
 on conflict (id) do update set nombre = excluded.nombre, lugar = excluded.lugar, texto = excluded.texto, jefe = excluded.jefe, requiere = excluded.requiere, orden = excluded.orden;
 
 insert into hueste_dados (id, nombre, afinidad, caras, material, identidad, resultados, receta, requiere, orden) values
-  ('juramento', 'Dado del Juramento', 'juramento', 6, 'acero', 'Aguanta la línea. Provocar, barreras y curas.',
+  ('juramento', 'Dado del Juramento', 'juramento', 6, 'acero', 'Aguanta en primera línea con escudos y curas.',
    '[[{"u":"legionario","n":2}],[{"u":"legionario","n":2}],[{"u":"legionario","n":1},{"u":"peregrino","n":1}],[{"u":"legionario","n":3}],[{"u":"vigia","n":1},{"u":"peregrino","n":1}],[{"u":"vigia","n":1},{"u":"legionario","n":2}]]',
    '{"afinidades":["juramento"],"puntos":0}', null, 1),
   ('caceria', 'Dado de la Cacería', 'caceria', 6, 'madera y colmillo', 'Llega a la retaguardia y remata a los heridos.',
    '[[{"u":"lobo","n":2}],[{"u":"lobo","n":2}],[{"u":"halcon","n":1}],[{"u":"colmillo","n":1}],[{"u":"hiena","n":3}],[{"u":"guiverno","n":1}]]',
    '{"afinidades":["caceria"],"puntos":0}', null, 2),
-  ('carne', 'Dado de la Carne', 'carne', 8, 'carne y gelatina', 'Cantidad y crecimiento. Lo que sobrevive se hace más grande.',
+  ('carne', 'Dado de la Carne', 'carne', 8, 'carne y gelatina', 'Muchas criaturas, y crecen si sobreviven.',
    '[[{"u":"kobold","n":3}],[{"u":"kobold","n":3}],[{"u":"kobold","n":3}],[{"u":"cubo","n":1}],[{"u":"guillotina","n":1}],[{"u":"dragarto","n":1}],[{"u":"hidra","n":1}],[{"u":"ent","n":1}]]',
    '{"afinidades":["carne"],"puntos":0}', null, 3),
-  ('sombra', 'Dado de la Sombra', 'sombra', 8, 'obsidiana', 'Frena al enemigo: veneno, turnos perdidos y asesinos.',
+  ('sombra', 'Dado de la Sombra', 'sombra', 8, 'obsidiana', 'Envenena y aturde al enemigo.',
    '[[{"u":"comadreja","n":2}],[{"u":"comadreja","n":2}],[{"u":"mimico","n":1}],[{"u":"cofrade","n":1}],[{"u":"basilisco","n":1}],[{"u":"medusa_s","n":1}],[{"u":"eclivelo","n":1}],[{"u":"senora","n":1}]]',
    '{"afinidades":["sombra"],"puntos":10}', null, 4),
-  ('eternidad', 'Dado de la Eternidad', 'eternidad', 6, 'hueso y piedra', 'No cae: Duro, restos que siguen peleando y un Fénix que vuelve.',
+  ('eternidad', 'Dado de la Eternidad', 'eternidad', 6, 'hueso y piedra', 'Tropas duras que vuelven a levantarse.',
    '[[{"u":"gargola","n":1}],[{"u":"gargola","n":1}],[{"u":"cuervo","n":3}],[{"u":"gelifante","n":1}],[{"u":"protodraco","n":1}],[{"u":"fenix","n":1}]]',
    '{"afinidades":["eternidad"],"puntos":10}', null, 5),
-  ('arcano', 'Dado Arcano', 'arcano', 10, 'cristal', 'Pocas unidades y mucho efecto: curas, vuelo, autómatas y dragones.',
+  ('arcano', 'Dado Arcano', 'arcano', 10, 'cristal', 'Pocas unidades con efectos fuertes.',
    '[[{"u":"aeromanta","n":2}],[{"u":"aeromanta","n":2}],[{"u":"fulguepardo","n":1}],[{"u":"automata","n":2}],[{"u":"pegaso","n":1}],[{"u":"kirin","n":1}],[{"u":"unicornio","n":1}],[{"u":"engranaje","n":1}],[{"u":"dmagma","n":1}],[{"u":"ddorado","n":1}]]',
    '{"afinidades":["arcano"],"puntos":12}', null, 6),
-  ('dunas', 'Dado de las Dunas', 'carne', 8, 'quitina y arena', 'Lo que se trajo de Mravec. Enjambres que salen de la arena.',
+  ('dunas', 'Dado de las Dunas', 'carne', 8, 'quitina y arena', 'Enjambres de las dunas de Mravec.',
    '[[{"u":"gusano","n":2}],[{"u":"gusano","n":2}],[{"u":"carapek","n":2}],[{"u":"zumbral","n":2}],[{"u":"segantula","n":1}],[{"u":"latespina","n":1}],[{"u":"venatomex","n":1}],[{"u":"cria_madre","n":1}]]',
    '{"afinidades":["carne","caceria"],"puntos":14}', 'mravec', 7),
-  ('marea', 'Dado de la Marea', 'arcano', 10, 'nácar', 'Lo que dejó la marea de Genevia. Caparazones, venenos y un tentáculo.',
+  ('marea', 'Dado de la Marea', 'arcano', 10, 'nácar', 'Criaturas de la costa de Genevia.',
    '[[{"u":"pinzaro","n":2}],[{"u":"escualopo","n":2}],[{"u":"medusa_e","n":2}],[{"u":"hipocampo","n":1}],[{"u":"kelpie","n":1}],[{"u":"tenazur","n":2}],[{"u":"dentavela","n":1}],[{"u":"algarraz","n":1}],[{"u":"rostrodonte","n":1}],[{"u":"tentaculo","n":1}]]',
    '{"afinidades":["arcano","sombra"],"puntos":14}', 'genevia', 8),
-  ('osario', 'Dado del Osario', 'eternidad', 6, 'hueso ennegrecido', 'Lo que no se quedó en Osses. Huesos que vuelven a levantarse.',
+  ('osario', 'Dado del Osario', 'eternidad', 6, 'hueso ennegrecido', 'No muertos del osario de Osses.',
    '[[{"u":"osteovoro","n":3}],[{"u":"urzul","n":2}],[{"u":"carronabueso","n":1}],[{"u":"osarion","n":1}],[{"u":"susurromante","n":1}],[{"u":"fulgurhueso","n":1}]]',
    '{"afinidades":["eternidad","juramento"],"puntos":14}', 'osses', 9)
 on conflict (id) do update set nombre = excluded.nombre, afinidad = excluded.afinidad, caras = excluded.caras, material = excluded.material, identidad = excluded.identidad,

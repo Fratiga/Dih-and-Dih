@@ -28,9 +28,9 @@ const texto = (t: string) => { const el = document.getElementById("hu-carga-text
 
 async function arrancar(): Promise<void> {
   if (!permitido()) { location.replace(RAIZ + "minijuegos.html"); return; }
-  texto("Afilando las letras…");
+  texto("Cargando…");
   await Promise.all(['24px "Jacquarda Bastarda 9"', '16px "Pixelify Sans"', '700 16px "Pixelify Sans"'].map((f) => document.fonts.load(f).catch(() => null)));
-  texto("Desenrollando las figuras…");
+  texto("Cargando…");
   await Promise.all([cargarAtlas(), cargarCampamento()]);
   registrarIconos();
   const shell = new Shell();
@@ -43,7 +43,7 @@ async function arrancar(): Promise<void> {
       h("a", { clase: "hu-btn hu-btn-grande", href: RAIZ + "index.html" }, h("span", { clase: "hu-btn-txt" }, "Ir a iniciar sesión"))));
     return;
   }
-  texto("Contando a la hueste…");
+  texto("Cargando…");
   try {
     await shell.refrescar();
   } catch (err) {
@@ -67,7 +67,7 @@ async function arrancar(): Promise<void> {
   shell.registrar("batalla", pantallaBatalla, "Batalla", (s) => s.exp?.zona ?? "mravec");
   shell.registrar("fin", pantallaFin, "Campamento");
 
-  texto("Encendiendo la hoguera…");
+  texto("Cargando…");
   const juego = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "hu-juego",

@@ -61,7 +61,7 @@ export function pantallaCronica(s: Shell): Pantalla {
     bestiario.append(h("div", { clase: `hu-bestia ${n ? "" : "oculta"}`, title: n ? `${d.nombre} · ${d.atq}/${d.vida} · ${d.texto} · visto ${n} ${n === 1 ? "vez" : "veces"}` : "Todavía no lo has visto" },
       figura(id, 1, true, !n), h("small", {}, n ? d.nombre : "???")));
   }
-  const ultimas = h("ol", { clase: "hu-cronica-lineas" }, h("li", {}, "Leyendo la crónica…"));
+  const ultimas = h("ol", { clase: "hu-cronica-lineas" }, h("li", {}, "Leyendo…"));
   void api.cronica(10).then(async (lista) => {
     await esperar(0);
     ultimas.replaceChildren();
@@ -72,9 +72,9 @@ export function pantallaCronica(s: Shell): Pantalla {
       ultimas.append(h("li", { clase: x.estado === "victoria" ? "gana" : "pierde" }, h("b", {}, `${z?.nombre ?? x.zona} · ${ROMANO[x.grado - 1]}`),
         ` ${x.estado === "victoria" ? "victoria" : x.estado === "abandonada" ? "abandonada" : "derrota"} · paso ${Math.min(x.nodo + (x.estado === "victoria" ? 0 : 1), 10)} · ${x.dados.map((d) => s.dado(d)?.nombre.replace(/^Dado (de la|del|de) /, "")).join(", ")}`));
     }
-  }).catch(() => ultimas.replaceChildren(h("li", { clase: "hu-vacio" }, "No se pudo leer la crónica.")));
+  }).catch(() => ultimas.replaceChildren(h("li", { clase: "hu-vacio" }, "No se pudo leer el códice.")));
   s.ui.append(h("section", { clase: "hu-panel hu-panel-cronica" },
-    h("header", { clase: "hu-panel-cab" }, h("h1", { clase: "hu-titulo" }, "La crónica"), h("p", {}, `${e.progreso.expediciones} expediciones · ${e.progreso.victorias} jefes vencidos · ${vistos} de ${enemigos.length} criaturas vistas`), volver(s)),
+    h("header", { clase: "hu-panel-cab" }, h("h1", { clase: "hu-titulo" }, "Códice"), h("p", {}, `${e.progreso.expediciones} expediciones · ${e.progreso.victorias} jefes vencidos · ${vistos} de ${enemigos.length} criaturas vistas`), volver(s)),
     h("div", { clase: "hu-cronica" },
       h("div", { clase: "hu-pergamino" }, h("h3", {}, "Destinos"), zonas, h("h3", {}, "Últimas expediciones"), ultimas),
       h("div", { clase: "hu-pergamino" }, h("h3", {}, "Bestiario de la hueste"), bestiario))));

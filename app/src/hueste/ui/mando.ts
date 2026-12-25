@@ -8,7 +8,7 @@ import { volver } from "./coleccion.ts";
 
 const ROMANO = ["I", "II", "III", "IV", "V"];
 const GRADO_TEXTO = [
-  "Tres estandartes. El camino de siempre.",
+  "Tres estandartes.",
   "Los enemigos son más y más fuertes.",
   "Los enemigos tienen 1 de vida más.",
   "Solo dos estandartes. El jefe tiene un 30 % más de vida.",
@@ -97,7 +97,7 @@ export function pantallaMando(s: Shell): Pantalla {
 
   const pintarResumen = () => {
     resumen.replaceChildren();
-    if (!bandolera.length) { resumen.append(h("p", { clase: "hu-vacio" }, "Sin dados no hay hueste. Elige al menos uno.")); return; }
+    if (!bandolera.length) { resumen.append(h("p", { clase: "hu-vacio" }, "Elige al menos un dado.")); return; }
     let min = 0, max = 0;
     const af = new Map<string, number>();
     for (const id of bandolera) {
@@ -115,8 +115,8 @@ export function pantallaMando(s: Shell): Pantalla {
     if (tiene("carne") && tiene("juramento")) pistas.push("Los Legionarios aguantan delante mientras la Carne crece detrás.");
     if (tiene("caceria") && tiene("sombra")) pistas.push("Halcones y Comadrejas llegan a la retaguardia que la Sombra deja quieta.");
     if (tiene("arcano")) pistas.push("El Arcano cura y da alas a lo que salga de los otros dados.");
-    if (tiene("eternidad")) pistas.push("La Eternidad no cae: compra tiempo para que los demás peguen.");
-    if (!tiene("juramento") && !tiene("eternidad") && !tiene("osario")) pistas.push("Nadie aguanta delante: tu vanguardia caerá pronto.");
+    if (tiene("eternidad")) pistas.push("La Eternidad aguanta mientras los demás pegan.");
+    if (!tiene("juramento") && !tiene("eternidad") && !tiene("osario")) pistas.push("No llevas a nadie que aguante delante.");
     for (const p of pistas.slice(0, 2)) resumen.append(h("p", { clase: "hu-pista" }, p));
   };
 
@@ -135,7 +135,7 @@ export function pantallaMando(s: Shell): Pantalla {
   pintar();
 
   s.ui.append(h("section", { clase: "hu-panel hu-panel-mando" },
-    h("header", { clase: "hu-panel-cab" }, h("h1", { clase: "hu-titulo" }, "La tienda de mando"), h("p", {}, "Diez pasos y un jefe. Tres estandartes: cada derrota cuesta uno."), volver(s)),
+    h("header", { clase: "hu-panel-cab" }, h("h1", { clase: "hu-titulo" }, "La tienda de mando"), h("p", {}, "Diez pasos y un jefe. Cada derrota cuesta un estandarte."), volver(s)),
     h("div", { clase: "hu-mando" },
       h("div", { clase: "hu-mando-mapa hu-pergamino" }, h("h3", {}, "Destino"), mapa, grados),
       h("div", { clase: "hu-mando-hueste" },

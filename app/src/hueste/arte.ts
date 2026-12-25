@@ -160,8 +160,8 @@ export const campamento: { v: import("./escenas/Campamento.ts").DatosCampamento 
 
 export async function cargarCampamento(): Promise<void> {
   const [img, datos] = await Promise.all([
-    new Promise<HTMLImageElement>((res, no) => { const i = new Image(); i.onload = () => res(i); i.onerror = no; i.src = RAIZ + "assets/hueste/campamento.png?v=1"; }),
-    fetch(RAIZ + "assets/hueste/campamento.json?v=1").then((x) => x.json()),
+    new Promise<HTMLImageElement>((res, no) => { const i = new Image(); i.onload = () => res(i); i.onerror = no; i.src = RAIZ + "assets/hueste/campamento.png?v=2"; }),
+    fetch(RAIZ + "assets/hueste/campamento.json?v=2").then((x) => x.json()),
   ]);
   campamento.img = img; campamento.v = datos;
 }

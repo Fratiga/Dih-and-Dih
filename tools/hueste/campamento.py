@@ -486,8 +486,8 @@ def mesa():
     c.pon(11, 0, hi[1], "farol"); c.pon(11, 1, hi[1], "farol")
     # taburetes
     for x0 in (0, 62):
-        rect(c, x0, 32, x0 + 9, 34, tb, "taburete")
-        for y in range(35, B + 1): c.pon(x0 + 1, y, tb[2], "taburete"); c.pon(x0 + 8, y, tb[2], "taburete")
+        rect(c, x0, 36, x0 + 9, 38, tb, "taburete")
+        for y in range(39, B + 1): c.pon(x0 + 1, y, tb[2], "taburete"); c.pon(x0 + 8, y, tb[2], "taburete")
     return c.imagen()
 
 
@@ -807,6 +807,11 @@ def figura_rejilla(filas, w=None, h=None):
     return c
 
 
+def alarga(filas, k):
+    """sentados: k filas más de espinilla (la penúltima fila se repite) para que los pies lleguen al suelo desde el asiento"""
+    return filas[:-1] + [filas[-2]] * k + filas[-1:]
+
+
 def respira(filas, hasta):
     """el mismo dibujo con el tronco un píxel más bajo (para la respiración)"""
     vacia = "." * len(filas[0])
@@ -1032,15 +1037,15 @@ COMPOSICION = [
     ("barriles", 18, 182, 0.6, False),
     ("cronica", 402, 198, 0.4, False),
     ("tronco_i", 206, 192, 0.6, False),
-    ("charla", 207, 188, 0.6, False),
+    ("charla", 206, 192, 0.6, False),
     ("tronco_d", 272, 194, 0.6, False),
-    ("calienta", 272, 190, 0.6, False),
+    ("calienta", 272, 194, 0.6, False),
     ("hoguera", FUEGO[0], FUEGO[1] + 5, 0.0, False),
     ("lena", 296, 202, 0.6, False),
     ("perro", 252, 212, 0.6, False),
     ("petate", 330, 232, 0.6, False),
     ("mesa", 152, 238, 0.4, False),
-    ("jugador", 122, 238, 0.5, False),
+    ("jugador", 124, 238, 0.5, False),
     ("primer_i", 58, 270, 0.6, False),
     ("primer_d", 418, 270, 0.6, False),
 ]
@@ -1066,9 +1071,9 @@ def dibujos():
         "matorral_a": matorral(26, 16, 3), "matorral_b": matorral(22, 12, 4), "matorral_c": matorral(26, 16, 5),
         "primer_i": primer_plano_i(), "primer_d": primer_plano_d(), "hoguera": hoguera_base(),
         "herrero_arriba": herrero("arriba"), "herrero_medio": herrero("medio"), "herrero_golpe": herrero("golpe"),
-        "charla": figura_rejilla(CHARLA).imagen(), "charla_b": figura_rejilla(CHARLA_B).imagen(),
-        "calienta": figura_rejilla(CALIENTA).imagen(), "calienta_b": figura_rejilla(respira(CALIENTA, 12)).imagen(),
-        "jugador": figura_rejilla(JUGADOR).imagen(), "jugador_b": figura_rejilla(JUGADOR_B).imagen(),
+        "charla": figura_rejilla(alarga(CHARLA, 1)).imagen(), "charla_b": figura_rejilla(alarga(CHARLA_B, 1)).imagen(),
+        "calienta": figura_rejilla(alarga(CALIENTA, 1)).imagen(), "calienta_b": figura_rejilla(respira(alarga(CALIENTA, 1), 12)).imagen(),
+        "jugador": figura_rejilla(alarga(JUGADOR, 2)).imagen(), "jugador_b": figura_rejilla(alarga(JUGADOR_B, 2)).imagen(),
         "guardia": guardia(), "guardia_b": guardia(True),
         "perro": perro(PERRO), "perro_b": perro(respira(PERRO, 4)), "petate": petate(),
     }
@@ -1076,11 +1081,14 @@ def dibujos():
     return d
 
 
+SENTADOS = {"charla", "calienta", "jugador"}
+
+
 def montar():
     """coloca y enciende cada pieza; devuelve las capas en orden de dibujo y la lista para el juego"""
     d = dibujos()
     capas, lista = [], []
-    for (n, x, y, cara, voltear) in sorted(COMPOSICION, key=lambda e: e[2]):
+    for (n, x, y, cara, voltear) in sorted(COMPOSICION, key=lambda e: (e[2], e[0] in SENTADOS)):
         im = d[n]
         if voltear: im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         ox, oy = int(round(x - im.width / 2)), y - im.height + 1
@@ -1096,7 +1104,7 @@ def montar():
                         q = px[xx, yy]
                         if q[3] and q[:3] != K: px[xx, yy] = (int(q[0] * 0.55), int(q[1] * 0.55), int(q[2] * 0.62), q[3])
         capas.append((luz[marcos[0]], (ox, oy)))
-        lista.append({"n": n, "x": ox, "y": oy, "z": y, "marcos": marcos, "imgs": luz})
+        lista.append({"n": n, "x": ox, "y": oy, "z": y + (1 if n in SENTADOS else 0), "marcos": marcos, "imgs": luz})
     return capas, lista
 
 

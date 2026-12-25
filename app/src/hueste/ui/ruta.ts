@@ -14,8 +14,8 @@ const DICE: Record<string, string> = {
   combate: "Un encuentro. Si ganas, eliges botín.",
   elite: "Más duro. El botín ofrece reliquias.",
   hoguera: "Descanso: recupera un estandarte o talla un dado.",
-  jefe: "El final. Si pierdes aquí, se acaba la expedición.",
-  misterio: "No se sabe qué hay. Puede ser un buhonero, un tallador, un santuario o los restos de una batalla.",
+  jefe: "Si pierdes aquí, se acaba la expedición.",
+  misterio: "No se sabe qué hay.",
 };
 
 export function hud(s: Shell): HTMLElement {

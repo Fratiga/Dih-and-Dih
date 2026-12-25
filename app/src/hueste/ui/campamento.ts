@@ -7,12 +7,6 @@ import { LUGARES } from "../escenas/Campamento.ts";
 import { dadoCanvas } from "../arte.ts";
 
 const DESTINO: Record<Lugar, "coleccion" | "fragua" | "mando" | "cronica"> = { mesa: "coleccion", fragua: "fragua", mando: "mando", cronica: "cronica" };
-const LEMA: Record<Lugar, string> = {
-  mesa: "Tus dados, cara por cara.",
-  fragua: "Funde cartas y forja dados nuevos.",
-  mando: "Elige destino y parte de expedición.",
-  cronica: "Lo que has vencido y lo que viste.",
-};
 
 export function pantallaTitulo(s: Shell): Pantalla {
   const esc = s.escena<Campamento>("Campamento");
@@ -28,7 +22,7 @@ export function pantallaTitulo(s: Shell): Pantalla {
     dados,
     h("h1", { clase: "hu-logo" }, h("span", {}, "La Hueste"), h("small", {}, "de los"), h("span", {}, "Dados")),
     h("p", { clase: "hu-pulsa" }, "Pulsa cualquier tecla"),
-    h("p", { clase: "hu-pie-titulo" }, "Lanza tus dados. Cada uno es una pequeña hueste."));
+  );
   s.ui.append(caja);
   let ido = false;
   const entrar = () => {
@@ -60,8 +54,7 @@ export function pantallaCampamento(s: Shell): Pantalla {
     !e.publico ? h("span", { clase: "hu-marca-prueba", title: "Solo lo ves tú (admin)" }, "En pruebas") : null,
     boton("⤢", () => s.pantallaCompleta(), "hu-btn-icono", "Pantalla completa (F)"));
 
-  const pista = h("p", { clase: "hu-pista-campo" }, "Señala un sitio del campamento", h("span", {}, " · ", h("kbd", {}, "←"), h("kbd", {}, "→"), " o ", h("kbd", {}, "1"), "–", h("kbd", {}, "4")));
-  const partes: Node[] = [cabecera, etiqueta, pista];
+  const partes: Node[] = [cabecera, etiqueta];
   if (e.expedicion) {
     const z = e.catalogo.zonas.find((z) => z.id === e.expedicion!.zona)!;
     partes.push(h("div", { clase: "hu-en-curso" },
@@ -73,13 +66,12 @@ export function pantallaCampamento(s: Shell): Pantalla {
 
   const alSenalar = (id: Lugar | null) => {
     if (!id || !esc) { etiqueta.hidden = true; return; }
-    pista.classList.add("vista");
     const l = LUGARES.find((x) => x.id === id)!;
     const cam = esc.cameras.main;
     const r = s.juego!.canvas.getBoundingClientRect();
     // el letrero sigue al sitio aunque la escala de la pantalla recorte los bordes
     const sx = r.width / cam.width, sy = r.height / cam.height;
-    etiqueta.replaceChildren(h("b", {}, l.nombre), h("small", {}, LEMA[id]), h("span", { clase: "hu-letrero-tecla" }, h("kbd", {}, l.tecla), " o clic para entrar"));
+    etiqueta.replaceChildren(h("b", {}, l.nombre), h("kbd", { clase: "hu-letrero-tecla" }, l.tecla));
     etiqueta.style.left = `${r.left + l.x * sx}px`;
     etiqueta.style.top = `${r.top + l.y * sy}px`;
     etiqueta.hidden = false;

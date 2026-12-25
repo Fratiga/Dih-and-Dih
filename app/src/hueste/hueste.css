@@ -120,11 +120,10 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .hu-marcador .hu-btn-icono { opacity: 0.7; } .hu-marcador .hu-btn-icono:hover { opacity: 1; }
 /* el letrero que cuelga sobre el sitio señalado */
 .hu-letrero { position: absolute; transform: translate(-50%, calc(-100% - 14px)); background: var(--madera); color: var(--perg); padding: 7px 16px 9px; clip-path: var(--corte);
-  box-shadow: inset 0 -3px 0 var(--madera3), inset 0 2px 0 #8a6440; display: grid; justify-items: center; gap: 2px; pointer-events: none; animation: hu-cuelga 0.18s steps(3); white-space: nowrap; z-index: 3; }
+  box-shadow: inset 0 -3px 0 var(--madera3), inset 0 2px 0 #8a6440; display: flex; align-items: center; gap: 10px; pointer-events: none; animation: hu-cuelga 0.18s steps(3); white-space: nowrap; z-index: 3; }
 .hu-letrero b { font-family: var(--gotica); font-weight: 400; font-size: 1.4rem; line-height: 1.1; }
 .hu-letrero small { color: var(--perg2); font-size: 0.8rem; }
-.hu-letrero-tecla { margin-top: 3px; color: var(--perg3); font-size: 0.72rem; }
-.hu-letrero-tecla kbd { margin-right: 2px; }
+.hu-letrero-tecla { opacity: 0.75; }
 .hu-letrero::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 2px; height: 10px; background: var(--madera3); }
 @keyframes hu-cuelga { from { transform: translate(-50%, calc(-100% - 4px)); opacity: 0; } }
 /* la pista de abajo: se va en cuanto el jugador señala algo */

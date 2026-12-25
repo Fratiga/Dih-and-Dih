@@ -15,12 +15,12 @@ const HABILIDAD: Record<string, string> = {
   podredumbre: "Aliento podrido", bomba: "¡Bomba de Nernib!",
 };
 const MOTIVO: Record<string, string> = {
-  aplastante: "Aplastante: la línea enemiga no aguantó ni tres rondas.",
-  linea_rota: "La hueste rompió la línea enemiga.",
-  sin_unidades: "Tu hueste se quedó sin nadie en pie.",
-  agotamiento: "El agotamiento acabó con los tuyos antes que con ellos.",
-  tiempo: "Treinta rondas y nadie cedió: quien defiende se queda el campo.",
-  mutua: "Cayeron todos a la vez. Sin vencedor, el campo es de quien lo defendía.",
+  aplastante: "Victoria en menos de tres rondas.",
+  linea_rota: "No queda ningún enemigo en pie.",
+  sin_unidades: "No te queda nadie en pie.",
+  agotamiento: "El agotamiento acabó antes con los tuyos.",
+  tiempo: "Ronda 30 sin vencedor. Gana el que defiende.",
+  mutua: "Cayeron todos a la vez. Gana el que defiende.",
 };
 export const CONDICION: Record<string, string> = {
   tormenta: "Tormenta: lo que vuela recibe 1 de daño cada ronda.",
@@ -28,10 +28,10 @@ export const CONDICION: Record<string, string> = {
   santuario: "Suelo sagrado: todos se curan 1 al empezar cada ronda.",
 };
 const SUCESO: Record<string, { titulo: string; texto: string }> = {
-  buhonero: { titulo: "Un buhonero", texto: "Un buhonero con una mula cargada de trastos. Compra y vende lo que sea." },
-  tallador: { titulo: "Un tallador", texto: "Un tallador de huesos junto al camino. Por una noche de conversación te talla una cara." },
-  santuario: { titulo: "Un santuario abandonado", texto: "Ofrendas viejas al pie de un altar. Dicen que quien deja algo aquí sale con más fuerzas." },
-  restos: { titulo: "Restos de una batalla", texto: "Escudos rotos, carros volcados y algo que se mueve debajo." },
+  buhonero: { titulo: "Un buhonero", texto: "Un buhonero con su mula. Compra y vende reliquias." },
+  tallador: { titulo: "Un tallador", texto: "Un tallador de huesos acampado junto al camino." },
+  santuario: { titulo: "Un santuario abandonado", texto: "Un altar viejo con ofrendas." },
+  restos: { titulo: "Restos de una batalla", texto: "Restos de una batalla. Algo se mueve debajo." },
 };
 const OPCION: Record<string, { nombre: string; texto: string; icono: string }> = {
   estandarte: { nombre: "Estandarte", texto: "Recuperas un estandarte.", icono: "estandarte" },
@@ -278,7 +278,7 @@ export function pantallaBatalla(s: Shell, datos?: unknown): Pantalla {
         : o.tipo === "vender" ? { b: `Vender: ${rel?.nombre}`, t: "Te da un estandarte.", ic: `rl-${o.id}` }
         : o.tipo === "copia" ? { b: "Que te talle una cara", t: "Copia una cara de un dado sobre otra del mismo dado.", ic: "ob-cincel" }
         : o.tipo === "ofrenda" ? { b: "Dejar un estandarte", t: "Todas las caras de un dado dan +1 de vida.", ic: "ob-estandarte" }
-        : { b: "Rebuscar", t: "Puede que haya algo útil. Puede que no estés solo.", ic: "ob-reliquia" };
+        : { b: "Rebuscar", t: "Una reliquia o una emboscada.", ic: "ob-reliquia" };
       const obj = h("button", { type: "button", clase: "hu-botin-obj", estilo: `--i:${i}` }, h("i", { clase: `hu-objeto ${txt.ic}` }), h("b", {}, txt.b), h("small", {}, txt.t), h("kbd", {}, String(i + 1)));
       obj.addEventListener("click", () => elegirSuceso(o, i));
       mesa.append(obj);
@@ -310,7 +310,7 @@ export function pantallaBatalla(s: Shell, datos?: unknown): Pantalla {
       if (r.suceso === "emboscada") {
         sonido.tocar("cuerno");
         capa.replaceChildren(h("div", { clase: "hu-resultado pierde hu-aviso-grande" }, h("div", { clase: "hu-resultado-banda" }, h("h2", { clase: "hu-titulo" }, "¡Emboscada!")),
-          h("p", { clase: "hu-resultado-motivo" }, "Lo que se movía bajo los restos no estaba muerto. Te atacan antes de que formes.")));
+          h("p", { clase: "hu-resultado-motivo" }, "Te atacan antes de que formes.")));
         await esperar(1600);
         await s.ir("batalla");
         return;
@@ -337,7 +337,7 @@ export function pantallaBatalla(s: Shell, datos?: unknown): Pantalla {
       });
       fila.append(b);
     });
-    capa.replaceChildren(h("div", { clase: "hu-botin" }, h("div", { clase: "hu-tallar" }, h("h3", { clase: "hu-titulo" }, "¿Qué dado recibe la bendición?"), fila,
+    capa.replaceChildren(h("div", { clase: "hu-botin" }, h("div", { clase: "hu-tallar" }, h("h3", { clase: "hu-titulo" }, "Elige un dado"), fila,
       boton("Volver", () => suceso(), "hu-btn-plano"))));
     teclaActiva = (ev) => { if (ev.key === "Escape") { suceso(); return true; } return false; };
   };
@@ -364,7 +364,7 @@ export function pantallaBatalla(s: Shell, datos?: unknown): Pantalla {
     sonido.tocar("botin");
     capa.replaceChildren(h("div", { clase: `hu-botin ${hoguera ? "hoguera" : ""}` },
       h("h2", { clase: "hu-titulo" }, hoguera ? "Hoguera" : "Botín"),
-      h("p", {}, hoguera ? "Una noche tranquila. Elige qué hacer antes de seguir." : "Elige una cosa. El resto se queda en el camino."),
+      h("p", {}, hoguera ? "Elige qué hacer antes de seguir." : "Elige una."),
       mesa,
       boton("Seguir sin nada", async () => { try { s.ponerExp(await api.elegir(s.exp!, null, null)); await s.ir("ruta"); } catch (err) { await s.fallo(err); } }, "hu-btn-plano")));
     teclaActiva = (ev) => {

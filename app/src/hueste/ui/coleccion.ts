@@ -46,10 +46,10 @@ export function pantallaColeccion(s: Shell, datos?: unknown): Pantalla {
     const col = e.coleccion.find((c) => c.dado === d.id);
     hoja.replaceChildren(...[
       h("header", { clase: "hu-detalle-cab" },
-        h("div", {}, h("h2", { clase: "hu-titulo" }, oculto ? "Un dado sin nombre" : d.nombre),
+        h("div", {}, h("h2", { clase: "hu-titulo" }, oculto ? "Dado por descubrir" : d.nombre),
           h("p", { clase: "hu-detalle-sub" }, sello(d.afinidad), ` d${d.caras} · ${d.material}`)),
         dadoObjeto(d, d.caras, { apagado: !tengo, escala: 4, muescas: col?.victorias })),
-      h("p", { clase: "hu-detalle-identidad" }, oculto ? "Dicen que en el fondo de la expedición se encuentra algo de lo que se puede hacer un dado." : d.identidad),
+      h("p", { clase: "hu-detalle-identidad" }, oculto ? "Sale de vencer a un jefe." : d.identidad),
       !tengo ? h("p", { clase: "hu-detalle-bloqueo" }, bloqueo(s, d)) : null,
       oculto ? caraSiluetas(s, d) : tablaCaras(s, d),
       tengo && col?.victorias ? h("p", { clase: "hu-detalle-muescas" }, `${col.victorias} ${col.victorias === 1 ? "muesca" : "muescas"}: jefes vencidos con este dado.`) : null,

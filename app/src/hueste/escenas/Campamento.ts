@@ -11,10 +11,10 @@ import { sonido } from "../audio.ts";
 export type Lugar = "mesa" | "fragua" | "mando" | "cronica";
 /** x, y: dónde sale el letrero de cada sitio (coordenadas del mundo, 480 × 270) */
 export const LUGARES: { id: Lugar; nombre: string; tecla: string; x: number; y: number }[] = [
-  { id: "mesa", nombre: "Mesa de los dados", tecla: "1", x: 152, y: 192 },
-  { id: "fragua", nombre: "La fragua", tecla: "2", x: 84, y: 88 },
+  { id: "mesa", nombre: "Mesa de dados", tecla: "1", x: 152, y: 192 },
+  { id: "fragua", nombre: "Fragua", tecla: "2", x: 84, y: 88 },
   { id: "mando", nombre: "Tienda de mando", tecla: "3", x: 312, y: 50 },
-  { id: "cronica", nombre: "La crónica", tecla: "4", x: 400, y: 120 },
+  { id: "cronica", nombre: "Códice", tecla: "4", x: 400, y: 120 },
 ];
 /** la gente que trabaja en cada sitio también lo señala */
 const DE_QUIEN: Record<string, Lugar> = { herrero: "fragua", jugador: "mesa", guardia: "mando" };
