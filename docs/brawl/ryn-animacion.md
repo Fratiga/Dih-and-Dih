@@ -76,5 +76,10 @@ Tus correcciones del 24-dic-2026:
 
 - **«Ahora se ve muy frentona»** (con su fanart de la ropa como referencia). El flequillo baja casi hasta las cejas, en picos de mechones, y las dos filas de arriba de la plantilla de la cara son ya flequillo: la frente queda tapada incline como incline la cabeza.
 
+- **«Se sigue viendo muy distinto el pelo» (25-dic-2026).** El fallo estaba en la forma general, no en los detalles. En sus dibujos el pelo es un volumen grande y redondo alrededor de toda la cabeza, más ancho que la cara por los dos lados, que cae en dos mechones gruesos y ondulados a ambos lados de la cara hasta el pecho; la cara queda enmarcada dentro y las orejas salen horizontales a través del pelo. Mi versión era un casquete plano con dos mechones finos como hilos y la masa aparte. Ahora:
+  - la coronilla es más grande y redonda;
+  - los dos mechones son gruesos y caen en ondas hasta el pecho, con la mecha crema bajando por el de este lado;
+  - las dos orejas van horizontales por encima del pelo.
+
 Pendiente de tu aprobación. Con las cuatro poses aprobadas sigue la simulación de su kit y la secuencia completa de la orden en el juego.
 
