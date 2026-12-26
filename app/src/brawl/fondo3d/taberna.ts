@@ -31,6 +31,7 @@ export function construirTaberna(ctx: Contexto): void {
   const x0 = principal.x, x1 = principal.x + principal.w, suelo = Y(principal.y);
   const zp = -150;                                  // la pared del fondo
   const techo = suelo + 330;
+  const xd = x1 + 84;                               // la pared llega más a la derecha: ahí está la barra
 
   /* ---------- noche fuera, luz cálida dentro ---------- */
   const NOCHE = 0x121624;
@@ -52,15 +53,16 @@ export function construirTaberna(ctx: Contexto): void {
   s.caja(x0 - 30, suelo - 1400, zp - 40, x1 + 30, suelo - 320, 46, PIEDRA.clone().multiplyScalar(0.7), "a");          // los cimientos
   // el suelo de tablones (la plataforma), con sus vigas vistas en el corte
   s.usar("madera").caja(x0, suelo - 20, zp - 20, x1, suelo, 34, MADERA_CLARA, "b");
+  s.caja(x1, suelo - 20, zp - 20, xd, suelo, zp + 110, MADERA_CLARA.clone().multiplyScalar(0.85), "b");   // tras la barra, solo al fondo
   for (let x = x0 + 30; x < x1 - 20; x += 60) s.caja(x, suelo - 34, zp - 20, x + 14, suelo - 20, 32, MADERA_OSC, "a");
   // la pared del fondo: zócalo de piedra, revoco y entramado de madera
-  s.usar("sillar").caja(x0 - 40, suelo, zp - 20, x1 + 40, suelo + 40, zp, PIEDRA);
-  s.usar("revoco").caja(x0 - 40, suelo + 40, zp - 20, x1 + 40, techo, zp, REVOCO);
+  s.usar("sillar").caja(x0 - 40, suelo, zp - 20, xd, suelo + 40, zp, PIEDRA);
+  s.usar("revoco").caja(x0 - 40, suelo + 40, zp - 20, xd, techo, zp, REVOCO);
   s.usar("madera");
-  for (let x = x0 - 40; x <= x1 + 40; x += 116) s.caja(x - 7, suelo + 40, zp - 2, x + 7, techo, zp + 4, MADERA_OSC);
-  s.caja(x0 - 40, suelo + 150, zp - 2, x1 + 40, suelo + 162, zp + 4, MADERA_OSC);
+  for (let x = x0 - 40; x <= xd; x += 116) s.caja(x - 7, suelo + 40, zp - 2, x + 7, techo, zp + 4, MADERA_OSC);
+  s.caja(x0 - 40, suelo + 150, zp - 2, xd, suelo + 162, zp + 4, MADERA_OSC);
   // el techo: tablazón y vigas que cruzan hacia la cámara
-  s.caja(x0 - 60, techo, zp - 20, x1 + 60, techo + 30, 60, MADERA_OSC, "b");
+  s.caja(x0 - 60, techo, zp - 20, xd + 20, techo + 30, 60, MADERA_OSC, "b");
   for (let x = x0 - 20; x <= x1 + 20; x += 100) s.caja(x - 9, techo - 22, zp, x + 9, techo, 60, MADERA, "b");
   // pilares en las esquinas del corte (detrás del borde, para que el suelo se lea entero)
   for (const x of [x0 + 4, x1 - 26]) s.caja(x, suelo, zp + 4, x + 22, techo, zp + 26, MADERA);
@@ -95,7 +97,7 @@ export function construirTaberna(ctx: Contexto): void {
 
   /* ---------- la barra, el botellero y la chimenea ---------- */
   const mb = new Malla();
-  const bx0 = 528, bx1 = 612;                       // la barra, en el extremo derecho: fuera de la galería, a la vista
+  const bx0 = 552, bx1 = 636;                       // la barra, en el extremo derecho: fuera de la galería (que, más cerca de la cámara, tapa lo que tiene detrás)
   mb.usar("madera").caja(bx0, suelo, zp + 60, bx1, suelo + 40, zp + 92, MADERA);
   mb.caja(bx0 - 6, suelo + 40, zp + 56, bx1 + 6, suelo + 45, zp + 96, MADERA_CLARA);
   mb.caja(bx0 + 10, suelo + 60, zp + 2, bx1 - 10, suelo + 140, zp + 14, MADERA_OSC);           // botellero
@@ -130,25 +132,50 @@ export function construirTaberna(ctx: Contexto): void {
   ctx.agregar(mb);
 
   /* ---------- la gente, en pixel art ---------- */
-  const persona = (pintar: (g: CanvasRenderingContext2D, f: number) => void, x: number, y: number, z: number, alto: number, cambio: number, fase = 0) => {
-    const cuadros = [0, 1].map((f) => ctx.lienzo(32, 48, (gg) => pintar(gg, f)));
+  const persona = (pintar: (g: CanvasRenderingContext2D, f: number) => void, x: number, y: number, z: number, alto: number, cambio: number, fase = 0, w = 32, h = 48) => {
+    const cuadros = [0, 1].map((f) => ctx.lienzo(w, h, (gg) => pintar(gg, f)));
     const mats = cuadros.map((t) => new THREE.SpriteMaterial({ map: t, fog: true }));
-    const sp = new THREE.Sprite(mats[0]); sp.center.set(0.5, 0); sp.position.set(x, y, z); sp.scale.set(alto * 32 / 48, alto, 1); escena.add(sp);
+    const sp = new THREE.Sprite(mats[0]); sp.center.set(0.5, 0); sp.position.set(x, y, z); sp.scale.set(alto * w / h, alto, 1); escena.add(sp);
     ctx.animar((t) => { sp.material = mats[Math.floor(t / cambio + fase) % 2]; });
   };
-  // el tabernero secando una jarra (el de la taberna del sitio, más grande: es un semigigante)
+  // el tabernero secando una jarra: un semigigante calvo, con patillas, cejas y bigote pelirrojos, ojos azules,
+  // media sonrisa, túnica de cuero sin mangas atada en el pecho, cinturón ancho y los brazos enormes al aire
+  // (rasgos que dio el usuario el 26-dic-2026)
   persona((g, f) => {
-    const piel = "#e0b890", pelo = "#5a3a22";
-    g.fillStyle = "#4a2f1c"; g.fillRect(9, 20, 14, 20); g.fillStyle = "#e9dcc0"; g.fillRect(11, 24, 10, 20); g.fillStyle = "#c9b08a"; g.fillRect(11, 24, 10, 1);
-    g.fillStyle = piel; g.fillRect(11, 6, 10, 12); g.fillRect(14, 18, 4, 2);
-    g.fillStyle = pelo; g.fillRect(10, 4, 12, 4); g.fillRect(10, 8, 2, 4); g.fillRect(20, 8, 2, 4);
-    g.fillStyle = "#1c1422"; g.fillRect(13, 11, 2, 2); g.fillRect(18, 11, 2, 2);
-    g.fillStyle = pelo; g.fillRect(12, 15, 8, 2); g.fillRect(11, 16, 2, 2); g.fillRect(19, 16, 2, 2);
-    g.fillStyle = "#4a2f1c"; g.fillRect(5, 22, 4, 10); g.fillRect(23, 22, 4, 10);
-    g.fillStyle = piel; g.fillRect(5, 31, 4, 3); g.fillRect(23, 31 - f * 3, 4, 3);
-    g.fillStyle = "#c9a14a"; g.fillRect(22, 27 - f * 3, 6, 5); g.fillStyle = "#fff1b0"; g.fillRect(22, 26 - f * 3, 6, 1);
-    g.fillStyle = "#e9dcc0"; g.fillRect(4, 33, 6, 3);
-  }, 572, suelo, zp + 34, 92, 1.1);
+    const px = (c: string, x: number, y: number, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    const PIEL = "#de9a68", PIEL_SOMBRA = "#b8744a", PIEL_LUZ = "#eeb284", PELO = "#e0701e", PELO_OSC = "#a84c14";   // tonos cálidos: el mapeo de tonos de la escena los apaga
+    const CUERO = "#6a4a2e", CUERO_OSC = "#4e3420", CINTO = "#5a2e1e", HEBILLA = "#c9a14a";
+    // cabeza calva, con la luz arriba y la sombra a un lado
+    px(PIEL, 14, 4, 12, 16); px(PIEL, 13, 6, 14, 12); px(PIEL_LUZ, 16, 4, 6, 2); px(PIEL_SOMBRA, 25, 7, 2, 11);
+    px(PIEL, 12, 11, 1, 3); px(PIEL, 27, 11, 1, 3);                                        // orejas
+    // patillas pelirrojas que bajan hasta el bigote, y cejas gruesas
+    px(PELO, 13, 8, 2, 10); px(PELO, 25, 8, 2, 10); px(PELO_OSC, 13, 14, 1, 4); px(PELO_OSC, 26, 14, 1, 4);
+    px(PELO, 15, 9, 5, 2); px(PELO, 21, 9, 5, 2); px(PELO_OSC, 15, 10, 5, 1); px(PELO_OSC, 21, 10, 5, 1);
+    // ojos azules
+    px("#f4f0e8", 16, 11, 3, 2); px("#f4f0e8", 21, 11, 3, 2); px("#4a88c8", 17, 11, 2, 2); px("#4a88c8", 22, 11, 2, 2); px("#1c1422", 18, 12); px("#1c1422", 23, 12);
+    // nariz y el bigote grande que cae por los lados
+    px(PIEL_SOMBRA, 19, 12, 2, 3); px(PIEL_SOMBRA, 21, 14);
+    px(PELO, 15, 15, 10, 2); px(PELO, 14, 16, 2, 3); px(PELO, 24, 16, 2, 3); px(PELO_OSC, 15, 16, 10, 1);
+    // media sonrisa bajo el bigote, la mandíbula ancha
+    px("#7a3a2a", 18, 18, 4, 1); px("#7a3a2a", 22, 17);
+    px(PIEL_SOMBRA, 14, 19, 12, 1);
+    // cuello grueso
+    px(PIEL, 16, 20, 8, 3); px(PIEL_SOMBRA, 22, 20, 2, 3);
+    // hombros y brazos enormes al aire
+    px(PIEL, 5, 22, 7, 6); px(PIEL, 28, 22, 7, 6); px(PIEL_SOMBRA, 5, 26, 7, 2); px(PIEL_SOMBRA, 33, 22, 2, 6);
+    px(PIEL, 3, 27, 7, 12); px(PIEL_SOMBRA, 3, 34, 2, 5);                                   // brazo izquierdo, colgando con el trapo
+    px(PIEL, 3, 38, 7, 4); px("#e9dcc0", 2, 40, 8, 4); px("#cdbf9f", 2, 43, 8, 1);
+    const sube = f * 3;                                                                         // brazo derecho, secando la jarra
+    px(PIEL, 30, 27, 7, 6); px(PIEL, 31, 28 - sube, 6, 6 + sube); px(PIEL_SOMBRA, 35, 28 - sube, 2, 6 + sube);
+    px(HEBILLA, 31, 24 - sube, 7, 7); px("#fff1b0", 31, 23 - sube, 7, 2); px("#a8822e", 37, 25 - sube, 1, 5);   // la jarra con espuma
+    // túnica de cuero sin mangas, atada en el pecho con cordones
+    px(CUERO, 11, 22, 18, 24); px(CUERO_OSC, 11, 22, 2, 24); px(CUERO_OSC, 27, 22, 2, 24);
+    px(PIEL, 18, 22, 4, 6); px(PIEL_SOMBRA, 18, 27, 4, 1);                                     // el escote
+    for (let y = 23; y < 31; y += 2) { px("#c9a070", 17, y, 1, 1); px("#c9a070", 22, y, 1, 1); px("#c9a070", 18, y + 1, 4, 1); }
+    for (let x = 12; x < 28; x += 3) px("#3a2416", x, 45, 1, 1);                               // puntadas del bajo
+    // cinturón ancho con una hebilla lisa
+    px(CINTO, 11, 37, 18, 4); px(HEBILLA, 18, 36, 5, 6); px(CINTO, 19, 37, 3, 4);
+  }, 598, suelo, zp + 34, 100, 1.1, 0, 40, 56);
   // clientes: dos riendo en una mesa y dos con los dados en la otra
   const cliente = (ropa: string, piel: string, pelo: string, risa: boolean) => (g: CanvasRenderingContext2D, f: number) => {
     const dy = risa ? f : 0;
