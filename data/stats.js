@@ -610,25 +610,28 @@ window.STATS = [
     rol: "Fuerza / Constitución / Captura",
     tipo: "Humanoide",
     raza: "Hombre bestia (Gato)",
-    nivel: 4,
-    pv: 48,
-    ca: 16,
+    nivel: 7,
+    pv: 78,
+    ca: 17,
     velocidad: "30 pies",
-    stats: { fue: 18, des: 12, con: 18, int: 11, sab: 16, car: 9 },
+    stats: { fue: 20, des: 16, con: 22, int: 11, sab: 18, car: 9 },
     equipo: ["Hachuela de carnicero", "Tres arpones encadenados", "Dos trampas de mandíbula", "Cuerda reforzada de 50 pies", "Herramientas para recolectar partes de monstruos", "Una poción de curación común", "Ungüento contra quemaduras", "Abrigo y equipo de escalada"],
     notas: [
-      "Iniciativa: +1",
-      "Salvaciones: Fue +6, Con +6",
-      "Habilidades: Atletismo +6, Investigación +2, Naturaleza +2, Percepción +5, Supervivencia +5",
-      "Percepción pasiva: 15"
+      "Iniciativa: +3",
+      "Salvaciones: Fue +8, Con +9",
+      "Habilidades: Atletismo +8, Investigación +3, Naturaleza +3, Percepción +7, Supervivencia +7",
+      "Percepción pasiva: 17"
     ],
     habilidades: [
-      { nombre: "Hachuela de carnicero (Acción)", descripcion: "Ataque cuerpo a cuerpo, alcance 5 pies. +6 al ataque. Daño: 1d10+4 cortante. Contra una criatura Agarrada, Restringida o Derribada, inflige 1d6 de daño adicional." },
-      { nombre: "Arpón encadenado (Acción)", descripcion: "Ataque a distancia, alcance 30/60 pies. +6 al ataque. Daño: 1d8+4 perforante. Una criatura Grande o menor golpeada queda enganchada: no puede alejarse a más de 30 pies de Torvrena, que puede arrastrarla 10 pies como acción adicional ganando una prueba enfrentada de Atletismo, y una criatura voladora debe superar una salvación de Fuerza CD 14 al empezar su turno o descender 20 pies. La criatura enganchada puede usar su acción para una prueba de Fuerza CD 14 y arrancarse el arpón. Torvrena solo lleva tres." },
-      { nombre: "Trampa de mandíbula (Acción)", descripcion: "Instala una de sus dos trampas en un espacio a 5 pies. La primera criatura que entre debe superar una salvación de Destreza CD 14 o recibir 1d6+3 de daño perforante y quedar Restringida (puede detectarse con Percepción CD 13; liberarse con Fuerza CD 14)." },
+      { nombre: "Carne recompuesta (Pasiva)", descripcion: "La reconstrucción de Dexter la dejó mejor que antes. Al empezar su turno, si tiene la mitad de sus PV o menos y al menos 1, recupera 5. No funciona si recibió daño de fuego desde su último turno." },
+      { nombre: "Costura central (1/descanso largo)", descripcion: "Cuando caería a 0 PV, la costura aguanta y queda a 1 PV." },
+      { nombre: "Cada mitad por su lado (Acción Adicional, 1/descanso corto)", descripcion: "Dexter la cosió de arriba abajo y sus dos mitades aún pueden moverse por separado. Ataca a dos criaturas distintas, una con la hachuela y otra con un arpón. +8 al impacto. Daño: 1d10+5 cortante con la hachuela. El arpón inflige 1d8+5 perforante." },
+      { nombre: "Hachuela de carnicero (Acción)", descripcion: "Dos ataques cuerpo a cuerpo, alcance 5 pies. +8 al ataque. Daño: 1d10+5 cortante. Contra una criatura Agarrada, Restringida o Derribada, inflige 1d6 de daño adicional." },
+      { nombre: "Arpón encadenado (Acción)", descripcion: "Ataque a distancia, alcance 30/60 pies. +8 al ataque. Daño: 1d8+5 perforante. Una criatura Grande o menor golpeada queda enganchada: no puede alejarse a más de 30 pies de Torvrena, que puede arrastrarla 10 pies como acción adicional ganando una prueba enfrentada de Atletismo, y una criatura voladora debe superar una salvación de Fuerza CD 16 al empezar su turno o descender 20 pies. La criatura enganchada puede usar su acción para una prueba de Fuerza CD 16 y arrancarse el arpón. Torvrena solo lleva tres." },
+      { nombre: "Trampa de mandíbula (Acción)", descripcion: "Instala una de sus dos trampas en un espacio a 5 pies. La primera criatura que entre debe superar una salvación de Destreza CD 16 o recibir 1d6+5 de daño perforante y quedar Restringida (puede detectarse con Percepción CD 13; liberarse con Fuerza CD 16)." },
       { nombre: "Estudiar a la presa (Acción Adicional)", descripcion: "Estudia a una criatura visible a 60 pies con una prueba de Supervivencia CD 10 + la mitad del nivel o VD de la criatura. Con éxito, el DM revela una resistencia/inmunidad, su ataque más peligroso, un rasgo de movimiento, una vulnerabilidad, o el estado aproximado de sus PV; además el próximo ataque de Torvrena contra ella tiene ventaja. Una vez por criatura por combate." },
-      { nombre: "Aguantar el impacto (Reacción, 2/descanso corto)", descripcion: "Cuando recibe daño, lo reduce en 1d10+4." },
-      { nombre: "Presa contra el suelo (Acción Adicional)", descripcion: "Cuando golpea cuerpo a cuerpo a una criatura Grande o menor enganchada por su arpón, intenta Derribarla con una prueba enfrentada de Atletismo. Si gana, la criatura cae Derribada y no puede levantarse hasta liberarse del arpón o superar Fuerza CD 14 al empezar su turno." },
+      { nombre: "Aguantar el impacto (Reacción, 2/descanso corto)", descripcion: "Cuando recibe daño, reduce el daño en 1d10+7." },
+      { nombre: "Presa contra el suelo (Acción Adicional)", descripcion: "Cuando golpea cuerpo a cuerpo a una criatura Grande o menor enganchada por su arpón, intenta Derribarla con una prueba enfrentada de Atletismo. Si gana, la criatura cae Derribada y no puede levantarse hasta liberarse del arpón o superar Fuerza CD 16 al empezar su turno." },
       { nombre: "Rematar a la bestia (1/turno)", descripcion: "Cuando golpea a una criatura a la mitad de sus PV máximos o menos, añade 1d4 al daño (1d6 si es bestia, monstruosidad o dragón)." },
       { nombre: "Instinto de supervivencia (Pasiva)", descripcion: "Ventaja en salvaciones contra Asustado y en pruebas para rastrear bestias, monstruosidades y dragones. No puede ser sorprendido por criaturas cuyo rastro haya estado siguiendo." }
     ],
@@ -2334,5 +2337,418 @@ window.STATS = [
       { nombre: "Descanso (Pasiva)", descripcion: "Al llegar a 0 PV, la armadura se desploma y las almas se sueltan en un resplandor. No vuelve a levantarse. Si alguna criatura le canta o le habla con respeto mientras cae, su voz se aclara por última vez." }
     ],
     estrategia: "No quiere pelear. Avanza hacia quien lo ve y las almas pelean por él. En la fase 1 usa el Mandoble contra quien tenga más cerca y suelta almas cada turno para rodear al grupo. En la fase 2 usa la Marea de Almas cuando haya tres o más a 30 pies y el Zarpazo contra quien intenta curar. En la fase 3 ya casi no se defiende y pide que lo terminen. Una canción lo detiene un momento: es lo que le costó al bardo que lo hizo llorar. Con 5 jugadores de nivel 10 empieza con estos PV. Si matarlo no es lo que buscas, el grupo puede dejarlo sin vida y que las almas se suelten solas."
+  },
+  {
+    id: "circo-gaspar",
+    imagen: "assets/enemigos/circo-gaspar.png",
+    nombre: "Gaspar",
+    rol: "Circo Estrellado · Payasos (líder)",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 130,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 20, des: 14, con: 18, int: 11, sab: 13, car: 18 },
+    habilidades: [
+      { nombre: "Bofetada de escena (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +8 al impacto. Daño: 2d8+4 contundente." },
+      { nombre: "Remate (Recarga 5-6)", descripcion: "Cono de 15 pies. Salvación de Sabiduría CD 16. Quien falla recibe 4d6 psíquico y pierde la reacción." },
+      { nombre: "Otra vez en pie (1/combate)", descripcion: "Al caer a 0 PV se levanta con 30." },
+      { nombre: "Regla de la zona (Pasiva)", descripcion: "Al empezar cada ronda se tira 1d6. Con un 1, cada personaje hace una salvación de Sabiduría CD 15 o pierde su acción adicional por la risa." }
+    ],
+    notas: ["Salvaciones: FUE +8, CON +7, CAR +7."]
+  },
+  {
+    id: "circo-rufina",
+    imagen: "assets/enemigos/circo-rufina.png",
+    nombre: "Rufina",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 65,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 14, con: 16, int: 10, sab: 14, car: 16 },
+    habilidades: [
+      { nombre: "Mazo de feria (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d10+3 contundente." },
+      { nombre: "Golosina (Acción adicional)", descripcion: "Un artista a 30 pies recupera 2d8+3 PV." }
+    ]
+  },
+  {
+    id: "circo-evaristo",
+    imagen: "assets/enemigos/circo-evaristo.png",
+    nombre: "Evaristo",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Hombre raptor",
+    nivel: 7,
+    pv: 70,
+    ca: 16,
+    velocidad: "40 pies",
+    stats: { fue: 16, des: 18, con: 14, int: 8, sab: 12, car: 14 },
+    habilidades: [
+      { nombre: "Mordisco (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d8+4 perforante." },
+      { nombre: "Cascabeles (Reacción)", descripcion: "Da desventaja a un ataque contra un aliado." }
+    ]
+  },
+  {
+    id: "circo-baldo",
+    imagen: "assets/enemigos/circo-baldo.png",
+    nombre: "Baldo",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 90,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 18, des: 10, con: 18, int: 8, sab: 10, car: 12 },
+    habilidades: [
+      { nombre: "Puñetazo (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d10+4 contundente." },
+      { nombre: "Lanzamiento (Acción adicional)", descripcion: "Tras acertar un puñetazo. Salvación de Fuerza CD 16. Quien falla sale lanzado 10 pies y queda derribado." }
+    ]
+  },
+  {
+    id: "circo-colette",
+    imagen: "assets/enemigos/circo-colette.png",
+    nombre: "Colette",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 55,
+    ca: 16,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 18, con: 12, int: 12, sab: 12, car: 16 },
+    habilidades: [
+      { nombre: "Cuchillos de utilería (Acción, 2 ataques)", descripcion: "Alcance 60 pies. +7 al impacto. Daño: 1d8+4 perforante." },
+      { nombre: "Confeti (Recarga 5-6)", descripcion: "Cono de 15 pies. Salvación de Constitución CD 15. Quien falla queda cegado hasta el final de su turno." }
+    ]
+  },
+  {
+    id: "circo-cornelio",
+    imagen: "assets/enemigos/circo-cornelio.png",
+    nombre: "Cornelio",
+    rol: "Circo Estrellado · Músicos (líder)",
+    tipo: "Humanoide",
+    raza: "Músico de bronces",
+    nivel: 7,
+    pv: 140,
+    ca: 18,
+    velocidad: "25 pies",
+    stats: { fue: 20, des: 10, con: 18, int: 11, sab: 14, car: 18 },
+    habilidades: [
+      { nombre: "Campanada (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +8 al impacto. Daño: 2d8+4 contundente." },
+      { nombre: "Gran final (Recarga 5-6)", descripcion: "20 pies de radio. Salvación de Constitución CD 16. Quien falla recibe 5d8 trueno. Quien la pasa, la mitad." },
+      { nombre: "Compás (Pasiva)", descripcion: "Mientras suena, los demás músicos tienen +2 al atacar." },
+      { nombre: "Regla de la zona (Pasiva)", descripcion: "En la iniciativa 20, quien esté a 10 pies de un músico hace una salvación de Constitución CD 14 o recibe 1d8 de trueno. Silencio lo apaga." }
+    ],
+    notas: ["Salvaciones: FUE +8, CON +7, CAR +7."]
+  },
+  {
+    id: "circo-anselmo",
+    imagen: "assets/enemigos/circo-anselmo.png",
+    nombre: "Anselmo",
+    rol: "Circo Estrellado · Músicos",
+    tipo: "Humanoide",
+    raza: "Músico de bronces",
+    nivel: 7,
+    pv: 65,
+    ca: 18,
+    velocidad: "25 pies",
+    stats: { fue: 16, des: 10, con: 16, int: 10, sab: 12, car: 14 },
+    habilidades: [
+      { nombre: "Golpe de bronce (Acción)", descripcion: "Alcance 5 pies. +6 al impacto. Daño: 1d10+3 contundente." },
+      { nombre: "Nota grave (Recarga 4-6)", descripcion: "Cono de 15 pies. Salvación de Constitución CD 15. Quien falla recibe 3d8 trueno." }
+    ]
+  },
+  {
+    id: "circo-anacleto",
+    imagen: "assets/enemigos/circo-anacleto.png",
+    nombre: "Anacleto",
+    rol: "Circo Estrellado · Músicos",
+    tipo: "Humanoide",
+    raza: "Músico de bronces",
+    nivel: 7,
+    pv: 80,
+    ca: 18,
+    velocidad: "25 pies",
+    stats: { fue: 18, des: 10, con: 18, int: 10, sab: 10, car: 12 },
+    habilidades: [
+      { nombre: "Tubazo (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d8+3 contundente." },
+      { nombre: "Soplido (Acción adicional)", descripcion: "Una criatura a 10 pies. Salvación de Fuerza CD 15. Quien falla sale empujado 15 pies." }
+    ]
+  },
+  {
+    id: "circo-ottavio",
+    imagen: "assets/enemigos/circo-ottavio.png",
+    nombre: "Ottavio",
+    rol: "Circo Estrellado · Músicos",
+    tipo: "Humanoide",
+    raza: "Músico de bronces",
+    nivel: 7,
+    pv: 60,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 14, con: 14, int: 10, sab: 12, car: 14 },
+    habilidades: [
+      { nombre: "Platillazo (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +6 al impacto. Daño: 1d8+3 contundente." },
+      { nombre: "Gong (Recarga 5-6)", descripcion: "20 pies de radio. Salvación de Sabiduría CD 15. Quien falla pierde la reacción y la mitad de su velocidad." }
+    ]
+  },
+  {
+    id: "circo-hugo",
+    imagen: "assets/enemigos/circo-hugo.png",
+    nombre: "Hugo",
+    rol: "Circo Estrellado · Animales (líder)",
+    tipo: "Bestia",
+    raza: "Bestia rayada",
+    nivel: 7,
+    pv: 170,
+    ca: 16,
+    velocidad: "40 pies",
+    stats: { fue: 20, des: 14, con: 18, int: 4, sab: 12, car: 8 },
+    habilidades: [
+      { nombre: "Mordisco (Acción)", descripcion: "Alcance 5 pies. +8 al impacto. Daño: 2d10+5 perforante." },
+      { nombre: "Embestida (Acción)", descripcion: "Alcance 5 pies. +8 al impacto. Daño: 2d8+5 contundente. Salvación de Fuerza CD 16 o queda derribado." },
+      { nombre: "Rugido (Recarga 5-6)", descripcion: "30 pies de radio. Salvación de Sabiduría CD 16. Quien falla queda asustado hasta el final de su turno." },
+      { nombre: "Regla de la zona (Pasiva)", descripcion: "Se abre una jaula por ronda. Con Trato con Animales CD 17, usando la acción, una bestia deja de pelear." }
+    ],
+    notas: ["Salvaciones: FUE +8, CON +7."]
+  },
+  {
+    id: "circo-ramiro",
+    imagen: "assets/enemigos/circo-ramiro.png",
+    nombre: "Ramiro",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Sapo cornudo",
+    nivel: 7,
+    pv: 85,
+    ca: 16,
+    velocidad: "30 pies",
+    stats: { fue: 18, des: 10, con: 16, int: 3, sab: 10, car: 6 },
+    habilidades: [
+      { nombre: "Lengua (Acción)", descripcion: "Alcance 15 pies. +7 al impacto. Daño: 1d10+4 contundente. Arrastra al objetivo 10 pies." },
+      { nombre: "Salto aplastante (Recarga 5-6)", descripcion: "Cae sobre un área de 10 pies. Salvación de Destreza CD 15. Quien falla recibe 4d6 contundente." }
+    ]
+  },
+  {
+    id: "circo-otto",
+    imagen: "assets/enemigos/circo-otto.png",
+    nombre: "Otto",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Ave búho",
+    nivel: 7,
+    pv: 95,
+    ca: 15,
+    velocidad: "30 pies, vuela 40",
+    stats: { fue: 18, des: 16, con: 16, int: 4, sab: 14, car: 6 },
+    habilidades: [
+      { nombre: "Garras (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d6+4 cortante." },
+      { nombre: "Aletazo (Acción adicional)", descripcion: "Criaturas a 5 pies. Salvación de Fuerza CD 15. Quien falla queda derribado." }
+    ]
+  },
+  {
+    id: "circo-lupe",
+    imagen: "assets/enemigos/circo-lupe.png",
+    nombre: "Lupe",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Perra",
+    nivel: 7,
+    pv: 35,
+    ca: 15,
+    velocidad: "40 pies",
+    stats: { fue: 12, des: 16, con: 12, int: 4, sab: 14, car: 12 },
+    habilidades: [
+      { nombre: "Mordisco (Acción)", descripcion: "Alcance 5 pies. +6 al impacto. Daño: 1d8+3 perforante." },
+      { nombre: "Ladrido (Acción adicional)", descripcion: "Un aliado suma 1d4 a su próxima salvación." },
+      { nombre: "Perra amaestrada (Pasiva)", descripcion: "Solo pelea si la atacan." }
+    ]
+  },
+  {
+    id: "circo-barbuda",
+    imagen: "assets/enemigos/circo-barbuda.png",
+    nombre: "Madame Barbuda",
+    rol: "Circo Estrellado · Fenómenos (líder)",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 145,
+    ca: 16,
+    velocidad: "30 pies",
+    stats: { fue: 20, des: 12, con: 18, int: 12, sab: 14, car: 18 },
+    habilidades: [
+      { nombre: "Golpe de barba (Acción, 2 ataques)", descripcion: "Alcance 10 pies. +8 al impacto. Daño: 2d8+4 contundente. El objetivo queda apresado (CD 16)." },
+      { nombre: "Apretón (Acción adicional)", descripcion: "Cada criatura apresada recibe 2d6 contundente." },
+      { nombre: "Grito de feria (Recarga 5-6)", descripcion: "20 pies de radio. Salvación de Sabiduría CD 16. Quien falla recibe 4d8 psíquico." },
+      { nombre: "Regla de la zona (Pasiva)", descripcion: "Carpa a oscuras con tres focos que cambian de sitio cada ronda. Fuera de un foco los artistas pueden esconderse como acción adicional." }
+    ],
+    notas: ["Salvaciones: FUE +8, CON +7, CAR +7."]
+  },
+  {
+    id: "circo-ojos",
+    imagen: "assets/enemigos/circo-ojos.png",
+    nombre: "Madame Ojos",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 70,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 8, des: 14, con: 14, int: 14, sab: 18, car: 16 },
+    habilidades: [
+      { nombre: "Rayo de ojo (Acción)", descripcion: "Alcance 60 pies. +7 al impacto. Daño: 2d8+4 psíquico." },
+      { nombre: "Mirada (Recarga 5-6)", descripcion: "Una criatura a 30 pies. Salvación de Sabiduría CD 16. Quien falla queda paralizado hasta el final de su turno." },
+      { nombre: "Demasiados ojos (Pasiva)", descripcion: "No se le puede sorprender." }
+    ]
+  },
+  {
+    id: "circo-nudo",
+    imagen: "assets/enemigos/circo-nudo.png",
+    nombre: "El Nudo",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 80,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 18, con: 14, int: 10, sab: 12, car: 12 },
+    habilidades: [
+      { nombre: "Presa (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d6+4 contundente. El objetivo queda apresado (CD 16)." },
+      { nombre: "Doblarse (Reacción)", descripcion: "Da desventaja a un ataque en su contra." },
+      { nombre: "Contorsionista (Pasiva)", descripcion: "Cabe en cualquier hueco." }
+    ]
+  },
+  {
+    id: "circo-teodoro",
+    imagen: "assets/enemigos/circo-teodoro.png",
+    nombre: "Teodoro",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 85,
+    ca: 16,
+    velocidad: "30 pies, trepa 30",
+    stats: { fue: 18, des: 16, con: 16, int: 10, sab: 10, car: 8 },
+    habilidades: [
+      { nombre: "Golpe de muchos brazos (Acción, 3 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d8+3 contundente." }
+    ]
+  },
+  {
+    id: "circo-pendulo",
+    imagen: "assets/enemigos/circo-pendulo.png",
+    nombre: "Los Péndulo",
+    rol: "Circo Estrellado · Acróbatas (líderes)",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 150,
+    ca: 17,
+    velocidad: "40 pies, trepan 40",
+    stats: { fue: 18, des: 20, con: 16, int: 11, sab: 12, car: 16 },
+    habilidades: [
+      { nombre: "Patada en picado (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +8 al impacto. Daño: 2d8+5 contundente." },
+      { nombre: "Relevo (Reacción)", descripcion: "Suman +3 a la CA contra un ataque." },
+      { nombre: "Separarse (Pasiva)", descripcion: "A 75 PV se separan en dos cuerpos de 37 que actúan cada uno." },
+      { nombre: "Regla de la zona (Pasiva)", descripcion: "Trapecios y plataformas a 20 pies. Subir pide Acrobacias o Atletismo CD 15. Caer son 2d6 y quedar derribado." }
+    ],
+    notas: ["Salvaciones: FUE +7, DES +8, CON +6."]
+  },
+  {
+    id: "circo-severo",
+    imagen: "assets/enemigos/circo-severo.png",
+    nombre: "Severo",
+    rol: "Circo Estrellado · Acróbatas",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 85,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 18, des: 14, con: 16, int: 10, sab: 12, car: 12 },
+    habilidades: [
+      { nombre: "Cadenazo (Acción, 2 ataques)", descripcion: "Alcance 15 pies. +7 al impacto. Daño: 1d10+4 contundente. El objetivo queda apresado (CD 16)." }
+    ]
+  },
+  {
+    id: "circo-dorian",
+    imagen: "assets/enemigos/circo-dorian.png",
+    nombre: "Dorian",
+    rol: "Circo Estrellado · Acróbatas",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 70,
+    ca: 18,
+    velocidad: "40 pies",
+    stats: { fue: 10, des: 20, con: 12, int: 12, sab: 12, car: 16 },
+    habilidades: [
+      { nombre: "Corte (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +8 al impacto. Daño: 1d8+5 cortante." },
+      { nombre: "Paso de baile (Pasiva)", descripcion: "No provoca ataques de oportunidad." }
+    ]
+  },
+  {
+    id: "circo-zafra",
+    imagen: "assets/enemigos/circo-zafra.png",
+    nombre: "Madame Zafra",
+    rol: "Circo Estrellado · Acróbatas",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 65,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 14, con: 14, int: 14, sab: 12, car: 18 },
+    habilidades: [
+      { nombre: "Chillido (Recarga 5-6)", descripcion: "Cono de 30 pies. Salvación de Sabiduría CD 15. Quien falla recibe 2d8 psíquico y queda asustado." },
+      { nombre: "Anuncio (Acción adicional)", descripcion: "Un aliado ataca usando su reacción." }
+    ]
+  },
+  {
+    id: "circo-director",
+    imagen: "assets/enemigos/circo-director.png",
+    nombre: "El Director",
+    rol: "Circo Estrellado · Director de pista",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 260,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 14, des: 20, con: 18, int: 16, sab: 18, car: 22 },
+    habilidades: [
+      { nombre: "Aguja larga (Acción, 3 ataques)", descripcion: "Alcance 10 pies. +9 al impacto. Daño: 1d10+5 perforante. Además inflige 1d8 psíquico." },
+      { nombre: "Telón (Recarga 5-6)", descripcion: "Área de 20 pies. Salvación de Destreza CD 17. Quien falla recibe 4d8 contundente y queda apresado." },
+      { nombre: "Indicación de escena (Acción legendaria, 1)", descripcion: "Una criatura a 60 pies. Salvación de Sabiduría CD 17. Quien falla se mueve 15 pies." },
+      { nombre: "Cambio de escena (Acción legendaria, 1)", descripcion: "Teletransporta a un artista o a sí mismo." },
+      { nombre: "Ovación (Acción legendaria, 2)", descripcion: "Una criatura que pueda ver. Salvación de Sabiduría CD 16. Quien falla pierde la reacción." },
+      { nombre: "Resistencia legendaria (Pasiva)", descripcion: "Dos veces al día convierte una salvación fallada en éxito." },
+      { nombre: "Entreacto (Pasiva)", descripcion: "Bajo 180 PV el escenario se llena de telones." }
+    ],
+    notas: ["Salvaciones: DES +9, SAB +8, CAR +10.", "Tres acciones legendarias por ronda."]
+  },
+  {
+    id: "circo-lucatiel",
+    imagen: "assets/enemigos/circo-lucatiel.png",
+    nombre: "Lucatiel",
+    rol: "Circo Estrellado · Visitante",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 75,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 14, des: 20, con: 14, int: 12, sab: 14, car: 12 },
+    habilidades: [
+      { nombre: "Estocada (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +8 al impacto. Daño: 1d8+5 perforante." },
+      { nombre: "Visitante (Pasiva)", descripcion: "No actúa en ningún número." }
+    ]
   }
 ];
