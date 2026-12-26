@@ -1030,7 +1030,7 @@
         const antes = n.fracBarras[i];
         n.fracBarras[i] = frac;
         n.deco.add(lleno);
-        if (antes != null && frac < antes - 0.0005 && n.deco.getParent()) {
+        if (antes != null && frac < antes - 0.0005 && n.deco.getParent() && n.g.visible()) {
           // va al lado de las barras, no dentro: la ficha se redibuja al guardar y se lo llevaría
           const golpe = new Konva.Group({ x: o.x, y: o.y, listening: false, clipFunc: lleno.clipFunc() });
           const trozo = new Konva.Rect({ x: -w / 2 + w * frac, y, width: Math.max(2, w * (antes - frac)), height: hb, fill: "#fff6d8", opacity: 0.95 });
@@ -1124,15 +1124,15 @@
       const comoJugador = !st.esGM || st.vistaJugador;
       const deJugador = st.esGM ? (o.controlan_todos || (o.controladores || []).length > 0) : controla(o);
       const aOscuras = st.luzOn && comoJugador && o.capa === "fichas" && !deJugador && pintorLuz && !pintorLuz.visible(o.x, o.y);
-      // La ficha que sale de los límites de la página no la ven los jugadores (ni su vida); el DJ sí. Las que controla
-      // algún jugador se ven siempre: el grupo puede esperar al borde del mapa y nadie pierde su personaje
-      const conDueno = o.controlan_todos || (o.controladores || []).length > 0;
+      // La página es el límite de lo que ven los jugadores: lo que queda fuera en la capa de fichas (fichas propias,
+      // ajenas o neutrales, textos, dibujos, chinchetas) no se ve ni su vida. El DJ sí lo ve
       const m = medidas();
-      const fuera = comoJugador && !conDueno && st.escena && o.capa === "fichas" && o.tipo === "imagen" && (o.x < 0 || o.y < 0 || o.x > m.w || o.y > m.h);
+      const fuera = comoJugador && st.escena && o.capa === "fichas" && (o.x < 0 || o.y < 0 || o.x > m.w || o.y > m.h);
       n.g.visible(!(o.capa === "gm" && st.vistaJugador) && !(o.capa === "luz" && comoJugador) && !aOscuras && !fuera);
       n.deco.visible(n.g.visible() && (!st.opc.decoHover || o.tipo === "pin" || !!n.encima || st.seleccion.has(o.id)));
       n.aura.visible(n.g.visible());
       n.g.listening(st.herr === "seleccionar" && n.g.visible() && (puedeSeleccionar(o) || (!st.esGM && o.capa === "fichas")));
+      if (fuera && st.seleccion.has(o.id)) deseleccionar(o.id);   // que no quede el marco marcando dónde está
     }
 
     function crearNodo(o) {
