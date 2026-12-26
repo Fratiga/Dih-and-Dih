@@ -523,3 +523,7 @@ FIGURAS = {
     "osteovoro": osteovoro, "urzul": urzul, "carronabueso": carronabueso, "osarion": osarion, "craniopinza": craniopinza, "longibrazo": longibrazo,
     "susurromante": susurromante, "triturahuesos": triturahuesos, "sanguinario": sanguinario, "fulgurhueso": fulgurhueso, "podredumbre": podredumbre,
 }
+
+# Los jefes, redibujados según el bestiario (jefes.py)
+import jefes  # noqa: E402
+FIGURAS.update({"madre": jefes.madre, "kraken": jefes.kraken, "podredumbre": jefes.podredumbre})

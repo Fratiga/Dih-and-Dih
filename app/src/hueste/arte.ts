@@ -148,8 +148,8 @@ export const atlas: { v: Atlas | null } = { v: null };
 
 export async function cargarAtlas(): Promise<Atlas> {
   const [img, cajas] = await Promise.all([
-    new Promise<HTMLImageElement>((res, no) => { const i = new Image(); i.onload = () => res(i); i.onerror = no; i.src = RAIZ + "assets/hueste/figuras.png?v=1"; }),
-    fetch(RAIZ + "assets/hueste/figuras.json?v=1").then((r) => r.json()),
+    new Promise<HTMLImageElement>((res, no) => { const i = new Image(); i.onload = () => res(i); i.onerror = no; i.src = RAIZ + "assets/hueste/figuras.png?v=2"; }),
+    fetch(RAIZ + "assets/hueste/figuras.json?v=2").then((r) => r.json()),
   ]);
   atlas.v = { img, cajas };
   return atlas.v;
