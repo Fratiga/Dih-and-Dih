@@ -264,6 +264,9 @@ window.CRONOLOGIA_B = [
       dragón, y solo entonces se decidiría su destino. El rey aceptó sin demasiado
       disimulo de su alivio.</p>
 
+      <p>El príncipe tenía además un motivo poco heroico. Quería ir al circo con su
+      guardia y no pensaba mandarla contra un dragón.</p>
+
       <h4>La Taberna del Gigante, otra vez</h4>
 
       <p>Adam se quedó con ellos mientras decidían qué necesitaban para el viaje.
@@ -693,7 +696,7 @@ window.CRONOLOGIA_B = [
       <h4>La teoría de Dexter</h4>
 
       <p>Para explicarle qué hacía ahí, Dexter se puso a hablar de su laboratorio y de
-      sus investigaciones. Buscaba el origen de una emocion en especifico. Sostenía que ninguna
+      sus investigaciones. Buscaba el origen de una emoción en específico. Sostenía que ninguna
       flota suelta en la mente. Cada una echa raíces en un elemento natural, que la
       alimenta y la potencia. La ira se arraiga en el fuego. La calma, en el agua. Y
       así con todas las demás, hasta llegar a la más extraña de la lista, el amor.</p>
@@ -734,7 +737,7 @@ window.CRONOLOGIA_B = [
       encontrado la llave que él les había dejado y se preparó para recibirlos.</p>
 
       <p>Torvrena fue la primera en lanzarse sobre él para sacar a Laia de la mesa.
-      Dexter decidido pasar a las pruebas emocionales. Atacó a los
+      Dexter decidió pasar a las pruebas emocionales. Atacó a los
       protagonistas con cuidado de no herir a Laia, y mientras tanto los niños del
       laboratorio fueron cerrando un cerco alrededor de los demás. La situación empezó
       a verse complicada.</p>
@@ -864,13 +867,103 @@ window.CRONOLOGIA_B = [
       Dexter logró repararla. Darian no tuvo esa suerte y no sobrevivió.</p>
 
       <p>El golpe final lo dio Dexter. Del cadáver sacó la respuesta que buscaba, y
-      desde ese mismo cuerpo tomo algo antes de devolverse al domo.</p>
+      desde ese mismo cuerpo tomó algo antes de devolverse al domo.</p>
 
       <h4>Darian</h4>
 
       <p>Dexter estaba taciturno. Dijo que la respuesta que había conseguido no era la
       que esperaba. Eledar quiso honrar a Darian con unas palabras y le puso su
       nombre a su mazo de cartas.</p>
+    `
+  },
+  {
+    id: "capitulo-17",
+    orden: 17,
+    numero: "Capítulo XVII",
+    title: "La Despedida",
+    fecha: "De vuelta de la Grieta",
+    content: `
+      <p>Salieron de la Grieta. Dexter parecía algo distraído. El grupo recuperó sus
+      cosas y sus mascotas, y después se despidió de todas las criaturas del
+      laboratorio y del propio Dexter.</p>
+
+      <h4>El recado</h4>
+
+      <p>Antes de irse le preguntaron por Ledros. Dexter no conocía ese nombre, pero sí
+      sabía de una armadura que andaba vagando hacia el oeste del bosque. Por lo visto,
+      la armadura había dado con el oeste.</p>
+
+      <p>Dexter dudó un segundo. Antes de que se marcharan detuvo a Ryn y le pidió que
+      le llevara un mensaje a Ledros. Ryn aceptó, por algún motivo, y el grupo dejó el
+      lugar.</p>
+
+      <h4>La fogata</h4>
+
+      <p>Se instalaron a descansar en medio del bosque, alrededor de una fogata. Ryn
+      levantó con su magia un espacio seguro donde todos podían dormir sin que nadie
+      tuviera que quedarse de guardia.</p>
+    `
+  },
+  {
+    id: "capitulo-18",
+    orden: 18,
+    numero: "Capítulo XVIII",
+    title: "La Apuesta de Cassius",
+    fecha: "Esa misma noche",
+    content: `
+      <p>Un humo extraño envolvió a Cassius mientras dormían. Entre el humo vio a su
+      hija y quiso seguirla. El humo se volvió negro y espeso, y cuando pudo volver a
+      mirar estaba suspendido en un sitio sin suelo ni techo. Había una mesa redonda y
+      dos sillas.</p>
+
+      <h4>La criatura</h4>
+
+      <p>Al otro lado de la mesa lo esperaba una criatura hecha de humo y mentiras.
+      Llevaba un manto de un amarillo sucio, el color del papel viejo. Donde debía tener
+      la cara le iban pasando otras, y Cassius reconoció a varias. Eran personas a las
+      que había mentido alguna vez.</p>
+
+      <p>La criatura no abrió la boca en ningún momento. Aun así, Cassius entendió lo
+      que quería. Las frases le aparecían dentro de la cabeza con su propia voz, y
+      algunas eran falsas. Tenía que apostar tres cosas que le importaran en tres
+      juegos. Sobre la mesa quedaron el recuerdo de la cara de su hija, la mano con la
+      que dispara y un ojo.</p>
+
+      <h4>Los tres juegos</h4>
+
+      <p>El primero fue de dados, de los que se ganan mintiendo. Cassius llevaba toda la
+      vida practicando y conservó el recuerdo de su hija.</p>
+
+      <p>El segundo fue de cartas. Las suyas cambiaban cada vez que las miraba y las de
+      la criatura se quedaban quietas. Perdió, y el ojo se quedó en la mesa.</p>
+
+      <p>El tercero fue a cara o cruz, con una moneda que puso la criatura. Cassius la
+      atrapó en el aire antes de que cayera, anunció sin enseñarla que había salido lo
+      suyo y se la guardó. La criatura lo miró un rato largo y lo dio por bueno.</p>
+
+      <h4>El despertar</h4>
+
+      <p>Cassius despertó en el mismo sitio donde se había acostado. Le faltaba un ojo,
+      tenía una moneda extraña en el bolsillo y al parecer no recordaba lo que había
+      pasado. El grupo no encontró manera de explicarlo y se puso en marcha hacia el
+      oeste.</p>
+    `
+  },
+  {
+    id: "capitulo-19",
+    orden: 19,
+    numero: "Capítulo XIX",
+    title: "Camino al Circo",
+    fecha: "Hacia el oeste de la Espesura",
+    content: `
+      <p>En el camino se encontraron con un pequeño mercader hombre bestia que
+      necesitaba ayuda con su carreta. Cuando les contó lo que quería, aceptaron
+      echarle una mano a cambio de provisiones.</p>
+
+      <p>El mercader iba al circo, el mismo que tenía tan ilusionado al príncipe
+      Leonard. Hubo un par de miradas dudosas. Aun así cruzaron el trecho de bosque que
+      quedaba y allí estaba, en plena Espesura, la entrada de un circo que brillaba de
+      una manera casi antinatural.</p>
     `
   }
 ];

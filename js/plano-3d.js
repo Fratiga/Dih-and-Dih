@@ -15,7 +15,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
 import { crearTexturas, ESCALA } from "./plano-texturas.js?v=19";
 import { construirRecinto } from "./plano-3d-recinto.js?v=33";
-import { construirBosque } from "./plano-3d-bosque.js?v=3";
+import { construirBosque } from "./plano-3d-bosque.js?v=4";
 import { construirOcupacion } from "./plano-3d-ocupacion.js?v=5";
 import { construirFosa } from "./plano-3d-fosa.js?v=4";
 import { construirAnillos } from "./plano-3d-anillos.js?v=6";

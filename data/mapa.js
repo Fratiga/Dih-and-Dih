@@ -85,6 +85,7 @@ window.MAPA_PUNTOS = [
   { lugarId: "wheatholt", x: 35, y: 69 },
   { lugarId: "stonedelve", x: 34, y: 74 },
   { lugarId: "la-espesura", x: 29.6, y: 72 },
+  { lugarId: "circo-estrellado", x: 27.6, y: 71.2 },
   { lugarId: "kigan", x: 29.3, y: 75.3 },
   { lugarId: "espuela-rota", x: 26.5, y: 76 },
   { lugarId: "campamento-de-las-astas-caidas", x: 28.5, y: 79.5 },

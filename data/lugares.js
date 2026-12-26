@@ -1377,6 +1377,23 @@ window.LUGARES = [
     `
   },
   {
+    id: "circo-estrellado",
+    title: "Circo Estrellado",
+    category: "Lugares",
+    tags: ["circo", "campamento", "derrovia", "nobriana"],
+    summary: "Un circo brillante, de un resplandor casi antinatural, levantado en plena Espesura.",
+    region: "La Espesura, Nobriana, Derrovia",
+    gobierno: "",
+    religionPredominante: "",
+    lugaresDestacados: [],
+    lado: ["B"],
+    content: `
+      <p>Un circo iluminado en medio de La Espesura. Su brillo está fuera de lugar en un
+      bosque tan cerrado. El príncipe Leonard Goldenside quería visitarlo con su guardia,
+      y hasta allí viajaba un pequeño mercader hombre bestia con su carreta.</p>
+    `
+  },
+  {
     id: "la-espesura",
     title: "La Espesura",
     category: "Lugares",

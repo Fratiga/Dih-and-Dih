@@ -121,6 +121,11 @@
         construcciones.push({ tipo: "mansion", sitio: s.id, poly: rectGirado(c, 34, 18, ang), ala: rectGirado(en(22, -7), 12, 22, ang), ang, centro: c, alto: 12,
           torres: [en(-17, 9), en(17, 9)], verja: rectGirado(en(4, 4), 86, 62, ang), puerta: en(0, 35),
           hundimiento: [...en(-26, 18), 6.5] });   /* el suelo que cedió: debajo está la cueva de carne */
+      } else if (s.tipo === "circo") {
+        const en = (a, d) => [c[0] + Math.cos(ang + a) * d, c[1] + Math.sin(ang + a) * d];
+        const carpas = [0.5, 1.45, 2.5, 3.65, 4.75, 5.75].map((a, i) => ({ centro: en(a, 62 + (i % 2) * 8), radio: 10 + (i % 3) * 2 }));
+        const faroles = []; for (let k = 0; k < 34; k++) faroles.push(en(k / 34 * 6.2832, 90));
+        construcciones.push({ tipo: "circo", sitio: s.id, poly: rectGirado(c, 60, 60, ang), centro: c, ang, radio: 30, alto: 24, carpas, faroles, entrada: en(0, 92) });
       } else if (s.tipo === "granero") {
         construcciones.push({ tipo: "granero", sitio: s.id, poly: rectGirado(c, 22, 13, ang), ang, centro: c, alto: 6 });
         for (let k = 0; k < 6; k++) { const pc = [c[0] + (k % 3 - 1) * 46 + Math.cos(ang) * 10, c[1] + 34 + Math.floor(k / 3) * 34]; if (!enBosque(pc)) parcelas.push({ poly: rectGirado(pc, 42, 30, (rnd() - 0.5) * 0.3), tono: rnd() }); }
@@ -188,6 +193,11 @@
         out.push(`<path d="${camino(c.poly, true)}${camino(c.ala, true)}" fill="#1d160e" fill-opacity=".25" transform="translate(4 5)"/><path d="${camino(c.poly, true)}${camino(c.ala, true)}" fill="#5c5866" stroke="#25222b" stroke-width="1.1"/>`);
         out.push(`<path d="${c.torres.map(([x, y]) => circ(x, y, 4.2)).join("")}" fill="#4a4652" stroke="#25222b" stroke-width="1"/>`);
         const [hx, hy, hr] = c.hundimiento; out.push(`<path d="${circ(hx, hy, hr)}" fill="#2a1a1c" stroke="#6e3a3a" stroke-width="1.2"/>`);
+      } else if (c.tipo === "circo") {
+        const gajos = (q, r, n) => { let t = `<path d="${circ(q[0], q[1], r)}" fill="#efe4c8" stroke="#6e2f2a" stroke-width="1.2"/>`; for (let k = 0; k < n; k += 2) { const a = c.ang + k / n * 6.2832, b = c.ang + (k + 1) / n * 6.2832; t += `<path d="M${f1(q[0])} ${f1(q[1])}L${f1(q[0] + Math.cos(a) * r)} ${f1(q[1] + Math.sin(a) * r)}A${r} ${r} 0 0 1 ${f1(q[0] + Math.cos(b) * r)} ${f1(q[1] + Math.sin(b) * r)}Z" fill="#a83c34"/>`; } return t + `<path d="${circ(q[0], q[1], r * 0.14)}" fill="#e6c25a" stroke="#6e2f2a" stroke-width=".6"/>`; };
+        out.push(`<path d="${circ(c.centro[0], c.centro[1], 100)}" fill="#f3e3a0" fill-opacity=".45"/>`);
+        out.push(gajos(c.centro, c.radio, 16) + c.carpas.map(p => gajos(p.centro, p.radio, 10)).join(""));
+        out.push(`<path d="${c.faroles.map(([x, y]) => circ(x, y, 1.8)).join("")}" fill="#ffd76a" stroke="#7a5a20" stroke-width=".4"/>`);
       } else if (c.tipo === "choza") {
         out.push(`<path d="${camino(c.huerto, true)}" fill="#a9a26a" stroke="#6d6542" stroke-width=".6" stroke-dasharray="1.5 1"/><path d="${camino(c.poly, true)}" fill="#7d6a4c" stroke="#3e3224" stroke-width=".9"/>`);
       } else if (c.tipo === "granero") {

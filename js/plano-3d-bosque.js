@@ -107,7 +107,7 @@ export function construirBosque(ctx) {
   }
 
   /* ---------------- construcciones ---------------- */
-  const luces = [];
+  const luces = [], fuegoM = new Malla();
   for (const c of modelo.construcciones) {
     const ang = Math.atan2(Math.sin(c.ang), Math.cos(c.ang)), p = pl(c.poly);
     if (c.tipo === "choza") {
@@ -135,6 +135,23 @@ export function construirBosque(ctx) {
       const [hx, hy, hr] = c.hundimiento, [x, z] = P3([hx, hy]);
       m.usar("liso").cilindro(x, z, hr, 0.05, 0.2, color("#2a2420"), 16); m.cilindro(x, z, hr * 0.8, 0.18, 0.22, color("#5a2a2c"), 16); m.cilindro(x, z, hr * 0.5, 0.2, 0.24, color("#120c0c"), 16);
       luces.push({ x, z, y: c.alto * 0.6, color: 0x9ab4a0, fuerza: 0.6 });   // una ventana con luz fría
+    } else if (c.tipo === "circo") {
+      // carpas a rayas: paredes y techo por gajos de dos colores, con un banderín arriba
+      const rojo = color("#a83c34"), crema = color("#e9dcbc"), oro = color("#e6c25a");
+      const carpa = (q, r, alto, n) => {
+        const [x, z] = P3(q), g = m.usar("liso");
+        for (let i = 0; i < n; i++) {
+          const a = i / n * 6.2832 + c.ang, b = (i + 1) / n * 6.2832 + c.ang, col = i % 2 ? crema : rojo;
+          const A = [x + Math.cos(a) * r, z + Math.sin(a) * r], B = [x + Math.cos(b) * r, z + Math.sin(b) * r], h = alto * 0.45;
+          g.tri([A[0], 0, A[1]], [B[0], 0, B[1]], [B[0], h, B[1]], col); g.tri([A[0], 0, A[1]], [B[0], h, B[1]], [A[0], h, A[1]], col);
+          g.tri([A[0], h, A[1]], [B[0], h, B[1]], [x, alto, z], col);
+        }
+        md.usar("liso").cilindro(x, z, 0.18, alto, alto + 4, color("#3e3224"), 5); md.cono(x, z, 0.9, alto + 3, alto + 5, oro, 6);
+      };
+      carpa(c.centro, c.radio, 24, 20);
+      for (const p of c.carpas) carpa(p.centro, p.radio, p.radio * 0.9, 12);
+      for (const f of c.faroles) { const [x, z] = P3(f); md.usar("liso").cilindro(x, z, 0.14, 0, 4, color("#3e3224"), 5); fuegoM.cono(x, z, 0.6, 3.8, 5, color("#ffd76a"), 6); }
+      for (const q of [c.centro, c.entrada, c.carpas[2].centro]) { const [x, z] = P3(q); luces.unshift({ x, z, y: 14, color: 0xffd27a, fuerza: 3 }); }
     } else if (c.tipo === "granero") {
       const madera = color("#8a4a32");
       m.usar("madera").muros(p, 0, 5.2, madera); tejado(m, p, 5.2, "dos-aguas", color("#5a4434"), 4, "teja");
@@ -142,7 +159,6 @@ export function construirBosque(ctx) {
     }
   }
   // fogatas: anillo de piedras, leña y la llama (se enciende de noche)
-  const fuegoM = new Malla();
   for (const [fx, fy, t] of modelo.fuegos) {
     const [x, z] = P3([fx, fy]);
     if (t === "chimenea") { m.usar("sillar").caja(x, z, 1.2, 1.2, 2.5, 6.4, 0, color("#7a7268")); for (let k = 0; k < 4; k++) md.usar("liso").cilindro(x + k * 0.5, z - k * 0.4, 0.6 + k * 0.35, 6.6 + k * 1.3, 7.4 + k * 1.3, color("#cfcac2"), 7); continue; }
