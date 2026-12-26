@@ -203,16 +203,34 @@ def kraken():
         c.pon(x - nx * r * 0.4, y - ny * r * 0.4, esc[0], "cuello"); c.pon(x - nx * r * 0.1 + 1, y - ny * r * 0.1, esc[2], "cuello")
     # la cabeza: cráneo, morro superior alzado y mandíbula abierta hacia abajo
     elipse(c, 34, 26, 9, 7.5, esc, "craneo")
-    poli(c, [(36, 18), (54, 14), (58, 17), (52, 22), (38, 28)], esc, "morro")            # mandíbula de arriba
-    poli(c, [(36, 30), (52, 36), (54, 40), (48, 41), (34, 34)], esc, "mandibula")       # mandíbula de abajo
-    poli(c, [(38, 26), (52, 20), (56, 18), (52, 37), (38, 31)], boca, "fauces")
-    for (x0, y0, x1, y1, n_, abajo) in [(40, 23, 56, 16, 8, 1), (40, 32, 52, 37, 6, -1)]:   # dientes
+    # el interior de la boca: una cuña que nace en la comisura y se abre entre las dos mandíbulas; oscuro hacia la garganta
+    # (solo hasta la mitad: por delante no hay carrillo y entre los dientes se ve el fondo)
+    comisura = (40, 28.5)
+    poli(c, [comisura, (51, 20.5), (49.5, 24), (47.5, 28), (47.5, 32), (49, 35)], boca, "fauces")
+    for (x, y) in list(c.px):
+        if c.px[(x, y)][1] != "fauces": continue
+        d = math.hypot(x - comisura[0], y - comisura[1])
+        c.pon(x, y, (64, 18, 34) if d < 4 else boca[2] if d < 8 else boca[1] if d < 13 else boca[0], "fauces")
+    # la lengua, apoyada en la mandíbula de abajo
+    poli(c, [(42, 31), (48, 33), (52, 36), (49, 36), (44, 34)], ((220, 124, 136), (184, 92, 108), (140, 62, 80)), "lengua")
+    # mandíbula de arriba: el morro, con su borde de dentro de la comisura a la punta
+    poli(c, [(34, 19), (46, 15), (55, 13), (59, 15), (58, 17), (50, 20), (43, 25), (40, 27), (36, 26)], esc, "morro")
+    # mandíbula de abajo, abierta hacia abajo
+    poli(c, [(40, 30), (46, 33), (52, 37), (55, 39), (54, 42), (46, 41), (38, 37), (35, 33)], esc, "mandibula")
+    for x in range(40, 54): c.pon(x, 33 + (x - 40) * 0.55 + 3, vientre[2], "mandibula")      # la papada clara
+    # la encía a lo largo del borde de dentro, en la parte abierta
+    for (a_, b_) in [((50, 20), (58, 16)), ((48, 34), (55, 38))]:
+        for k in range(9):
+            f_ = k / 8
+            c.pon(a_[0] + (b_[0] - a_[0]) * f_, a_[1] + (b_[1] - a_[1]) * f_, boca[1], "encia")
+    # los dientes salen del borde de dentro de cada mandíbula, hacia la boca
+    for (a, b, n_, hacia) in [((43, 25), (58, 17), 7, 1), ((42, 31), (54, 38), 6, -1)]:
         for k in range(n_):
-            f_ = k / (n_ - 1)
-            x, y = x0 + (x1 - x0) * f_, y0 + (y1 - y0) * f_
-            c.pon(x, y, (236, 232, 218), "dientes"); c.pon(x, y + abajo, (236, 232, 218), "dientes")
-            if k % 2: c.pon(x, y + 2 * abajo, (200, 196, 182), "dientes")
-    c.pon(53, 15, (24, 28, 44), "morro")                                              # el ollar
+            f_ = (k + 0.5) / n_
+            x, y = a[0] + (b[0] - a[0]) * f_, a[1] + (b[1] - a[1]) * f_
+            largo = 2 if k % 2 == 0 else 1
+            for q in range(1, largo + 1): c.pon(x, y + q * hacia, (236, 232, 218) if q < largo else (204, 200, 186), "dientes")
+    c.pon(54, 14, (24, 28, 44), "morro")                                              # el ollar
     for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)]: c.pon(38 + dx, 22 + dy, (20, 24, 40), "craneo")
     c.pon(39, 22, (236, 246, 255), "_ojo"); c.pon(40, 22, (170, 210, 240), "_ojo")      # el ojo, frío
     c.linea((35, 20), (42, 19), esc[2], "craneo"); c.linea((35, 19), (42, 18), esc[0], "craneo")   # la ceja
