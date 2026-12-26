@@ -1112,7 +1112,14 @@
     function aplicarAtributos(n) {
       const o = n.o;
       n.g.setAttrs({ x: o.x, y: o.y, rotation: o.rot || 0, opacity: o.opacidad == null ? 1 : o.opacidad, offsetX: o.ancho / 2, offsetY: o.alto / 2 });
-      const gm = o.capa === "gm";
+      ponerVisibilidad(n);
+      if (o.capa === "gm" && !st.vistaJugador && st.capa !== "gm") n.g.opacity((o.opacidad == null ? 1 : o.opacidad) * 0.55);
+      n.g.draggable(puedeArrastrar(o));
+    }
+
+    // Qué se ve de cada objeto. Va aparte porque una ficha que otro mueve en vivo puede salir de la página (o volver)
+    function ponerVisibilidad(n) {
+      const o = n.o;
       // La capa de iluminación solo la ve el DJ; con luz dinámica, el jugador no ve las fichas ajenas que quedan a oscuras
       const comoJugador = !st.esGM || st.vistaJugador;
       const deJugador = st.esGM ? (o.controlan_todos || (o.controladores || []).length > 0) : controla(o);
@@ -1120,11 +1127,9 @@
       // Como en Roll20: la ficha que sale de los límites de la página no la ven los jugadores (ni su vida); el DJ sí
       const m = medidas();
       const fuera = comoJugador && st.escena && o.capa === "fichas" && o.tipo === "imagen" && (o.x < 0 || o.y < 0 || o.x > m.w || o.y > m.h);
-      n.g.visible(!(gm && st.vistaJugador) && !(o.capa === "luz" && comoJugador) && !aOscuras && !fuera);
+      n.g.visible(!(o.capa === "gm" && st.vistaJugador) && !(o.capa === "luz" && comoJugador) && !aOscuras && !fuera);
       n.deco.visible(n.g.visible() && (!st.opc.decoHover || o.tipo === "pin" || !!n.encima || st.seleccion.has(o.id)));
       n.aura.visible(n.g.visible());
-      if (gm && !st.vistaJugador && st.capa !== "gm") n.g.opacity((o.opacidad == null ? 1 : o.opacidad) * 0.55);
-      n.g.draggable(puedeArrastrar(o));
       n.g.listening(st.herr === "seleccionar" && n.g.visible() && (puedeSeleccionar(o) || (!st.esGM && o.capa === "fichas")));
     }
 
@@ -2166,10 +2171,13 @@
           const puntos = [{ x: n.g.x(), y: n.g.y() }].concat(ruta.slice(1, -1), [{ x, y }]);
           n.o.x = x; n.o.y = y;
           n.ultimaRuta = puntos;
+          ponerVisibilidad(n);
           animarRuta(n, puntos);
           return;
         }
         n.o.x = x; n.o.y = y;
+        ponerVisibilidad(n);
+        lObj.batchDraw(); lMapa.batchDraw();
         n.g.to({ x, y, duration: 0.08 });
         n.deco.to({ x, y, duration: 0.08 }); n.aura.to({ x, y, duration: 0.08 });
         if (st.luzOn) programarLuz();
@@ -2186,6 +2194,7 @@
         n.o.x = x; n.o.y = y;
         n.g.position({ x, y }); n.deco.position({ x, y }); n.aura.position({ x, y });
         n.ultimaRuta = null;
+        ponerVisibilidad(n);
         programarLuz();
         if (st.seleccion.has(id)) { tr.forceUpdate(); pintarSeleccionUI(); }
         lObj.batchDraw(); lMapa.batchDraw(); lUI.batchDraw();
