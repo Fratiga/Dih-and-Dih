@@ -1124,9 +1124,11 @@
       const comoJugador = !st.esGM || st.vistaJugador;
       const deJugador = st.esGM ? (o.controlan_todos || (o.controladores || []).length > 0) : controla(o);
       const aOscuras = st.luzOn && comoJugador && o.capa === "fichas" && !deJugador && pintorLuz && !pintorLuz.visible(o.x, o.y);
-      // Como en Roll20: la ficha que sale de los límites de la página no la ven los jugadores (ni su vida); el DJ sí
+      // La ficha que sale de los límites de la página no la ven los jugadores (ni su vida); el DJ sí. Las que controla
+      // algún jugador se ven siempre: el grupo puede esperar al borde del mapa y nadie pierde su personaje
+      const conDueno = o.controlan_todos || (o.controladores || []).length > 0;
       const m = medidas();
-      const fuera = comoJugador && st.escena && o.capa === "fichas" && o.tipo === "imagen" && (o.x < 0 || o.y < 0 || o.x > m.w || o.y > m.h);
+      const fuera = comoJugador && !conDueno && st.escena && o.capa === "fichas" && o.tipo === "imagen" && (o.x < 0 || o.y < 0 || o.x > m.w || o.y > m.h);
       n.g.visible(!(o.capa === "gm" && st.vistaJugador) && !(o.capa === "luz" && comoJugador) && !aOscuras && !fuera);
       n.deco.visible(n.g.visible() && (!st.opc.decoHover || o.tipo === "pin" || !!n.encima || st.seleccion.has(o.id)));
       n.aura.visible(n.g.visible());
