@@ -74,3 +74,36 @@ Correcciones al revisar las hojas de poses a ×3 y ampliadas:
 - **Los aéreos ligeros** llevaban el martillo en horizontal estorbando. Ahora va atrás.
 - **Las manos que cruzaban el sombrero:** la del gesto del hechizo y la de estirarse.
 
+
+## 4. La física de la masa (26-dic-2026)
+
+Una revisión externa del PDF señaló que Hooey se movía como un personaje normal con la masa por encima: el martillo hacía todo el trabajo visual y el cuerpo apenas cambiaba. Para un slime no cuenta la anatomía. Cuentan cinco reglas, y toda deformación tiene que tener una razón que se pueda leer: qué parte se estira, cuál carga el peso y de dónde sale el empuje.
+
+| Regla | Cómo está hecha |
+|---|---|
+| Volumen | El tronco adelgaza al alargarse (`partesMasa`). `reparto` lleva la masa arriba (pecho ancho, base fina como un tallo) o abajo (base desparramada) sin cambiar cuánta hay. |
+| Inercia | Un muelle en `fisicaH` (hooey-repertorio.ts) retrasa la parte de arriba al acelerar, la adelanta al frenar y la deja ir hacia el lado de antes al girar. Las manos y el martillo no se retrasan: el arma manda. |
+| Compresión | Al aterrizar, al acortarse de golpe en un impacto, al recibir y al coger el martillo, otro muelle lo aplasta, lo vuelve a estirar y lo asienta. |
+| Elasticidad | Cuando la pose lleva la parte de arriba a otro sitio de golpe, la masa llega tarde y se pasa (seguimiento). Los golpes tienen su vuelta de rebote (`MED_VUELVE`, `PUM_ASIENTA`, `ESC_REBOTE`). |
+| Peso | El martillo se queda atrás en cada empujón al andar. El barrido arrastra la masa tras él. Coger el martillo al vuelo lo echa hacia atrás. |
+
+Lo que se rehízo con estas reglas:
+- **Reposo.** Un bulto sube despacio por la espalda y se reabsorbe, las burbujas de dentro flotan y el cuerpo se mece muy poco. Al sentarse se aplasta, se estira un poco y se asienta tarde. Al levantarse, al revés.
+- **Andar y correr.** Avanza a empujones: se recoge con la masa abajo y se estira hacia delante con la masa en el pecho. Al correr da dos empujones por ciclo, más fuertes.
+- **Giro.** Primero se vuelve la parte de arriba. Ya del otro lado, la base llega tarde.
+- **Golpes de suelo.**
+  - Puñetazo: el brazo sale antes que el cuerpo y el cuerpo llega tarde y se pasa.
+  - Barrido: se enrosca, la masa sube al pecho, el martillo se la lleva y vuelve de rebote.
+  - Martillazo: masa abajo al preparar, arriba al cargar y abajo al impactar.
+  - Barrigazo: se aplasta, se extiende, rebota y se recoge.
+- **Tragar.** Dos labios de masa (`lobulos`) salen por delante, lo envuelven y se cierran. Con el rival dentro, la sombra entra en la barriga y se mueve. Los tres mordiscos son distintos: se aplasta, se retuerce con un bulto en la espalda, y le sale un bulto delante. Antes de escupir se contrae, y después rebota.
+- **Teletransporte.** Se funde, el charco se rompe en gotas que suben con el sombrero flotando encima (`disuelto`), y al otro lado las gotas caen, se juntan, se levantan y se asientan.
+- **Martillo lanzado.** La espera tiene vida: se asoma impaciente. Cogerlo al vuelo lo echa atrás.
+- **Aéreos.** En la vuelta y el molinete la masa va con el martillo. El martillo hacia arriba estira el cuerpo como una gota al revés. En el puñetazo, el brazo se recoge gordo y sale largo y fino.
+
+## 5. Los brazos son seudópodos (26-dic-2026)
+
+El usuario: «más cortito, sin codo; ya que es un slime, se estira y se le da más brazo cuando lo necesite». El brazo de antes, dos tubos con codo y borde oscuro desde el hombro, «parecía pegado como un sticker». Ahora:
+- **Nace en la superficie de la masa.** `pintarPoseH` busca dónde la línea del hombro a la mano sale del cuerpo, así que con la mano cerca el brazo es un muñón corto y solo se alarga cuando tiene que llegar lejos.
+- **Es una sola curva sin codo**, ancha y fundida con la masa en la raíz, y adelgaza hasta la mano.
+- **Cuanto más se estira, más fino** (`gordoL` para el brazo lejano, que es el de los puñetazos).

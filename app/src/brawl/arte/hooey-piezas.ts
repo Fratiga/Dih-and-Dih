@@ -151,13 +151,36 @@ export function capaCuello(g: CanvasRenderingContext2D, garganta: V, nuca: V, ho
    Sin codo marcado ni dedos finos: tubos de gelatina que adelgazan un poco hacia la mano, y una manopla de tres
    dedos gordos. El cercano lleva un borde más oscuro para separarse del cuerpo, que es del mismo verde. */
 export type ManoHooey = "puno" | "agarre" | "abierta";
-/* gordo: el brazo se hincha (el Pulso: el triple de grueso) */
-export function brazoHooey(g: CanvasRenderingContext2D, h: V, c: V, m: V, cerca: boolean, tipo: ManoHooey = "puno", gordo = 1): void {
-  const base = cerca ? HOO.slime : HOO.slimeS, sombra = cerca ? HOO.slimeS : HOO.slimeN, k = gordo;
-  if (cerca) { miembro(g, h, c, 4.1 * k, 3.7 * k, HOO.slimeN, HOO.slimeN, null); miembro(g, c, m, 3.7 * k, 3.3 * k, HOO.slimeN, HOO.slimeN, null); }
-  miembro(g, h, c, 3.3 * k, 2.9 * k, base, sombra, cerca ? HOO.slimeL : null, 0.6 * k);
-  miembro(g, c, m, 2.9 * k, 2.6 * k, base, sombra, cerca ? HOO.slimeL : null, 0.4 * k);
-  manoHooey(g, m, uni(res(m, c)), cerca, tipo, k);
+/* El brazo es un seudópodo de la misma masa (26-dic-2026, el usuario: «más cortito, sin codo; ya que es un slime, se
+   estira cuando lo necesita»; un tubo pegado encima «parecía un sticker», y con borde propio sobre el pecho «parecía
+   un ojo, una boca rara o una teta»). No se pinta aparte: son elipses que se suman a la masa, así que el borde oscuro
+   solo sale en la silueta de fuera y sobre el cuerpo no se ve nada. Nace en la superficie (raíz: pintarPoseH la busca
+   donde la línea del hombro a la mano sale del cuerpo), ancho, y adelgaza hasta la mano en una sola curva, sin codo;
+   el punto c solo la dobla un poco. Cuanto más se estira, más fino. La mano es la punta: abierta, tres dedos de masa
+   en la silueta; cerrada, la punta un poco más gorda. gordo: se hincha (el Pulso). */
+export function seudopodo(raiz: V, c: V, m: V, tipo: ManoHooey = "puno", gordo = 1): Elipse[] {
+  const L = Math.hypot(m[0] - raiz[0], m[1] - raiz[1]);
+  if (L < 1) return [];
+  const fino = Math.max(0.62, Math.min(1.12, Math.sqrt(10 / Math.max(4, L)))), k = gordo;
+  const ctrl = lerp(lerp(raiz, m, 0.5), c, 0.3);
+  const P = (t: number): V => sum(sum(por(raiz, (1 - t) * (1 - t)), por(ctrl, 2 * t * (1 - t))), por(m, t * t));
+  const n = Math.max(2, Math.ceil(L / 1.6)), out: Elipse[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, w = (4.4 * (1 - t) + 2.6 * t) * k * fino + (i === n && tipo === "puno" ? 0.6 : 0);
+    out.push({ c: P(t), rx: w, ry: w, ang: 0, sinLuz: true });
+  }
+  if (tipo === "abierta" && L > 4) {
+    const d = uni(res(m, P(0.85))), nn: V = [-d[1], d[0]];
+    for (const a of [-2.1, 0, 2.1]) out.push({ c: sum(sum(m, por(d, 2.6)), por(nn, a)), rx: 1.5, ry: 1.5, ang: 0, sinLuz: true });
+  }
+  return out;
+}
+/* La mano agarrando el mango: una tira de masa que lo rodea (solo si la mano queda fuera del cuerpo) */
+export function agarraMango(g: CanvasRenderingContext2D, m: V, ang: number): void {
+  const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [-d[1], d[0]];
+  const P = (a: number, b: number): V => sum(sum(m, por(d, a)), por(n, b));
+  poligono(g, [P(-2.6, -2.8), P(2.6, -2.8), P(2.6, 2.8), P(-2.6, 2.8)], HOO.slimeS);
+  poligono(g, [P(-1.7, -2), P(1.7, -2), P(1.7, 1.6), P(-1.7, 1.6)], HOO.slime);
 }
 export function manoHooey(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolean, tipo: ManoHooey, k = 1): void {
   const base = cerca ? HOO.slime : HOO.slimeS, sombra = cerca ? HOO.slimeS : HOO.slimeN, n: V = [-dir[1], dir[0]];

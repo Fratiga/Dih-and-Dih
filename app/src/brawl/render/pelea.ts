@@ -471,7 +471,8 @@ export class EscenaPelea extends Phaser.Scene {
       ga.clearRect(0, 0, arte.ANCHO, arte.ALTO);
       // momento de la partida para el arte: entrada en la cuenta atrás; victoria y derrota al terminar
       usarMomento({ cuenta: this.cuenta, fin: this.finTicks, ganadores: p.fin?.ganadores ?? [] });
-      arte.dibujar(ga, l, p.golpeDe(l), p.tick, i);
+      // colores de jugador solo si otro jugador anterior lleva el mismo personaje (26-dic-2026, el usuario)
+      arte.dibujar(ga, l, p.golpeDe(l), p.tick, paletaDe(p.luchadores, i));
       // el destello blanco dura dos fotogramas; el resto de la pausa se ve la pose de daño con la sacudida
       const blanco = golpeado && p.tick - (this.inicioGolpe[i] ?? -99) < 2;
       if (blanco || (l.estado === "paralizado" && p.tick & 4)) {
@@ -742,7 +743,7 @@ export class EscenaPelea extends Phaser.Scene {
       if (ret && arteR) {
         const ctx = ret.tex.getContext();
         ctx.clearRect(0, 0, 32, 32);
-        arteR.retrato(ctx, i, this.p.tick);
+        arteR.retrato(ctx, paletaDe(this.p.luchadores, i), this.p.tick);
         ret.tex.refresh();
       }
       // medidor en tres segmentos
@@ -765,4 +766,11 @@ export class EscenaPelea extends Phaser.Scene {
       this.textoCentro.img.setVisible(true);
     } else this.textoCentro.img.setVisible(false);
   }
+}
+
+/* La paleta de cada luchador: la normal, salvo que otro jugador anterior haya elegido el mismo personaje */
+function paletaDe(ls: { pj: string }[], i: number): number {
+  let n = 0;
+  for (let k = 0; k < i; k++) if (ls[k].pj === ls[i].pj) n++;
+  return n;
 }

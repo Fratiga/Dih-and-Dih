@@ -10,7 +10,7 @@ import { OY } from "./torvrena.ts";
 import type { Concepto, V } from "./torvrena-fuerte.ts";
 import { lerp, por, rayas, res, sum, uni, polvo } from "./torvrena-fuerte.ts";
 import {
-  brazoHooey, capaCuello, capaHooey, caraHooey, esquirlas, grietas, manoHooey, martilloHooey, masa, piernaHooey, sombreroHooey, vibra,
+  agarraMango, capaCuello, capaHooey, caraHooey, esquirlas, grietas, martilloHooey, masa, piernaHooey, seudopodo, sombreroHooey, vibra,
 } from "./hooey-piezas.ts";
 import type { CaraHooey, Elipse, ManoHooey } from "./hooey-piezas.ts";
 import { HOO, puntosElipse } from "./hooey-piezas.ts";
@@ -40,12 +40,31 @@ export interface PoseH {
   ola?: number;                                             // la base de babosa ondula al deslizarse (fase)
   aire?: boolean;                                           // en el aire: la base es el fondo redondo de una gota, no la base plana
   bLDelante?: boolean;                                      // el brazo lejano pasa por delante del cuerpo (agarrar, cubrirse)
+  /* La física de la masa (26-dic-2026, revisión de Hooey: «el cuerpo tiene que ser el protagonista»):
+     reparto: dónde se concentra la masa a lo largo del cuerpo, de -1 (se hunde: la base se desparrama y el tronco baja)
+       a 1 (sube: el pecho se ensancha y la base adelgaza como un tallo). El volumen se conserva.
+     lobulos: masa que sale del cuerpo (los labios que envuelven al Tragar, bultos al masticar, las gotas del
+       teletransporte); se pintan con la masa, fundidos con ella.
+     disuelto: solo se ven los lóbulos y el sombrero (el teletransporte, deshecho en gotas).
+     panzaPos: dónde está, dentro de la barriga, el que se ha tragado (se mueve mientras lo mastica).
+     bulto: un bulto que sube despacio por la espalda (0 a 1) y aparece y desaparece: la materia está viva.
+     burbuja: las burbujas de dentro suben despacio (0 a 1).
+     gordoL: el grosor del brazo lejano (el que da los puñetazos): al estirarse adelgaza, al recogerse engorda. */
+  reparto?: number;
+  lobulos?: Lobulo[];
+  disuelto?: boolean;
+  panzaPos?: V;
+  bulto?: number;
+  burbuja?: number;
+  gordoL?: number;
   efectos?: (g: CanvasRenderingContext2D, m: MarcasH) => void;
   fondo?: (g: CanvasRenderingContext2D, m: MarcasH) => void;
 }
+export interface Lobulo { c: V; rx: number; ry: number; ang?: number }
 export type MarcasH = { golpe: V; cabezaMartillo: V; boca: V; centro: V };
 
 const Pq = (p: V): V => q(p[0], p[1]);
+const Pq0 = (p?: V): V => (p ? [p[0], p[1]] : [0, 0]);   // un desplazamiento (no un punto): no se le suma el origen
 
 /* La base de babosa, a ras de suelo en las poses de suelo (la base de la masa a menos de 12 px del suelo) y pegada a
    la masa en el aire o colgado. y: altura de C en el lienzo */
@@ -61,17 +80,28 @@ export function partesMasa(p: PoseH): { partes: Elipse[]; centro: V; rx: number;
   const k = 22 / Math.max(10, largo), ancho = p.ancho * Math.sqrt(k);
   const delante: V = uni([-eje[1], eje[0]]);   // perpendicular al eje, hacia la cara (mirando a la derecha)
   const frente: V = delante[0] < 0 ? por(delante, -1) : delante;
-  const medio = sum(lerp(C, N, 0.45), por(frente, p.panza ?? 0));
+  // el reparto: hacia arriba, el tronco sube y gana un pecho ancho mientras la base adelgaza; hacia abajo, el tronco baja
+  // y la base se desparrama (más ancha y más alta, sin hundirse en el suelo)
+  const rep = Math.max(-1, Math.min(1, p.reparto ?? 0)), arriba = Math.max(0, rep), abajo = Math.max(0, -rep);
+  const medio = sum(lerp(C, N, 0.45 + 0.12 * rep), por(frente, p.panza ?? 0));
   const inc = gr(p.inc);
+  const rxB = (ancho * 1.05 + 3) * (1 - 0.4 * arriba + 0.35 * abajo), ryB = 7 * (1 - 0.3 * arriba + 0.25 * abajo);
   const partes: Elipse[] = [
-    { c: medio, rx: largo / 2 + 4, ry: ancho, ang, onda: p.onda, fase: 0 },
+    { c: medio, rx: largo / 2 + 4, ry: ancho * (1 + 0.1 * abajo - 0.08 * arriba), ang, onda: p.onda, fase: 0 },
     // la base de babosa: la parte de abajo de la masa, ancha, que baja hasta el suelo y se funde con el cuerpo (25-dic-2026:
     // un disco plano aparte, con su luz propia, se veía separado). En el aire, el fondo redondo de una gota
-    p.aire ? { c: sum(C, [1, -1]), rx: ancho + 1.5, ry: 6.5, ang: 0, onda: p.onda ? p.onda * 0.5 : 0, fase: 0.7, sinLuz: true }
-      : { c: [C[0] + 1, piso(C[1])], rx: ancho * 1.05 + 3, ry: 7, ang: 0, onda: p.ola !== undefined ? 1.6 : p.onda ? p.onda * 0.5 : 0, fase: p.ola ?? 0.7, sinLuz: true },
+    p.aire ? { c: sum(C, [1, -1]), rx: (ancho + 1.5) * (1 - 0.3 * arriba + 0.25 * abajo), ry: 6.5, ang: 0, onda: p.onda ? p.onda * 0.5 : 0, fase: 0.7, sinLuz: true }
+      : { c: [C[0] + 1, piso(C[1]) - (ryB - 7)], rx: rxB, ry: ryB, ang: 0, onda: p.ola !== undefined ? 1.6 : p.onda ? p.onda * 0.5 : 0, fase: p.ola ?? 0.7, sinLuz: true },
     { c: cab, rx: 10.5, ry: 8, ang: inc },
     { c: sum(cab, [Math.cos(inc) * 7 + Math.sin(inc) * 1.6, Math.sin(inc) * 7 - Math.cos(inc) * 1.6]), rx: 5.6, ry: 4.2, ang: inc },
   ];
+  if (arriba > 0.05) partes.push({ c: lerp(C, N, 0.74), rx: ancho * (0.8 + 0.3 * arriba), ry: ancho * (0.7 + 0.2 * arriba), ang, sinLuz: true });
+  // el bulto que sube por la espalda: nace abajo, crece, sube y se reabsorbe arriba
+  if (p.bulto !== undefined && p.bulto > 0 && p.bulto < 1) {
+    const r = Math.sin(Math.PI * p.bulto) * 3.4;
+    if (r > 1.2) partes.push({ c: sum(lerp(C, N, 0.12 + 0.7 * p.bulto), por(frente, -ancho * 0.86)), rx: r * 1.15, ry: r, ang, sinLuz: true });
+  }
+  for (const l of p.lobulos ?? []) partes.push({ c: Pq(l.c), rx: l.rx, ry: l.ry, ang: l.ang ?? 0, sinLuz: l.rx < 6 });
   return { partes, centro: medio, rx: largo / 2 + 4, ry: ancho };
 }
 
@@ -79,6 +109,13 @@ export function pintarPoseH(g: CanvasRenderingContext2D, p: PoseH, m: MarcasH): 
   const C = Pq(p.C), N = Pq(p.N), cab = Pq(p.cab), inc = gr(p.inc);
   const { partes, centro, rx, ry } = partesMasa(p);
   m.centro = centro;
+  // deshecho en gotas: solo las gotas y el sombrero, que se queda flotando encima
+  if (p.disuelto) {
+    masa(g, (p.lobulos ?? []).map((l) => ({ c: Pq(l.c), rx: l.rx, ry: l.ry, ang: l.ang ?? 0, sinLuz: true })));
+    const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]], s = p.sombrero ?? {};
+    sombreroHooey(g, sum(cab, por(u, s.alza ?? 0)), inc + gr(s.ang ?? -8), s.punta ?? [0, 0]);
+    return;
+  }
   const enL = p.martillo?.mano === "L";
   const mart = () => {
     if (!p.martillo) return;
@@ -89,10 +126,23 @@ export function pintarPoseH(g: CanvasRenderingContext2D, p: PoseH, m: MarcasH): 
   };
   if (p.martillo?.detras) mart();
   capaHooey(g, N, C, ry, p.capa ?? [0, 0]);
-  if (!p.bLDelante) brazoHooey(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo);
+  // los brazos, de la misma masa: la raíz, donde la línea del hombro a la mano sale del cuerpo (un poco hacia dentro),
+  // así el brazo es corto si la mano está cerca y se alarga solo cuando tiene que llegar lejos
+  const cuerpo = partes.slice();
+  const dentro = (v: V) => cuerpo.some((e) => enElipse(e, v));
+  const raiz = (h: V, mano: V): V => {
+    const d = uni(res(mano, h)), L = Math.hypot(mano[0] - h[0], mano[1] - h[1]);
+    let a = 0;
+    while (a < L && dentro(sum(h, por(d, a)))) a += 0.5;
+    return sum(h, por(d, Math.max(0, a - 2.5)));
+  };
+  partes.push(...seudopodo(raiz(Pq(p.bL.h), Pq(p.bL.m)), Pq(p.bL.c), Pq(p.bL.m), p.bL.tipo, p.gordoL ?? 1));
+  partes.push(...seudopodo(raiz(Pq(p.bD.h), Pq(p.bD.m)), Pq(p.bD.c), Pq(p.bD.m), p.bD.tipo, p.gordo ?? 1));
   if (p.patas) piernaHooey(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
-  masa(g, partes, [sum(centro, [-ry * 0.3, rx * 0.25]), sum(centro, [ry * 0.2, rx * 0.45])]);
-  if (p.panzaLlena) panza(g, centro, ry, p.panzaLlena);
+  // las burbujas de dentro suben despacio y vuelven a nacer abajo
+  const sube = (k: number) => (((p.burbuja ?? 0) + k) % 1) * rx * 0.9;
+  masa(g, partes, [sum(centro, [-ry * 0.3, rx * 0.25 - sube(0)]), sum(centro, [ry * 0.2, rx * 0.45 - sube(0.5)])]);
+  if (p.panzaLlena) panza(g, sum(centro, Pq0(p.panzaPos)), ry, p.panzaLlena);
   if (p.patas) piernaHooey(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   m.boca = caraHooey(g, cab, inc, p.cara).boca;
   // el cuello de la capa: del broche, bajo el morro, a la nuca
@@ -109,10 +159,19 @@ export function pintarPoseH(g: CanvasRenderingContext2D, p: PoseH, m: MarcasH): 
   const base = sum(sum(cab, por(d, -0.6)), por(u, 7.2 + (s.alza ?? 0)));
   sombreroHooey(g, base, angS, s.punta ?? [0, 0]);
   if (!p.martillo?.detras) mart();
-  if (p.bLDelante) brazoHooey(g, Pq(p.bL.h), Pq(p.bL.c), Pq(p.bL.m), false, p.bL.tipo);
-  // la mano lejana, que también agarra el mango, se ve sobre él (a dos manos)
-  else if (p.martillo && !p.martillo.una && !p.martillo.suelto && !enL) manoHooey(g, Pq(p.bL.m), uni(res(Pq(p.bL.m), Pq(p.bL.c))), false, p.bL.tipo);
-  brazoHooey(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo, p.gordo ?? 1);
+  // las manos que agarran el mango, por encima de él (si quedan fuera del cuerpo: dentro, el mango se hunde en la masa)
+  if (p.martillo && !p.martillo.suelto && !p.martillo.detras) {
+    const a = gr(p.martillo.ang), mD = Pq(enL ? p.bL.m : p.bD.m);
+    if (!dentro(mD)) agarraMango(g, mD, a);
+    const mL = Pq(p.bL.m);
+    if (!p.martillo.una && !enL && !dentro(mL)) agarraMango(g, mL, a);
+  }
+}
+/* ¿Está el punto dentro de la elipse (girada)? */
+function enElipse(e: Elipse, v: V): boolean {
+  const dx = v[0] - e.c[0], dy = v[1] - e.c[1], ca = Math.cos(e.ang), sa = Math.sin(e.ang);
+  const x = dx * ca + dy * sa, y = -dx * sa + dy * ca;
+  return (x * x) / (e.rx * e.rx) + (y * y) / (e.ry * e.ry) <= 1;
 }
 
 /* La barriga llena: el que se ha tragado se ve como una sombra dentro de la masa, con burbujas alrededor */
@@ -150,6 +209,13 @@ export function mezclaH(a: PoseH, b: PoseH, k: number, nombre = `${a.nombre} →
       : c.martillo,
     panzaLlena: mn(a.panzaLlena ?? 0, b.panzaLlena ?? 0, k), gordo: mn(a.gordo ?? 1, b.gordo ?? 1, k),
     ola: a.ola !== undefined && b.ola !== undefined ? mn(a.ola, b.ola, k) : c.ola,
+    reparto: mn(a.reparto ?? 0, b.reparto ?? 0, k), gordoL: mn(a.gordoL ?? 1, b.gordoL ?? 1, k),
+    panzaPos: mv(a.panzaPos ?? [0, 0], b.panzaPos ?? [0, 0], k),
+    bulto: a.bulto !== undefined && b.bulto !== undefined ? mn(a.bulto, b.bulto, k) : c.bulto,
+    // los lóbulos, si las dos poses tienen los mismos, se mueven de una a otra (los labios que se cierran al Tragar)
+    lobulos: a.lobulos && b.lobulos && a.lobulos.length === b.lobulos.length
+      ? a.lobulos.map((l, i) => ({ c: mv(l.c, b.lobulos![i].c, k), rx: mn(l.rx, b.lobulos![i].rx, k), ry: mn(l.ry, b.lobulos![i].ry, k), ang: mn(l.ang ?? 0, b.lobulos![i].ang ?? 0, k) }))
+      : c.lobulos,
   };
 }
 
@@ -164,7 +230,7 @@ const ANG_PREPARA = 162;
 export const PREPARA: PoseH = {
   nombre: "1. Preparación",
   texto: "Se aplasta como un muelle, con la base desparramada, y agarra el mango con las dos manos; la cabeza del martillo arrastra por el suelo detrás de él, levantando polvo. Silueta baja y ancha.",
-  C: [-1, -7], N: [-5, -24], cab: [-1, -28], inc: -4, ancho: 14, panza: 1.5,
+  C: [-1, -7], N: [-5, -24], cab: [-1, -28], inc: -4, ancho: 14, panza: 1.5, reparto: -0.35,
   cara: { ceno: true },
   // el hombro cercano, bajo: así el cuello de la capa se ve pasar por debajo de la cabeza hasta la espalda
   bD: { h: [-3, -15], c: [-8, -13], m: [-12, -11], tipo: "agarre" },
@@ -181,7 +247,7 @@ const ANG_CARGA = 140;
 export const CARGA: PoseH = {
   nombre: "2. Carga",
   texto: "Se estira todo lo que da de sí, arqueado hacia atrás, con el martillo por encima de la cabeza y el hierro colgando a su espalda. Los brazos suben por detrás de la cabeza y él sigue mirando al rival con el ceño fruncido; la masa adelgaza y la barriga se adelanta. Silueta alta y estrecha.",
-  C: [-1, -9], N: [-4, -38], cab: [1, -44], inc: -8, ancho: 11, panza: 3,
+  C: [-1, -9], N: [-4, -38], cab: [1, -44], inc: -8, ancho: 11, panza: 3, reparto: 0.6,
   cara: { ceno: true },
   // las manos, arriba y atrás, apartadas del sombrero (si no, tapan la punta del cono)
   bD: { h: [-6, -36], c: [-15, -45], m: [-14, -57], tipo: "agarre" },
@@ -197,7 +263,7 @@ const ANG_IMPACTO = 16;
 export const IMPACTO: PoseH = {
   nombre: "3. Impacto",
   texto: "Se vuelca entero detrás del martillo y se aplasta contra el golpe: tronco corto y ancho, la masa estirada hacia atrás y el hierro clavado de cara en el suelo, con grietas y esquirlas. Silueta larga y plana hacia delante.",
-  C: [2, -7], N: [13, -21], cab: [20, -22], inc: 18, ancho: 14, panza: 2,
+  C: [2, -7], N: [13, -21], cab: [20, -22], inc: 18, ancho: 14, panza: 2, reparto: -0.6,
   cara: {},
   bD: { h: [12, -20], c: [17, -16], m: [21, -12], tipo: "agarre" },
   bL: { h: [9, -22], c: [16, -17], m: enMango([21, -12], ANG_IMPACTO, 6), tipo: "agarre" },

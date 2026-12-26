@@ -104,7 +104,7 @@ const SENTADO_PERRO: PoseH = con(GUARDIA, {
   // el martillo, tumbado en el suelo sin soltarlo (suelto, saltaba de la mano al suelo de un fotograma a otro)
   bD: { h: [2, -18], c: [7, -10], m: [9, -3], tipo: "agarre" }, bL: { h: [0, -19], c: [5, -10], m: [5, 0], tipo: "abierta" },
   pL: pz([2, -4], [8, 0], [13, 0]), pD: pz([-5, -4], [-6, 0], [-1, 0], -1),
-  martillo: { ang: 0, cara: 1, una: true }, capa: [-2, 2],
+  martillo: { ang: 0, cara: 1, una: true }, capa: [-2, 2], reparto: -0.4,
 }, "Se sienta", "Se sienta como un perro, con una mano apoyada delante y la otra sobre el martillo tumbado en el suelo.");
 const BUCLE_REPOSO: [number, PoseH][] = [[0, GUARDIA], [80, GUARDIA_B], [150, LADEA], [190, GUARDIA], [250, OLFATEA], [285, GUARDIA_B], [340, SENTADO_PERRO], [410, GUARDIA]];
 function reposo(t: number): PoseH {
@@ -114,8 +114,16 @@ function reposo(t: number): PoseH {
   const A = BUCLE_REPOSO[i][1], [b, B] = BUCLE_REPOSO[(i + 1) % BUCLE_REPOSO.length];
   const fin = i + 1 < BUCLE_REPOSO.length ? b : 460;
   const p = fin - x <= 1 ? mezclaH(A, B, 0.75) : fin - x <= 3 ? mezclaH(A, B, 0.4) : A;
-  // la masa respira: se aplasta y se estira en escalones de un píxel
-  return tronco(p, 0, respiro(t, 96));
+  // la masa respira (se aplasta y se estira en escalones de un píxel) y se mece muy despacio hacia los lados
+  let r = tronco(p, Math.round(Math.sin((t / 230) * Math.PI * 2) * 0.7), respiro(t, 96));
+  // la sentada con peso (26-dic-2026, revisión): al caer se aplasta, se estira un poco al acomodarse y se asienta con
+  // retraso; al levantarse, primero se estira y luego se asienta
+  const ds = x - 340, dl = x - 410;
+  if (ds >= 0 && ds < 40) r = masaK(r, -0.14 * Math.exp(-ds / 7) * Math.cos((ds / 14) * Math.PI * 2));
+  else if (dl >= 0 && dl < 36) r = masaK(r, 0.08 * Math.exp(-dl / 6) * Math.cos((dl / 12) * Math.PI * 2));
+  // la materia, viva: de vez en cuando le sube un bulto despacio por la espalda, y las burbujas de dentro flotan
+  const xb = t % 300;
+  return { ...r, bulto: xb < 170 ? xb / 170 : undefined, burbuja: (t % 200) / 200 };
 }
 /* En furia: encorvado, el martillo a dos manos y la masa hinchada; tiembla */
 const GUARDIA_FURIA: PoseH = con(GUARDIA, {
@@ -130,14 +138,26 @@ const GUARDIA_FURIA: PoseH = con(GUARDIA, {
    hacia atrás mientras avanza, y deja un rastro de baba brillante. Sin pies no hay nada que patine, así que el ciclo va
    lento y no depende de la zancada. El martillo, al hombro al andar y arrastrando al correr. */
 export const CICLO_ANDAR = 44, CICLO_CORRER = 40;
+const bump = (u: number, a: number, b: number) => (u <= a || u >= b ? 0 : Math.sin((Math.PI * (u - a)) / (b - a)));
+/* Un empujón de babosa (26-dic-2026, revisión: «cada deformación tiene que tener una razón física»): se recoge, más
+   baja y ancha y con la masa hacia la base, que empuja; luego se estira hacia delante, más alta y estrecha y con la masa
+   hacia el pecho, y el martillo se queda un poco atrás por el peso. u, de 0 a 1 */
+function empujon(p: PoseH, u: number, fuerza: number): PoseH {
+  const recoge = bump(u, 0, 0.45) * fuerza, estira = bump(u, 0.38, 0.82) * fuerza;
+  const r = tronco(masaK(p, -0.09 * recoge + 0.065 * estira), -1 * recoge + 2.6 * estira, 0);
+  return {
+    ...r, inc: p.inc + 6 * estira - 2 * recoge, reparto: (p.reparto ?? 0) - 0.45 * recoge + 0.3 * estira,
+    martillo: p.martillo && { ...p.martillo, ang: p.martillo.ang + 4 * recoge - 6 * estira },
+  };
+}
 const rastro = (x0: number, n: number) => (g: CanvasRenderingContext2D) => {
   for (let i = 0; i < n; i++) { const p = q(x0 - i * 6, -1); rect(g, p[0], p[1], 3, 1, HOO.slimeB); }
 };
 export function andar(f: number): PoseH {
-  const a = f * Math.PI * 2, k = 0.035 * Math.cos(a * 2), avance = Math.round(Math.sin(a) * 1.2);
+  const a = f * Math.PI * 2;
   const base: PoseH = {
-    nombre: "Andar", texto: "Se desliza como una babosa sobre su base, que ondula hacia atrás a cada empujón, con el martillo al hombro y un rastro de baba detrás.",
-    C: [avance, -8], N: [2 + avance, -30], cab: [6 + avance, -36], inc: 4, ancho: 12, panza: 1, cara: {}, ola: -a * 2,
+    nombre: "Andar", texto: "Se desliza como una babosa a empujones: se recoge sobre la base, que empuja, y se estira hacia delante; el martillo al hombro se queda un poco atrás y deja un rastro de baba.",
+    C: [0, -8], N: [2, -30], cab: [6, -36], inc: 4, ancho: 12, panza: 1, cara: {}, ola: -a * 2,
     bD: { h: [3, -25], c: [8, -31], m: [4, -33], tipo: "agarre" },
     bL: { h: [-1, -23], c: [2, -16], m: [5, -14], tipo: "abierta" },
     pL: pz([3, -8], [6, 0], [12, 0]), pD: pz([-3, -8], [-5, 0], [1, 0], -1),
@@ -145,15 +165,15 @@ export function andar(f: number): PoseH {
     martillo: { ang: 205, cara: 1, una: true },
     efectos: rastro(-14, 3),
   };
-  return masaK(base, k);
+  return empujon(base, f, 1);
 }
 /* Correr: volcado hacia delante y bajo, la base ondulando deprisa, arrastrando el martillo con la cabeza rascando el
    suelo */
 export function correr(f: number): PoseH {
-  const a = f * Math.PI * 2, k = 0.06 * Math.cos(a * 2), avance = Math.round(Math.sin(a) * 2);
+  const a = f * Math.PI * 2;
   const base: PoseH = {
-    nombre: "Correr", texto: "Se desliza deprisa como una babosa con prisa, volcado hacia delante y bajo, arrastrando el martillo con la cabeza rascando el suelo.",
-    C: [2 + avance, -8], N: [11 + avance, -27], cab: [16 + avance, -30], inc: 14, ancho: 12.5, panza: 0, cara: {}, ola: -a * 3,
+    nombre: "Correr", texto: "Se impulsa a empujones largos, dos por ciclo: se aplasta contra el suelo y sale estirado hacia delante, volcado y bajo, arrastrando el martillo con la cabeza rascando el suelo.",
+    C: [2, -8], N: [11, -27], cab: [16, -30], inc: 14, ancho: 12.5, panza: 0, cara: {}, ola: -a * 3,
     bD: { h: [4, -22], c: [-3, -17], m: [-8, -14], tipo: "agarre" },
     bL: { h: [8, -22], c: [13, -19], m: [17, -20], tipo: "puno" },
     pL: pz([5, -8], [9, 0], [15, 0]), pD: pz([-1, -8], [-3, 0], [3, 0], -1),
@@ -161,10 +181,10 @@ export function correr(f: number): PoseH {
     martillo: { ang: 160, cara: -1, una: true, detras: true },
     efectos: rastro(-16, 4),
   };
-  return masaK(base, k);
+  return empujon(base, (f * 2) % 1, 1.4);
 }
 const ARRANCA: PoseH = con(correr(0.25), {
-  C: [0, -7], N: [8, -25], cab: [13, -28], inc: 18, ancho: 13.5,
+  C: [0, -7], N: [8, -25], cab: [13, -28], inc: 18, ancho: 13.5, reparto: -0.5,
   pL: pz([4, -7], [10, 0], [16, 0]), pD: pz([-3, -7], [-10, -1], [-5, 0], -1), capa: [-5, -1],
 }, "Arranca", "Se aplasta contra el suelo antes de salir disparada la masa hacia delante.");
 const DERRAPE: PoseH = con(GUARDIA, {
@@ -173,12 +193,15 @@ const DERRAPE: PoseH = con(GUARDIA, {
   pL: pz([2, -8], [11, 0], [17, 0]), pD: pz([-5, -8], [-6, 0], [0, 0], -1),
   martillo: { ang: 30, cara: 1, una: true }, capa: [5, -2], sombrero: { ang: 0, punta: [4, 0] },
 }, "Derrape", "Frena pegando la base al suelo y se echa atrás con todo el peso; el martillo se le va hacia delante por la inercia y la masa se desparrama.");
+/* El giro con inercia: primero lo de arriba se vuelve hacia el otro lado mientras la base sigue donde estaba; ya del
+   otro lado, la base llega tarde, arrastrada detrás */
 const PIVOTE: PoseH = con(GUARDIA, {
-  C: [0, -8], N: [0, -29], cab: [1, -35], inc: -4, ancho: 13,
+  C: [2, -8], N: [-3, -28], cab: [-1, -34], inc: -12, ancho: 13,
   bD: { h: [3, -22], c: [6, -18], m: [5, -16], tipo: "agarre" }, bL: { h: [-3, -23], c: [-7, -19], m: [-9, -15], tipo: "abierta" },
   pL: pz([3, -8], [4, 0], [8, 0]), pD: pz([-3, -8], [-3, 0], [3, 0], -1),
   martillo: { ang: 25, cara: 1, una: true }, capa: [-3, 0],
-}, "Pivote", "Gira sobre su base, con la masa todavía yéndose hacia el lado de antes.");
+}, "Pivote", "Lo de arriba se vuelve ya hacia el otro lado; la base, pesada, sigue donde estaba.");
+const PIVOTE_B: PoseH = con(PIVOTE, { C: [-4, -8], N: [1, -29], cab: [5, -35], inc: 6, reparto: 0.2, capa: [-3, 0] }, "Pivote: la base llega tarde", "Ya del otro lado, la base llega tarde, arrastrada detrás del resto.");
 const ASIENTA: PoseH = con(masaK(GUARDIA, -0.08), {}, "Asienta", "La masa se asienta tras frenar: un pequeño aplastamiento y vuelve a su forma.");
 
 /* ---------- Agacharse, saltar y caer ---------- */
@@ -187,9 +210,9 @@ export const AGACHADO: PoseH = con(GUARDIA, {
   C: [0, -6], N: [2, -21], cab: [6, -25], inc: 6, ancho: 15,
   bD: { h: [5, -15], c: [10, -12], m: [12, -16], tipo: "agarre" }, bL: { h: [0, -15], c: [5, -9], m: [8, -8], tipo: "abierta" },
   pL: pz([3, -6], [8, 0], [14, 0]), pD: pz([-4, -6], [-7, 0], [-1, 0], -1),
-  martillo: { ang: 18, cara: 1, una: true }, capa: [-1, 1],
+  martillo: { ang: 18, cara: 1, una: true }, capa: [-1, 1], reparto: -0.25,
 }, "Agachado", "Agachado: la masa aplastada y ancha, pegada al suelo, con el martillo apoyado delante.");
-const IMPULSO: PoseH = con(AGACHADO, { C: [0, -5], N: [1, -18], cab: [5, -22], ancho: 16.5, capa: [0, 2] }, "Impulso", "Se aplasta todo lo que puede, como un muelle, antes de saltar.");
+const IMPULSO: PoseH = con(AGACHADO, { C: [0, -5], N: [1, -18], cab: [5, -22], ancho: 16.5, capa: [0, 2], reparto: -0.5 }, "Impulso", "Se aplasta todo lo que puede, como un muelle, antes de saltar.");
 const SUBE: PoseH = {
   aire: true, nombre: "Sube", texto: "Sube estirado y estrecho como una gota al revés, con los brazos arriba y el martillo levantado.",
   C: [0, -10], N: [0, -38], cab: [2, -45], inc: -6, ancho: 9.5, cara: {},
@@ -218,7 +241,7 @@ const CAE_RAPIDA: PoseH = con(CAE, {
   N: [0, -33], cab: [2, -39], ancho: 9, bD: { h: [2, -31], c: [5, -38], m: [4, -45], tipo: "agarre" }, bL: { h: [-2, -31], c: [-4, -38], m: [-3, -45], tipo: "puno" },
   pL: pz([1, -7], [2, 1], [6, 1]), pD: pz([-1, -7], [-1, 1], [3, 1], -1), capa: [0, -11], martillo: { ang: -95, cara: 1, una: true, detras: true },
 }, "Caída rápida", "Se deja caer como una gota pesada, con la punta hacia el suelo: todo estirado hacia abajo.");
-const ATERRIZA: PoseH = con(IMPULSO, { C: [0, -4], N: [1, -16], cab: [5, -20], ancho: 18, capa: [0, 3], efectos: (g) => gotas(g, [0, -6], 4, 20) }, "Aterriza", "Aterriza aplastado como un charco gordo, salpicando gotas de masa.");
+const ATERRIZA: PoseH = con(IMPULSO, { C: [0, -4], N: [1, -16], cab: [5, -20], ancho: 18, capa: [0, 3], reparto: -0.8, efectos: (g) => gotas(g, [0, -6], 4, 20) }, "Aterriza", "Aterriza aplastado como un charco gordo, salpicando gotas de masa.");
 const PATALEA_A: PoseH = con(CUMBRE, { ancho: 14.5, N: [0, -30], bD: { h: [3, -26], c: [11, -24], m: [16, -20], tipo: "agarre" }, bL: { h: [-3, -26], c: [-10, -23], m: [-15, -18], tipo: "abierta" }, pL: pz([3, -12], [9, -8], [14, -9]), pD: pz([-3, -12], [-9, -9], [-4, -6], -1) }, "Doble salto", "Se infla de golpe para saltar en el aire, con los brazos hacia fuera.");
 const PATALEA_B: PoseH = con(SUBE, { ancho: 9 }, "Doble salto B", "Y se estira de nuevo hacia arriba.");
 const ESQUIVA_AIRE: PoseH = con(CUMBRE, {
@@ -244,10 +267,13 @@ const ROTA_A: PoseH = con(GUARDIA, {
 }, "Guardia rota", "La masa se le ablanda y se le cae el martillo: tiembla mareado con el sombrero torcido.");
 const ROTA_B: PoseH = con(ROTA_A, { N: [0, -28], cab: [2, -33], inc: 12, onda: 2.6, sombrero: { ang: -8, punta: [-2, 2] } }, "Guardia rota B", "Se tambalea hacia el otro lado.");
 const AGAZAPA: PoseH = con(IMPULSO, {
-  C: [0, -3], N: [1, -10], cab: [5, -13], inc: 6, ancho: 21, bD: { h: [4, -7], c: [10, -5], m: [14, -3], tipo: "abierta" }, bL: { h: [-2, -7], c: [-8, -5], m: [-12, -3], tipo: "abierta" },
+  // los brazos, recogidos dentro de la masa (26-dic-2026: hechos de masa, abiertos a ras de suelo alargaban el charco
+  // hasta parecer aplastado)
+  // un montículo blando, no una tortita: con el tronco tan corto, la masa (que se conserva) ya lo ensancha mucho
+  C: [0, -5], N: [1, -17], cab: [5, -20], inc: 6, ancho: 13, reparto: -0.2, bD: { h: [3, -8], c: [5, -6], m: [6, -5], tipo: "agarre" }, bL: { h: [-2, -8], c: [-4, -6], m: [-5, -5], tipo: "agarre" },
   pL: pz([3, -3], [8, 0], [13, 0]), pD: pz([-3, -3], [-8, 0], [-3, 0], -1), martillo: { ang: 0, cara: 1, una: true, suelto: [-4, -3] }, capa: [0, 2], sombrero: { ang: 0 },
 }, "Esquiva: charco", "Se deshace en un charco bajo con el sombrero encima: lo que viene por arriba le pasa por encima.");
-const CHARCO: PoseH = con(AGAZAPA, { ancho: 23, cab: [7, -11], capa: [-4, 1] }, "Rueda: charco", "Se escurre por el suelo hecho charco, con el sombrero flotando encima.");
+const CHARCO: PoseH = con(AGAZAPA, { ancho: 14, cab: [7, -18], capa: [-4, 1] }, "Rueda: charco", "Se escurre por el suelo hecho charco, con el sombrero flotando encima.");
 const GOLPEADO: PoseH = {
   nombre: "Golpeado", texto: "El golpe le hunde la masa: se dobla hacia atrás como gelatina, con el sombrero levantado.",
   C: [-1, -8], N: [-7, -27], cab: [-6, -33], inc: -24, ancho: 13, onda: 2.4, cara: {},
@@ -306,38 +332,42 @@ const TREPA: PoseH = con(COLGADO_A, { C: [0, -4], N: [2, -20], cab: [5, -24], in
    martillo se queda apoyado en el suelo con la otra mano) */
 const PUM_ARMA: PoseH = con(GUARDIA, {
   C: [-1, -8], N: [-4, -29], cab: [0, -35], inc: -4, ancho: 12.8, cara: { ceno: true },
-  bL: { h: [-3, -24], c: [-7, -22], m: [-6, -28], tipo: "puno" }, bLDelante: true,
+  bL: { h: [-3, -24], c: [-7, -22], m: [-6, -28], tipo: "puno" }, bLDelante: true, gordoL: 1.25, reparto: -0.2,
   pL: pz([3, -8], [7, 0], [13, 0]), pD: pz([-4, -8], [-7, 0], [-1, 0], -1), capa: [1, 0],
-}, "Pum te pego: arma", "Echa atrás el puño de masa, encogiendo el cuerpo.");
+}, "Pum te pego: arma", "Echa atrás el puño de masa, que se recoge corto y gordo, encogiendo el cuerpo.");
 const PUM_DA: PoseH = con(GUARDIA, {
-  C: [2, -8], N: [6, -29], cab: [10, -34], inc: 8, ancho: 11.6, cara: { ceno: true },
-  // a la altura del pecho, por debajo del morro (a la altura de la cara se confundía con él)
-  bL: { h: [5, -23], c: [16, -24], m: [27, -24], tipo: "puno" }, bLDelante: true,
+  // el cuerpo todavía atrás: el brazo sale primero (26-dic-2026, revisión: el cuerpo se retrasa y luego recupera)
+  C: [0, -8], N: [3, -29], cab: [7, -34], inc: 4, ancho: 12.2, cara: { ceno: true }, reparto: -0.15,
+  // a la altura del pecho, por debajo del morro (a la altura de la cara se confundía con él); al estirarse adelgaza
+  bL: { h: [3, -23], c: [15, -24], m: [27, -24], tipo: "puno" }, bLDelante: true, gordoL: 0.72,
   pL: pz([5, -8], [11, 0], [17, 0]), pD: pz([-2, -8], [-7, 0], [-1, 0], -1), capa: [-3, -1],
   efectos: trazo([22, -24], [32, -24], 2),
-}, "Pum te pego", "¡Pum! El brazo de masa se estira de golpe hacia delante y el cuerpo va detrás.");
-const PUM_SIGUE: PoseH = con(PUM_DA, { N: [4, -29], cab: [8, -34], onda: 1.4, bL: { h: [4, -23], c: [12, -23], m: [19, -23], tipo: "puno" }, efectos: undefined }, "Pum te pego: recoge", "El brazo vuelve como un chicle y la masa tiembla.");
+}, "Pum te pego", "¡Pum! El brazo de masa sale disparado, largo y fino, antes que el cuerpo, que se queda atrás.");
+const PUM_SIGUE: PoseH = con(PUM_DA, { C: [2, -8], N: [7, -28], cab: [11, -33], inc: 10, onda: 1.4, reparto: 0.2, gordoL: 1.1, bL: { h: [6, -23], c: [13, -23], m: [19, -23], tipo: "puno" }, efectos: undefined }, "Pum te pego: recoge", "El cuerpo llega tarde y se pasa hacia delante mientras el brazo vuelve como un chicle.");
+const PUM_ASIENTA: PoseH = con(masaK(GUARDIA, -0.05), { onda: 0.8, reparto: -0.2 }, "Pum te pego: se asienta", "La masa vuelve hacia atrás y se asienta.");
 
 /* Medio (activo 10-13): barrido de martillo a la altura del pecho */
 const MED_ARMA: PoseH = {
   nombre: "Barrido: arma", texto: "Se tuerce hacia atrás con el martillo a dos manos a la altura del hombro, apuntando atrás.",
-  C: [-1, -8], N: [-5, -29], cab: [-1, -35], inc: -6, ancho: 12.5, cara: { ceno: true },
+  // enroscado: más ancho y con la masa abajo, como un muelle que va a soltarse
+  C: [-1, -8], N: [-5, -29], cab: [-1, -35], inc: -6, ancho: 13.2, cara: { ceno: true }, reparto: -0.35, panza: 1,
   bD: { h: [-3, -24], c: [-8, -27], m: [-12, -29], tipo: "agarre" }, bL: { h: [-5, -25], c: [-9, -28], m: [-6, -29], tipo: "agarre" },
   pL: pz([3, -8], [9, 0], [15, 0]), pD: pz([-4, -8], [-8, 0], [-2, 0], -1),
   capa: [2, 0], sombrero: { ang: -12 }, martillo: { ang: 188, cara: -1, detras: true },
 };
 const MED_DA: PoseH = {
-  nombre: "Barrido", texto: "Barre de lado a lado con todo el cuerpo detrás: el martillo pasa a la altura del pecho, los brazos estirados.",
-  C: [2, -8], N: [7, -28], cab: [11, -33], inc: 10, ancho: 11.8, cara: { ceno: true },
+  nombre: "Barrido", texto: "Se desenrosca y barre de lado a lado: la masa sube al pecho y se estira detrás del martillo, que pasa a la altura del pecho, y la base resbala hacia delante.",
+  C: [3, -8], N: [7, -28], cab: [11, -33], inc: 10, ancho: 11.4, cara: { ceno: true }, reparto: 0.3,
   bD: { h: [6, -24], c: [12, -27], m: [17, -29], tipo: "agarre" }, bL: { h: [4, -25], c: [9, -28], m: [13, -29], tipo: "agarre" },
   pL: pz([5, -8], [12, 0], [18, 0]), pD: pz([-2, -8], [-9, 0], [-3, 0], -1),
   capa: [-5, -2], sombrero: { ang: -4, punta: [-3, 0] }, martillo: { ang: -4, cara: 1 },
   efectos: arcoGolpe([2, -28], 22, 32, -150, -10),
 };
 const MED_SIGUE: PoseH = con(MED_DA, {
-  N: [8, -27], cab: [12, -31], inc: 16, onda: 1, bD: { h: [6, -23], c: [11, -20], m: [14, -16], tipo: "agarre" }, bL: { h: [4, -24], c: [9, -21], m: [11, -18], tipo: "agarre" },
+  C: [4, -8], N: [10, -26], cab: [14, -29], inc: 22, onda: 1.4, reparto: 0.45, bD: { h: [8, -22], c: [12, -19], m: [14, -16], tipo: "agarre" }, bL: { h: [6, -23], c: [10, -20], m: [11, -18], tipo: "agarre" },
   martillo: { ang: 40, cara: 1 }, efectos: undefined,
-}, "Barrido: sigue", "El martillo le arrastra al otro lado y baja; la masa se le tambalea detrás.");
+}, "Barrido: sigue", "El peso del martillo se lo lleva: la masa se va detrás, se vuelca hacia delante y tiembla.");
+const MED_VUELVE: PoseH = con(GUARDIA, { C: [1, -8], N: [-2, -29], cab: [2, -35], inc: -6, ancho: 12.6, onda: 1, reparto: -0.25, cara: { ceno: true } }, "Barrido: vuelve", "La masa vuelve de rebote hacia atrás, pasándose un poco, y se asienta.");
 
 /* Fuerte: el martillazo (la referencia, arte/hooey-martillazo.ts) con su dibujo de paso por encima de la cabeza */
 const MARTILLO_ARRIBA: PoseH = {
@@ -379,10 +409,14 @@ const BAR_PLAF: PoseH = {
   C: [-12, -4], N: [12, -6], cab: [20, -9], inc: 70, ancho: 7, cara: { ceno: true },
   bD: { h: [10, -6], c: [17, -4], m: [24, -2], tipo: "abierta" }, bL: { h: [8, -7], c: [14, -8], m: [20, -8], tipo: "abierta" },
   pL: pz([-14, -4], [-19, -6], [-23, -9]), pD: pz([-16, -4], [-21, -2], [-26, -4]),
-  capa: [-6, -6], sombrero: { ang: 10, punta: [3, 0] }, martillo: { ang: 0, cara: 1, una: true, suelto: [24, -3] },
+  capa: [-6, -6], sombrero: { ang: 10, punta: [3, 0] }, martillo: { ang: 0, cara: 1, una: true, suelto: [24, -3] }, reparto: -0.5,
   efectos: (g) => { gotas(g, [0, -4], 6, 30); polvo(g, q(30, 0), 1, 5); polvo(g, q(-30, 0), -1, 5); },
 };
-const BAR_DESPEGA: PoseH = con(BAR_PLAF, { N: [10, -12], cab: [17, -15], inc: 40, ancho: 9, onda: 2, efectos: undefined }, "Barrigazo: se despega", "Se despega del suelo como una masa pegajosa.");
+/* tras el ¡plaf! (26-dic-2026, revisión): la masa se sigue extendiendo, rebota un poco y se vuelve a juntar */
+const BAR_EXTIENDE: PoseH = con(BAR_PLAF, { C: [-15, -3], N: [15, -5], cab: [22, -7], ancho: 6, onda: 1.6, reparto: -0.7, efectos: undefined }, "Barrigazo: se extiende", "La masa sigue extendiéndose por el suelo, más plana todavía.");
+const BAR_REBOTA: PoseH = con(BAR_PLAF, { C: [-10, -5], N: [10, -9], cab: [17, -12], inc: 55, ancho: 8.5, onda: 1, reparto: -0.2, efectos: undefined }, "Barrigazo: rebota", "Rebota un poco hacia arriba, todavía temblando.");
+const BAR_DESPEGA: PoseH = con(BAR_PLAF, { N: [10, -12], cab: [17, -15], inc: 40, ancho: 9, onda: 2, reparto: -0.3, efectos: undefined }, "Barrigazo: se despega", "Se despega del suelo como una masa pegajosa.");
+const BAR_JUNTA: PoseH = con(masaK(AGACHADO, -0.12), { reparto: -0.5, onda: 0.8, bD: { h: [5, -13], c: [10, -8], m: [14, -4], tipo: "agarre" }, martillo: { ang: 0, cara: 1, una: true, suelto: [16, -3] } }, "Barrigazo: se recoge", "Recoge la masa desparramada y vuelve a juntarse, todavía aplastado, y alcanza el martillo.");
 
 /* Ligero arriba (activo 4-7): puñetazo hacia arriba */
 const LAR_ARMA: PoseH = con(AGACHADO, { bL: { h: [0, -15], c: [4, -10], m: [6, -14], tipo: "puno" }, bLDelante: true, cara: { ceno: true } }, "Puñetazo arriba: arma", "Se agacha y recoge el puño.");
@@ -421,12 +455,12 @@ const SACUDE_B: PoseH = con(SACUDE_A, { N: [4, -29], cab: [8, -34], inc: 20, bD:
 const LEV_BARRE: PoseH = con(MAB_DA, { C: [0, -5], ancho: 16, efectos: (g) => { arcoGolpe([0, -8], 24, 32, -170, -10)(g); arcoGolpe([0, -8], 24, 32, 190, 350)(g); } }, "Levantarse: barre", "Se levanta de un salto barriendo con el martillo a los dos lados.");
 
 const GOLPES_SUELO: Partial<Record<IdGolpe, Clave[]>> = {
-  ligero: [[0, PUM_ARMA], [5, PUM_DA], [9, PUM_SIGUE], [14, GUARDIA]],
-  medio: [[0, ma(GUARDIA, MED_ARMA, 0.5)], [4, MED_ARMA], [10, MED_DA], [14, MED_SIGUE], [22, ma(MED_SIGUE, GUARDIA)], [27, GUARDIA]],
+  ligero: [[0, PUM_ARMA], [5, PUM_DA], [8, PUM_SIGUE], [11, PUM_ASIENTA], [14, GUARDIA]],
+  medio: [[0, ma(GUARDIA, MED_ARMA, 0.5)], [4, MED_ARMA], [10, MED_DA], [14, MED_SIGUE], [21, MED_VUELVE], [27, GUARDIA]],
   fuerte: [[0, ma(GUARDIA, PREPARA, 0.5)], [4, PREPARA], [11, CARGA], [16, MARTILLO_ARRIBA], [18, IMPACTO], [26, REBOTE], [38, ma(REBOTE, GUARDIA)], [44, GUARDIA]],
   ligero_abajo: [[0, LAB_ARMA], [4, LAB_DA], [8, ma(LAB_DA, AGACHADO)], [12, AGACHADO]],
   medio_abajo: [[0, ma(AGACHADO, MAB_ARMA)], [3, MAB_ARMA], [9, MAB_DA], [13, MAB_SIGUE], [21, AGACHADO]],
-  fuerte_abajo: [[0, ma(GUARDIA, BAR_ALZA)], [4, BAR_ALZA], [11, BAR_ALZA], [14, BAR_CAE], [17, BAR_PLAF], [27, BAR_DESPEGA], [36, AGACHADO], [42, GUARDIA]],
+  fuerte_abajo: [[0, ma(GUARDIA, BAR_ALZA)], [4, BAR_ALZA], [11, BAR_ALZA], [14, BAR_CAE], [17, BAR_PLAF], [20, BAR_EXTIENDE], [23, BAR_REBOTA], [27, BAR_DESPEGA], [32, BAR_JUNTA], [36, AGACHADO], [42, GUARDIA]],
   ligero_arriba: [[0, LAR_ARMA], [4, LAR_DA], [8, ma(LAR_DA, GUARDIA)], [12, GUARDIA]],
   medio_arriba: [[0, ma(GUARDIA, MAR_ARMA)], [3, MAR_ARMA], [9, MAR_DA], [11, MAR_SIGUE], [19, ma(MAR_SIGUE, GUARDIA)], [25, GUARDIA]],
   antiaereo: [[0, ma(GUARDIA, AA_ARMA)], [4, AA_ARMA], [10, AA_ARMA], [14, AA_SUBE], [16, AA_ARRIBA], [26, ma(AA_ARRIBA, GUARDIA)], [38, GUARDIA]],
@@ -441,10 +475,34 @@ const GOLPES_SUELO: Partial<Record<IdGolpe, Clave[]>> = {
 const A = (nombre: string, texto: string, c: Partial<PoseH>): PoseH => ({ ...CUMBRE, nombre, texto, efectos: undefined, ...c });
 const BR = (h: V, c: V, m: V, tipo: BrazoH["tipo"] = "agarre"): BrazoH => ({ h, c, m, tipo });
 
-/* Neutro Medio (activo 7-14): una vuelta entera con el martillo a su alrededor */
-const ANE_ARMA = A("Vuelta: arma", "Se encoge con el martillo detrás, a dos manos.", { ancho: 12, bD: BR([-2, -27], [-8, -26], [-11, -22]), bL: BR([-4, -27], [-9, -25], [-7, -22]), martillo: { ang: 170, cara: -1, detras: true }, cara: { ceno: true } });
-const ANE_A = A("Vuelta", "El martillo pasa por delante, a la altura de la barriga, y él gira detrás.", { bD: BR([3, -26], [10, -24], [14, -21]), bL: BR([1, -26], [7, -24], [10, -21]), martillo: { ang: 10, cara: 1 }, cara: { ceno: true }, efectos: arcoGolpe([0, -26], 20, 30, 150, 30) });
-const ANE_B = A("Vuelta B", "Y sigue por encima, por detrás de la cabeza.", { bD: BR([0, -30], [2, -38], [-1, -44]), bL: BR([-2, -30], [-1, -38], [-4, -42]), martillo: { ang: -140, cara: 1, detras: true }, cara: { ceno: true }, efectos: arcoGolpe([0, -28], 20, 30, -30, -150) });
+/* Neutro Medio (activo 7-14): una vuelta entera con el martillo a su alrededor. 26-dic-2026, el usuario: «no se
+   entiende muy bien la trayectoria del martillo» (la última clave lo devolvía hacia delante y daba marcha atrás).
+   Ahora es un giro continuo, siempre en el mismo sentido: de atrás, por debajo, delante, arriba, por encima de la
+   cabeza y otra vez atrás, unos 80 grados por clave (así ninguna mezcla toma el camino corto al revés). Las manos
+   van cerca del centro y la cabeza del martillo dibuja un círculo alrededor de él; cada fotograma lleva su arco, solo
+   el tramo recorrido, y la masa se inclina hacia donde va el martillo. */
+const C_VUELTA: V = [0, -27];
+function vuelta(nombre: string, texto: string, ang: number, desde?: number, extra: Partial<PoseH> = {}): PoseH {
+  const a = (ang * Math.PI) / 180, d = (k: number): V => [C_VUELTA[0] + Math.cos(a) * k, C_VUELTA[1] + Math.sin(a) * k];
+  const lean = (k: number): V => [Math.cos(a) * k, Math.sin(a) * k * 0.6];
+  return A(nombre, texto, {
+    N: [lean(2)[0], -32 + lean(2)[1]], cab: [4 + lean(2.6)[0], -37 + lean(2.6)[1]], inc: 2 + Math.cos(a) * 12,
+    bD: BR([2, -27], d(6), d(10)), bL: BR([-1, -28], d(4), d(7)),
+    // por detrás de la cabeza solo cuando pasa por arriba y atrás; si no, por delante, para que se lea el giro
+    martillo: { ang, cara: 1, detras: ang < -100 && ang > -175 },
+    cara: { ceno: true },
+    // el arco sigue el sentido del giro (los ángulos bajan): de -140 a 150 son 70 grados hacia -210, no 290 al revés
+    efectos: desde === undefined ? undefined : arcoGolpe(C_VUELTA, 20, 33, desde, ang > desde ? ang - 360 : ang),
+    ...extra,
+  });
+}
+const ANE_ARMA = vuelta("Vuelta: arma", "Se encoge con el martillo atrás y abajo, a dos manos: más bajo y ancho, enroscado.", 170, undefined, { N: [-2, -30], cab: [1, -34], inc: -6, ancho: 13.5, reparto: -0.3 });
+const ANE_BAJO = vuelta("Vuelta: por debajo", "El martillo pasa por debajo de él, de atrás hacia delante...", 100, 170, { ancho: 13, reparto: -0.2 });
+const ANE_A = vuelta("Vuelta: delante", "...sube por delante, a la altura de la barriga...", 20, 100, { ancho: 12 });
+const ANE_SUBE = vuelta("Vuelta: arriba", "...por delante de la cara, hacia arriba, y la masa se estira detrás...", -60, 20, { ancho: 11, reparto: 0.3 });
+const ANE_B = vuelta("Vuelta: por encima", "...por encima de la cabeza...", -140, -60, { ancho: 11, reparto: 0.3 });
+const ANE_ATRAS = vuelta("Vuelta: atrás", "...y baja por detrás, cerrando la vuelta.", 150, -140, { ancho: 12.5 });
+const ANE_SIGUE = vuelta("Vuelta: sigue", "La inercia se lo lleva otra vez por debajo y la masa tiembla.", 100, undefined, { onda: 1.2, ancho: 13 });
 
 /* Adelante Medio (activo 9-13): martillazo de frente en el aire */
 const AAD_ARMA = A("Martillazo aéreo: arma", "Levanta el martillo por encima de la cabeza, echándose atrás.", { N: [-2, -32], cab: [2, -37], inc: -10, bD: BR([0, -30], [-2, -40], [-6, -47]), bL: BR([-2, -30], [-4, -39], [-7, -44]), martillo: { ang: -150, cara: 1, detras: true }, cara: { ceno: true } });
@@ -457,9 +515,9 @@ const AAT_DA = A("Culazo", "Suelta la masa del trasero hacia atrás de golpe, co
 const AAT_SIGUE = A("Culazo: rebota", "La masa rebota de vuelta y tiembla.", { onda: 2 });
 
 /* Arriba Medio (activo 7-11): el martillo hacia arriba, por encima de la cabeza */
-const AAR_ARMA = A("Martillo arriba: arma", "Baja el martillo delante para coger impulso.", { bD: BR([3, -26], [8, -20], [11, -15]), bL: BR([1, -26], [6, -20], [8, -16]), martillo: { ang: 60, cara: 1 }, cara: { ceno: true } });
-const AAR_DA = A("Martillo arriba", "Lo sube de delante a arriba con los brazos estirados: el hierro barre por encima de la cabeza.", { N: [0, -34], cab: [3, -40], inc: -10, ancho: 11, bD: BR([2, -32], [4, -42], [5, -50]), bL: BR([0, -32], [2, -41], [2, -47]), martillo: { ang: -95, cara: -1, detras: true }, cara: { ceno: true }, efectos: arcoGolpe([0, -40], 22, 32, -10, -120) });
-const AAR_SIGUE = A("Martillo arriba: sigue", "El martillo sigue hacia atrás.", { bD: BR([-1, -31], [-5, -40], [-10, -44]), bL: BR([-3, -31], [-7, -39], [-11, -41]), martillo: { ang: -160, cara: -1, detras: true } });
+const AAR_ARMA = A("Martillo arriba: arma", "Baja el martillo delante y se aplasta para coger impulso.", { N: [0, -29], cab: [4, -33], ancho: 14, reparto: -0.3, bD: BR([3, -26], [8, -20], [11, -15]), bL: BR([1, -26], [6, -20], [8, -16]), martillo: { ang: 60, cara: 1 }, cara: { ceno: true } });
+const AAR_DA = A("Martillo arriba", "Lo sube de delante a arriba con los brazos estirados y la masa sube detrás, estirada como una gota al revés: el hierro barre por encima de la cabeza.", { N: [0, -37], cab: [2, -44], inc: -10, ancho: 9.5, reparto: 0.6, bD: BR([2, -32], [4, -42], [5, -50]), bL: BR([0, -32], [2, -41], [2, -47]), martillo: { ang: -95, cara: -1, detras: true }, cara: { ceno: true }, efectos: arcoGolpe([0, -40], 22, 32, -10, -120) });
+const AAR_SIGUE = A("Martillo arriba: sigue", "El martillo sigue hacia atrás y la masa, que se ha pasado, vuelve temblando.", { N: [-1, -35], cab: [1, -41], onda: 1.2, reparto: 0.3, bD: BR([-1, -31], [-5, -40], [-10, -44]), bL: BR([-3, -31], [-7, -39], [-11, -41]), martillo: { ang: -160, cara: -1, detras: true } });
 
 /* Abajo Medio (activo 11-15): martillo en picado, por debajo de los pies */
 const AAB_ARMA = A("Picado: arma", "Sube el martillo por encima de la cabeza, encogiéndose.", { bD: BR([1, -30], [3, -40], [1, -48]), bL: BR([-1, -30], [1, -39], [-1, -45]), martillo: { ang: -100, cara: 1, detras: true }, pL: pz([3, -12], [8, -9], [12, -10]), pD: pz([-3, -12], [1, -8], [5, -8]), cara: { ceno: true } });
@@ -471,30 +529,33 @@ const AAB_SIGUE = A("Picado: sigue", "El martillo tira de él hacia abajo.", { C
 const ATRAS_UNA = { ang: 150, cara: 1, una: true, detras: true } as const;
 const ANL_ARMA = A("Se infla: encoge", "Se encoge un instante.", { ancho: 10, N: [0, -30], cab: [3, -35], martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]) });
 const ANL_DA = A("Se infla", "Se infla de golpe en todas direcciones, como un globo, con los brazos fuera: un empujón de masa.", { ancho: 21, panza: 2, N: [0, -35], cab: [4, -41], bD: BR([6, -25], [15, -26], [21, -25], "abierta"), bL: BR([-6, -25], [-15, -26], [-21, -25], "abierta"), pL: pz([5, -12], [11, -6], [16, -6]), pD: pz([-5, -12], [-11, -6], [-6, -4], -1), martillo: { ang: 0, cara: 1, una: true, suelto: [24, -28] }, efectos: (g) => { vibra(g, [0, -26], 22); } });
-const AAL_DA = A("Puñetazo aéreo", "Un puñetazo de masa hacia delante.", { bL: BR([4, -24], [15, -25], [25, -25], "puno"), bLDelante: true, cara: { ceno: true }, martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]), efectos: trazo([20, -25], [30, -25], 2) });
+/* el brazo de masa se recoge corto y gordo, sale largo y fino y vuelve al cuerpo */
+const AAL_ARMA = A("Puñetazo aéreo: recoge", "Recoge el brazo dentro de la masa, corto y gordo.", { N: [-1, -31], cab: [2, -36], inc: -4, ancho: 13.5, bL: BR([2, -26], [5, -25], [7, -26], "puno"), bLDelante: true, gordoL: 1.3, cara: { ceno: true }, martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]) });
+const AAL_DA = A("Puñetazo aéreo", "El brazo de masa sale estirado, largo y fino, y el cuerpo va detrás.", { N: [3, -31], cab: [8, -35], bL: BR([4, -24], [15, -25], [25, -25], "puno"), bLDelante: true, gordoL: 0.7, cara: { ceno: true }, martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]), efectos: trazo([20, -25], [30, -25], 2) });
+const AAL_SIGUE = A("Puñetazo aéreo: vuelve", "El brazo vuelve al cuerpo como un chicle y la masa tiembla.", { N: [5, -30], cab: [10, -34], inc: 6, onda: 1.2, bL: BR([5, -24], [11, -25], [16, -25], "puno"), bLDelante: true, gordoL: 1.15, cara: { ceno: true }, martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]) });
 const ATL_DA = A("Codazo de masa", "Echa atrás el codo de masa sin mirar.", { bD: BR([-2, -25], [-12, -25], [-19, -23], "puno"), bL: BR([2, -26], [8, -22], [11, -20]), martillo: { ang: 60, cara: 1, una: true, mano: "L" }, efectos: trazo([-16, -24], [-26, -24], 2) });
 const ARL_DA = A("Cabezazo", "Se estira de cabeza hacia arriba: el sombrero por delante.", { N: [1, -36], cab: [3, -43], inc: -20, ancho: 10, martillo: { ang: 110, cara: 1, una: true }, bD: BR([2, -30], [7, -27], [11, -25], "abierta"), bL: BR([-2, -30], [-7, -27], [-11, -25], "abierta"), sombrero: { ang: -6, punta: [0, -4] }, efectos: trazo([2, -66], [2, -76], 2) });
 const ABL_DA = A("Pisotón de rana", "Saca de golpe dos patas de rana y las estira hacia abajo: las únicas patas que tiene, solo para patear.", { C: [0, -12], patas: true, martillo: ATRAS_UNA, bD: BR([1, -26], [-3, -22], [-6, -20]), pL: pz([3, -12], [4, -2], [9, -1]), pD: pz([-3, -12], [-3, -2], [2, -1], -1), efectos: trazo([3, 2], [3, 10], 2) });
 
 /* Fuertes */
-const MOL_A = A("Molinete", "Hace girar el martillo a su alrededor a dos manos: delante...", { bD: BR([3, -26], [11, -24], [15, -22]), bL: BR([1, -26], [8, -24], [11, -21]), martillo: { ang: 0, cara: 1 }, cara: { ceno: true }, efectos: arcoGolpe([0, -28], 22, 34, 120, 0) });
-const MOL_B = A("Molinete: arriba", "...arriba...", { bD: BR([1, -30], [3, -40], [3, -47]), bL: BR([-1, -30], [1, -39], [0, -44]), martillo: { ang: -90, cara: 1, detras: true }, cara: { ceno: true }, efectos: arcoGolpe([0, -30], 22, 34, 30, -90) });
-const MOL_C = A("Molinete: atrás", "...detrás...", { bD: BR([-2, -27], [-9, -26], [-13, -23]), bL: BR([-4, -27], [-10, -25], [-12, -22]), martillo: { ang: 180, cara: 1, detras: true }, cara: { ceno: true }, efectos: arcoGolpe([0, -28], 22, 34, -60, -180) });
-const MOL_D = A("Molinete: abajo", "...y por debajo.", { bD: BR([1, -24], [3, -16], [3, -10]), bL: BR([-1, -24], [1, -16], [0, -11]), martillo: { ang: 90, cara: 1 }, cara: { ceno: true }, efectos: arcoGolpe([0, -26], 22, 34, -150, -270) });
+const MOL_A = A("Molinete", "Hace girar el martillo a su alrededor a dos manos y la masa se va con él: delante, volcada...", { N: [4, -30], cab: [9, -33], inc: 18, ancho: 12, bD: BR([3, -26], [11, -24], [15, -22]), bL: BR([1, -26], [8, -24], [11, -21]), martillo: { ang: 0, cara: 1 }, cara: { ceno: true }, efectos: arcoGolpe([0, -28], 22, 34, 120, 0) });
+const MOL_B = A("Molinete: arriba", "...arriba, estirada...", { N: [0, -36], cab: [2, -42], inc: -10, ancho: 10, reparto: 0.4, bD: BR([1, -30], [3, -40], [3, -47]), bL: BR([-1, -30], [1, -39], [0, -44]), martillo: { ang: -90, cara: 1, detras: true }, cara: { ceno: true }, efectos: arcoGolpe([0, -30], 22, 34, 30, -90) });
+const MOL_C = A("Molinete: atrás", "...detrás, echada atrás...", { N: [-4, -30], cab: [-1, -35], inc: -16, ancho: 12, bD: BR([-2, -27], [-9, -26], [-13, -23]), bL: BR([-4, -27], [-10, -25], [-12, -22]), martillo: { ang: 180, cara: 1, detras: true }, cara: { ceno: true }, efectos: arcoGolpe([0, -28], 22, 34, -60, -180) });
+const MOL_D = A("Molinete: abajo", "...y por debajo, aplastada.", { N: [0, -27], cab: [4, -31], inc: 8, ancho: 14.5, reparto: -0.4, bD: BR([1, -24], [3, -16], [3, -10]), bL: BR([-1, -24], [1, -16], [0, -11]), martillo: { ang: 90, cara: 1 }, cara: { ceno: true }, efectos: arcoGolpe([0, -26], 22, 34, -150, -270) });
 const AADF_DA = A("Gran martillazo aéreo", "El martillazo de suelo en el aire: lo baja por encima de la cabeza con todo el peso, de arriba abajo por delante.", { N: [5, -30], cab: [10, -32], inc: 26, ancho: 13, bD: BR([6, -27], [13, -25], [17, -20]), bL: BR([4, -27], [11, -25], [14, -21]), martillo: { ang: 50, cara: 1 }, cara: { ceno: true }, efectos: arcoGolpe([4, -34], 24, 36, -100, 50) });
 const ATF_ARMA = A("Martillazo atrás: arma", "Cruza el martillo por delante del cuerpo.", { bD: BR([3, -26], [9, -27], [13, -31]), bL: BR([1, -26], [7, -27], [10, -30]), martillo: { ang: -10, cara: -1 }, cara: { ceno: true } });
 const ATF_DA = A("Martillazo atrás", "Lo lanza hacia atrás de un giro, sin mirar: el hierro barre detrás de él.", { N: [-3, -31], cab: [1, -36], inc: -6, bD: BR([-2, -27], [-11, -28], [-18, -27]), bL: BR([-4, -27], [-12, -27], [-15, -26]), martillo: { ang: 182, cara: -1, detras: true }, cara: { ceno: true }, efectos: arcoGolpe([-2, -30], 24, 34, 120, 220) });
-const ARF_DA = A("Martillo arriba a dos manos", "Lo empuja hacia arriba con los brazos estirados del todo, estirándose entero.", { N: [0, -38], cab: [2, -44], inc: -8, ancho: 9.5, bD: BR([2, -35], [3, -46], [3, -56]), bL: BR([0, -35], [1, -45], [0, -53]), martillo: { ang: -90, cara: 1, detras: true }, pL: pz([2, -10], [3, -2], [7, -1]), pD: pz([-2, -10], [-3, -2], [1, -1], -1), cara: { ceno: true }, efectos: trazo([3, -84], [3, -96], 3) });
+const ARF_DA = A("Martillo arriba a dos manos", "Lo empuja hacia arriba con los brazos estirados del todo, estirándose entero, con la masa subida al pecho.", { N: [0, -38], cab: [2, -44], inc: -8, ancho: 9.5, reparto: 0.7, bD: BR([2, -35], [3, -46], [3, -56]), bL: BR([0, -35], [1, -45], [0, -53]), martillo: { ang: -90, cara: 1, detras: true }, pL: pz([2, -10], [3, -2], [7, -1]), pD: pz([-2, -10], [-3, -2], [1, -1], -1), cara: { ceno: true }, efectos: trazo([3, -84], [3, -96], 3) });
 const ABF_DA = A("Cae como una piedra", "Cae en picado con el martillo por delante y la masa apretada encima, como una roca.", { C: [0, -18], N: [1, -36], cab: [5, -39], inc: 30, ancho: 12, bD: BR([3, -30], [5, -21], [6, -14]), bL: BR([1, -30], [3, -21], [3, -15]), martillo: { ang: 90, cara: 1 }, pL: pz([3, -18], [9, -15], [13, -17]), pD: pz([-3, -18], [-8, -15], [-5, -12], -1), capa: [0, -10], cara: { ceno: true }, efectos: (g) => { trazo([7, 4], [7, 16], 3)(g); rayas(g, [[q(-8, -44), q(-8, -56)], [q(12, -44), q(12, -56)]]); } });
 
 const GOLPES_AIRE: Partial<Record<IdGolpe, Clave[]>> = {
-  aire_neutro: [[0, ANE_ARMA], [7, ANE_A], [10, ANE_B], [13, ANE_A], [18, ma(ANE_A, CUMBRE)], [24, CUMBRE]],
+  aire_neutro: [[0, ANE_ARMA], [6, ANE_BAJO], [8, ANE_A], [10, ANE_SUBE], [12, ANE_B], [14, ANE_ATRAS], [18, ANE_SIGUE], [24, CUMBRE]],
   aire_adelante: [[0, AAD_ARMA], [9, AAD_DA], [13, AAD_SIGUE], [20, ma(AAD_SIGUE, CUMBRE)], [26, CUMBRE]],
   aire_atras: [[0, AAT_ARMA], [7, AAT_DA], [11, AAT_SIGUE], [18, CUMBRE]],
   aire_arriba: [[0, AAR_ARMA], [7, AAR_DA], [11, AAR_SIGUE], [18, ma(AAR_SIGUE, CUMBRE)], [23, CUMBRE]],
   aire_abajo: [[0, AAB_ARMA], [11, AAB_DA], [16, AAB_SIGUE], [24, ma(AAB_SIGUE, CUMBRE)], [30, CUMBRE]],
   aire_neutro_l: [[0, ANL_ARMA], [4, ANL_DA], [9, con(ANL_DA, { efectos: undefined }, "Se infla: sigue")]],
-  aire_adelante_l: [[0, ma(CUMBRE, ANL_ARMA)], [4, AAL_DA], [8, con(AAL_DA, { efectos: undefined }, "Puñetazo aéreo: sigue")]],
+  aire_adelante_l: [[0, ma(CUMBRE, AAL_ARMA)], [2, AAL_ARMA], [4, AAL_DA], [8, AAL_SIGUE]],
   aire_atras_l: [[0, ma(CUMBRE, ANL_ARMA)], [4, ATL_DA], [8, con(ATL_DA, { efectos: undefined }, "Codazo de masa: sigue")]],
   aire_arriba_l: [[0, ANL_ARMA], [4, ARL_DA], [8, con(ARL_DA, { efectos: undefined }, "Cabezazo: sigue")]],
   aire_abajo_l: [[0, con(ANL_ARMA, { patas: true, pL: pz([3, -12], [8, -9], [12, -10]), pD: pz([-3, -12], [1, -8], [5, -8]) })], [5, ABL_DA], [10, con(ABL_DA, { efectos: undefined }, "Pisotón de rana: sigue")]],
@@ -518,14 +579,28 @@ const hueco = (c: V, r: number) => (g: CanvasRenderingContext2D) => {
   g.fillStyle = "#173019"; g.beginPath(); g.ellipse(p[0], p[1], r * 0.6, r, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = HOO.slimeS; g.fillRect(Math.round(p[0] - r * 0.6), Math.round(p[1] - r), 1, Math.round(r * 2));
 };
-const TRA_ABRE: PoseH = con(GUARDIA, { C: [0, -8], N: [2, -29], cab: [5, -35], inc: 4, ancho: 13.5, panza: 3, cara: { ceno: true }, bL: BR([-1, -23], [4, -26], [8, -30], "abierta"), bD: { h: [4, -22], c: [7, -18], m: [8, -14], tipo: "agarre" }, martillo: { ang: 150, cara: 1, una: true, detras: true }, efectos: hueco([11, -18], 4) }, "Tragar: se abre", "La masa se le abre por delante en un hueco oscuro: se prepara para engullir.");
-const TRA_ENGULLE: PoseH = con(TRA_ABRE, { C: [3, -8], N: [8, -28], cab: [12, -33], inc: 12, ancho: 14.5, panza: 5, bL: BR([5, -24], [14, -27], [22, -26], "abierta"), bLDelante: true, efectos: (g) => { hueco([16, -18], 7)(g); trazo([20, -18], [28, -18], 3)(g); } }, "Tragar", "Se lanza hacia delante con la masa abierta y los brazos rodeando: engulle lo que tenga delante.");
-const TRA_CIERRA: PoseH = con(GUARDIA, { onda: 2, cara: { ceno: true } }, "Tragar: se cierra", "La masa se cierra de golpe y tiembla.");
-const TRAGADO_A: PoseH = con(GUARDIA, { ancho: 15, panza: 3, panzaLlena: 1, cara: { ceno: true } }, "Lo tiene dentro", "Con el rival dentro, la barriga hinchada y su sombra a la vista.");
-const TRAGADO_B: PoseH = con(masaK(TRAGADO_A, -0.1), { onda: 1.6 }, "Lo mastica", "Lo mastica apretando la masa: se aplasta y tiembla.");
-const ESC_CARGA: PoseH = con(masaK(TRAGADO_A, -0.12), { N: [-3, -27], cab: [0, -32], inc: -10 }, "Escupe: coge aire", "Se echa atrás, apretando la barriga.");
-const ESC_DA: PoseH = con(TRAGADO_A, { C: [2, -8], N: [8, -28], cab: [12, -32], inc: 14, panzaLlena: 0.3, ancho: 12.5, bL: BR([5, -24], [12, -22], [18, -20], "abierta"), bLDelante: true, efectos: (g) => { gotas(g, [16, -22], 5, 14); trazo([18, -20], [30, -20], 3)(g); } }, "Escupe", "Lo escupe de un empujón de barriga, con un chorro de gotas.");
-const ESC_ARRIBA: PoseH = con(ESC_DA, { C: [0, -9], N: [1, -34], cab: [3, -41], inc: -30, bL: BR([2, -30], [5, -40], [6, -48], "abierta"), efectos: (g) => { gotas(g, [2, -46], 5, 12); trazo([3, -50], [3, -62], 3)(g); } }, "Escupe arriba", "Lo escupe hacia arriba, estirándose.");
+/* (26-dic-2026, revisión: «que se vea cómo el cuerpo lo absorbe»): de la masa salen dos labios que se alargan por
+   delante, lo envuelven y se cierran; luego se recogen con él dentro */
+const LAB = (a: V, b: V, rx: number, ry: number, ang: number): PoseH["lobulos"] => [{ c: a, rx, ry, ang }, { c: b, rx, ry, ang: -ang }];
+const DENTRO = LAB([6, -19], [6, -17], 2, 2, 0);   // los labios, ya recogidos dentro de la masa (para pasar de unas poses a otras)
+const TRA_ABRE: PoseH = con(GUARDIA, { C: [0, -8], N: [2, -29], cab: [5, -35], inc: 4, ancho: 13.5, panza: 3, cara: { ceno: true }, lobulos: LAB([12, -25], [12, -12], 5, 3.5, 0.2), bL: BR([-1, -23], [4, -26], [8, -30], "abierta"), bD: { h: [4, -22], c: [7, -18], m: [8, -14], tipo: "agarre" }, martillo: { ang: 150, cara: 1, una: true, detras: true }, efectos: hueco([11, -18], 4) }, "Tragar: se abre", "La masa se le abre por delante en dos labios, con un hueco oscuro entre ellos.");
+const TRA_ENGULLE: PoseH = con(TRA_ABRE, { C: [3, -8], N: [8, -28], cab: [12, -33], inc: 12, ancho: 14.5, panza: 5, reparto: 0.2, lobulos: LAB([21, -27], [21, -10], 8, 4, 0.25), bL: BR([5, -24], [14, -27], [22, -26], "abierta"), bLDelante: true, efectos: (g) => { hueco([16, -18], 6)(g); trazo([24, -18], [32, -18], 3)(g); } }, "Tragar", "Se lanza hacia delante y los dos labios de masa se alargan por arriba y por abajo, rodeando lo que tenga delante.");
+const TRA_ENVUELVE: PoseH = con(TRA_ENGULLE, { lobulos: LAB([24, -22], [24, -14], 7, 4.5, 0.7), bL: BR([5, -24], [13, -24], [19, -21], "abierta"), efectos: hueco([19, -18], 3.5) }, "Tragar: envuelve", "Los labios se curvan y se cierran por delante, envolviéndolo.");
+const TRA_CIERRA: PoseH = con(GUARDIA, { onda: 2, cara: { ceno: true }, lobulos: LAB([15, -20], [15, -16], 5, 4.5, 0.3) }, "Tragar: se cierra", "Los labios se cierran de golpe en un bulto que se recoge hacia la barriga; la masa tiembla.");
+const TRA_RECOGE: PoseH = con(masaK(GUARDIA, -0.05), { onda: 1, cara: { ceno: true }, lobulos: DENTRO }, "Tragar: se recoge", "El bulto se reabsorbe y la masa se asienta.");
+/* Con el rival dentro: lo absorbe (su sombra entra de delante al centro), lo mastica con tres mordiscos distintos y se
+   contrae para escupirlo */
+const TRAGADO_A: PoseH = con(GUARDIA, { ancho: 15, panza: 3, panzaLlena: 1, cara: { ceno: true }, lobulos: DENTRO }, "Lo tiene dentro", "Con el rival dentro, la barriga hinchada y su sombra a la vista, que se mueve.");
+const TRA_TRAGA: PoseH = con(TRAGADO_A, { panzaLlena: 0.55, panzaPos: [7, 1], panza: 4, lobulos: LAB([15, -20], [15, -16], 5, 4.5, 0.3) }, "Lo absorbe", "El bulto de delante, con el rival dentro, entra en la barriga.");
+const MUERDE_1: PoseH = con(masaK(TRAGADO_A, -0.13), { panza: 5, onda: 1, panzaPos: [2, 2], reparto: -0.4 }, "Mastica: se aplasta", "Aprieta la masa de golpe: se aplasta entera y la barriga se le va hacia delante.");
+const MUERDE_2: PoseH = con(TRAGADO_A, { N: [-4, -29], cab: [-1, -34], inc: -12, onda: 1.4, panzaPos: [-2, -3], lobulos: [{ c: [-12, -25], rx: 4.5, ry: 3.5, ang: 0.5 }, { c: [6, -17], rx: 2, ry: 2 }] }, "Mastica: se retuerce", "Se retuerce hacia atrás: le sale un bulto en la espalda y lo de dentro sube.");
+const MUERDE_3: PoseH = con(masaK(TRAGADO_A, -0.06), { N: [3, -28], cab: [7, -33], inc: 10, reparto: 0.2, panzaPos: [3, 1], lobulos: [{ c: [6, -19], rx: 2, ry: 2 }, { c: [13, -11], rx: 5, ry: 4, ang: -0.3 }] }, "Mastica: bulto delante", "Se dobla hacia delante y se le hincha un bulto abajo, donde patalea el de dentro.");
+/* Escupir: se contrae antes y rebota después (un retroceso elástico) */
+const ESC_CARGA: PoseH = con(masaK(TRAGADO_A, -0.18), { N: [-4, -26], cab: [-1, -31], inc: -12, ancho: 16, panzaLlena: 1.15, reparto: -0.3, panzaPos: [-1, 1] }, "Escupe: se contrae", "Se contrae hacia atrás apretando la barriga: la masa coge impulso para escupir.");
+const ESC_DA: PoseH = con(TRAGADO_A, { C: [-1, -8], N: [9, -29], cab: [13, -33], inc: 16, panzaLlena: 0.2, panzaPos: [5, 0], ancho: 11.5, reparto: 0.35, lobulos: [{ c: [17, -21], rx: 5, ry: 4, ang: 0.2 }, { c: [6, -17], rx: 2, ry: 2 }], bL: BR([5, -24], [12, -22], [18, -20], "abierta"), bLDelante: true, efectos: (g) => { gotas(g, [16, -22], 5, 14); trazo([22, -20], [34, -20], 3)(g); } }, "Escupe", "Se estira de golpe hacia delante y lo escupe con un chorro de gotas; la base resbala hacia atrás del empujón.");
+const ESC_REBOTE: PoseH = con(GUARDIA, { N: [-3, -29], cab: [1, -34], inc: -8, onda: 1.8, ancho: 12.8, reparto: -0.2, cara: { ceno: true } }, "Escupe: rebota", "Tras el empujón, la masa rebota hacia atrás y tiembla hasta asentarse.");
+const ESC_ARRIBA: PoseH = con(ESC_DA, { C: [0, -9], N: [1, -34], cab: [3, -41], inc: -30, lobulos: [{ c: [3, -38], rx: 4, ry: 4 }, { c: [6, -17], rx: 2, ry: 2 }], bL: BR([2, -30], [5, -40], [6, -48], "abierta"), efectos: (g) => { gotas(g, [2, -46], 5, 12); trazo([3, -50], [3, -62], 3)(g); } }, "Escupe arriba", "Se estira de golpe hacia arriba y lo escupe.");
+const ESC_REBOTE_ARR: PoseH = con(masaK(GUARDIA, -0.1), { onda: 1.6, reparto: -0.3, cara: { ceno: true } }, "Escupe arriba: rebota", "La masa cae de vuelta y se aplasta, temblando.");
 
 /* Hechizo de mentira (activo 28-31): los gestos de un conjuro que no conjura nada, y martillazo */
 const chispa = (c: V) => (g: CanvasRenderingContext2D) => {
@@ -557,11 +632,24 @@ const EST_ARRIBA: PoseH = con(EST_ESTIRA, { N: [0, -46], cab: [3, -52], ancho: 8
 const FUR_HINCHA: PoseH = con(masaK(GUARDIA_FURIA, -0.12), { ancho: 15 }, "Furia: se hincha", "Se aplasta y se hincha, apretando el martillo.");
 const FUR_RUGE: PoseH = con(GUARDIA_FURIA, { N: [0, -33], cab: [3, -40], inc: -14, ancho: 16, panza: 3, onda: 2.2, bD: BR([4, -26], [11, -32], [13, -40]), bL: BR([-2, -27], [-10, -32], [-14, -38], "puno"), martillo: { ang: -80, cara: 1, una: true }, efectos: (g) => vibra(g, [0, -26], 18) }, "Furia", "Se hincha entero con el martillo en alto y tiembla de rabia: la furia.");
 /* Magia salvaje 2: teletransporte (se deshace en un charco que burbujea y aparece al otro lado) */
-const TELE_A: PoseH = con(AGAZAPA, { cara: { ceno: true }, onda: 2 }, "Teletransporte: se deshace", "Se deshace en un charco que burbujea...");
+/* (26-dic-2026, revisión: «la descomposición de la masa podría ser mucho más expresiva»): se funde, el charco se
+   rompe en gotas que suben con el sombrero flotando encima y, al otro lado, las gotas caen juntándose, se funden en un
+   charco y este se levanta estirado y se asienta */
+const TELE_FUNDE: PoseH = con(masaK(GUARDIA, -0.15), { reparto: -0.6, onda: 1.5, cara: { ceno: true } }, "Teletransporte: se funde", "Se aplasta y se le empieza a ir la forma.");
+const TELE_A: PoseH = con(AGAZAPA, { cara: { ceno: true }, onda: 2 }, "Teletransporte: charco", "Se deshace en un charco que burbujea...");
+const gotasT = (pos: [number, number, number][], cab: V, nombre: string, texto: string): PoseH => ({ ...TELE_A, disuelto: true, cab, inc: 0, sombrero: { ang: -8, alza: 2 }, lobulos: pos.map(([x, y, r]) => ({ c: [x, y] as V, rx: r, ry: r * 0.86 })), efectos: undefined, nombre, texto });
+const TELE_ROMPE = gotasT([[-15, -4, 3], [-6, -8, 3.6], [5, -7, 3.2], [14, -4, 2.6]], [2, -14], "Teletransporte: se rompe", "...que se rompe en gotas, con el sombrero flotando encima...");
+const TELE_ROMPE_B = gotasT([[-18, -10, 2.2], [-7, -15, 2.8], [6, -14, 2.5], [17, -9, 2]], [2, -19], "Teletransporte: se va", "...que suben y se apagan.");
+const TELE_LLEGA = gotasT([[-20, -11, 2], [-8, -17, 2.5], [8, -16, 2.4], [19, -10, 2]], [0, -19], "Teletransporte: llega", "Al otro lado, las gotas aparecen en el aire...");
+const TELE_JUNTA = gotasT([[-8, -4, 3.4], [-3, -7, 3.8], [4, -7, 3.6], [9, -4, 3.2]], [1, -13], "Teletransporte: se junta", "...caen y se juntan...");
+const TELE_ESTIRA: PoseH = con(masaK(GUARDIA, 0.12), { reparto: 0.35, onda: 1, cara: { ceno: true } }, "Teletransporte: se levanta", "...y el charco se levanta de golpe, estirado...");
+const TELE_ASIENTA: PoseH = con(masaK(GUARDIA, -0.07), { reparto: -0.3, onda: 0.8, cara: { ceno: true } }, "Teletransporte: se asienta", "...y se asienta.");
 /* Magia salvaje 4: el martillo arrojadizo */
 const LAN_ARMA: PoseH = con(MED_ARMA, { nombre: "Lanza el martillo: arma", texto: "Echa el martillo atrás a dos manos para lanzarlo." });
 const LAN_SUELTA: PoseH = con(MED_DA, { martillo: undefined, bD: { h: [6, -24], c: [13, -27], m: [19, -30], tipo: "abierta" }, bL: BR([4, -25], [10, -28], [15, -31], "abierta"), efectos: undefined }, "Lanza el martillo", "Lo suelta de un barrido: el martillo sale girando.");
 const LAN_ESPERA: PoseH = con(GUARDIA, { martillo: undefined, bD: { h: [4, -22], c: [10, -24], m: [15, -27], tipo: "abierta" }, bL: BR([-2, -23], [3, -17], [7, -16], "abierta"), cara: { ceno: true } }, "Espera el martillo", "Espera con la mano tendida a que vuelva.");
+const LAN_ESPERA_B: PoseH = con(masaK(LAN_ESPERA, 0.04), { N: [2, -31], cab: [7, -37], inc: 8, reparto: 0.25, bD: { h: [5, -23], c: [11, -27], m: [16, -31], tipo: "abierta" } }, "Espera el martillo: se asoma", "Se estira hacia delante, impaciente, buscándolo con la mano.");
+const LAN_RECIBE: PoseH = con(GUARDIA, { C: [-1, -8], N: [-4, -28], cab: [-1, -33], inc: -10, ancho: 13, onda: 1.2, reparto: -0.3, cara: { ceno: true }, bD: { h: [1, -23], c: [6, -27], m: [8, -31], tipo: "agarre" }, martillo: { ang: -120, cara: 1, una: true, detras: true } }, "Coge el martillo", "Lo coge al vuelo y el peso lo echa atrás: la masa se aplasta y tiembla.");
 
 /* La definitiva, Furia total */
 const DEF_SALTA: PoseH = con(SUBE, { cara: { ceno: true }, bD: BR([2, -34], [2, -45], [0, -53]), bL: BR([0, -34], [0, -44], [-3, -50]), martillo: { ang: -110, cara: 1, detras: true } }, "Furia total: salta", "Salta con el martillo en alto, a dos manos, hinchado de rabia.");
@@ -583,14 +671,14 @@ const AG_GOLPE: PoseH = con(SUJETA, { N: [9, -28], cab: [13, -32], inc: 18, onda
 const AG_APRIETA: PoseH = con(SUJETA, { ancho: 14, bL: BR([5, -24], [12, -28], [15, -30], "agarre"), bD: { h: [6, -22], c: [12, -18], m: [15, -16], tipo: "agarre" }, onda: 1.6, cara: { ceno: true } }, "Agarrado: aprieta", "Lo estruja con la masa.");
 
 const GOLPES_KIT: Partial<Record<IdGolpe, Clave[]>> = {
-  esp_neutral: [[0, ma(GUARDIA, TRA_ABRE)], [3, TRA_ABRE], [6, TRA_ENGULLE], [12, TRA_CIERRA], [24, GUARDIA]],
-  esp_k_escupe: [[0, ESC_CARGA], [3, ESC_DA], [12, ma(ESC_DA, GUARDIA)], [18, GUARDIA]],
-  esp_k_escupe_arriba: [[0, ESC_CARGA], [3, ESC_ARRIBA], [12, ma(ESC_ARRIBA, GUARDIA)], [18, GUARDIA]],
-  esp_k_escupe_atras: [[0, ESC_CARGA], [4, ESC_DA], [13, ma(ESC_DA, GUARDIA)], [19, GUARDIA]],
+  esp_neutral: [[0, ma(GUARDIA, TRA_ABRE)], [3, TRA_ABRE], [6, TRA_ENGULLE], [9, TRA_ENVUELVE], [12, TRA_CIERRA], [17, TRA_RECOGE], [24, GUARDIA]],
+  esp_k_escupe: [[0, ESC_CARGA], [3, ESC_DA], [8, ESC_REBOTE], [14, ma(ESC_REBOTE, GUARDIA)], [18, GUARDIA]],
+  esp_k_escupe_arriba: [[0, ESC_CARGA], [3, ESC_ARRIBA], [8, ESC_REBOTE_ARR], [14, ma(ESC_REBOTE_ARR, GUARDIA)], [18, GUARDIA]],
+  esp_k_escupe_atras: [[0, ESC_CARGA], [4, ESC_DA], [9, ESC_REBOTE], [15, ma(ESC_REBOTE, GUARDIA)], [19, GUARDIA]],
   esp_lado: [[0, HEC_A], [8, HEC_B], [16, HEC_NADA], [22, HEC_ALZA], [28, HEC_DA], [34, REBOTE], [44, ma(REBOTE, GUARDIA)], [48, GUARDIA]],
   esp_arriba: [[0, EST_ENCOGE], [6, EST_ESTIRA], [16, EST_ARRIBA], [26, CUMBRE]],
   esp_abajo: [[0, FUR_HINCHA], [10, FUR_RUGE], [30, GUARDIA_FURIA]],
-  esp_k_tele: [[0, TELE_A], [8, TELE_A], [12, ma(TELE_A, GUARDIA_FURIA)], [16, GUARDIA_FURIA]],
+  esp_k_tele: [[0, ma(GUARDIA, TELE_FUNDE)], [2, TELE_FUNDE], [4, TELE_A], [6, TELE_ROMPE], [7, TELE_ROMPE_B], [8, TELE_LLEGA], [10, TELE_JUNTA], [12, TELE_A], [14, TELE_ESTIRA], [17, TELE_ASIENTA], [21, GUARDIA]],
   esp_k_lanza: [[0, LAN_ARMA], [10, LAN_SUELTA], [17, LAN_ESPERA]],
   agarre: [[0, ma(GUARDIA, AGA_ALCANZA)], [4, AGA_ALCANZA], [10, AGA_FALLA], [20, GUARDIA]],
   lanzar_adelante: [[0, SUJETA], [6, ma(SUJETA, MED_ARMA)], [10, LAN_DELANTE], [20, GUARDIA]],
@@ -626,6 +714,7 @@ export function anotarEstadoH(l: Luchador): void {
   else if (a.estado !== l.estado) { a.anterior = a.estado; a.estado = l.estado; }
 }
 const anterior = (l: Luchador) => previos.get(l)?.anterior ?? "";
+const ultimoGolpe = new WeakMap<Luchador, string>();
 const empujes = new WeakMap<Luchador, number>();
 function golpeRecibido(l: Luchador): { atras: boolean; leve: boolean } {
   const vx = l.ix || l.vx, lado = Math.sign(vx) || -l.dir;
@@ -640,10 +729,19 @@ export function dibujoHooey(l: Luchador, golpe: Golpe | null, fase: (ciclo: numb
   const Fx = (p: PoseH, ef?: FotogramaH["efectos"], giro?: number, espejo = false) => F(conFuria(p, furia), ef ?? p.efectos, giro, espejo);
   if (l.estado === "ataque" && l.golpe) {
     const t = l.golpeT, id = l.golpe;
+    ultimoGolpe.set(l, id);
     // Tragar: con el rival dentro, lo mastica (se aplasta en cada mordisco: 14, 26 y 38)
     if (id === "esp_k_traga") {
-      const muerde = [14, 26, 38].some((x) => t >= x && t < x + 4);
-      return Fx(muerde ? TRAGADO_B : tronco(TRAGADO_A, 0, respiro(t, 12)));
+      // lo absorbe: el bulto de delante entra en la barriga
+      if (t < 10) return Fx(mezclaH(TRA_TRAGA, TRAGADO_A, t / 10));
+      // al final se contrae para escupirlo (el kit lo escupe a los 46)
+      if (t >= 38) return Fx(mezclaH(TRAGADO_A, ESC_CARGA, Math.min(1, (t - 38) / 8)));
+      // tres mordiscos distintos: se aplasta, se retuerce, le sale un bulto delante
+      for (const [x, P] of [[13, MUERDE_1], [21, MUERDE_2], [29, MUERDE_3]] as [number, PoseH][]) {
+        if (t >= x && t < x + 6) return Fx(mezclaH(TRAGADO_A, P, t - x < 2 ? 0.55 : t - x < 4 ? 1 : 0.45));
+      }
+      // entre mordisco y mordisco, el de dentro se mueve
+      return Fx({ ...tronco(TRAGADO_A, 0, respiro(t, 12)), panzaPos: [Math.round(Math.sin(t / 5) * 2), Math.round(Math.cos(t / 7) * 1.5)] });
     }
     // la definitiva: el grito, el salto, la caída y el impacto según dónde esté
     if (id === "definitiva") {
@@ -669,11 +767,14 @@ export function dibujoHooey(l: Luchador, golpe: Golpe | null, fase: (ciclo: numb
     // la carga sostenida (Fuerte, barrigazo, antiaéreo): tiembla de fuerza en escalones de un píxel
     if (golpe?.carga && t === golpe.carga.t && l.carga > 0) pose = tronco(pose, (l.carga >> 1) & 1, -(Math.min(l.carga, 40) / 20 | 0));
     // el martillo lanzado (Magia salvaje 4): mientras vuela, sin martillo en la mano
+    if (id === "esp_k_lanza" && t >= 17) pose = tronco(ciclo([[0, LAN_ESPERA], [12, LAN_ESPERA_B]], 24, t - 17), 0, respiro(t, 16));
     if (id === "esp_k_lanza" && R.martillo && t >= 10) pose = { ...pose, martillo: undefined };
     return Fx(pose);
   }
   switch (l.estado) {
     case "quieto": {
+      // acaba de coger el martillo al vuelo
+      if (anterior(l) === "ataque" && ultimoGolpe.get(l) === "esp_k_lanza" && l.t < 10) return Fx(l.t < 5 ? LAN_RECIBE : mezclaH(LAN_RECIBE, GUARDIA, (l.t - 4) / 6));
       if (l.t < 4 && (anterior(l) === "agachado" || anterior(l) === "aterrizaje")) return Fx(mezclaH(AGACHADO, GUARDIA, 0.6));
       if (anterior(l) === "correr" && l.t < 16) {
         if (l.t < 3) return Fx(mezclaH(correr(0.5), DERRAPE, 0.5));
@@ -686,7 +787,7 @@ export function dibujoHooey(l: Luchador, golpe: Golpe | null, fase: (ciclo: numb
     }
     case "caminar": return Fx(andar(fase(CICLO_ANDAR)));
     case "correr": return Fx(l.t < 6 ? mezclaH(ARRANCA, correr(fase(CICLO_CORRER)), l.t / 6) : correr(fase(CICLO_CORRER)));
-    case "girar": return Fx(l.t < 3 ? DERRAPE : l.t < 6 ? PIVOTE : mezclaH(PIVOTE, ARRANCA, 0.5), undefined, 0, l.t >= 5);
+    case "girar": return Fx(l.t < 3 ? DERRAPE : l.t < 5 ? PIVOTE : l.t < 8 ? PIVOTE_B : mezclaH(PIVOTE_B, ARRANCA, 0.5), undefined, 0, l.t >= 5);
     case "agachado": return Fx(l.t < 2 && ["quieto", "caminar", "correr"].includes(anterior(l)) ? mezclaH(GUARDIA, AGACHADO, 0.5) : AGACHADO);
     case "presalto": return Fx(IMPULSO);
     case "aterrizaje": return Fx(l.t < 3 ? ATERRIZA : l.t < 6 ? IMPULSO : AGACHADO);
@@ -735,7 +836,67 @@ export function suavizarH(l: Luchador, d: DibujoH | null): DibujoH | null {
   let pose = d.f.pose;
   if (s.desde && s.t < 4) { pose = mezclaH(s.desde, pose, (s.t + 1) / 5, pose.nombre); s.t++; }
   s.ultima = pose; s.espejo = !!d.espejo;
-  return pose === d.f.pose ? d : { ...d, f: { ...d.f, pose, efectos: d.f.efectos } };
+  return fisicaH(l, pose === d.f.pose ? d : { ...d, f: { ...d.f, pose, efectos: d.f.efectos } });
+}
+
+/* ---------- La física de la masa ----------
+   26-dic-2026 (revisión: «Hooey todavía no tiene una física propia»). Sobre el dibujo de cada fotograma, tres muelles:
+   1. Inercia: lo de arriba (hombros, cabeza, sombrero y el arranque de los brazos) se queda atrás cuando acelera, se va
+      hacia delante cuando frena y, al girar, sigue un momento hacia el lado de antes. Las manos y el martillo, no: el
+      arma manda y la masa la sigue.
+   2. Seguimiento: si la pose lleva lo de arriba a otro sitio de golpe (un golpe, un impacto), la masa llega un poco
+      tarde y se pasa.
+   3. Compresión: al aterrizar, al acortarse de golpe en un impacto, al recibir y al coger el martillo, se aplasta, se
+      estira de vuelta y se asienta, más baja y ancha (el volumen se conserva).
+   Es solo dibujo: la simulación no cambia. Se llama una vez por fotograma (dibujoDeHooey guarda el de cada tick). */
+interface Muelles { o: V; vo: V; s: number; vs: number; vx: number; vy: number; lado: number; top: V | null; largo: number; suelo: boolean; estado: string; martillo: number }
+const muelles = new WeakMap<Luchador, Muelles>();
+const lim = (x: number, a: number, b = -a) => Math.max(b, Math.min(a, x));
+function fisicaH(l: Luchador, d: DibujoH): DibujoH {
+  const p = d.f.pose, U = 100, lado = l.dir * (d.espejo ? -1 : 1), mart = l.recursos.martillo ?? 0, suelo = l.suelo >= 0;
+  const largo = Math.hypot(p.N[0] - p.C[0], p.N[1] - p.C[1]);
+  let m = muelles.get(l);
+  if (!m) { m = { o: [0, 0], vo: [0, 0], s: 0, vs: 0, vx: l.vx, vy: l.vy, lado, top: null, largo, suelo, estado: l.estado, martillo: mart }; muelles.set(l, m); }
+  // al darse la vuelta el dibujo, lo que iba hacia atrás va ahora hacia delante
+  if (lado !== m.lado) { m.o = [-m.o[0], m.o[1]]; m.vo = [-m.vo[0], m.vo[1]]; m.top = null; m.lado = lado; }
+  // 1. inercia
+  const ax = lim(((l.vx - m.vx) / U) * lado, 1.5), ay = lim((l.vy - m.vy) / U, 1.5);
+  m.vo[0] += -0.12 * m.o[0] - 0.3 * m.vo[0] - 0.6 * ax;
+  m.vo[1] += -0.12 * m.o[1] - 0.3 * m.vo[1] - 0.45 * ay;
+  if (m.top && !p.disuelto) {
+    // 2. seguimiento
+    m.vo[0] -= lim(p.N[0] - m.top[0], 6) * 0.3;
+    m.vo[1] -= lim(p.N[1] - m.top[1], 6) * 0.3;
+    // 3. el tronco se acorta de golpe: un impacto
+    const dl = largo - m.largo;
+    if (dl < -2.5) m.vs += Math.max(dl, -10) * 0.005;
+  }
+  m.o = [lim(m.o[0] + m.vo[0], 4), lim(m.o[1] + m.vo[1], 3.5)];
+  // 3. aterrizar, recibir, coger el martillo
+  if (suelo && !m.suelo) m.vs -= Math.min(Math.max(m.vy / U, 0), 9) * 0.018;
+  if (l.estado === "aturdido" && m.estado !== "aturdido") m.vs -= 0.05;
+  if (m.martillo && !mart) { m.vs -= 0.07; m.vo[0] -= 1.2; }
+  m.vs += -0.18 * m.s - 0.26 * m.vs;
+  m.s = lim(m.s + m.vs, 0.14, -0.22);
+  m.vx = l.vx; m.vy = l.vy; m.top = [p.N[0], p.N[1]]; m.largo = largo; m.suelo = suelo; m.estado = l.estado; m.martillo = mart;
+  if (p.disuelto || (Math.abs(m.o[0]) < 0.3 && Math.abs(m.o[1]) < 0.3 && Math.abs(m.s) < 0.012)) return d;
+  return { ...d, f: { ...d.f, pose: aplastar(arrastrar(p, m.o), m.s) } };
+}
+/* Lo de arriba, desplazado (la inercia): hombros, cabeza y el arranque de los brazos; los codos, la mitad; las manos,
+   nada. La cabeza se inclina hacia donde se va la masa y la capa vuela al revés */
+function arrastrar(p: PoseH, o: V): PoseH {
+  if (Math.abs(o[0]) < 0.3 && Math.abs(o[1]) < 0.3) return p;
+  const t = (v: V, k = 1): V => [v[0] + o[0] * k, v[1] + o[1] * k];
+  const b = (x: BrazoH): BrazoH => ({ ...x, h: t(x.h), c: t(x.c, 0.5) });
+  return { ...p, N: t(p.N), cab: t(p.cab), inc: p.inc + o[0] * 1.2, bL: b(p.bL), bD: b(p.bD), capa: [(p.capa?.[0] ?? 0) - o[0] * 0.6, (p.capa?.[1] ?? 0) - o[1] * 0.3] };
+}
+/* Aplastar (s < 0) o estirar (s > 0) desde la base, conservando el volumen: más baja y ancha, la masa hacia abajo; las
+   manos se mueven la mitad, para que el martillo no baile */
+function aplastar(p: PoseH, s: number): PoseH {
+  if (Math.abs(s) < 0.012) return p;
+  const C = p.C, f = (v: V, k = 1): V => [v[0] + (C[0] + (v[0] - C[0]) * (1 - s * 0.5) - v[0]) * k, v[1] + (C[1] + (v[1] - C[1]) * (1 + s) - v[1]) * k];
+  const b = (x: BrazoH): BrazoH => ({ ...x, h: f(x.h), c: f(x.c), m: f(x.m, 0.5) });
+  return { ...p, N: f(p.N), cab: f(p.cab), ancho: p.ancho * (1 - s * 0.6), reparto: lim((p.reparto ?? 0) + s * 1.5, 1), bL: b(p.bL), bD: b(p.bD), lobulos: p.lobulos?.map((x) => ({ ...x, c: f(x.c) })) };
 }
 /* La trampa de Torvrena sobre Hooey: tira del pie */
 export function dibujoAtrapadoH(t: number): DibujoH { return F(ciclo([[0, ATRAPADO_A], [10, ATRAPADO_B]], 20, t)); }
@@ -763,11 +924,11 @@ export function conceptoDeFotogramaH(f: FotogramaH): Concepto {
 
 export { ASIENTA, ARRANCA, DERRAPE, PIVOTE, IMPULSO, SUBE, CUMBRE, CAE, CAE_RAPIDA, ATERRIZA, CUBRE, GOLPEADO, TUMBADO };
 export const POSES_HOOEY: Record<string, PoseH[]> = {
-  "Reposo y desplazamiento": [GUARDIA, GUARDIA_B, LADEA, OLFATEA, SENTADO_PERRO, GUARDIA_FURIA, andar(0), andar(0.25), andar(0.5), andar(0.75), correr(0), correr(0.25), correr(0.5), correr(0.75), ARRANCA, DERRAPE, PIVOTE, ASIENTA],
+  "Reposo y desplazamiento": [GUARDIA, GUARDIA_B, LADEA, OLFATEA, SENTADO_PERRO, GUARDIA_FURIA, andar(0), andar(0.2), andar(0.4), andar(0.6), andar(0.8), correr(0), correr(0.1), correr(0.2), correr(0.3), correr(0.4), ARRANCA, DERRAPE, PIVOTE, PIVOTE_B, ASIENTA],
   "Aire": [AGACHADO, IMPULSO, SUBE, CUMBRE, CAE, CAE_RAPIDA, ATERRIZA, PATALEA_A, PATALEA_B, ESQUIVA_AIRE, INDEFENSO_A, INDEFENSO_B, SALTO_PARED],
-  "Golpes de suelo": [PUM_ARMA, PUM_DA, PUM_SIGUE, MED_ARMA, MED_DA, MED_SIGUE, PREPARA, CARGA, MARTILLO_ARRIBA, IMPACTO, REBOTE, LAB_ARMA, LAB_DA, MAB_ARMA, MAB_DA, MAB_SIGUE, BAR_ALZA, BAR_CAE, BAR_PLAF, BAR_DESPEGA, LAR_ARMA, LAR_DA, MAR_ARMA, MAR_DA, MAR_SIGUE, AA_ARMA, AA_SUBE, AA_ARRIBA, PANZA_LANZA, PANZA_DESLIZA, PUL_ARMA, PUL_HINCHA, PUL_DA, PUL_SIGUE, RASCA_A, RASCA_B, SACUDE_A, SACUDE_B, LEV_BARRE],
-  "Aéreos": [ANE_ARMA, ANE_A, ANE_B, AAD_ARMA, AAD_DA, AAD_SIGUE, AAT_ARMA, AAT_DA, AAT_SIGUE, AAR_ARMA, AAR_DA, AAR_SIGUE, AAB_ARMA, AAB_DA, AAB_SIGUE, ANL_ARMA, ANL_DA, AAL_DA, ATL_DA, ARL_DA, ABL_DA, MOL_A, MOL_B, MOL_C, MOL_D, AADF_DA, ATF_ARMA, ATF_DA, ARF_DA, ABF_DA],
-  "Especiales": [TRA_ABRE, TRA_ENGULLE, TRA_CIERRA, TRAGADO_A, TRAGADO_B, ESC_CARGA, ESC_DA, ESC_ARRIBA, HEC_A, HEC_B, HEC_NADA, HEC_ALZA, HEC_DA, EST_ENCOGE, EST_ESTIRA, EST_ARRIBA, FUR_HINCHA, FUR_RUGE, TELE_A, LAN_ARMA, LAN_SUELTA, LAN_ESPERA, DEF_SALTA, DEF_CAE, DEF_IMPACTO],
+  "Golpes de suelo": [PUM_ARMA, PUM_DA, PUM_SIGUE, PUM_ASIENTA, MED_ARMA, MED_DA, MED_SIGUE, MED_VUELVE, PREPARA, CARGA, MARTILLO_ARRIBA, IMPACTO, REBOTE, LAB_ARMA, LAB_DA, MAB_ARMA, MAB_DA, MAB_SIGUE, BAR_ALZA, BAR_CAE, BAR_PLAF, BAR_EXTIENDE, BAR_REBOTA, BAR_DESPEGA, BAR_JUNTA, LAR_ARMA, LAR_DA, MAR_ARMA, MAR_DA, MAR_SIGUE, AA_ARMA, AA_SUBE, AA_ARRIBA, PANZA_LANZA, PANZA_DESLIZA, PUL_ARMA, PUL_HINCHA, PUL_DA, PUL_SIGUE, RASCA_A, RASCA_B, SACUDE_A, SACUDE_B, LEV_BARRE],
+  "Aéreos": [ANE_ARMA, ANE_BAJO, ANE_A, ANE_SUBE, ANE_B, ANE_ATRAS, ANE_SIGUE, AAD_ARMA, AAD_DA, AAD_SIGUE, AAT_ARMA, AAT_DA, AAT_SIGUE, AAR_ARMA, AAR_DA, AAR_SIGUE, AAB_ARMA, AAB_DA, AAB_SIGUE, ANL_ARMA, ANL_DA, AAL_ARMA, AAL_DA, AAL_SIGUE, ATL_DA, ARL_DA, ABL_DA, MOL_A, MOL_B, MOL_C, MOL_D, AADF_DA, ATF_ARMA, ATF_DA, ARF_DA, ABF_DA],
+  "Especiales": [TRA_ABRE, TRA_ENGULLE, TRA_ENVUELVE, TRA_CIERRA, TRA_RECOGE, TRA_TRAGA, TRAGADO_A, MUERDE_1, MUERDE_2, MUERDE_3, ESC_CARGA, ESC_DA, ESC_REBOTE, ESC_ARRIBA, ESC_REBOTE_ARR, HEC_A, HEC_B, HEC_NADA, HEC_ALZA, HEC_DA, EST_ENCOGE, EST_ESTIRA, EST_ARRIBA, FUR_HINCHA, FUR_RUGE, TELE_FUNDE, TELE_A, TELE_ROMPE, TELE_ROMPE_B, TELE_LLEGA, TELE_JUNTA, TELE_ESTIRA, TELE_ASIENTA, LAN_ARMA, LAN_SUELTA, LAN_ESPERA, LAN_ESPERA_B, LAN_RECIBE, DEF_SALTA, DEF_CAE, DEF_IMPACTO],
   "Agarres": [AGA_ALCANZA, AGA_FALLA, SUJETA, LAN_DELANTE, LAN_ATRAS_SUBE, LAN_ATRAS, LAN_ARRIBA, LAN_ABAJO_ALZA, LAN_ABAJO, AG_GOLPE, AG_APRIETA],
   "Partida": [ENTRA_CHARCO, ENTRA_SUBE, VIC_ALZA, VIC_BOTA, DERROTA_CHARCO],
   "Defensa y reacciones": [CUBRE, CUBRE_GOLPE, ROTA_A, ROTA_B, AGAZAPA, CHARCO, GOLPEADO, GOLPEADO_LEVE, GOLPEADO_ESPALDA, DESPEDIDO_A, DESPEDIDO_B, DESPEDIDO_ESPALDA, TUMBADO, DESPEGA, SENTADO, RODILLA, INCORPORA, TRASTABILLA, AGARRADO_A, AGARRADO_B, AGARRADO_C, ATRAPADO_A, ATRAPADO_B, PARADO, COLGADO_A, COLGADO_B, TREPA],
