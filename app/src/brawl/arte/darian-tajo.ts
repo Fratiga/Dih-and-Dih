@@ -27,6 +27,7 @@ export interface PoseD {
   espada?: OpcionesDesgarro;                              // dientes, ojo, latido
   brazoDetras?: boolean;                                  // el brazo alzado sobre la cabeza va por detrás de ella
   plata?: boolean;                                        // el pelo plateado (Injerto del Dominio y la Barrera de Demasiado Terco)
+  pulso?: number;                                         // un bulto de carne que sube por el brazo hacia la espada (0 hombro, 1 mano)
   efectos?: (g: CanvasRenderingContext2D, m: MarcasD) => void;
   fondo?: (g: CanvasRenderingContext2D, m: MarcasD) => void;
 }
@@ -57,7 +58,7 @@ export function pintarPoseD(g: CanvasRenderingContext2D, p: PoseD, m: MarcasD): 
   const brazo = () => {
     const r = desgarro(g, Pq(p.bD.m), gr(p.bD.ang), p.espada ?? {});
     m.punta = r.punta; m.filo = r.filo;
-    brazoCarne(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), p.bD.tipo, p.espada?.late ?? 0);
+    brazoCarne(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), p.bD.tipo, p.espada?.late ?? 0, p.pulso);
     venasEmpunadura(g, Pq(p.bD.m), gr(p.bD.ang), p.espada?.late ?? 0);
   };
   if (p.brazoDetras) brazo();

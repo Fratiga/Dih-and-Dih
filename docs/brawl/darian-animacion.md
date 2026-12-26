@@ -79,3 +79,23 @@ En el juego desde el 25-dic-2026, índice 7 de `PERSONAJES`, pendiente de evalua
 - Tumbado se dibuja de pie y el sprite gira un cuarto: los píxeles no se deforman y la cabeza no se rehace.
 - La espada alzada como pose quieta (definitiva, victoria) va al lado de la cabeza y por delante. En mitad de un tajo pasa por detrás de la cabeza para no cruzar la cara.
 - Lo vivo sale del juego: los dientes que tiene, el latido doble de la hoja, el parpadeo del ojo y el pelo plateado durante el Injerto y la Barrera.
+
+## 4. Intermedios y vida (26-dic-2026)
+
+**El problema.** En la partida, a Darian le faltaban fotogramas intermedios. Se midió en el juego real, dibujando cada tick de los 17 golpes de cada personaje (`app/src/brawl-visor/medir.ts`, página local). Darian tenía tantas poses por golpe como los demás, pero sus golpes duran más y Desgarro es enorme. Cada pose aguantaba quieta hasta 12 ticks y el salto al dibujo siguiente era el mayor del elenco. Ryn, Cassius y Torvrena no se quedan nunca quietos porque siempre se les mueve algo (pelo, humo, respiración).
+
+| Darian | Antes | Después |
+|---|---|---|
+| Ticks que dura cada pose | 5,2 | 2,6 |
+| Salto medio entre dibujos | 963 px | 726 px |
+| Tramo quieto más largo por golpe | 12,7 ticks | 1,6 ticks |
+| Ticks en los que algo se mueve | 28 % | 94 % |
+
+**Qué se cambió:**
+- **Poses de paso dibujadas.** 34 poses nuevas de cuerpo entero en los huecos largos: los cinco aéreos, el Golpe Cauterizante (arde, aprieta, humea, se endereza), la recuperación del Fuerte (la hoja tira, se endereza), «Sujétalo» (acecha, resopla, alza), el Diente, la burla (gira la hoja, tira fuerte, mira el diente), la definitiva (hunde, arranca, resopla), el agarre fallado y las recuperaciones de suelo.
+- **Intermedios según el hueco.** `enSecuencia` pone uno, dos o tres dibujos de paso según lo largo que sea el hueco entre claves, siempre más juntos cerca del destino.
+- **Poses que ceden.** En los huecos de 8 fotogramas o más, la pose sostenida va cediendo hasta un 18 % hacia la siguiente, como un peso que no se puede aguantar del todo.
+- **Siempre vivo** (`vida()` en el repertorio, también en la entrada, la victoria y la derrota):
+  - el muñón se retuerce sin parar;
+  - un bulto de carne sube por la vena del brazo y llega a la mano justo antes de cada latido de Desgarro;
+  - la capa y el pelo se mecen y, en los golpes, van con retraso según se mueve.

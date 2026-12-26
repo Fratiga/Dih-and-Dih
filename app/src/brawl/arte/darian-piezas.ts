@@ -229,7 +229,7 @@ export function capaDarian(g: CanvasRenderingContext2D, N: V, C: V, vuelo: V = [
    late: el latido (0-1): los haces se hinchan y los nudos de la vena engordan. */
 export type ManoDarian = "agarre" | "abierta" | "puno";
 const segD = (a: V, b: V) => { const d = uni(res(b, a)); return { d, n: [-d[1], d[0]] as V }; };
-export function brazoCarne(g: CanvasRenderingContext2D, h: V, c: V, m: V, tipo: ManoDarian = "agarre", late = 0): void {
+export function brazoCarne(g: CanvasRenderingContext2D, h: V, c: V, m: V, tipo: ManoDarian = "agarre", late = 0, pulso?: number): void {
   const hin = late * 0.35, s1 = segD(h, c), s2 = segD(c, m);
   const A = (a: V, b: V, s: { d: V; n: V }, k: number, o: number): V => sum(lerp(a, b, k), por(s.n, o));
   // el filo oscuro de todo el brazo
@@ -250,6 +250,13 @@ export function brazoCarne(g: CanvasRenderingContext2D, h: V, c: V, m: V, tipo: 
   const v = [A(h, c, s1, 0.25, 2.1), A(h, c, s1, 0.8, 1.9), A(c, m, s2, 0.2, 1.9), A(c, m, s2, 0.8, 1.5)];
   for (let i = 0; i + 1 < v.length; i++) linea(g, ...v[i], ...v[i + 1], DAR.vena, 1);
   if (late > 0.5) px(g, sum(v[2], [-0.5, -0.5]), DAR.vena, 2, 2);
+  // el pulso: un bulto de carne que sube por la vena hacia la mano y hace que la espada lata al llegar
+  if (pulso != null && pulso >= 0 && pulso <= 1) {
+    const tramo = Math.min(2, Math.floor(pulso * 3)), k = pulso * 3 - tramo, b = lerp(v[tramo], v[tramo + 1], k);
+    disco(g, b[0], b[1], 1.4, DAR.carneS);
+    px(g, sum(b, [-0.5, -0.5]), DAR.vena, 2, 1);
+    px(g, sum(b, [-0.5, -1.5]), DAR.carneL);
+  }
   // el codo: el hueso al aire, con su contorno
   const codo = sum(c, por(s1.n, -0.8));
   disco(g, codo[0], codo[1], 1.8, DAR.huesoO);
