@@ -97,7 +97,10 @@ function reposo(t: number): PoseE {
 /* ---------- Desplazamiento ---------- */
 
 /* Andar: paso tranquilo y elegante, casi de perfil, con el mazo pegado al pecho y la mano suelta meciéndose. f: fase 0-1 */
-export const CICLO_ANDAR = 34, CICLO_CORRER = 26;
+/* El ciclo sale de la zancada: el pie apoyado retrocede justo lo que avanza el cuerpo y no patina (como Laia). Antes
+   era 34 y 26, y al correr las piernas iban casi tres veces más deprisa que el cuerpo (el usuario lo vio, 26-dic-2026). */
+const ZANCADA_ANDAR = 22, APOYO_ANDAR = 0.55, ZANCADA_CORRER = 30, APOYO_CORRER = 0.4;
+export const CICLO_ANDAR = Math.round(ZANCADA_ANDAR / APOYO_ANDAR), CICLO_CORRER = Math.round(ZANCADA_CORRER / APOYO_CORRER);
 function pie(f: number, zancada: number, alza: number, apoyo: number): [V, V] {
   // el pie apoyado se queda en el suelo y retrocede; el que vuela avanza en arco
   const x = f < apoyo ? zancada / 2 - (f / apoyo) * zancada : -zancada / 2 + ((f - apoyo) / (1 - apoyo)) * zancada;
@@ -105,7 +108,7 @@ function pie(f: number, zancada: number, alza: number, apoyo: number): [V, V] {
   return [[x, y - 1], [x + 5, y]];
 }
 function andar(f: number): PoseE {
-  const [tL, pL] = pie(f, 22, 5, 0.55), [tD, pD] = pie((f + 0.5) % 1, 22, 5, 0.55);
+  const [tL, pL] = pie(f, ZANCADA_ANDAR, 5, APOYO_ANDAR), [tD, pD] = pie((f + 0.5) % 1, ZANCADA_ANDAR, 5, APOYO_ANDAR);
   const baja = Math.abs(Math.cos(f * Math.PI * 2));
   const C: V = [1, -27 + baja * 0.8];
   const mece = Math.sin(f * Math.PI * 2);
@@ -119,7 +122,7 @@ function andar(f: number): PoseE {
 }
 /* Correr: inclinado hacia delante, los faldones al viento, el mazo apretado y la mano suelta a contrapeso */
 function correr(f: number): PoseE {
-  const [tL, pL] = pie(f, 30, 9, 0.4), [tD, pD] = pie((f + 0.5) % 1, 30, 9, 0.4);
+  const [tL, pL] = pie(f, ZANCADA_CORRER, 9, APOYO_CORRER), [tD, pD] = pie((f + 0.5) % 1, ZANCADA_CORRER, 9, APOYO_CORRER);
   const vuelo = Math.abs(Math.sin(f * Math.PI * 2)) * 2;
   const C: V = [2, -26 - vuelo];
   const mece = Math.sin(f * Math.PI * 2);
@@ -497,7 +500,7 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   medio_arriba: [[0, MU_ARMA], [8, MU_ARCO], [14, GUARDIA]],
   antiaereo: [[0, AA_ARMA], [12, AA_ESPIRAL], [20, CUMBRE], [30, GUARDIA]],
   carrera: [[0, ARRANCA], [7, CA_DESLIZA], [16, AGACHADO], [26, GUARDIA]],
-  aire_neutro: [[0, AN_ARMA], [6, AN_A], [9, AN_B], [12, AN_A], [16, AN_B], [22, CUMBRE]],
+  aire_neutro: [[0, AN_ARMA], [6, AN_A], [12, AN_B], [20, CUMBRE]],
   aire_adelante: [[0, AD_ARMA], [8, AD_TAJO], [14, CUMBRE]],
   aire_atras: [[0, AT_MIRA], [7, AT_COZ], [12, CUMBRE]],
   aire_arriba: [[0, AU_ARMA], [7, AU_ABANICO], [12, CUMBRE]],
@@ -538,6 +541,9 @@ function golpeRecibido(l: Luchador): { atras: boolean; leve: boolean } {
   if (l.t <= 1) empujes.set(l, lado * l.dir);
   return { atras: (empujes.get(l) ?? -1) > 0, leve: l.aturdido < 16 };
 }
+/* Salir despedido: el golpe le abre entero y, ya en el aire, gira hasta quedar con las piernas arriba (antes alternaba
+   las dos poses cada 5 fotogramas y parpadeaba) */
+const despedido = (t: number): PoseE => (t < 9 ? DESPEDIDO_A : t < 12 ? mezclaE(DESPEDIDO_A, DESPEDIDO_B, (t - 8) / 4) : DESPEDIDO_B);
 /* La pose libre del salto según la velocidad vertical */
 const poseAire = (vy: number): PoseE => (vy < -2.2 ? SUBE : vy < -0.9 ? mezclaE(SUBE, CUMBRE, 0.5) : vy <= 0.9 ? CUMBRE : vy <= 2.2 ? mezclaE(CUMBRE, CAE, 0.5) : CAE);
 /* La niebla plateada del Paso brumoso */
@@ -567,9 +573,9 @@ export function dibujoEledar(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
       return F(BRUMA_SALE, t < 15 ? niebla(1) : undefined);
     }
     // el Mulligan baraja en cascada (dos poses que se alternan) hasta rehacer la mano
-    if (id === "esp_abajo" && t < 36) return F(ciclo([[0, MULL_A], [5, MULL_B]], 10, t));
+    if (id === "esp_abajo" && t < 36) return F(ciclo([[0, MULL_A], [9, MULL_B]], 18, t));
     // la burla: la carta rueda por los nudillos hasta que la manda al fondo
-    if (id === "burla" && t < 30) return F(ciclo([[0, BURLA_A], [4, BURLA_B]], 8, t));
+    if (id === "burla" && t < 30) return F(ciclo([[0, BURLA_A], [8, BURLA_B]], 15, t));
     // los aéreos de Ligero y Fuerte usan las claves del de Medio a su propio ritmo
     let claves = GOLPES[id], tt = tiempoDibujo(id, t);
     const m = /^aire_(\w+?)_(l|f)$/.exec(id);
@@ -604,7 +610,8 @@ export function dibujoEledar(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
     case "aterrizaje": return F(l.t < 3 ? ATERRIZA : AGACHADO);
     case "aire": {
       if (l.pared !== 0 && l.t < 12) return F(SALTO_PARED);
-      if (l.saltosUsados > 0 && l.t < 16) return F(ciclo([[0, PIRUETA_A], [4, PIRUETA_B]], 8, l.t));
+      // la pirueta del doble salto: una sola vuelta, de frente y luego de espaldas, y vuelve a la pose del aire
+      if (l.saltosUsados > 0 && l.t < 18) return F(l.t < 7 ? PIRUETA_A : l.t < 9 ? mezclaE(PIRUETA_A, PIRUETA_B, 0.5) : l.t < 16 ? PIRUETA_B : mezclaE(PIRUETA_B, poseAire(vy), 0.5));
       if (l.caidaRapida) return F(CAE_RAPIDA);
       return F(poseAire(vy));
     }
@@ -612,7 +619,7 @@ export function dibujoEledar(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
     case "borde": return F(l.t < 3 ? mover(COLGADO_A, 0, 2) : ciclo([[0, COLGADO_A], [12, COLGADO_B]], 24, l.t));
     case "subirBorde": return F(l.t < 8 ? TREPA : l.t < 13 ? RODILLA : INCORPORA);
     case "agarrando": return F(SUJETA);
-    case "guardia": return F(l.aturdido > 0 ? CUBRE_GOLPE : tronco(CUBRE, (l.t >> 2) & 1 ? 1 : 0, 0));
+    case "guardia": return F(l.aturdido > 0 ? CUBRE_GOLPE : CUBRE);
     case "guardiaRota": return F(Math.floor(l.t / 14) % 2 ? ROTA_B : ROTA_A, (g) => estrellitas(g, l.t));
     case "esquiva": return F(AGAZAPA);
     case "rodar": return F(RUEDA, undefined, (Math.sign(l.vx) === l.dir || l.vx === 0 ? 1 : -1) * (Math.min(l.t, 18) / 18) * Math.PI * 2);
@@ -620,7 +627,7 @@ export function dibujoEledar(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
       const { atras, leve } = golpeRecibido(l);
       if (l.suelo >= 0 && !l.volteo) return F(atras ? GOLPEADO_ESPALDA : leve ? GOLPEADO_LEVE : GOLPEADO);
       if (atras) return F(DESPEDIDO_ESPALDA);
-      return F(Math.floor(l.t / 5) % 2 ? DESPEDIDO_B : DESPEDIDO_A);
+      return F(despedido(l.t));
     }
     case "tumbado": return F(TUMBADO, undefined, 0, (empujes.get(l) ?? -1) > 0);
     case "levantar": return F(l.t < 3 ? DESPEGA : l.t < 7 ? SENTADO : l.t < 13 ? RODILLA : INCORPORA, undefined, 0, l.t < 3 && (empujes.get(l) ?? -1) > 0);
@@ -629,8 +636,8 @@ export function dibujoEledar(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
     case "agarrado": return F(ciclo([[0, AGARRADO_A], [10, AGARRADO_B]], 20, l.t));
     case "paralizado": return F(PARADO);
     case "reaparicion": return F(GUARDIA);
-    case "ko": return F(Math.floor(l.t / 5) % 2 ? DESPEDIDO_B : DESPEDIDO_A);
-    case "indefenso": return F(ciclo([[0, INDEFENSO_A], [6, INDEFENSO_B]], 12, l.t));
+    case "ko": return F(despedido(l.t));
+    case "indefenso": return F(ciclo([[0, INDEFENSO_A], [14, INDEFENSO_B]], 28, l.t));
     default: return null;
   }
 }

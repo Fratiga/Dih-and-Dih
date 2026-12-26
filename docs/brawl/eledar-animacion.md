@@ -140,5 +140,14 @@ carta. Poses «Rayo de escarcha: arma» / «Rayo de escarcha» (dos dedos estira
 «Crear fogata» (llamita en la palma y la mano volcada hacia el suelo). En el mundo, el rayo de hielo y la hoguera, que es
 solo fuego, sin leña (el usuario pidió quitar los troncos).
 
+Velocidad (26-dic-2026, el usuario: «animaciones excesivamente rápidas» y «mueve las piernas demasiado rápido para la
+distancia que recorre»):
+- El ciclo de andar y correr sale de la zancada (zancada / fracción de apoyo, como Laia): 40 px andando y 75 corriendo.
+  Antes era 34 y 26; corriendo, las piernas iban casi tres veces más deprisa que el cuerpo y los pies patinaban.
+- Poses que parpadeaban, ahora sostenidas: el Mulligan (9 fotogramas cada mano, antes 5), Afortunado (8, antes 4), la
+  pirueta del doble salto (una sola vuelta), el remolino aéreo (una vuelta, antes dos), salir despedido y el KO (se abre
+  y gira una vez hasta quedar con las piernas arriba, antes alternaba cada 5), el indefenso (14, antes 6) y la guardia
+  (ya no tiembla un píxel cada 4 fotogramas).
+
 Pendiente de tu evaluación con el PDF.
 
