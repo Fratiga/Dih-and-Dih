@@ -3849,4 +3849,4 @@ void main() {
           gl_FragColor = c;
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-        }`});this.puntos=new Uo(this.geo,s),this.puntos.frustumCulled=!1}actualizar(){for(let e of[`position`,`tam`,`alfa`,`cuadro`])this.geo.attributes[e].needsUpdate=!0}};export{Ac as A,K as C,c as D,Yc as E,Xe as F,ea as I,Pc as L,Ro as M,Jt as N,kc as O,a as P,H as R,g as S,Kr as T,Dc as _,Ai as a,wo as b,Zo as c,ns as d,Ql as f,Rl as g,Yi as h,dh as i,Uo as j,Ui as k,J as l,$i as m,vh as n,Y as o,X as p,bh as r,Z as s,yh as t,rs as u,Ka as v,Di as w,Io as x,Mo as y};
+        }`});this.puntos=new Uo(this.geo,s),this.puntos.frustumCulled=!1}actualizar(){for(let e of[`position`,`tam`,`alfa`,`cuadro`])this.geo.attributes[e].needsUpdate=!0}};export{kc as A,H as B,p as C,Kr as D,Di as E,Jt as F,a as I,Xe as L,Ac as M,Uo as N,Yc as O,Ro as P,ea as R,Io as S,K as T,Rl as _,Ai as a,Mo as b,Zo as c,ns as d,Ql as f,Yi as g,$i as h,dh as i,Ui as j,c as k,J as l,X as m,vh as n,Y as o,cr as p,bh as r,Z as s,yh as t,rs as u,Dc as v,g as w,wo as x,Ka as y,Pc as z};

@@ -195,7 +195,7 @@ Los de la lista de `docs/juego-de-pelea.md`, más los que salen de los planos 3D
 |---|---|---|---|---|
 | La atalaya de la balista | Brawl | Cronología, capítulo III, «La herida». Incluye el antiguo «El castillo y la balista» (fusionados el 25-dic-2026) | La silueta del dragón, muy lejos, cruza el cielo de vez en cuando | **Prototipo hecho** |
 | La Taberna del Gigante | Brawl | Gareth y su taberna (capítulo III); salas 3D de la taberna en `js/salas3d` | Gareth detrás de la barra; clientes que reaccionan | Por hacer |
-| Claro de la Espesura | Duel | Plano de La Espesura (`js/plano-3d-bosque.js`) | Fauna del bestiario que cruza al fondo | Por hacer |
+| Claro de la Espesura | Duel | `data/lugares.js` y el plano de La Espesura: el corro de «Los árboles viejos», lo único del plano que ven todos los Sides | Kelbis pastando, niebla que se mueve, rayos de luz y, muy de vez en cuando, una figura oscura lejos en la niebla que no llega a verse (la presencia «que jamás termina de dejarse ver») | **Hecho** (26-dic-2026) |
 | Hipódromo | Brawl | Hipódromo en vivo y sus criaturas | Gradas con público; una carrera al fondo | Por hacer |
 | El vientre de la bestia | Brawl | Lista original | Paredes de carne y corazones que laten | Por hacer |
 | Laboratorio de Dexter | Brawl | Lista original | El tanque de Viktor y la consola | Por hacer |
@@ -213,6 +213,18 @@ Kigan, la noche del asedio. Los protagonistas se abren paso hasta una atalaya de
 | Ambiente | Fuegos animados, columnas de humo, pavesas que suben, estrellas entre el humo y el dragón. **Decisión del usuario (25-dic-2026): del dragón solo se ve la silueta, a lo lejos, pasando de vez en cuando; no quiere que se le vea.** Es una silueta negra contra el resplandor del cielo; cruza en 16 s y vuelve tras una espera de 45 a 105 s, distinta cada vez |
 
 La disposición de las plataformas es la del Brawl de prueba. Se rehará cuando se diseñe el escenario de verdad.
+
+### Claro de la Espesura
+Los árboles viejos, en lo más hondo de la niebla de La Espesura. Del plano se usa solo lo que ven todos los Sides; nada de la mansión, la fogata de la máscara ni Ledros.
+
+| Plano | Qué hay |
+|---|---|
+| Fondo lejano | Bosque cerrado que se pierde en una niebla fría y gris verdosa, y el dosel oscuro con un hueco sobre el claro |
+| Fondo intermedio | El resto del corro de árboles viejos, enormes; kelbis pastando (las mismas piezas que el kelbi de la maqueta del plano) |
+| Plano principal | Un afloramiento de roca con musgo, helechos y piedras, con raíces colgando por la cara de roca (las paredes sirven para el salto en pared). Las dos plataformas pequeñas son ramas horizontales de dos árboles viejos que crecen detrás, con contrafuertes de raíz y musgo. A los lados, el barranco con un arroyo al fondo |
+| Ambiente | Bancos de niebla que se mueven por el suelo y llenan el barranco, rayos de luz entre las copas, hojas que caen, una bandada de pájaros cada 40 s y la presencia: una figura oscura y borrosa, lejos entre la niebla, que aparece unos segundos cada uno o dos minutos y se desvanece |
+
+La disposición de las plataformas es la del Duel de prueba.
 
 **Pendiente de decidir:** si Sigismund, que no va en el juego, debería aparecer de algún modo (propuesta: no).
 

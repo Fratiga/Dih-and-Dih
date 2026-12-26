@@ -50,4 +50,21 @@ export const ATALAYA: DefEscenario = {
   fondo3d: "atalaya",
 };
 
-export const ESCENARIOS_PRUEBA: DefEscenario[] = [DUEL_PRUEBA, BRAWL_PRUEBA, ATALAYA];
+/* Claro de la Espesura (Duel): un afloramiento de roca con musgo y dos ramas de los árboles viejos
+   (fondo3d/claro.ts). Misma disposición que el Duel de prueba. */
+export const CLARO: DefEscenario = {
+  id: "claro-espesura", nombre: "Claro de la Espesura", modalidad: "duel",
+  ancho: 640, alto: 360,
+  plataformas: [
+    { x: 130, y: 250, w: 380, h: 150, tipo: "solida", pared: true, etiquetas: ["piedra"] },
+    { x: 200, y: 172, w: 76, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+    { x: 364, y: 172, w: 76, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+  ],
+  limites: { izq: -130, der: 770, arr: -210, aba: 480 },
+  apariciones: [{ x: 230, y: 250 }, { x: 410, y: 250 }, { x: 180, y: 250 }, { x: 460, y: 250 }],
+  reaparicion: { x: 320, y: 110 },
+  colores: { cielo: "#8f9a92", fondo: "#6e7a6a", suelo: "#6f8a4a", borde: "#8aa05a" },
+  fondo3d: "claro",
+};
+
+export const ESCENARIOS_PRUEBA: DefEscenario[] = [DUEL_PRUEBA, BRAWL_PRUEBA, ATALAYA, CLARO];

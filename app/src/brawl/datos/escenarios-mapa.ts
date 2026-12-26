@@ -13,7 +13,7 @@ export interface FichaEscenario {
 
 export const FICHAS_ESCENARIO: FichaEscenario[] = [
   { id: "atalaya", nombre: "La atalaya de la balista", indice: 2, lugarId: "kigan", modalidad: "brawl", texto: "Kigan, la noche del asedio. En lo alto del castillo queda una vieja balista." },
-  { id: "claro-espesura", nombre: "Claro de la Espesura", lugarId: "la-espesura", modalidad: "duel", texto: "Un claro de La Espesura." },
+  { id: "claro-espesura", nombre: "Claro de la Espesura", indice: 3, lugarId: "la-espesura", modalidad: "duel", texto: "Los árboles viejos, en lo más hondo de la niebla." },
   { id: "duel-prueba", nombre: "Duel de prueba", indice: 0, modalidad: "duel", texto: "Escenario de prueba.", prueba: true },
   { id: "brawl-prueba", nombre: "Brawl de prueba", indice: 1, modalidad: "brawl", texto: "Escenario de prueba.", prueba: true },
 ];
