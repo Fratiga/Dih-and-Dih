@@ -194,7 +194,7 @@ Los de la lista de `docs/juego-de-pelea.md`, más los que salen de los planos 3D
 | Escenario | Modalidad | Fuente | Suceso ambiental (propuesta) | Estado |
 |---|---|---|---|---|
 | La atalaya de la balista | Brawl | Cronología, capítulo III, «La herida». Incluye el antiguo «El castillo y la balista» (fusionados el 25-dic-2026) | La silueta del dragón, muy lejos, cruza el cielo de vez en cuando | **Prototipo hecho** |
-| La Taberna del Gigante | Brawl | Gareth y su taberna (capítulo III); salas 3D de la taberna en `js/salas3d` | Gareth detrás de la barra; clientes que reaccionan | Por hacer |
+| La Taberna del Gigante | Brawl | Cronología, capítulo I; el tabernero de la taberna del sitio (`js/salas3d/texturas.js`) | El tabernero secando jarras, risas en una mesa, dados en otra, la chimenea | **Hecho** (26-dic-2026) |
 | Claro de la Espesura | Duel | `data/lugares.js` y el plano de La Espesura: el corro de «Los árboles viejos», lo único del plano que ven todos los Sides | Kelbis pastando, niebla que se mueve, rayos de luz y, muy de vez en cuando, una figura oscura lejos en la niebla que no llega a verse (la presencia «que jamás termina de dejarse ver») | **Hecho** (26-dic-2026) |
 | Hipódromo | Brawl | Hipódromo en vivo y sus criaturas | Gradas con público; una carrera al fondo | Por hacer |
 | El vientre de la bestia | Brawl | Lista original | Paredes de carne y corazones que laten | Por hacer |
@@ -225,6 +225,18 @@ Los árboles viejos, en lo más hondo de la niebla de La Espesura. Del plano se 
 | Ambiente | Bancos de niebla que se mueven por el suelo y llenan el barranco, rayos de luz entre las copas, hojas que caen, una bandada de pájaros cada 40 s y la presencia: una figura oscura y borrosa, lejos entre la niebla, que aparece unos segundos cada uno o dos minutos y se desvanece |
 
 La disposición de las plataformas es la del Duel de prueba.
+
+### La Taberna del Gigante
+Kigan, la última noche tranquila antes del dragón (capítulo I). Sin la jaula ni Las Comadrejas, porque lo que traían cambia según el Side. Al tabernero no se le pone nombre: Gareth es de la ficha del Side B, y en la cronología A es «el tabernero».
+
+| Plano | Qué hay |
+|---|---|
+| Fuera | La calle de Kigan de noche, casas con las ventanas encendidas y estrellas |
+| Fondo | La pared de revoco ahumado con entramado, la chimenea encendida a la izquierda, una ventana, dos mesas con clientes (dos riendo y dos jugando a los dados) y la barra con el botellero y el tabernero a la derecha |
+| Plano principal | El salón en corte, como una maqueta abierta: el suelo de tablones con la bodega y sus barriles debajo; dos galerías del piso de arriba sujetas a la pared con ménsulas (plataformas laterales) y la lámpara de rueda con seis velas, colgada con cadenas (plataforma alta) |
+| Ambiente | El fuego y las velas en partículas, la luz de la chimenea que parpadea, el tabernero secando una jarra, los clientes que ríen y los dados que alguien tira cada pocos segundos |
+
+La gente va en pixel art sobre planos que miran a la cámara, como el tabernero de la taberna del sitio (el mismo dibujo, a tamaño de semigigante). La disposición de las plataformas es la del Brawl de prueba. En el mapa del mundo comparte Kigan con la atalaya; su banderín va un poco desviado.
 
 **Pendiente de decidir:** si Sigismund, que no va en el juego, debería aparecer de algún modo (propuesta: no).
 

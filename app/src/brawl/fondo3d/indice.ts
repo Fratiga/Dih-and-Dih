@@ -5,10 +5,12 @@ import type { ConstruirEscenario } from "./motor.ts";
 import type { DefEscenario } from "../sim/tipos.ts";
 import { construirAtalaya } from "./atalaya.ts";
 import { construirClaro } from "./claro.ts";
+import { construirTaberna } from "./taberna.ts";
 
 const CONSTRUCTORES: Record<string, ConstruirEscenario> = {
   atalaya: construirAtalaya,
   claro: construirClaro,
+  taberna: construirTaberna,
 };
 
 export function montarFondo(padre: HTMLElement, def: DefEscenario, calidad: number): Fondo3D | null {

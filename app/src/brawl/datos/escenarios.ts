@@ -67,4 +67,22 @@ export const CLARO: DefEscenario = {
   fondo3d: "claro",
 };
 
-export const ESCENARIOS_PRUEBA: DefEscenario[] = [DUEL_PRUEBA, BRAWL_PRUEBA, ATALAYA, CLARO];
+/* La Taberna del Gigante (Brawl): el salón en corte, con las galerías y la lámpara de rueda
+   (fondo3d/taberna.ts). Misma disposición que el Brawl de prueba. */
+export const TABERNA: DefEscenario = {
+  id: "taberna-gigante", nombre: "La Taberna del Gigante", modalidad: "brawl",
+  ancho: 640, alto: 360,
+  plataformas: [
+    { x: 70, y: 270, w: 500, h: 130, tipo: "solida", pared: true, etiquetas: ["madera"] },
+    { x: 262, y: 138, w: 116, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+    { x: 120, y: 200, w: 112, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+    { x: 408, y: 200, w: 112, h: 6, tipo: "atravesable", etiquetas: ["madera"] },
+  ],
+  limites: { izq: -170, der: 810, arr: -230, aba: 500 },
+  apariciones: [{ x: 150, y: 270 }, { x: 490, y: 270 }, { x: 270, y: 270 }, { x: 370, y: 270 }],
+  reaparicion: { x: 320, y: 80 },
+  colores: { cielo: "#121624", fondo: "#3a2a22", suelo: "#a87448", borde: "#c89060" },
+  fondo3d: "taberna",
+};
+
+export const ESCENARIOS_PRUEBA: DefEscenario[] = [DUEL_PRUEBA, BRAWL_PRUEBA, ATALAYA, CLARO, TABERNA];

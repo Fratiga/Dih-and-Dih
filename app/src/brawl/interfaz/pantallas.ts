@@ -174,10 +174,12 @@ export async function pintarEscenarios(alVolver: () => void): Promise<void> {
   ctx.ui.append(capa);
 
   const fichas = FICHAS_ESCENARIO;
+  // el banderín de cada escenario, con su desvío si comparte lugar con otro
+  const puntoDesviado = (f: FichaEscenario) => { const p = f.lugarId ? puntoDeLugar(f.lugarId) : null; return p ? { x: p.x + (f.dx ?? 0), y: p.y + (f.dy ?? 0) } : null; };
   let sel = Math.max(0, fichas.findIndex((f) => f.indice === ctx.escenarioActual()));
   // un punto en el mapa por escenario del mundo
   const pines = fichas.map((f, i) => {
-    const p = f.lugarId ? puntoDeLugar(f.lugarId) : null;
+    const p = f.lugarId ? puntoDesviado(f) : null;
     if (!p) return null;
     const b = el("button", `br-pin ${f.indice == null ? "is-pronto" : ""}`); b.type = "button";
     b.append(el("span", "br-pin-marca"), el("span", "br-pin-nombre", f.nombre));
@@ -212,7 +214,7 @@ export async function pintarEscenarios(alVolver: () => void): Promise<void> {
     ficha.innerHTML = "";
     ficha.append(el("h3", "br-esc-nombre", f.nombre), el("p", "br-esc-modo", NOMBRE_MODALIDAD[f.modalidad]), el("p", "br-esc-texto", f.texto));
     // la cámara se acerca al sitio del escenario elegido
-    const p = f.lugarId ? puntoDeLugar(f.lugarId) : null;
+    const p = f.lugarId ? puntoDesviado(f) : null;
     if (p && !enPrevia) m.irA({ x: p.x, y: p.y, dist: 170, incl: 48, rumbo: 0 }, 1.2, { deriva: { amp: 5, vel: 0.12 } });
     else if (!enPrevia) m.irA(VISTAS.escenarios, 1.2, { deriva: { amp: 4, vel: 0.1 } });
   };
@@ -235,7 +237,7 @@ export async function pintarEscenarios(alVolver: () => void): Promise<void> {
   /* La vista previa es el propio escenario en 3D, vivo. Al aceptar, ese mismo 3D pasa a la pelea. */
   async function vistaPrevia(f: FichaEscenario, indice: number): Promise<void> {
     enPrevia = true;
-    const p = f.lugarId ? puntoDeLugar(f.lugarId) : null;
+    const p = f.lugarId ? puntoDesviado(f) : null;
     const llegar = new Promise<void>((ok) => { if (p) m.irA({ x: p.x, y: p.y, dist: 60, incl: 32, rumbo: 0 }, 1.1, { alLlegar: ok }); else ok(); });
     const { montarFondo } = await import("../fondo3d/indice.ts");
     await llegar;
