@@ -25,9 +25,7 @@ window.PLANOS["la-espesura"] = {
     { id: "fogata-b", tipo: "fogata", lado: "B", x: 1490, y: 1020, radio: 22 },
     { id: "choza", tipo: "choza", lado: "B", x: 1735, y: 760, radio: 26, giro: 20 },
     { id: "mansion", tipo: "mansion", lado: "B", x: 1510, y: 410, radio: 72, giro: -8 },
-    { id: "viejos", tipo: "viejos", x: 880, y: 445, radio: 50, arboles: 7 },
-    { id: "fogata-humo", tipo: "fogata", lado: "B", x: 1010, y: 560, radio: 22 },
-    { id: "circo", tipo: "circo", lado: "B", x: 420, y: 430, radio: 110, giro: 8 }
+    { id: "viejos", tipo: "viejos", x: 880, y: 445, radio: 50, arboles: 7 }
   ],
 
   // caminos: el real entra desde Kigan; dentro todo son senderos, y uno da la vuelta sobre sí mismo
@@ -36,9 +34,8 @@ window.PLANOS["la-espesura"] = {
     { id: "hondo", ancho: 3, puntos: [[1190, 1160], [1265, 905], [1385, 700]] },
     { id: "a-la-mansion", lado: "B", ancho: 3, puntos: [[1385, 700], [1500, 500], [1506, 452]] },
     { id: "a-la-fogata", lado: "B", ancho: 2, puntos: [[1265, 905], [1490, 1020]] },
-    { id: "a-la-choza", lado: "B", ancho: 1.8, serpentea: 20, puntos: [[1385, 700], [1600, 715], [1735, 760]] },
+    { id: "a-la-choza", lado: "B", ancho: 1.8, serpentea: 20, puntos: [[1385, 700], [1600, 715], [1706, 748]] }   /* termina en la puerta de la choza, no dentro */,
     { id: "vuelta", ancho: 2.5, puntos: [[1265, 905], [1010, 820], [860, 1060], [1010, 1205], [1190, 1160]] },
-    { id: "al-circo", lado: "B", ancho: 3, puntos: [[1500, 500], [1250, 545], [1010, 560], [760, 500], [555, 455]] },
     { id: "oeste", ancho: 2, puntos: [[1010, 820], [610, 850], [760, 600], [880, 470]] },
     { id: "este", nombre: "Senda del Este", destino: "Marshfield", lugarId: "marshfield", ancho: 2.5, puntos: [[1385, 700], [1900, 640], [2200, 600]], hacia: [2440, 585] },
     { id: "guias", nombre: "Senda de los guías", destino: "Marchas Nobrianas", lugarId: "nobriana", ancho: 2, puntos: [[610, 850], [300, 780]], hacia: [-40, 760] }
@@ -82,10 +79,6 @@ window.PLANOS["la-espesura"] = {
     { id: "choza", icono: "refugio", en: "sitio:choza", subseccion: "La choza de la ermitaña" },
     { id: "mansion", icono: "mansion", en: "sitio:mansion", subseccion: "La mansión misteriosa" },
     { id: "cueva", icono: "calabozo", en: "hundimiento:mansion", subseccion: "La cueva de carne" },
-    { id: "fogata-humo", icono: "fogata", en: "sitio:fogata-humo", nombre: "La fogata del humo", lado: "B",
-      texto: "<p>Aquí descansó el grupo después de dejar el laboratorio, dentro del espacio que Ryn levantó con su magia. De noche un humo envolvió a Cassius. Despertó con un ojo menos y una moneda extraña en el bolsillo.</p>" },
-    { id: "circo", icono: "circo", en: "sitio:circo", nombre: "Circo Estrellado", lado: "B",
-      texto: "<p>Un circo que brilla en plena Espesura, de una manera casi antinatural. El grupo llegó hasta su entrada junto a un pequeño mercader hombre bestia.</p>" },
     // Side A
     { id: "granero", icono: "granero", en: "sitio:granero", de: "brurland", subseccion: "El granero de Dagren" },
     { id: "ledros-a", icono: "memorial", en: "sitio:quebrados", dx: 40, dy: -20, nombre: "Donde hablaron con Ledros", lado: "A",

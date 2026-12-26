@@ -53,6 +53,9 @@
     });
     calzadas.forEach(z => anillos.forEach(a => { const p = cruce(z.dir, a.k); a.puertas.push({ p, ang: z.ang + Math.PI / 2, arco: !!z.principal, calzada: z.id }); }));
     const cercaCalzada = (p, m) => calzadas.some(z => distSeg(p, z.puntos[0], z.puntos[2]) < z.ancho / 2 + m);
+    // si un polígono (una manzana) toca la franja de alguna calzada: no basta con mirar las esquinas, la calzada puede cruzarlo por el medio
+    const cruzan = (a, b, c, d) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b); };
+    const polyEnCalzada = (poly, m, i0 = 0, i1 = 2) => calzadas.some(z => { const a = z.puntos[i0], b = z.puntos[i1], w = z.ancho / 2 + m; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; if (cruzan(p, q, a, b) || distSeg(p, a, b) < w || distSeg(a, p, q) < w || distSeg(b, p, q) < w) return true; } return false; });
     // torres a lo largo de cada muralla, salvo en las puertas y en el tramo en obras
     anillos.forEach(a => {
       const paso = Math.max(10, Math.round(200 * 55 / (TAU * a.R)));
@@ -73,7 +76,7 @@
       return { color: t[Math.floor(rnd() * t.length)], pared: pa[Math.floor(rnd() * pa.length)], altura: al[0] + Math.floor(rnd() * (al[1] - al[0] + 1)), techo: E.techo || (rnd() < 0.55 ? "cuatro-aguas" : "dos-aguas"), piedra: false };
     };
     const rect = (cx, cy, u, v, ang) => { const c = Math.cos(ang), s = Math.sin(ang); return [[-u, -v], [u, -v], [u, v], [-u, v]].map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]); };
-    const libre = (poly, k, marDentro, marFuera) => poly.every(q => dentro(q, k, marDentro) && (k === 0 || !dentro(q, k - 1, -marFuera))) && !poly.some(q => cercaCalzada(q, 3)) && !poly.some(q => Math.hypot(q[0] - C[0], q[1] - C[1]) < palacio.radio + 18);
+    const libre = (poly, k, marDentro, marFuera) => poly.every(q => dentro(q, k, marDentro) && (k === 0 || !dentro(q, k - 1, -marFuera))) && !polyEnCalzada(poly, 3) && !poly.some(q => Math.hypot(q[0] - C[0], q[1] - C[1]) < palacio.radio + 18);
     const PL = (plan.plazas || []).map(p => ({ ...p }));
     for (let k = 0; k < nA; k++) {
       const a = A[k], ang = grados(a.giroCuadricula || 0), bw = a.manzana ? a.manzana[0] : 58, bh = a.manzana ? a.manzana[1] : 46, sw = a.calle || 7, jit = a.desorden || 0;
@@ -240,7 +243,7 @@
     // legionarios entre las tiendas de los campamentos
     for (const cm of campamentos) for (let i = 0; i < 70; i++) { const u = (rnd() - 0.5) * (cm.ancho - 30), v = (rnd() < 0.5 ? -1 : 1) * rnd() * 3.5, c = Math.cos(cm.ang), s = Math.sin(cm.ang), dir = rnd() < 0.5; soldados.push([cm.x + (dir ? u : v) * c - (dir ? v : u * 0.7) * s, cm.y + (dir ? u : v) * s + (dir ? v : u * 0.7) * c, rnd() * TAU, 2]); }
     // campos en tiras de anchos distintos, como los repartos de tierra junto a las calzadas; de vez en cuando, una villa
-    const libreFuera = q => q.every(rFuera) && q.every(libreDe) && !q.some(p => enCampo(p)) && !q.some(p => calzadas.some(z => distSeg(p, z.puntos[1], z.puntos[3]) < z.ancho / 2 + 6));
+    const libreFuera = q => q.every(rFuera) && q.every(libreDe) && !q.some(p => enCampo(p)) && !polyEnCalzada(q, 6, 1, 3);
     const villas = [];
     for (let x = 0; x < W; x += 150) for (let y = 0; y < H; y += 110) {
       const horiz = rnd() < 0.5, n = 2 + Math.floor(rnd() * 3), cortes = [0]; for (let t = 1; t < n; t++) cortes.push(t / n + (rnd() - 0.5) * 0.12); cortes.push(1);
