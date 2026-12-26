@@ -2339,9 +2339,9 @@ window.STATS = [
     estrategia: "No quiere pelear. Avanza hacia quien lo ve y las almas pelean por él. En la fase 1 usa el Mandoble contra quien tenga más cerca y suelta almas cada turno para rodear al grupo. En la fase 2 usa la Marea de Almas cuando haya tres o más a 30 pies y el Zarpazo contra quien intenta curar. En la fase 3 ya casi no se defiende y pide que lo terminen. Una canción lo detiene un momento: es lo que le costó al bardo que lo hizo llorar. Con 5 jugadores de nivel 10 empieza con estos PV. Si matarlo no es lo que buscas, el grupo puede dejarlo sin vida y que las almas se suelten solas."
   },
   {
-    id: "circo-gaspar",
-    imagen: "assets/enemigos/circo-gaspar.png",
-    nombre: "Gaspar",
+    id: "circo-tiburcio",
+    imagen: "assets/enemigos/circo-tiburcio.png",
+    nombre: "Tiburcio",
     rol: "Circo Estrellado · Payasos (líder)",
     tipo: "Humanoide",
     raza: "Humano",
@@ -2359,9 +2359,9 @@ window.STATS = [
     notas: ["Salvaciones: FUE +8, CON +7, CAR +7."]
   },
   {
-    id: "circo-rufina",
-    imagen: "assets/enemigos/circo-rufina.png",
-    nombre: "Rufina",
+    id: "circo-casilda",
+    imagen: "assets/enemigos/circo-casilda.png",
+    nombre: "Casilda",
     rol: "Circo Estrellado · Payasos",
     tipo: "Humanoide",
     raza: "Humano",
@@ -2447,9 +2447,9 @@ window.STATS = [
     notas: ["Salvaciones: FUE +8, CON +7, CAR +7."]
   },
   {
-    id: "circo-anselmo",
-    imagen: "assets/enemigos/circo-anselmo.png",
-    nombre: "Anselmo",
+    id: "circo-olegario",
+    imagen: "assets/enemigos/circo-olegario.png",
+    nombre: "Olegario",
     rol: "Circo Estrellado · Músicos",
     tipo: "Humanoide",
     raza: "Músico de bronces",
@@ -2481,9 +2481,9 @@ window.STATS = [
     ]
   },
   {
-    id: "circo-ottavio",
-    imagen: "assets/enemigos/circo-ottavio.png",
-    nombre: "Ottavio",
+    id: "circo-ludovico",
+    imagen: "assets/enemigos/circo-ludovico.png",
+    nombre: "Ludovico",
     rol: "Circo Estrellado · Músicos",
     tipo: "Humanoide",
     raza: "Músico de bronces",
@@ -2518,9 +2518,9 @@ window.STATS = [
     notas: ["Salvaciones: FUE +8, CON +7."]
   },
   {
-    id: "circo-ramiro",
-    imagen: "assets/enemigos/circo-ramiro.png",
-    nombre: "Ramiro",
+    id: "circo-toribio",
+    imagen: "assets/enemigos/circo-toribio.png",
+    nombre: "Toribio",
     rol: "Circo Estrellado · Animales",
     tipo: "Bestia",
     raza: "Sapo cornudo",
@@ -2552,9 +2552,9 @@ window.STATS = [
     ]
   },
   {
-    id: "circo-lupe",
-    imagen: "assets/enemigos/circo-lupe.png",
-    nombre: "Lupe",
+    id: "circo-jovita",
+    imagen: "assets/enemigos/circo-jovita.png",
+    nombre: "Jovita",
     rol: "Circo Estrellado · Animales",
     tipo: "Bestia",
     raza: "Perra",
@@ -2662,9 +2662,9 @@ window.STATS = [
     notas: ["Salvaciones: FUE +7, DES +8, CON +6."]
   },
   {
-    id: "circo-severo",
-    imagen: "assets/enemigos/circo-severo.png",
-    nombre: "Severo",
+    id: "circo-eladio",
+    imagen: "assets/enemigos/circo-eladio.png",
+    nombre: "Eladio",
     rol: "Circo Estrellado · Acróbatas",
     tipo: "Humanoide",
     raza: "Humano",
@@ -2749,6 +2749,602 @@ window.STATS = [
     habilidades: [
       { nombre: "Estocada (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +8 al impacto. Daño: 1d8+5 perforante." },
       { nombre: "Visitante (Pasiva)", descripcion: "No actúa en ningún número." }
+    ]
+  },
+  {
+    id: "circo-jacinto",
+    imagen: "assets/enemigos/circo-jacinto.png",
+    nombre: "Jacinto",
+    rol: "Circo Estrellado · Acróbatas",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 55,
+    ca: 17,
+    velocidad: "40 pies",
+    stats: { fue: 12, des: 19, con: 12, int: 13, sab: 12, car: 14 },
+    habilidades: [
+      { nombre: "Bumerán de pista (Acción, 2 ataques)", descripcion: "Alcance 60 pies. +7 al impacto. Daño: 1d6+4 cortante." },
+      { nombre: "Voltereta (Acción adicional)", descripcion: "Se mueve 15 pies sin provocar ataques de oportunidad." }
+    ]
+  },
+  {
+    id: "circo-lisandro",
+    imagen: "assets/enemigos/circo-lisandro.png",
+    nombre: "Lisandro",
+    rol: "Circo Estrellado · Acróbatas",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 60,
+    ca: 15,
+    velocidad: "35 pies",
+    stats: { fue: 14, des: 17, con: 14, int: 8, sab: 12, car: 12 },
+    habilidades: [
+      { nombre: "Brazo de goma (Acción)", descripcion: "Alcance 15 pies. +7 al impacto. Daño: 2d6+3 contundente." },
+      { nombre: "Elástico (Pasiva)", descripcion: "Puede atacar desde otra plataforma sin moverse." }
+    ]
+  },
+  {
+    id: "circo-fulgencio",
+    imagen: "assets/enemigos/circo-fulgencio.png",
+    nombre: "Fulgencio",
+    rol: "Circo Estrellado · Acróbatas",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 65,
+    ca: 16,
+    velocidad: "45 pies",
+    stats: { fue: 14, des: 18, con: 14, int: 10, sab: 10, car: 12 },
+    habilidades: [
+      { nombre: "Palo de equilibrio (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d8+4 contundente." },
+      { nombre: "Carrera (Acción adicional)", descripcion: "Hace la acción de correr." }
+    ]
+  },
+  {
+    id: "circo-gumersindo",
+    imagen: "assets/enemigos/circo-gumersindo.png",
+    nombre: "Gumersindo",
+    rol: "Circo Estrellado · Acróbatas",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 75,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 14, con: 16, int: 8, sab: 10, car: 12 },
+    habilidades: [
+      { nombre: "Latigazo de cuerpo (Acción)", descripcion: "Alcance 10 pies. +7 al impacto. Daño: 2d8+3 contundente." },
+      { nombre: "Caída en plancha (Recarga 5-6)", descripcion: "Área de 10 pies. Salvación de Destreza CD 15. Quien falla recibe 3d8 contundente y queda derribado." }
+    ]
+  },
+  {
+    id: "circo-melisenda",
+    imagen: "assets/enemigos/circo-melisenda.png",
+    nombre: "Melisenda",
+    rol: "Circo Estrellado · Acróbatas",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 70,
+    ca: 17,
+    velocidad: "30 pies, trepa 30",
+    stats: { fue: 12, des: 18, con: 14, int: 12, sab: 14, car: 16 },
+    habilidades: [
+      { nombre: "Cinta de raso (Acción)", descripcion: "Alcance 15 pies. +7 al impacto. Daño: 2d6+4 cortante. El objetivo queda apresado (CD 15)." },
+      { nombre: "Tirón (Reacción)", descripcion: "Acerca 10 pies a quien ella tenga apresado." }
+    ]
+  },
+  {
+    id: "circo-prudencio",
+    imagen: "assets/enemigos/circo-prudencio.png",
+    nombre: "Prudencio",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Bestia del circo",
+    nivel: 7,
+    pv: 70,
+    ca: 15,
+    velocidad: "25 pies",
+    stats: { fue: 16, des: 10, con: 18, int: 3, sab: 10, car: 8 },
+    habilidades: [
+      { nombre: "Lengüetazo (Acción)", descripcion: "Alcance 15 pies. +6 al impacto. Daño: 1d8+3 contundente." },
+      { nombre: "Inflarse (Recarga 5-6)", descripcion: "Criaturas a 5 pies. Salvación de Fuerza CD 15. Quien falla sale empujado 15 pies y recibe 2d6 contundente." }
+    ]
+  },
+  {
+    id: "circo-sinforoso",
+    imagen: "assets/enemigos/circo-sinforoso.png",
+    nombre: "Sinforoso",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Bestia del circo",
+    nivel: 7,
+    pv: 85,
+    ca: 15,
+    velocidad: "30 pies, vuela 40",
+    stats: { fue: 18, des: 16, con: 16, int: 4, sab: 12, car: 8 },
+    habilidades: [
+      { nombre: "Colmillos (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d8+4 perforante." },
+      { nombre: "Constricción (Acción adicional)", descripcion: "Una criatura a 5 pies. Salvación de Fuerza CD 15. Quien falla queda apresado." }
+    ]
+  },
+  {
+    id: "circo-obdulio",
+    imagen: "assets/enemigos/circo-obdulio.png",
+    nombre: "Obdulio",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Bestia del circo",
+    nivel: 7,
+    pv: 95,
+    ca: 16,
+    velocidad: "25 pies",
+    stats: { fue: 20, des: 8, con: 18, int: 3, sab: 10, car: 6 },
+    habilidades: [
+      { nombre: "Trompazo (Acción)", descripcion: "Alcance 10 pies. +7 al impacto. Daño: 2d10+5 contundente." },
+      { nombre: "Coraza (Pasiva)", descripcion: "Tiene ventaja contra ser empujado o derribado." }
+    ]
+  },
+  {
+    id: "circo-arsenio",
+    imagen: "assets/enemigos/circo-arsenio.png",
+    nombre: "Arsenio",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Bestia del circo",
+    nivel: 7,
+    pv: 55,
+    ca: 16,
+    velocidad: "10 pies, vuela 60",
+    stats: { fue: 12, des: 18, con: 12, int: 4, sab: 15, car: 8 },
+    habilidades: [
+      { nombre: "Picado (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d6+4 perforante." },
+      { nombre: "Vuelo de paso (Pasiva)", descripcion: "No provoca ataques de oportunidad al volar." }
+    ]
+  },
+  {
+    id: "circo-clodoveo",
+    imagen: "assets/enemigos/circo-clodoveo.png",
+    nombre: "Clodoveo",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Bestia del circo",
+    nivel: 7,
+    pv: 80,
+    ca: 16,
+    velocidad: "40 pies",
+    stats: { fue: 18, des: 15, con: 16, int: 4, sab: 12, car: 8 },
+    habilidades: [
+      { nombre: "Mordisco (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d8+4 perforante." },
+      { nombre: "Zarpazo (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d8+4 cortante." }
+    ]
+  },
+  {
+    id: "circo-nemesio",
+    imagen: "assets/enemigos/circo-nemesio.png",
+    nombre: "Nemesio",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Bestia del circo",
+    nivel: 7,
+    pv: 90,
+    ca: 15,
+    velocidad: "20 pies",
+    stats: { fue: 19, des: 8, con: 18, int: 4, sab: 14, car: 6 },
+    habilidades: [
+      { nombre: "Cornada (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d8+4 perforante." },
+      { nombre: "Escupitajo (Recarga 5-6)", descripcion: "Línea de 30 pies. Salvación de Destreza CD 15. Quien falla recibe 4d6 ácido." },
+      { nombre: "Muchos ojos (Pasiva)", descripcion: "No se le puede sorprender." }
+    ]
+  },
+  {
+    id: "circo-wenceslao",
+    imagen: "assets/enemigos/circo-wenceslao.png",
+    nombre: "Wenceslao",
+    rol: "Circo Estrellado · Animales",
+    tipo: "Bestia",
+    raza: "Bestia del circo",
+    nivel: 7,
+    pv: 85,
+    ca: 17,
+    velocidad: "30 pies, vuela 50",
+    stats: { fue: 17, des: 15, con: 16, int: 6, sab: 12, car: 10 },
+    habilidades: [
+      { nombre: "Mordisco (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d10+4 perforante." },
+      { nombre: "Aliento de humo (Recarga 6)", descripcion: "Cono de 15 pies. Salvación de Constitución CD 15. Quien falla recibe 4d6 fuego." }
+    ]
+  },
+  {
+    id: "circo-primitivo",
+    imagen: "assets/enemigos/circo-primitivo.png",
+    nombre: "Primitivo",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 75,
+    ca: 16,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 12, con: 16, int: 8, sab: 10, car: 14 },
+    habilidades: [
+      { nombre: "Abrazo (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d6+3 contundente. El objetivo queda apresado (CD 15)." },
+      { nombre: "Sonrisa fija (Pasiva)", descripcion: "Los ataques de oportunidad no lo asustan ni lo distraen." }
+    ]
+  },
+  {
+    id: "circo-eusebio",
+    imagen: "assets/enemigos/circo-eusebio.png",
+    nombre: "Eusebio",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 90,
+    ca: 15,
+    velocidad: "25 pies",
+    stats: { fue: 18, des: 10, con: 18, int: 6, sab: 12, car: 10 },
+    habilidades: [
+      { nombre: "Zarpa (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d10+4 contundente." },
+      { nombre: "Sacudida (Reacción)", descripcion: "Cuando recibe daño, reduce el daño en 1d10+4." }
+    ]
+  },
+  {
+    id: "circo-inocencio",
+    imagen: "assets/enemigos/circo-inocencio.png",
+    nombre: "Inocencio",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 70,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 12, des: 14, con: 14, int: 14, sab: 16, car: 14 },
+    habilidades: [
+      { nombre: "Puntero (Acción)", descripcion: "Alcance 60 pies. +7 al impacto. Daño: 2d8+3 psíquico." },
+      { nombre: "Cara en blanco (Recarga 5-6)", descripcion: "Una criatura a 30 pies. Salvación de Sabiduría CD 15. Quien falla pierde su reacción y su acción adicional." }
+    ]
+  },
+  {
+    id: "circo-telesforo",
+    imagen: "assets/enemigos/circo-telesforo.png",
+    nombre: "Telésforo",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 65,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 14, des: 14, con: 14, int: 10, sab: 12, car: 16 },
+    habilidades: [
+      { nombre: "Cabezazo (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +6 al impacto. Daño: 1d10+3 contundente." },
+      { nombre: "Mueca (Recarga 5-6)", descripcion: "Cono de 15 pies. Salvación de Sabiduría CD 15. Quien falla queda asustado hasta el final de su turno." }
+    ]
+  },
+  {
+    id: "circo-leopoldo",
+    imagen: "assets/enemigos/circo-leopoldo.png",
+    nombre: "Leopoldo",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 75,
+    ca: 15,
+    velocidad: "35 pies",
+    stats: { fue: 16, des: 15, con: 16, int: 8, sab: 10, car: 17 },
+    habilidades: [
+      { nombre: "Agarrón (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d6+3 contundente." },
+      { nombre: "Carcajada (Recarga 5-6)", descripcion: "20 pies de radio. Salvación de Sabiduría CD 15. Quien falla recibe 2d8 psíquico." }
+    ]
+  },
+  {
+    id: "circo-fabiola",
+    imagen: "assets/enemigos/circo-fabiola.png",
+    nombre: "Fabiola",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 55,
+    ca: 17,
+    velocidad: "40 pies, trepa 30",
+    stats: { fue: 10, des: 19, con: 12, int: 10, sab: 14, car: 15 },
+    habilidades: [
+      { nombre: "Arañazo (Acción, 3 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d6+4 cortante." },
+      { nombre: "Escabullirse (Acción adicional)", descripcion: "Se esconde o se destraba." }
+    ]
+  },
+  {
+    id: "circo-robustiano",
+    imagen: "assets/enemigos/circo-robustiano.png",
+    nombre: "Robustiano",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 95,
+    ca: 15,
+    velocidad: "20 pies",
+    stats: { fue: 19, des: 6, con: 19, int: 6, sab: 10, car: 8 },
+    habilidades: [
+      { nombre: "Mazazo (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d10+4 contundente." },
+      { nombre: "Piezas sueltas (Pasiva)", descripcion: "Los críticos contra él cuentan como golpes normales." }
+    ]
+  },
+  {
+    id: "circo-ulpiano",
+    imagen: "assets/enemigos/circo-ulpiano.png",
+    nombre: "Ulpiano",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 70,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 14, con: 15, int: 8, sab: 10, car: 12 },
+    habilidades: [
+      { nombre: "Mordida (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d8+3 perforante." },
+      { nombre: "Embestir (Acción adicional)", descripcion: "Se mueve hasta su velocidad en línea recta hacia un enemigo." }
+    ]
+  },
+  {
+    id: "circo-odilon",
+    imagen: "assets/enemigos/circo-odilon.png",
+    nombre: "Odilón",
+    rol: "Circo Estrellado · Fenómenos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 80,
+    ca: 18,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 16, con: 14, int: 10, sab: 12, car: 10 },
+    habilidades: [
+      { nombre: "Arista (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d6+3 cortante." },
+      { nombre: "Mosaico (Pasiva)", descripcion: "Quien le acierte cuerpo a cuerpo recibe 1d4 cortante." }
+    ]
+  },
+  {
+    id: "circo-leocadio",
+    imagen: "assets/enemigos/circo-leocadio.png",
+    nombre: "Leocadio",
+    rol: "Circo Estrellado · Músicos",
+    tipo: "Humanoide",
+    raza: "Músico de bronces",
+    nivel: 7,
+    pv: 75,
+    ca: 18,
+    velocidad: "25 pies",
+    stats: { fue: 18, des: 10, con: 16, int: 10, sab: 12, car: 14 },
+    habilidades: [
+      { nombre: "Golpe de campana (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d8+4 contundente." },
+      { nombre: "Parachoques (Reacción)", descripcion: "Suma +2 a la CA de un aliado a 5 pies." }
+    ]
+  },
+  {
+    id: "circo-saturnino",
+    imagen: "assets/enemigos/circo-saturnino.png",
+    nombre: "Saturnino",
+    rol: "Circo Estrellado · Músicos",
+    tipo: "Humanoide",
+    raza: "Músico de bronces",
+    nivel: 7,
+    pv: 65,
+    ca: 17,
+    velocidad: "25 pies",
+    stats: { fue: 14, des: 12, con: 16, int: 10, sab: 12, car: 15 },
+    habilidades: [
+      { nombre: "Pabellón (Acción)", descripcion: "Alcance 5 pies. +6 al impacto. Daño: 1d10+3 contundente." },
+      { nombre: "Nota sostenida (Recarga 5-6)", descripcion: "Línea de 30 pies. Salvación de Constitución CD 15. Quien falla recibe 4d6 trueno." }
+    ]
+  },
+  {
+    id: "circo-heliodoro",
+    imagen: "assets/enemigos/circo-heliodoro.png",
+    nombre: "Heliodoro",
+    rol: "Circo Estrellado · Músicos",
+    tipo: "Humanoide",
+    raza: "Músico de bronces",
+    nivel: 7,
+    pv: 80,
+    ca: 18,
+    velocidad: "25 pies",
+    stats: { fue: 17, des: 12, con: 16, int: 10, sab: 10, car: 14 },
+    habilidades: [
+      { nombre: "Sable de desfile (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d8+4 cortante." },
+      { nombre: "Toque de ataque (Recarga 5-6)", descripcion: "20 pies de radio. Salvación de Constitución CD 15. Quien falla recibe 2d8 trueno." }
+    ]
+  },
+  {
+    id: "circo-hipolito",
+    imagen: "assets/enemigos/circo-hipolito.png",
+    nombre: "Hipólito",
+    rol: "Circo Estrellado · Músicos",
+    tipo: "Humanoide",
+    raza: "Músico de bronces",
+    nivel: 7,
+    pv: 70,
+    ca: 15,
+    velocidad: "35 pies",
+    stats: { fue: 18, des: 13, con: 16, int: 8, sab: 10, car: 13 },
+    habilidades: [
+      { nombre: "Manotazo (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d8+4 contundente." },
+      { nombre: "Alarido (Recarga 4-6)", descripcion: "Cono de 15 pies. Salvación de Sabiduría CD 15. Quien falla recibe 2d6 psíquico." }
+    ]
+  },
+  {
+    id: "circo-pancracio",
+    imagen: "assets/enemigos/circo-pancracio.png",
+    nombre: "Pancracio",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 85,
+    ca: 15,
+    velocidad: "25 pies",
+    stats: { fue: 18, des: 10, con: 17, int: 8, sab: 10, car: 12 },
+    habilidades: [
+      { nombre: "Panzazo (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d8+4 contundente." },
+      { nombre: "Aplastar (Acción adicional)", descripcion: "Una criatura derribada a 5 pies. Salvación de Fuerza CD 15. Quien falla queda apresado." }
+    ]
+  },
+  {
+    id: "circo-dalila",
+    imagen: "assets/enemigos/circo-dalila.png",
+    nombre: "Dalila",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 60,
+    ca: 16,
+    velocidad: "35 pies",
+    stats: { fue: 10, des: 18, con: 12, int: 12, sab: 12, car: 17 },
+    habilidades: [
+      { nombre: "Globo afilado (Acción)", descripcion: "Alcance 60 pies. +7 al impacto. Daño: 2d6+4 perforante." },
+      { nombre: "Color (Acción adicional)", descripcion: "Un aliado a 30 pies gana ventaja en su próximo ataque." }
+    ]
+  },
+  {
+    id: "circo-nicanor",
+    imagen: "assets/enemigos/circo-nicanor.png",
+    nombre: "Nicanor",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 70,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 16, des: 13, con: 15, int: 12, sab: 12, car: 14 },
+    habilidades: [
+      { nombre: "Guantazo (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d10+3 contundente." },
+      { nombre: "Cara de pocos amigos (Acción adicional)", descripcion: "Una criatura a 30 pies. Salvación de Sabiduría CD 15. Quien falla tiene desventaja en su próximo ataque." }
+    ]
+  },
+  {
+    id: "circo-crispin",
+    imagen: "assets/enemigos/circo-crispin.png",
+    nombre: "Crispín",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 80,
+    ca: 16,
+    velocidad: "40 pies",
+    stats: { fue: 14, des: 17, con: 15, int: 13, sab: 13, car: 18 },
+    habilidades: [
+      { nombre: "Dentellada (Acción)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 2d8+4 perforante." },
+      { nombre: "Risa de desagüe (Recarga 5-6)", descripcion: "Cono de 30 pies. Salvación de Sabiduría CD 15. Quien falla recibe 3d8 psíquico y queda asustado." }
+    ]
+  },
+  {
+    id: "circo-melquiades",
+    imagen: "assets/enemigos/circo-melquiades.png",
+    nombre: "Melquíades",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 65,
+    ca: 15,
+    velocidad: "30 pies",
+    stats: { fue: 14, des: 15, con: 14, int: 14, sab: 12, car: 15 },
+    habilidades: [
+      { nombre: "Bastón (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +6 al impacto. Daño: 1d8+3 contundente." },
+      { nombre: "Pregón (Acción adicional)", descripcion: "Un aliado a 30 pies se mueve 10 pies con su reacción." }
+    ]
+  },
+  {
+    id: "circo-benicio",
+    imagen: "assets/enemigos/circo-benicio.png",
+    nombre: "Benicio",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 40,
+    ca: 16,
+    velocidad: "30 pies",
+    stats: { fue: 8, des: 17, con: 12, int: 10, sab: 10, car: 15 },
+    habilidades: [
+      { nombre: "Matraca (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +6 al impacto. Daño: 1d6+3 contundente." },
+      { nombre: "Pequeñín (Pasiva)", descripcion: "Tiene ventaja si un aliado está junto al objetivo." }
+    ]
+  },
+  {
+    id: "circo-aniceto",
+    imagen: "assets/enemigos/circo-aniceto.png",
+    nombre: "Aniceto",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 75,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 13, des: 15, con: 16, int: 15, sab: 15, car: 16 },
+    habilidades: [
+      { nombre: "Chispa de colores (Acción)", descripcion: "Alcance 60 pies. +7 al impacto. Daño: 2d8+3 fuego." },
+      { nombre: "Bombín (Recarga 5-6)", descripcion: "10 pies de radio. Salvación de Destreza CD 15. Quien falla recibe 4d6 fuego." }
+    ]
+  },
+  {
+    id: "circo-delfina",
+    imagen: "assets/enemigos/circo-delfina.png",
+    nombre: "Delfina",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 55,
+    ca: 16,
+    velocidad: "30 pies",
+    stats: { fue: 10, des: 16, con: 13, int: 13, sab: 14, car: 17 },
+    habilidades: [
+      { nombre: "Abanico (Acción, 2 ataques)", descripcion: "Alcance 5 pies. +7 al impacto. Daño: 1d8+3 cortante." },
+      { nombre: "Venda de seda (Acción adicional)", descripcion: "Un artista a 30 pies recupera 2d6+3 PV." }
+    ]
+  },
+  {
+    id: "circo-otilia",
+    imagen: "assets/enemigos/circo-otilia.png",
+    nombre: "Otilia",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 50,
+    ca: 15,
+    velocidad: "20 pies",
+    stats: { fue: 8, des: 11, con: 12, int: 16, sab: 15, car: 15 },
+    habilidades: [
+      { nombre: "Collar de cuentas (Acción)", descripcion: "Alcance 15 pies. +6 al impacto. Daño: 2d6+3 contundente." },
+      { nombre: "Reproche (Recarga 5-6)", descripcion: "Una criatura a 30 pies. Salvación de Sabiduría CD 15. Quien falla pierde la reacción y recibe 2d8 psíquico." }
+    ]
+  },
+  {
+    id: "circo-pascasio",
+    imagen: "assets/enemigos/circo-pascasio.png",
+    nombre: "Pascasio",
+    rol: "Circo Estrellado · Payasos",
+    tipo: "Humanoide",
+    raza: "Humano",
+    nivel: 7,
+    pv: 60,
+    ca: 17,
+    velocidad: "30 pies",
+    stats: { fue: 12, des: 19, con: 13, int: 10, sab: 10, car: 14 },
+    habilidades: [
+      { nombre: "Malabares (Acción, 3 ataques)", descripcion: "Alcance 60 pies. +7 al impacto. Daño: 1d6+4 contundente." },
+      { nombre: "Atrapar (Reacción)", descripcion: "Reduce el daño de un proyectil en 1d10+4." }
     ]
   }
 ];
