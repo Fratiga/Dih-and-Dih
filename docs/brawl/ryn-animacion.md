@@ -121,8 +121,17 @@ Ryn se puede elegir en la selección (índice 8 en `PERSONAJES`). Su repertorio 
 - **Partida:** entra tocando y hace una reverencia de corte. En la victoria señala al cielo, y en la derrota se sienta con los brazos cruzados.
 - **Tumbada:** el dibujo de pie se gira un cuarto de vuelta. Así la falda le cubre las piernas y la melena se extiende por el suelo. La cara es una plantilla recta y no se podía tumbar.
 - **La melena y la falda** reciben además la inercia de la velocidad: al correr se van atrás y al caer suben.
-- **La estación** se elige en «Más opciones», en la fila «Estación de Ryn»: al azar (cada Ryn de la partida la suya) o una fija. La paleta de su dibujo es la de la estación. En el marcador, junto a los rombos de la Inspiración y los dos virotes, hay un punto del color de la estación.
+- **La estación** se elige en «Más opciones», en la fila «Estación de Ryn»: al azar (cada Ryn de la partida la suya) o una fija. La estación matiza su paleta. En el marcador, junto a los rombos de la Inspiración y los dos virotes, hay un punto del color de la estación.
 
 Para revisarla:
 - hoja con todas las poses: `concepto-ryn.html` en el visor local (con `?estacion=1` sale en invierno);
 - partidas grabadas: `node tools/brawl-grabar.mjs ryn-orden`, y también `ryn-golpes`, `ryn-kit`, `ryn-reposo`, `ryn-suelo`, `ryn-aire`, `ryn-aereos`, `ryn-reacciones`, `ryn-desplazamiento` y `ryn-momentos`.
+
+- **«Solo cambia sutilmente su paleta con las estaciones, no completamente su pelo y ropa» (26-dic-2026).** Antes, cada estación cambiaba el pelo y la ropa por otros colores: gris y azul en invierno, rosa en primavera, rojo y amarillo en verano. Ahora es siempre la misma ropa y el mismo pelo, apenas teñidos hacia el tono de la estación: el pelo un 10 % y la ropa un 15 %. La piel y los ojos no cambian. La magia sí lleva el color de la estación (chispas, cúpula, el punto del marcador).
+  - **Invierno:** más fría y apagada.
+  - **Primavera:** más fresca, con el corpiño algo rosado.
+  - **Verano:** más cálida.
+
+![Las cuatro estaciones](referencias/ryn-estaciones.png)
+
+*Otoño, invierno, primavera y verano.*

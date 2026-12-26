@@ -29,12 +29,29 @@ const OTONO = {
 };
 type PaletaRyn = typeof OTONO;
 export const RYN: PaletaRyn = { ...OTONO };
-/* invierno, primavera y verano: el mismo corte, otros colores (el pelo se aclara en invierno y se enrojece en verano) */
+/* invierno, primavera y verano: la misma ropa y el mismo pelo, solo matizados (26-dic-2026, el usuario: «solo cambia
+   sutilmente su paleta, no completamente su pelo y ropa»). Cada estación tiñe un poco los colores hacia su tono: el
+   invierno los enfría y los apaga, la primavera los refresca y el verano los calienta. La piel y los ojos no cambian;
+   la magia del Glamour (chispas, cabaña) sí lleva el color de la estación. */
+const tinte = (hex: string, hacia: string, k: number): string => {
+  const a = parseInt(hex.slice(1), 16), b = parseInt(hacia.slice(1), 16);
+  const c = [16, 8, 0].map((d) => Math.round(((a >> d) & 255) * (1 - k) + ((b >> d) & 255) * k));
+  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+};
+/* por grupo, cuánto se tiñe: el pelo apenas, la ropa algo más */
+const GRUPOS: [keyof PaletaRyn, number][] = [
+  ["pelo", 0.1], ["peloS", 0.08], ["peloL", 0.12],
+  ["corpino", 0.16], ["corpinoS", 0.16], ["corpinoL", 0.14], ["banda", 0.14], ["bandaS", 0.14],
+  ["falda", 0.16], ["faldaS", 0.16], ["faldaL", 0.14], ["manga", 0.14], ["mangaS", 0.14], ["mangaL", 0.12],
+];
+/* corpino: otro tono solo para el corpiño, si la estación lo pide */
+const matiz = (hacia: string, magia: Partial<PaletaRyn>, corpino = hacia): Partial<PaletaRyn> =>
+  ({ ...Object.fromEntries(GRUPOS.map(([k, f]) => [k, tinte(OTONO[k], k.startsWith("corpino") ? corpino : hacia, f)])), ...magia });
 const ESTACIONES: Partial<PaletaRyn>[] = [
   {},
-  { pelo: "#7d7b86", peloS: "#55525e", peloL: "#d8dbe6", ojo: "#8fd3ff", ojoS: "#4a8fbf", corpino: "#b9d3ec", corpinoS: "#86a8cb", corpinoL: "#e2eefa", banda: "#3e5878", bandaS: "#2a3d55", falda: "#3d5276", faldaS: "#2a3a57", faldaL: "#5a7099", manga: "#e6edf3", mangaS: "#b8c4cf", mangaL: "#ffffff", glamour: "#d8f2ff", oro: "#cfe8ff" },
-  { pelo: "#7a4f3e", peloS: "#55352a", peloL: "#d9a2a0", ojo: "#7fcf6a", ojoS: "#4a8a3a", corpino: "#f4a6bd", corpinoS: "#d07a95", corpinoL: "#ffd0dd", banda: "#4f9a5a", bandaS: "#357040", falda: "#8fc27a", faldaS: "#68985a", faldaL: "#b3dd9c", manga: "#cfeccb", mangaS: "#a5c9a1", mangaL: "#ecfbe9", glamour: "#ffe0ef" },
-  { pelo: "#8a3f2a", peloS: "#5e2618", peloL: "#e08a4e", ojo: "#ffb02e", ojoS: "#c06a10", corpino: "#f6d24c", corpinoS: "#d4a92c", corpinoL: "#fff09a", banda: "#b8402c", bandaS: "#82291b", falda: "#c4482e", faldaS: "#8e2f1c", faldaL: "#e46a46", manga: "#f7c48a", mangaS: "#d49a5e", mangaL: "#ffe2bd", glamour: "#ffe6b8", oro: "#ffd27a" },
+  matiz("#8fa6c8", { glamour: "#d8f2ff", glamourL: "#f4fbff", oro: "#cfe8ff" }),   // invierno: más fríos y apagados
+  matiz("#a8d08a", { glamour: "#ffe0ef", oro: "#f8e08a" }, "#f48aa8"),             // primavera: más frescos, el corpiño algo rosado
+  matiz("#e8783a", { glamour: "#ffe6b8", oro: "#ffd27a" }),                         // verano: más cálidos
 ];
 export const NOMBRES_ESTACION = ["otoño", "invierno", "primavera", "verano"] as const;
 export function usarPaletaR(i: number): void { Object.assign(RYN, OTONO, ESTACIONES[((i % 4) + 4) % 4]); }
