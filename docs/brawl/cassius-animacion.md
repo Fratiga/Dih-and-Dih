@@ -88,7 +88,8 @@ Estado (9-dic-2026): aprobada por el usuario («adelante»). Después se hizo to
   - **Especiales:**
     - Marca del cazador (suelo y aire);
     - disparo al vuelo, disparo hacia arriba;
-    - Zancada, céfiro, tropezón;
+    - Zancada, céfiro;
+    - a la carrera (27-dic-2026): Ligero el empujón, Medio el **resbalón** (se tira en plancha con la bota por delante, se desliza casi tumbado con los brazos al aire, frena y acaba sentado) y Fuerte el tropezón (antes un especial con ↓↘→);
     - «¡Cúbreme!», con Billy, Voss o Victor (dibujados en `cassius-piezas.ts`, `secuaz`);
     - «Sin Perdón», con el ojo a la vista.
   - **Agarres:**

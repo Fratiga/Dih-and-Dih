@@ -341,7 +341,7 @@ De Mega Man viene el **disparo cargado**: mantener el botón carga el virote y s
 - **Recarga** (11-dic-2026): un virote cada medio segundo (30 fotogramas, el primero a los 38), no el cargador entero de golpe. Cualquier acción la corta (disparar, enfundar, saltar, agarrar, presumir) y se queda con los que ya metió. Mientras recarga sigue en la postura, gastando coraje, y recibe más retroceso (×1,3). La decisión es cuántos virotes meter antes de volver a disparar.
 
 **Especiales** (cada uno con su movimiento: ver «Movimientos por personaje» abajo)
-- **Tropezón** (↓↘→ + golpe, abajo y al lado): echa a correr hacia el rival, se le engancha la bota y cae de bruces encima de él, con todo el cuerpo. Es lo más fuerte que hace sin la ballesta (8 %, y lo tumba), porque no es un golpe: es todo Cassius cayéndole encima.
+- **Tropezón** (Fuerte corriendo; hasta el 27-dic-2026 era ↓↘→ + golpe): echa a correr hacia el rival, se le engancha la bota y cae de bruces encima de él, con todo el cuerpo. Es lo más fuerte que hace sin la ballesta (8 %, y lo tumba), porque no es un golpe: es todo Cassius cayéndole encima.
   - **Cuesta:** acaba tirado en el suelo, boca abajo. Si falla o se lo bloquean, tarda en levantarse y está vendido.
   - Con Medio cae más lejos y con Ligero más cerca.
   - *Fuente: lo que pidió el jugador de Cassius.*
@@ -374,7 +374,7 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
   - Ligero: un manotazo al aire.
   - Medio: sombrerazo, golpeando con el sombrero.
   - Batazo: un disparo de la ballesta hacia arriba sin postura, que gasta un virote. Es su único antiaéreo de verdad, y si no tiene virotes, hace clic.
-- **Al correr:** un empujón con los dos brazos y los ojos cerrados, que se queda corto. (El tropezón de verdad es un especial: ver arriba.)
+- **Al correr** (27-dic-2026, el usuario: un golpe a la carrera por botón): Ligero, un empujón con los dos brazos y los ojos cerrados, que se queda corto; Medio, el **resbalón**: se tira en plancha con la bota por delante, barre a ras de suelo (levanta un poco) y acaba sentado, castigable si falla; Fuerte, el **tropezón** (ver arriba).
 - **Aéreos:** pataleo, patadas torpes y un pisotón con las dos botas. El de abajo fuerte es un culatazo en picado.
 - **Agarre y lanzamientos:** agarra mal y lanza poco (no tiene fuerza). Su lanzamiento hacia atrás es un empujón y salir corriendo.
 - **Agarre especial** (Ligero + Medio con el rival agarrado): **le dispara a quemarropa**. El único lanzamiento que hace daño de verdad. Gasta un virote.
@@ -416,7 +416,7 @@ Todos son cortos, flojos y torpes, con poco daño (2-8 %) y recuperaciones larga
 **Movimientos por personaje (cambio de sistema que propongo).** Hoy cada movimiento corresponde a una dirección fija, igual para todos: ↓↘→ es el neutro, ↓↙← el de lado, etc.
 - **Para Cassius** propongo que cada kit diga qué movimiento saca cada especial y que pueda tener más de cuatro: tiene siete. Así cada movimiento puede contar lo que hace (el especial de cada uno, arriba):
   - ↓↙← es echar mano a la funda;
-  - ↓↘→ es lanzarse hacia delante (y tropezar);
+  - ↓↘→ queda libre (el tropezón pasó a Fuerte corriendo el 27-dic-2026);
   - ←→ es echar el brazo atrás y lanzar;
   - la media luna hacia delante (←↙↓↘→) es cruzar al rival;
   - ↓·↓ es recargar o llamar a la banda;

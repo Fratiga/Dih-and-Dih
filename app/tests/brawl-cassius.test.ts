@@ -13,7 +13,7 @@ import { IABasica } from "../src/brawl/ia/basica.ts";
 
 let fallos = 0, ok = 0;
 const afirma = (c: boolean, m: string) => { if (c) ok++; else { fallos++; console.log("FALLA:", m); } };
-const { ABA, DER, IZQ, ARR, LIG, MED, FUE, BLO, SAL, BUR } = B;
+const { ABA, DER, IZQ, ARR, LIG, MED, FUE, BLO, SAL, BUR, COR } = B;
 
 /* el suelo de DUEL_PRUEBA va de x 130 a 510 */
 function partida(xc = 300, xr = 480, semilla = 3) {
@@ -183,13 +183,17 @@ const virotes = (p: Partida) => p.proyectiles.filter((x) => x.virote);
   c.recursos.virotes = 2;
   afirma(meter(p, c, [ABA, 0, ABA | LIG], 0) === "esp_k_recarga", "↓·↓ fuera de la postura recarga");
 }
-// 11. Tropezón (↓↘→): con Medio llega más lejos que con Ligero; acaba tirado (golpe largo)
+// 11. Golpes a la carrera (27-dic-2026): Ligero el empujón, Medio el resbalón y Fuerte el tropezón (ya no es ↓↘→)
 {
-  const a = partida(160, 490), b = partida(160, 490);
-  afirma(meter(a.p, a.c, [ABA, ABA | DER, DER | LIG], 30) === "esp_k_tropezon", "↓↘→ + Ligero es el tropezón");
-  meter(b.p, b.c, [ABA, ABA | DER, DER | MED], 30);
-  afirma(b.c.x - 160 * U > a.c.x - 160 * U, "con Medio cae más lejos que con Ligero");
-  afirma(a.c.estado === "ataque" && a.c.golpe === "esp_k_tropezon", "sigue tirado en el suelo (recuperación larga)");
+  const carrera = (b: number) => { const a = partida(180, 560); esperar(a.p, 18, DER | COR); afirma(a.c.estado === "correr", "corre"); return { a, g: meter(a.p, a.c, [DER | COR | b], 30) }; };
+  afirma(carrera(LIG).g === "carrera", "Ligero corriendo es el empujón");
+  const m = carrera(MED);
+  afirma(m.g === "esp_k_resbalon", "Medio corriendo es el resbalón");
+  const f = carrera(FUE);
+  afirma(f.g === "esp_k_tropezon", "Fuerte corriendo es el tropezón");
+  afirma(f.a.c.estado === "ataque" && f.a.c.golpe === "esp_k_tropezon", "sigue tirado en el suelo (recuperación larga)");
+  const q = partida(160, 490);
+  afirma(meter(q.p, q.c, [ABA, ABA | DER, DER | LIG], 30) !== "esp_k_tropezon", "↓↘→ ya no es el tropezón");
 }
 // 12. Golpe del céfiro (media luna): atraviesa sin que le peguen y el siguiente virote pega más
 {

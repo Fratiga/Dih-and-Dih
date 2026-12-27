@@ -104,7 +104,8 @@ export const LISTAS: Record<string, SeccionMov[]> = {
       filas: [
         { nombre: "Desenfundar", entrada: "↓↙← + golpe", texto: "Saca la ballesta: postura de tiro (anda despacio y no se cubre). En el aire, disparo al vuelo." },
         { nombre: "Marca del cazador", entrada: "←→ + golpe", texto: "Lanza una marca en arco: los virotes le hacen más daño al marcado y la mira se asienta sola." },
-        { nombre: "Tropezón", entrada: "↓↘→ + golpe", texto: "Echa a correr, tropieza y cae encima del rival. Si falla, se queda tirado." },
+        { nombre: "Resbalón", entrada: "Medio corriendo", texto: "Se tira en plancha con la bota por delante y barre a ras de suelo. Acaba sentado." },
+        { nombre: "Tropezón", entrada: "Fuerte corriendo", texto: "Tropieza y cae encima del rival. Si falla, se queda tirado." },
         { nombre: "Golpe del céfiro", entrada: "←↙↓↘→ + golpe", texto: "Cruza al rival sin que le peguen; el siguiente virote pega más." },
         { nombre: "Zancada", entrada: "↓↙←↖ + golpe", texto: "Un salto enorme hacia atrás y arriba. Su recuperación." },
         { nombre: "Recargar", entrada: "↓·↓ + golpe", texto: "Fuera de la postura. Un virote cada medio segundo; cualquier acción la corta." },

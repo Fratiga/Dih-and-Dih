@@ -308,6 +308,9 @@ export class Partida {
     if (!(lig || med || fue) || (e & B.ESP)) return;
     const m = detectar(l.direcciones, secuenciasPropias(this.pj(l).def), l.miradas);
     if (!m) return;
+    // un movimiento que el personaje solo tiene para la definitiva (golpe «definitiva»): con un golpe suelto no hace nada
+    // y el botón sale como su golpe de siempre (Cassius, 27-dic-2026: el ↓↘→ del tropezón quedó libre)
+    if (m.mov === "definitiva" && !(fue && med)) return;
     l.pulso[BOTONES.indexOf(B.ESP)] = l.reloj;
     l.movimiento = m.mov; l.movimientoReloj = l.reloj;
     l.botonEspecial = med ? B.MED : fue ? B.FUE : B.LIG;

@@ -181,6 +181,9 @@ const CASSIUS: Kit = {
   enPostura: (_p, l) => (l.recursos.postura ?? 0) > 0,
 
   normal(_p, l, boton) {
+    // corriendo (27-dic-2026, el usuario): Ligero es el empujón de siempre, Medio el resbalón y Fuerte el tropezón
+    if (l.estado === "correr" && boton === B.MED) return "esp_k_resbalon";
+    if (l.estado === "correr" && boton === B.FUE) return "esp_k_tropezon";
     if (!l.recursos.postura) return undefined;
     // Ligero recarga, Medio dispara de frente, Fuerte en diagonal hacia arriba
     return boton === B.LIG ? "esp_k_recarga" : boton === B.MED ? "esp_k_disparo" : "esp_k_alto";
@@ -261,10 +264,8 @@ const CASSIUS: Kit = {
       if (((R.virotes ?? 0) >= 5 && t > RECARGA_INI) || (otra && t > 4)) p.acabarGolpe(l);
     }
     if (id === "esp_abajo" && t === 2) p.ponerMarca(l, "cubierto", l.idx, 40);
-    if (id === "esp_k_tropezon" && t === 6) {
-      const v = l.botonEspecial === B.MED ? 5.6 : l.botonEspecial === B.LIG ? 3.4 : 4.5;
-      l.vx = Math.round(v * U) * l.dir;
-    }
+    // ya viene corriendo: se lanza hacia delante (antes, con ↓↘→, la distancia dependía del botón)
+    if (id === "esp_k_tropezon" && t === 6) l.vx = Math.round(5.2 * U) * l.dir;
     if (id === "esp_k_cefiro" && t === 14) R.cefiro = 1;
     if (id === "esp_lado_aire" && t === 6) { R.nivel = 0; disparar(p, l, 0, [14, -38], { ang: -40 }); R.coraje = Math.max(0, R.coraje + 20); }
     if (id === "antiaereo" && t === 9) { R.nivel = 0; disparar(p, l, 0, [4, -64], { ang: 80 }); }

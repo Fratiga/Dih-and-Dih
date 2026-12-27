@@ -920,6 +920,43 @@ const TRO_TIRADO: PoseC = {
   poncho: { frente: 0.4, lado: [0, 0] },
   efectos: (g) => polvo(g, q(18, 0), 1, 4),
 };
+/* El resbalón (Medio corriendo, 27-dic-2026; activo 7-14, total 40): a la carrera se tira en plancha con la bota por
+   delante, barre a ras de suelo casi tumbado y con los brazos al aire (no sabe frenar) y acaba sentado */
+const RES_SE_TIRA: PoseC = {
+  nombre: "Resbalón: se tira", texto: "A la carrera, se echa atrás y levanta la bota de delante: va a tirarse en plancha.",
+  C: [0, -22], W: [-2, -30], N: [-4, -40], cab: [-2, -46], inc: -15, ala: 0.2, alza: 1, cara: { boca: "dientes", cigarro: 20 },
+  bL: { h: [-3, -38], c: [-8, -33], m: [-12, -30], tipo: "abierta" },
+  bD: { h: [-5, -38], c: [-11, -34], m: [-15, -32], tipo: "abierta" },
+  pL: pz([1, -22], [11, -13], [16, -14]), pD: pz([-1, -22], [-3, -4], [2, -2], -1),
+  poncho: { frente: 0.3, vuelo: [3, -2], lado: [1, -2] },
+};
+const RES_DESLIZA: PoseC = {
+  nombre: "Resbalón", texto: "Se desliza casi tumbado con la bota de delante estirada a ras de suelo; la otra pierna, doblada, y los brazos al aire, porque no sabe frenar.",
+  C: [-2, -8], W: [-7, -14], N: [-13, -22], cab: [-12, -28], inc: -30, ala: 0.3, alza: 2, cara: { boca: "o", cigarro: 0 },
+  // los brazos al aire, uno por delante de la cara y otro por detrás de la cabeza (detrás del sombrero no se veían)
+  bL: { h: [-10, -21], c: [-3, -27], m: [3, -34], tipo: "abierta" },
+  bD: { h: [-13, -21], c: [-21, -24], m: [-27, -30], tipo: "abierta" },
+  pL: pz([-1, -8], [22, -4], [26, -8]), pD: pz([-3, -8], [5, -3], [10, -2]),
+  poncho: { frente: 0.5, vuelo: [-6, -4], lado: [-2, -4] },
+  efectos: (g) => { rayas(g, [[q(2, -3), q(-12, -3)], [q(4, -8), q(-8, -8)]]); polvo(g, q(27, 0), 1, 4); polvo(g, q(-6, 0), -1, 3); },
+};
+const RES_FRENA: PoseC = con(RES_DESLIZA, {
+  nombre: "Resbalón: frena", texto: "El roce lo va parando: se incorpora un poco, todavía con la bota por delante.",
+  C: [-2, -8], W: [-5, -15], N: [-9, -25], cab: [-7, -31], inc: -10, cara: { boca: "o", cigarro: 0 },
+  bL: { h: [-8, -23], c: [-4, -28], m: [0, -33], tipo: "abierta" },
+  bD: { h: [-10, -23], c: [-15, -17], m: [-17, -10], tipo: "abierta" },
+  pL: pz([-1, -8], [20, -4], [24, -7]),
+  efectos: (g) => polvo(g, q(24, 0), 1, 2),
+});
+// sentado con las piernas estiradas y las manos detrás (la sentada de rodillas arriba, de lado, parecía de pie)
+const RES_SENTADO: PoseC = {
+  nombre: "Resbalón: sentado", texto: "Acaba sentado en el suelo con las piernas estiradas y las manos apoyadas detrás, sorprendido de haber llegado tan lejos.",
+  C: [-2, -6], W: [-4, -13], N: [-6, -24], cab: [-4, -30], inc: 5, ala: 0.2, cara: { boca: "o", cigarro: 30 },
+  bL: { h: [-5, -22], c: [-9, -14], m: [-11, -6], tipo: "abierta" },
+  bD: { h: [-7, -22], c: [-12, -14], m: [-15, -6], tipo: "abierta" },
+  pL: pz([0, -6], [20, -3], [24, -7]), pD: pz([-2, -6], [17, -2], [21, -5]),
+  poncho: { frente: 0.6, lado: [1, 2] },
+};
 const TRO_SE_LEVANTA: PoseC = con(RODILLA, { nombre: "Tropezón: se levanta", texto: "Se levanta sacudiéndose, como si nada.", cara: { boca: "dientes", cigarro: 20 } });
 
 /* «¡Cúbreme!»: señala al frente y retrocede mientras uno de su banda se pone delante (el señuelo lo dibuja el kit de arte) */
@@ -1029,6 +1066,7 @@ const GOLPES_KIT: Partial<Record<IdGolpe, Clave[]>> = {
   esp_arriba: [[0, ZAN_ARMA], [4, ZAN_SALTA], [20, INDEFENSO_A]],
   esp_abajo: [[0, POSTURA], [2, CUBREME], [22, mezclaC(CUBREME, POSTURA, 0.5)], [27, POSTURA]],
   esp_k_recarga: [[0, REC_BAJA], [8, REC_TENSA], [20, REC_METE], [34, REC_LISTA], [38, POSTURA]],
+  esp_k_resbalon: [[0, mezclaC(ARRANCA, RES_SE_TIRA, 0.5)], [3, RES_SE_TIRA], [7, RES_DESLIZA], [15, RES_FRENA], [21, RES_SENTADO], [30, RODILLA], [36, ASIENTA]],
   esp_k_tropezon: [[0, TRO_CORRE], [8, TRO_TROPIEZA], [12, TRO_CAE], [18, TRO_TIRADO], [40, TRO_SE_LEVANTA], [48, ASIENTA]],
   esp_k_cefiro: [[0, CEF_ARMA], [3, CEF_CRUZA], [14, CEF_FRENA], [24, ASIENTA]],
   esp_k_enfundar: [[0, POSTURA], [3, ENFUNDA], [6, ECHA_MANO]],
@@ -1315,7 +1353,7 @@ export const POSES_CASSIUS: Record<string, PoseC[]> = {
   "Bordes y partida": [COLGADO_A, COLGADO_B, TREPA, ENTRA_SILBA, ENTRA_SALUDA, VIC_CUENTA, VIC_PRESUME, DERROTA_MUERTO, DERROTA_MIRA],
   "Golpes de suelo": [BOF_ARMA, BOF_IMPULSO, BOF_DA, BOF_REBOTA, BOF_RECUPERA, PAT_ARMA, PAT_DA, PAT_TAMBALEA, CUL_SACA, CUL_ALZA, CUL_DA, CUL_PASA, CUL_GUARDA, PIS_ALZA, PIS_DA, TIE_ARMA, TIE_DA, BAR_ARMA, BAR_DA, BAR_SENTADO, MANO_ARMA, MANO_DA, MANO_DA_B, SOM_QUITA, SOM_ATRAS, SOM_DA, SOM_SIGUE, SOM_PONE, ARR_APUNTA, ARR_DISPARA, EMP_ARMA, EMP_DA],
   "Aéreos": [AN_RECOGE, AN_PATA_A, AN_PATA_B, AN_SUELTA, AL_RODILLA, AL_PATADA, MOL_ATRAS, MOL_ARRIBA, MOL_DELANTE, MOL_ABAJO, PAT_AIRE_ARMA, PAT_AIRE_DA, PAT_AIRE_SIGUE, PUNTAPIE, CUL_AIRE_ALZA, CUL_AIRE_DA, CUL_AIRE_SIGUE, COZ_MIRA, COZ, COZ_SIGUE, TALONAZO, CUL_ATRAS_ARMA, CUL_ATRAS, AIRE_SOM_QUITA, AIRE_SOMBRERO, AIRE_SOM_PONE, AIRE_MANO, AIRE_CULATA_ARMA, AIRE_CULATA_ARRIBA, DOS_BOTAS_ARMA, DOS_BOTAS, DOS_BOTAS_SIGUE, AIRE_PISA_ARMA, AIRE_PISA, PICADO, PICADO_SIGUE],
-  "Especiales": [MARCA_ATRAS, MARCA_LANZA, VUELO_APUNTA, VUELO_DISPARA, ZAN_ARMA, ZAN_SALTA, CEF_ARMA, CEF_CRUZA, TRO_CORRE, TRO_TROPIEZA, TRO_CAE, TRO_TIRADO, CUBREME, BUR_GIRA, SP_ALZA, SP_APUNTA, SP_DISPARA],
+  "Especiales": [MARCA_ATRAS, MARCA_LANZA, VUELO_APUNTA, VUELO_DISPARA, ZAN_ARMA, ZAN_SALTA, CEF_ARMA, CEF_CRUZA, RES_SE_TIRA, RES_DESLIZA, RES_FRENA, RES_SENTADO, TRO_CORRE, TRO_TROPIEZA, TRO_CAE, TRO_TIRADO, CUBREME, BUR_GIRA, SP_ALZA, SP_APUNTA, SP_DISPARA],
   "Postura": [POSTURA, POSTURA_NERVIOSA, CARGA, DISPARO, PRESUME, REC_BAJA, REC_TENSA, REC_METE, APUNTA_CALMA, CLIC, CAE_RESBALA, CAE_MALABAR, CAE_RECOGE],
   "Agarres": [AGA_ALCANZA, AGA_FALLA, SUJETA, LAN_ATRAS_TIRA, LAN_ATRAS_HUYE, LAN_ARRIBA, QUEMA_SACA, QUEMA_DISPARA],
 };

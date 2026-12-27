@@ -28,10 +28,10 @@ export const CASSIUS_BASE: DefPersonaje = {
   movimientos: [
     { pasos: "4,1,2,3,6", golpe: "esp_k_cefiro" },                 // media luna hacia delante: cruzar al rival
     { pasos: "2,1,4,7", golpe: "esp_arriba" },                     // ↓↙←↖: Zancada, huir hacia atrás y arriba
-    { pasos: "2,3,6", golpe: "esp_k_tropezon" },                   // ↓↘→: lanzarse (y tropezar)
     { pasos: "2,1,4", golpe: "esp_lado" },                         // ↓↙←: echar mano a la funda (en el aire, disparo al vuelo)
     { pasos: "1|2|3|5|6|7|8|9,4,6", golpe: "esp_neutral", ventana: 12 },   // ←→ con el atrás tocado, no mantenido: la marca
     { pasos: "1|2|3,4|5|6|7|8|9,1|2|3", golpe: "esp_abajo" },      // ↓·↓: recargar (en la postura, «¡Cúbreme!»)
+    { pasos: "2,3,6", golpe: "definitiva" },                       // ↓↘→ solo para «Sin Perdón» (con Medio y Fuerte): el tropezón es Fuerte corriendo
   ],
   golpes: {
     // ---- sin la ballesta: los de alguien que no sabe pelear ----
@@ -70,6 +70,8 @@ export const CASSIUS_BASE: DefPersonaje = {
     esp_arriba: { total: 28, indefenso: true, impulsos: [{ t: 4, vx: -3.6, vy: -9.4 }], cajas: [] },  // Zancada: hacia atrás y arriba
     esp_abajo: { total: 30, impulsos: [{ t: 3, vx: -3 }], cajas: [] },                               // «¡Cúbreme!» (en la postura)
     esp_k_recarga: { total: 162, cajas: [] },                                                        // recargar: un virote cada 30 ticks desde el 8; termina con el cargador lleno o al pulsar otra cosa
+    // corriendo (27-dic-2026, el usuario): Medio es el resbalón y Fuerte el tropezón, que antes era ↓↘→ (sim/kits.ts, CASSIUS.normal)
+    esp_k_resbalon: { total: 40, sinFriccion: true, impulsos: [{ t: 1, vx: 4.6 }, { t: 6, vx: 5.4 }, { t: 15, vx: 1.4 }, { t: 21, vx: 0 }], cajas: [c(6, -14, 26, 14, 7, 14, 7, 70, 6, 0.45)] },   // en plancha con la bota por delante, a ras de suelo
     esp_k_tropezon: { total: 54, sinFriccion: true, impulsos: [{ t: 20, vx: 0 }], cajas: [c(0, -30, 30, 28, 12, 17, 8, 30, 6.5, 0.5)] },
     esp_k_cefiro: { total: 30, sinFriccion: true, invulnerable: [3, 13], impulsos: [{ t: 3, vx: 9 }, { t: 13, vx: 0.5 }], cajas: [] },
     // la postura de tiro
