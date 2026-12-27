@@ -138,3 +138,59 @@ Tras la evaluación del PDF, la regla de movimiento quedó así: **Darian no mue
    - en la entrada, la espada llega antes que él y la levanta con esfuerzo;
    - en la victoria, Desgarro inspecciona el escenario mientras él no se mueve;
    - en la derrota, el muñón sigue retorciéndose por el suelo y la espada intenta levantarse sola cada poco.
+
+## 6. Segunda revisión: cada animación por separado (27-dic-2026)
+
+Cada golpe, reacción y transición se revisó tick a tick con escenas locales (`app/src/brawl-visor/escena.ts` y `tira.ts`, que dibujan también la capa de efectos) y en grabaciones del juego. La medida principal pasó a ser **cuánto salta la punta de Desgarro de un tick al siguiente** (`medir.ts`): con una hoja de 44 px, contar píxeles cambiados no distingue un giro suave de un tirón.
+
+**Reglas nuevas:**
+- **Entre dos claves el movimiento se reparte por todo el hueco.** En los tramos largos la curva es suave y en los cortos casi lineal. Antes se aguantaba la pose y el camino se recorría en los últimos 3 o 4 fotogramas.
+- **El camino angular importa.** La mezcla toma el giro más corto; si un tajo tiene que pasar por encima y el camino corto pasa por debajo, va una clave intermedia. Pasaba en el aéreo adelante y en Lanzar abajo. `caminos.ts` lista los giros de más de 120°, para revisarlos.
+- **Agachado, la hoja no puede apuntar hacia abajo** más de unos 30° sin hundirse en el suelo. Cuando pasa de atrás a delante a ras de suelo, se dibuja de frente y acortada (`largo` de la espada, que ahora se mezcla).
+- **El tumbado gira alrededor de un punto a 9 px del suelo** (render/pelea.ts). La pose va casi centrada, no desplazada 27 px.
+- **Los ciclos de andar y correr salen de la zancada.** Correr iba al doble de rápido que el cuerpo.
+
+**Salto máximo de la punta por tick:**
+
+| Golpe | Antes | Después |
+|---|---|---|
+| Fuerte abajo | 70 px | 39 (de frente y acortada; la medida exagera) |
+| Fuerte | 65 px | 33 |
+| Medio (corte doble) | 62 px | 29 |
+| Golpe Cauterizante | 51 px | 33 |
+| Aéreo adelante | 44 px | 35 |
+
+**Cambio de juego:** las cajas del Fuerte abajo pasan de los ticks 15-17 y 17-19 a 17-19 y 21-23. Con media vuelta del molinete en 2 ticks no había forma de que no saltara, y se pidió expresamente que no fuera tan rápido. Sale 2 ticks más tarde.
+
+**Lo demás que se rehizo:**
+- **Desplazamiento:**
+  - arranque con esfuerzo;
+  - retroceso con el ciclo al revés;
+  - giro arrastrando la espada a ras de suelo y tambaleo al salir;
+  - carrera cojeando, con el muñón tirando del aire;
+  - frenazo en el que la espada se adelanta y él se echa atrás;
+  - el cuerpo responde a la inercia de la espada.
+- **Reacciones:** el impacto se sostiene durante la pausa. Luego viene el peso de la espada, que le hace dar un paso atrás, y se recompone encorvado. El golpe flojo tiene un respingo de verdad. Los umbrales están ajustados a su peso: Duro le deja pocos ticks de aturdimiento.
+- **Calor de Desgarro:** es un estado del luchador. Se conserva si le interrumpen o cambia de animación y se enfría desde la punta. Lleva ondas de calor, brasas y humo.
+- **Ojo de Desgarro:** la pupila tiene dirección (`mira`). En la burla sigue al diente; en la victoria, el escenario.
+- **Muñón:** el cuerpo compensa, aguanta el tirón y recupera el equilibrio en el Diente, el Zarpazo, «Sujétalo», el agarre y el aéreo atrás.
+- **Aéreos:** cada uno tiene su silueta:
+  - neutro: una bola que da una vuelta entera;
+  - adelante: un picado;
+  - atrás: una V;
+  - arriba: estirado y vertical;
+  - abajo: las piernas abiertas.
+- **Inercia vertical:** subiendo, la espada cuelga; cayendo, flota. Nunca toca la hoja mientras sus cajas están activas: la inercia actúa en la preparación y la recuperación.
+- **Golpes de suelo revisados uno a uno:**
+  - Ligero: una clave por encima, sin cruzar la cara.
+  - Medio: el segundo tajo sube por delante.
+  - Fuerte: claves según sus tres cajas.
+  - Ligero abajo: una estocada.
+  - Medio y Fuerte abajo: la hoja de frente al pasar.
+  - Ligero arriba: por delante de la cara.
+  - Antiaéreo: carga a ras de suelo.
+  - Medio arriba y Embestida: se conservan, estaban bien.
+- **Entrada, victoria y derrota:**
+  - entra andando de verdad;
+  - en la victoria la hoja ya no se sale del dibujo y mira a los lados;
+  - en la derrota, el muñón se retuerce por el suelo y la espada intenta levantarse.

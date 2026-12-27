@@ -363,7 +363,7 @@ export function piernaDarian(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V
    los poros; una vena roja que sube por el surco y se ramifica hacia el filo; el ojo cerca de la empuñadura (abierto,
    entornado o cerrado); y los dientes que le crecen en el filo (dientes, 0 a 4; donde aún no ha salido uno, la encía
    roja). late: el latido (0-1): la hoja se hincha y la vena engorda. Devuelve la punta y el centro del filo. */
-export interface OpcionesDesgarro { dientes?: number; ojo?: number; late?: number; largo?: number; rojo?: number }
+export interface OpcionesDesgarro { dientes?: number; ojo?: number; late?: number; largo?: number; rojo?: number; mira?: number }   // mira: hacia dónde mira el ojo (grados, como ang)
 export function desgarro(g: CanvasRenderingContext2D, m: V, ang: number, o: OpcionesDesgarro = {}): { punta: V; filo: V } {
   // n apunta al lomo: el filo (n negativo) va por delante en el tajo, que gira en el sentido de las agujas del reloj
   const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [d[1], -d[0]];
@@ -423,9 +423,12 @@ export function desgarro(g: CanvasRenderingContext2D, m: V, ang: number, o: Opci
   if (ojo > 0.15) {
     const h = 1.6 * ojo;
     poligono(g, [OE(-2.6, 0), OE(-0.6, h), OE(1.2, h), OE(2.8, 0), OE(1.2, -h), OE(-0.6, -h)], DAR.diente);
-    disco(g, ...OE(0.5, 0), Math.max(0.8, 1.3 * ojo), DAR.ojoD);
-    px(g, OE(0.5, 0), DAR.pupila);
-    if (ojo > 0.6) px(g, OE(0.5, -1), DAR.pupila);
+    // la mirada: el iris y la pupila se corren hacia donde mira (a lo largo del ojo, sobre todo; poco hacia arriba y abajo)
+    let ia = 0.5, ib = 0;
+    if (o.mira != null) { const r = (o.mira * Math.PI) / 180, w: V = [Math.cos(r), Math.sin(r)]; ia = 0.5 + (w[0] * d[0] + w[1] * d[1]) * 1.3; ib = (w[0] * n[0] + w[1] * n[1]) * Math.max(0, h - 1.1); }
+    disco(g, ...OE(ia, ib), Math.max(0.8, 1.3 * ojo), DAR.ojoD);
+    px(g, OE(ia, ib), DAR.pupila);
+    if (ojo > 0.6) px(g, OE(ia, ib - 1), DAR.pupila);
   } else linea(g, ...OE(-2.6, 0), ...OE(2.8, 0), DAR.venaDS, 1);
   // los dientes del filo: hasta cuatro; donde aún no ha salido uno, la encía
   const nd = Math.max(0, Math.min(4, Math.round(o.dientes ?? 0)));

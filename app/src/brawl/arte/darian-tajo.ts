@@ -93,7 +93,9 @@ export function mezclaD(a: PoseD, b: PoseD, k: number, nombre = `${a.nombre} →
     munon: { largo: mn(a.munon.largo, b.munon.largo, k), hacia: mv(a.munon.hacia, b.munon.hacia, k), ondula: mn(a.munon.ondula ?? 0, b.munon.ondula ?? 0, k) },
     pL: mp(a.pL, b.pL, k), pD: mp(a.pD, b.pD, k),
     capa: mv(a.capa ?? [0, 0], b.capa ?? [0, 0], k), faldon: mv(a.faldon ?? [0, 0], b.faldon ?? [0, 0], k), pelo: mv(a.pelo ?? [0, 0], b.pelo ?? [0, 0], k),
-    espada: { dientes: c.espada?.dientes, ojo: mn(a.espada?.ojo ?? 1, b.espada?.ojo ?? 1, k), late: mn(a.espada?.late ?? 0, b.espada?.late ?? 0, k), rojo: c.espada?.rojo },
+    espada: { dientes: c.espada?.dientes, ojo: mn(a.espada?.ojo ?? 1, b.espada?.ojo ?? 1, k), late: mn(a.espada?.late ?? 0, b.espada?.late ?? 0, k), rojo: c.espada?.rojo,
+      largo: a.espada?.largo != null || b.espada?.largo != null ? mn(a.espada?.largo ?? 40, b.espada?.largo ?? 40, k) : undefined,
+      mira: a.espada?.mira != null && b.espada?.mira != null ? mAng(a.espada.mira, b.espada.mira, k) : c.espada?.mira },
   };
 }
 

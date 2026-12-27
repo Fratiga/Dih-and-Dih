@@ -50,7 +50,7 @@ export const DARIAN_BASE: DefPersonaje = {
     ligero_abajo: { total: 20, tipo: "cortante", cajas: [c(10, -14, 32, 10, 6, 8, 4, 20, 4, 0.2)] },                     // la punta a ras del suelo
     medio_abajo: { total: 32, tipo: "cortante", cajas: [c(6, -16, 46, 16, 10, 13, 8, 25, 6.5, 0.5)] },                  // barrido bajo con la hoja
     // molinete bajo: Desgarro da la vuelta entera a ras de suelo, por delante y por detrás
-    fuerte_abajo: { total: 50, carga: { t: 12, max: 60 }, tipo: "cortante", cajas: [c(8, -18, 42, 18, 15, 17, 15, 30, 8.5, 1.0), c(-46, -18, 42, 18, 17, 19, 15, 150, 8.5, 1.0)] },
+    fuerte_abajo: { total: 50, carga: { t: 12, max: 60 }, tipo: "cortante", cajas: [c(8, -18, 42, 18, 17, 19, 15, 30, 8.5, 1.0), c(-46, -18, 42, 18, 21, 23, 15, 150, 8.5, 1.0)] },
     ligero_arriba: { total: 20, tipo: "cortante", cajas: [c(-2, -92, 22, 34, 6, 9, 4, 88, 4.5, 0.25)] },                 // la punta hacia arriba
     // arco por encima: de delante a detrás de la cabeza
     medio_arriba: { total: 32, tipo: "cortante", cajas: [c(10, -72, 26, 28, 10, 10, 9, 92, 6.5, 0.5), c(-14, -100, 38, 30, 11, 13, 9, 92, 6.5, 0.5), c(-32, -78, 22, 26, 13, 14, 9, 92, 6.5, 0.5)] },
