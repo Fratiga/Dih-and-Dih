@@ -56,7 +56,7 @@ export const DARIAN_BASE: DefPersonaje = {
     // arco por encima: de delante a detrás de la cabeza
     medio_arriba: { total: 32, tipo: "cortante", cajas: [c(14, -93, 34, 38, 10, 10, 9, 92, 6.5, 0.5), c(-52, -110, 84, 47, 11, 13, 9, 92, 6.5, 0.5), c(-54, -91, 33, 33, 13, 14, 9, 92, 6.5, 0.5)] },
     // antiaéreo: la hoja sube de abajo delante hasta lo alto
-    antiaereo: { total: 50, carga: { t: 11, max: 60 }, tipo: "cortante", cajas: [c(12, -102, 40, 56, 14, 15, 15, 85, 8, 1.0), c(4, -112, 23, 37, 16, 19, 15, 85, 8, 1.0)] },
+    antiaereo: { total: 50, carga: { t: 11, max: 60 }, tipo: "cortante", cajas: [c(8, -106, 45, 60, 14, 15, 15, 85, 8, 1.0), c(-5, -119, 27, 41, 16, 19, 15, 85, 8, 1.0)] },
     // corriendo: embiste con el hombro de la hombrera
     carrera: { total: 38, sinFriccion: true, impulsos: [{ t: 1, vx: 4 }, { t: 16, vx: 0.5 }], cajas: [c(2, -53, 39, 29, 6, 14, 9, 35, 6.5, 0.5)] },
     // corriendo con Medio, «Arrastre»: arrastra a Desgarro por detrás rayando el suelo y la saca de abajo arriba por delante; lanza hacia arriba

@@ -567,7 +567,7 @@ const AA_CARGA = Pd("Antiaéreo: carga", "Aprieta, con la espada a ras de suelo 
 const AA_SUBE = DD("Antiaéreo: sube", "Se estira de golpe y la hoja sube por delante.", {
   C: [1, -30], lean: 4, inc: -6, cara: { ojos: "abiertos" }, m: [10, -48], ang: -55, pD: [[-6, 0], [-1, 0]], pL: [[7, 0], [12, 0]], espada: { ojo: 1 }, efectos: estela([-3, -50], 50, 50, -55),
 });
-const AA_ALTO = Pd("Antiaéreo: arriba", "La hoja llega a lo alto, recta, y él queda estirado de puntillas.", AA_SUBE, { m: [8, -64], ang: -90, brazoDetras: true, efectos: estela([-3, -50], 52, -55, -92) });
+const AA_ALTO = Pd("Antiaéreo: arriba", "La hoja llega a lo alto, recta, y él queda estirado de puntillas; el brazo sube por la nuca, por delante de la cabeza.", AA_SUBE, { m: [-1, -71], ang: -88, efectos: estela([-3, -50], 52, -55, -92) });
 const AA_SIGUE = Pd("Antiaéreo: sigue", "Baja la espada despacio, pesada.", GUARDIA, { lean: 2, m: [6, -46], ang: -40 });
 // Corriendo: la embestida con el hombro de la hombrera
 const CA_EMBISTE = DD("Embestida", "Embiste con el hombro de la hombrera por delante, agachado, con Desgarro atrás.", {
