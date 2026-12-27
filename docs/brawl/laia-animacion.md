@@ -147,9 +147,50 @@ El arma es siempre la daga al revés, en la mano lejana; la mano cercana queda l
 - La melena se metía por el suelo en las poses bajas. Ahora no pasa del suelo.
 - Al alzar el brazo cercano (subir, la honda, apartarse el pelo, la victoria y Forma ajena), pasaba por delante de la cara. Ahora va por detrás de la cabeza.
 
-**Pendiente:**
-- dibujos propios para los aéreos de Ligero y Fuerte;
-- el dibujo de Forma ajena con la forma del rival;
-- que la burla imite al rival, como proponía el kit;
-- la melena del tumbado, que queda como un bulto junto a la cabeza.
+**Segundo repaso (25-dic-2026):**
+- **Aéreos de Ligero:** dibujos propios, golpes cortos y secos sin preparación (tajo rápido, pinchazo, talonazo, corte arriba y pinchazo abajo).
+- **Aéreos de Fuerte:** saca el estoque, el arma de sus golpes Fuertes. Giro con el estoque (una vuelta más lenta y más ancha), estocada aérea, tajo atrás, estocada arriba y estocada abajo. Lo envaina antes de aterrizar.
+- **Forma ajena:** se dibuja con el arte del rival. La burla también: imita la del rival más cercano con su aspecto.
+- **Brazo alzado:** al apartarse el pelo, al subir, con la honda y en la victoria, el brazo cercano pasaba por delante de la cara. Ahora sube con el codo hacia atrás, por detrás de la cabeza.
+- **Melena:**
+  - en las poses bajas termina antes del suelo (la punta se aplastaba contra él y se veía una barra amarilla);
+  - tumbada, se extiende por el suelo alrededor de la cabeza.
+- **Rayas de velocidad del estoque:** van detrás del cuerpo, no alrededor de la hoja (parecían tres garras).
 
+- **Envainar:** el estoque ya no desaparece de golpe. Entra en la vaina en dos fotogramas: primero medio metido, siguiendo la línea de la vaina, y después solo con la empuñadura en la boca. La mano y la hoja se colocan solas en la boca de la vaina (`envainando` en `laia-estocada.ts`). Va en la estocada a fondo, al desenvainar hacia arriba, en la estocada al cielo, en la definitiva y en los aéreos de Fuerte.
+- **Ojos de cambiante con Forma ajena:** con Torvrena, ojos negros enteros; con Hooey, círculos negros en lugar de espirales; con Cassius, nada, porque sus ojos nunca se ven.
+
+**Tercer repaso (25-dic-2026).** El usuario dijo «demasiado agresivamente de perfil, se ve raro en ciertas poses y ataques», y que mirara hacia dónde se doblan las rodillas.
+- **Rodillas:** la regla vieja doblaba la pierna de atrás hacia atrás, como la pata de un pájaro, en las 48 poses que lo pedían. Ahora la rodilla apunta siempre hacia donde apuntan los dedos del pie (`pz` en `laia-estocada.ts`). `node tools/brawl-rodillas-laia.ts` revisa las 292 piernas de todas las poses.
+- **Vista de 3/4:** las poses tenían los dos hombros casi en el mismo punto, y las caderas también. Al pintar se separan: el hombro cercano hacia la espalda, el lejano hacia el pecho, y las caderas algo menos (`enTresCuartos`). Con la mano por encima del hombro se separan menos.
+- **Cara:** casi de frente y centrada en la cabeza, como en las referencias. El flequillo tapa el ojo de atrás y el ojo visible queda cerca del centro, con un toque de nariz. Un mechón cae por delante del hombro.
+- **Torso:** más ancho y de pecho, con el chaleco en el centro, el costado en sombra estrecho y el cuello de piel más ancho. La melena de atrás va menos echada hacia atrás.
+- **Brazo cercano alzado por delante de la cabeza:** se pinta detrás de la cabeza, para que no tape la cara (desenvainar arriba, la estocada al cielo, la estocada arriba en el aire). Con la mano en la nuca, al apartarse el pelo, sigue por encima.
+
+**Cuarto repaso (25-dic-2026).** El usuario dijo «se ve algo raro en partes su pelo, y su cara también». Revisado a tamaño real, ampliado ×15:
+- **Agujero en la mejilla:** entre el borde de la cara y el mechón de delante quedaba un hueco de un píxel, y el contorno lo rellenaba de negro. Ahora el mechón se monta sobre el borde de la cara y sigue la mandíbula.
+- **Boca:** era larga y estaba a la altura de la nariz, así que se leía como un bigote. Ahora es corta y está más abajo.
+- **Píxeles sueltos de piel:** asomaban por detrás del flequillo. El flequillo llega ahora hasta el borde de atrás de la cara.
+- **Melena:** era un bloque liso de borde recto. Ahora son tres mechones con su onda y su ancho sobre un fondo en sombra, juntos en la cinta y abiertos en la punta.
+- **Mechón de delante:** más corto y curvado; ya no es una raya recta sobre el pecho.
+
+**Quinto repaso (25-dic-2026).** El usuario dijo «se sigue viendo raro su pelo y su cara, tal vez la forma de la cabeza no me convence». Comparada con Torvrena a la misma escala, la cabeza medía unos 18 px de ancho con el pelo y la cara visible solo 5 o 6, metida entre el flequillo, la melena y el mechón. Cabeza nueva:
+- la cara es ancha y alta, con la barbilla marcada, y el pelo es fino alrededor;
+- se ven los dos ojos;
+- el flequillo va de lado: cruza la frente en diagonal y tapa solo la parte de arriba del ojo de atrás;
+- el mechón de delante es fino y sigue la mandíbula;
+- la melena es más estrecha arriba, para encajar con la cabeza.
+
+**Sexto repaso: la cabeza en píxeles (25 y 26-dic-2026).** El usuario descartó todas las cabezas hechas con polígonos: la cara no tenía una perspectiva coherente y el flequillo parecía puesto encima. La cabeza es ahora un mapa de píxeles completo, con cráneo, cara, facciones y pelo como una sola pieza (`laia-cabezas-mapas.ts`, pintado por `laia-cabezas.ts`).
+- **De dónde sale:** de la referencia 4 del usuario, en 3/4 y reflejada para mirar a la derecha. Se ven la oreja y el ojo negro junto a ella, el flequillo tapa el ojo lejano y caen cortinas de pelo a los dos lados.
+- **Recta:** reducir el dibujo tal cual dejaba la cabeza agachada, como en la referencia, y el usuario la vio «muy chueca». El mapa va derecho, con el cráneo centrado sobre la cara.
+- **Sin giros pequeños:** el juego ya no gira la cabeza con las inclinaciones de 4 a 20° de las poses, porque girar pixel art unos grados lo deforma. Solo gira a partir de 35°: tumbado, caídas y saltos mortales.
+- **Ojos:** el ojo visible es un óvalo negro de 3×3 con el brillo arriba. El usuario lo pidió algo más grande y dijo «así se parece más».
+- **Melena colgado del borde:** el tope de largo usaba el suelo del escenario, y colgada la melena salía de lado como una coleta. Ahora usa los pies cuando quedan por debajo.
+
+**Séptimo repaso: dirección «frío y calculador» (26-dic-2026).** Laia es hombre. El usuario pegó una revisión que pedía identidad de actuación y eligió «frío y calculador». Todo está en `docs/brawl/laia-direccion.md`:
+- la cabeza quieta, la daga escondida y la mano libre a la espalda;
+- erguido y estrecho, con golpes secos;
+- la forma verdadera de cambiante según el dibujo del creador: pelo blanco corto y ojos negros grandes.
+
+La entrada, la victoria y la derrota salían como guardia por la caché del dibujo, y el mismo fallo lo tenían Cassius y Hooey en `arte/indice.ts`. Las rodillas se doblan ahora siempre hacia delante.

@@ -1,0 +1,87 @@
+# Laia: dirección de actuación «frío y calculador»
+
+Propuesta del 26-dic-2026, aprobada y aplicada al repertorio ese mismo día («Aplica la dirección a todo el repertorio»). Laia es hombre (él). El 26-dic-2026 el usuario eligió «frío y calculador» como su actitud dominante en una pelea. Las otras opciones eran jugar con el rival, teatral y cruel.
+
+Las poses clave de la propuesta siguen en `app/src/brawl/arte/laia-direccion.ts`, y el visor las guarda en `NOMBRE-direccion.png`. Las del juego están en `laia-repertorio.ts`.
+
+## Las reglas
+
+1. **La cabeza es el punto fijo.** No cabecea al andar ni al correr, y al girarse se gira primero. Toda la calma del personaje se lee ahí.
+2. **La daga va escondida.** La lleva al revés, con la hoja tendida a lo largo del antebrazo, junto al muslo. El rival no la ve hasta que corta. La guardia de ahora la pone delante del pecho, como cualquier luchador.
+3. **La mano libre va a la espalda.** Pelea con una mano. La otra solo sale para robar, agarrar, la honda o la cara.
+4. **Erguido y estrecho.** Tiene los pies juntos y casi nunca se agazapa. Es una columna fina con el abrigo, lo contrario de la guardia ancha de Torvrena, y se reconoce sin verle la cara.
+5. **Quietud y golpe seco.** Cada golpe sale de la quietud, sin preparación, por el camino más corto, y para en seco. No hay florituras ni vuelve a la guardia con rebote.
+6. **La melena y el abrigo enseñan la velocidad.** El cuerpo para en seco y el pelo sigue, y después cae. No se mueven solos.
+7. **Su cara es su compostura.** Es un cambiante, y cuando pierde el control de la cara, en un golpe fuerte o en la derrota, se le escapa la forma verdadera durante un par de fotogramas. Es tal como la dibujó su creador: otra cabeza, con el pelo blanco muy corto y sin melena, los dos ojos negros grandes, casi sin nariz, la boca pequeña y la piel marfil con un poco de lila bajo los ojos (mapa «verdadera» en `laia-cabezas-mapas.ts`). En la entrada se pone la cara delante del rival. Es lo único que nunca tiene otro personaje.
+8. **Solo hay un golpe de cuerpo entero:** la estocada a fondo con el estoque. Por eso pesa.
+
+## Cómo se ve en cada momento
+
+| Momento | Ahora | Propuesta |
+|---|---|---|
+| Reposo | Agazapado, daga delante del pecho, juega con ella | **Quieto**: erguido, mano a la espalda, daga escondida. Solo mira. Una variación: sube la daga a los ojos y pasa el pulgar por el filo, mirando al rival por encima |
+| Andar | Agazapado y sigiloso | **Paso medido**, estrecho, sin bote, mano a la espalda |
+| Correr | Inclinado, convencional | **Se desliza bajo**, cabeza firme al frente, daga atrás pegada al brazo, melena estirada |
+| Girar | Pivote de frente | Gira la cabeza primero y el cuerpo después; la melena y el abrigo acaban el giro |
+| Ligero | Prepara y extiende el brazo | **Tajo** desde el muslo, sin preparación, para en seco; la otra mano no sale de la espalda |
+| Fuerte | Estocada a fondo | Se queda: es el único golpe que compromete el cuerpo |
+| Especial | Lee las intenciones (mira fijo) | **El cebo**: abre la guardia a propósito, brazos caídos y la daga colgando de dos dedos. Parece un error y es una trampa |
+| Reacción | La cabeza se va atrás | Los pies no se mueven; **un instante sin cara** (forma verdadera: pelo blanco corto, ojos negros grandes), y **se recompone** limpiándose la mejilla |
+| Entrada | Sale agazapado de la sombra | Ya estaba ahí, sin cara; **se pasa la mano y se pone la de Laia** |
+| Victoria | Hace girar la daga | **La bolsa**: no celebra; sopesa la bolsa que le ha robado al rival, sin mirarlo, y se la guarda |
+| Derrota | Sentado, abrazado a las rodillas | **Pierde la cara**: de rodillas, tapándose la cara; ya no sostiene la cara de Laia: se queda con su forma verdadera y se mira la mano |
+
+## Qué se conserva
+
+- La estocada a fondo, que es su animación de referencia.
+- «Por la espalda» y Forma ajena: encajan con la dirección, porque es el engaño de alguien que calcula.
+- La burla que imita al rival, pero hecha con la cara seria: copia la burla del otro sin gracia, como quien demuestra que puede.
+
+## Rodillas
+
+El 26-dic-2026 el usuario vio rodillas dobladas hacia atrás en la propuesta: la pierna de atrás al correr y la rodilla apoyada en la derrota. La regla de `pz` era «la rodilla hacia los dedos del pie», y con el pie de puntillas hacia atrás doblaba la rodilla al revés. Ahora la rodilla va siempre en el lado de delante de la línea cadera-tobillo. Con esta regla no cambia ninguna pose del repertorio actual; solo las de la propuesta. Se comprueba con `node tools/brawl-rodillas-laia.ts`, que también revisa las poses de la propuesta.
+
+## Qué se aplicó (26-dic-2026)
+
+- **Guardia y reposo:** la guardia es la pose «quieto». El reposo, de 360 fotogramas, está casi todo quieto, con una respiración lenta. Comprueba el filo una vez y cambia el peso otra. Ya no hace girar la daga ni se aparta el pelo.
+- **Andar:** sin bote, mano a la espalda, daga escondida y paso de 3 px de alto.
+- **Correr:** bajo, con la cabeza firme y un bote de 1 px como mucho. El brazo libre va recogido, la daga atrás contra el brazo y la melena estirada.
+- **Arranque:** la cabeza no se mueve.
+- **Agachado, cumbre del salto y envainar:** la daga va escondida.
+- **Golpes de suelo:**
+  - el Ligero es el tajo desde el muslo, sin preparación, que para en seco y vuelve a esconderse;
+  - el Medio da la vuelta a la daga junto al muslo, sin levantarla;
+  - en los golpes con la daga, la mano libre se queda a la espalda;
+  - la preparación de los golpes bajos y del de arriba mantiene la daga escondida.
+- **Burla:** limpia la hoja entre dos dedos con los ojos cerrados, sin mirar al rival. Antes lanzaba la daga al aire.
+- **Lee las intenciones:** es el cebo. Si el rival pica, sube la daga de golpe y le señala.
+- **Reacciones:**
+  - un golpe fuerte le hace perder la cara durante 4 fotogramas;
+  - en el KO va con la forma verdadera todo el rato;
+  - al salir del aturdimiento se recompone limpiándose la mejilla, durante 10 fotogramas.
+- **Aéreos:** la melena y el abrigo siguen a cada golpe, en dirección contraria, y lo alcanzan al parar en seco.
+- **Entrada:** ya estaba ahí, sin cara, y se pasa la mano para ponerse la de Laia.
+- **Victoria:** sopesa la bolsa y se la guarda.
+- **Derrota:** cae de rodillas y pierde la cara.
+
+## Segunda pasada: aéreos, agarres y giro (27-dic-2026)
+
+El usuario pidió «Haz los aéreos, los agarres y el giro» y pegó una segunda revisión. De ella se tomó solo lo que toca a esas tres cosas.
+- **Aéreos:** cada uno despliega el cuerpo a su manera; ya no son la cumbre recogida con otro brazo. La preparación tiene una pose propia: se encoge hacia atrás, se hace un ovillo o mira por encima del hombro. Golpea con el cuerpo entero detrás; por ejemplo, la puñalada aérea va estirada como una flecha y la patada atrás con el tronco volcado. Después para en seco con `recupera()`: la melena y el abrigo, que iban al revés del golpe, lo alcanzan. Los de Ligero tienen cada uno su gesto pequeño. Los de Fuerte con estoque estiran las piernas, y el tajo atrás mira por encima del hombro.
+- **Despedido:** pierde el control de la silueta. El tronco se arquea y se retuerce, las piernas van sueltas, los brazos buscan el equilibrio y la melena le cae por delante de la cara.
+- **Agarres:**
+  - la mano sale de la espalda directa al cuello y la daga sigue escondida;
+  - al sujetar le apoya la hoja en el cuello;
+  - lanzar adelante es una patada de empuje sin moverse del sitio;
+  - lanzar atrás mira primero a donde lo va a tirar;
+  - Manos largas roba con la daga en el cuello y sin apartar los ojos;
+  - si falla, mira su mano vacía sin perder la calma.
+- **Transformación (Forma ajena y burla):**
+  - **Al tocarle la cara**, se le borra la suya y asoma la forma verdadera.
+  - **El cuerpo pasa al del rival** por filas, de la cabeza a los pies, mientras la caja se estira de sus proporciones a las del otro. La carne tiembla, más a medio camino, y al final se asienta.
+  - **Cuándo pasa:** dura 12 ticks al tomar la forma y otros 12 al soltarla, y 8 al empezar y al acabar la burla imitada (`pintarMorph` en `laia-arte.ts`).
+- **Giro:** primero frena y vuelve la cabeza hacia atrás (`cabezaAtras`: el mapa de la cabeza reflejado). Después pivota de frente. Por último el cuerpo llega al otro lado, con la melena y el abrigo terminando la vuelta por delante.
+
+## Lo que falta
+
+- Revisar el PDF y el juego a tamaño real y en movimiento.

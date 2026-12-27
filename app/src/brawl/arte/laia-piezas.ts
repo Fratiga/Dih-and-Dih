@@ -7,6 +7,7 @@ import { disco, linea, poligono, rect } from "./pixel.ts";
 import { miembro } from "../cuerpo/dibujo.ts";
 import { curvaSuave, lerp, por, res, sum, uni } from "./torvrena-fuerte.ts";
 import type { V } from "./torvrena-fuerte.ts";
+import { cabezaPixelLaia } from "./laia-cabezas.ts";
 
 /* ---------- Paleta ----------
    Valores separados: el pelo claro y la piel pálida no pueden tener el mismo tono (el pelo, más amarillo y más oscuro en
@@ -136,26 +137,27 @@ export function torsoLaia(g: CanvasRenderingContext2D, N: V, W: V, C: V): void {
   const d1 = uni(res(W, N)), f1: V = [d1[1], -d1[0]], d2 = uni(res(C, W)), f2: V = [d2[1], -d2[0]];
   const T = (p: V, f: V, k: number): V => sum(p, por(f, k));
   // el tronco entero, con el abrigo: hombros anchos, cintura fina
-  poligono(g, [T(N, f1, 6), T(W, f1, 4.8), T(C, f2, 5.2), T(C, f2, -5), T(W, f1, -4.8), T(N, f1, -6.6)], LAI.abrigo);
-  // el costado de atrás, en sombra
-  poligono(g, [T(N, f1, -3), T(W, f1, -2.6), T(C, f2, -2.8), T(C, f2, -5), T(W, f1, -4.8), T(N, f1, -6.6)], LAI.abrigoS);
-  // la abertura: el chaleco entre las dos solapas, más ancho hacia el lado de delante
-  const vest = [T(N, f1, 4), T(W, f1, 3.8), T(C, f2, 4), T(C, f2, -1.6), T(W, f1, -1.4), T(N, f1, -1.4)];
+  // (25-dic-2026, «demasiado de perfil»: casi de pecho, como en las referencias; el chaleco queda en el centro)
+  poligono(g, [T(N, f1, 7.2), T(W, f1, 5.4), T(C, f2, 5.8), T(C, f2, -5.6), T(W, f1, -5.6), T(N, f1, -7.6)], LAI.abrigo);
+  // el costado de atrás, en sombra (estrecho: se ve sobre todo el pecho)
+  poligono(g, [T(N, f1, -5.4), T(W, f1, -4.2), T(C, f2, -4.4), T(C, f2, -5.6), T(W, f1, -5.6), T(N, f1, -7.6)], LAI.abrigoS);
+  // la abertura: el chaleco entre las dos solapas, en el centro del pecho
+  const vest = [T(N, f1, 3.8), T(W, f1, 3.4), T(C, f2, 3.6), T(C, f2, -3), T(W, f1, -2.8), T(N, f1, -3)];
   poligono(g, vest, LAI.chaleco);
-  poligono(g, [T(N, f1, 0.2), T(W, f1, 0), T(C, f2, -0.2), T(C, f2, -1.4), T(W, f1, -1.2), T(N, f1, -1)], LAI.chalecoS);
+  poligono(g, [T(N, f1, -1.6), T(W, f1, -1.6), T(C, f2, -1.8), T(C, f2, -3), T(W, f1, -2.8), T(N, f1, -3)], LAI.chalecoS);
   // los cuadros del chaleco
-  for (const k of [0.35, 0.68]) linea(g, ...lerp(T(N, f1, 3), T(N, f1, -0.6), k), ...lerp(T(C, f2, 3.2), T(C, f2, -1), k), LAI.chalecoL, 1);
-  for (const k of [0.38, 0.7]) { const a = lerp(N, C, k); linea(g, ...sum(a, por(f1, 3.2)), ...sum(a, por(f1, -1)), LAI.chalecoS, 1); }
+  for (const k of [0.3, 0.55, 0.8]) linea(g, ...lerp(T(N, f1, 3), T(N, f1, -2.6), k), ...lerp(T(C, f2, 3), T(C, f2, -2.6), k), LAI.chalecoL, 1);
+  for (const k of [0.38, 0.7]) { const a = lerp(N, C, k); linea(g, ...sum(a, por(f1, 3)), ...sum(a, por(f1, -2.6)), LAI.chalecoS, 1); }
   // la camisa en pico bajo el cuello y la gargantilla
   const cuello = sum(N, por(d1, 0.4));
-  poligono(g, [T(cuello, f1, 2.8), T(lerp(N, W, 0.5), f1, 1.2), T(cuello, f1, -0.4)], LAI.camisa);
-  linea(g, ...T(cuello, f1, 2.6), ...T(cuello, f1, -0.6), LAI.gargantilla, 1);
+  poligono(g, [T(cuello, f1, 2.6), T(lerp(N, W, 0.55), f1, 0.2), T(cuello, f1, -2.2)], LAI.camisa);
+  linea(g, ...T(cuello, f1, 2), ...T(cuello, f1, -1.8), LAI.gargantilla, 1);
   // los bordes de las solapas, con su filo de luz
-  linea(g, ...T(N, f1, 3.6), ...T(C, f2, 3.8), LAI.abrigoL, 1);
-  linea(g, ...T(N, f1, -1.2), ...T(C, f2, -1.6), LAI.abrigoL, 1);
+  linea(g, ...T(N, f1, 3.6), ...T(C, f2, 3.6), LAI.abrigoL, 1);
+  linea(g, ...T(N, f1, -2.8), ...T(C, f2, -3), LAI.abrigoL, 1);
   // el cinturón, por la abertura, con la hebilla
-  linea(g, ...T(C, f2, 3.6), ...T(C, f2, -1.4), LAI.pantalonS, 2);
-  rect(g, Math.round(T(C, f2, 1.6)[0]), Math.round(T(C, f2, 1.6)[1]) - 1, 2, 2, LAI.banda);
+  linea(g, ...T(C, f2, 3.4), ...T(C, f2, -2.8), LAI.pantalonS, 2);
+  rect(g, Math.round(T(C, f2, 0.4)[0]), Math.round(T(C, f2, 0.4)[1]) - 1, 2, 2, LAI.banda);
 }
 
 /* ---------- Abrigo largo ----------
@@ -186,10 +188,10 @@ export function abrigoDelante(g: CanvasRenderingContext2D, N: V, W: V, C: V, vue
 export function cuelloPiel(g: CanvasRenderingContext2D, N: V, inc: number): void {
   const d: V = [Math.cos(inc), Math.sin(inc)];
   const cen = sum(N, por(d, -0.6));
-  const P = (x: number, y: number): V => sum(cen, [x, y]);
+  const P = (x: number, y: number): V => sum(cen, [x * 1.15, y]);
   poligono(g, curvaSuave([P(-7.4, 1.6), P(-6.8, -2.6), P(-3, -4.6), P(1.6, -4), P(5.6, -2), P(6.6, 1), P(5, 4.4), P(3.2, 2.2), P(0, 2.6), P(-3, 3.2), P(-6, 4)], 3), LAI.piel_);
   // mechones sueltos en el borde y sombra por dentro
-  for (const [x, y] of [[-7.6, 0], [-5.6, -3.6], [-1, -4.6], [3.6, -3.2], [6.6, -0.4], [5.6, 3.8]] as V[]) rect(g, Math.round(cen[0] + x), Math.round(cen[1] + y), 1, 1, LAI.pielCL);
+  for (const [x, y] of [[-7.6, 0], [-5.6, -3.6], [-1, -4.6], [3.6, -3.2], [6.6, -0.4], [5.6, 3.8]] as V[]) rect(g, Math.round(cen[0] + x * 1.15), Math.round(cen[1] + y), 1, 1, LAI.pielCL);
   linea(g, ...P(-5.4, 2.8), ...P(-0.6, 1.8), LAI.pielCS, 1);
   linea(g, ...P(1.2, 1.6), ...P(4.2, 3), LAI.pielCS, 1);
   linea(g, ...P(-3.4, -2.2), ...P(-2, 0.4), LAI.pielCS, 1);
@@ -201,49 +203,17 @@ export interface CaraLaia {
   ojo?: "abierto" | "entorna" | "cerrado" | "abierto_mucho";
   boca?: "seria" | "dientes" | "o" | "mueca";
   sudor?: boolean;
+  verdadera?: boolean;   // su forma de cambiante: otra cabeza (pelo blanco corto, ojos negros grandes)
+  atras?: boolean;       // la cabeza vuelta hacia atrás (se pinta reflejada)
 }
 /* Cabeza de tres cuartos mirando hacia delante (+x), como en las referencias. piv: centro de la cara. inc: inclinación
    (radianes, + mira abajo). Se ve un óvalo de cara pálido con el ojo de delante (negro, almendrado, sin iris) y la boca
    pequeña; el flequillo cae de lado y tapa el otro ojo (rehecha el 24-dic-2026: de perfil estricto la cara era una tira
    estrecha con la barbilla en pico, partida por el flequillo). La melena larga va aparte (melenaLaia). */
+/* La cabeza: desde el 25-dic-2026 es un mapa de píxeles dibujado a mano (arte/laia-cabezas.ts). Las cabezas hechas con
+   polígonos se descartaron: la cara no tenía una perspectiva coherente y el flequillo parecía puesto encima. */
 export function cabezaLaia(g: CanvasRenderingContext2D, piv: V, inc: number, cara: CaraLaia = {}): void {
-  const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
-  const P = (a: number, b: number): V => sum(sum(piv, por(d, a)), por(u, b));
-  // el pelo de detrás de la cabeza (la nuca y el lado de atrás, por detrás de la oreja)
-  poligono(g, curvaSuave([P(-7.8, 2), P(-7, 6.6), P(-2, 8.8), P(0, 6), P(-4.6, -2), P(-7, -6.2), P(-8, -2)], 3), LAI.peloS);
-  // el óvalo de la cara: ancho, con la barbilla suave
-  // (más de frente: llega casi hasta la oreja, como en las referencias)
-  poligono(g, curvaSuave([P(-4.4, 5.2), P(4.6, 5.6), P(6.6, 2.4), P(6.4, -1.4), P(5, -4.4), P(2.6, -6.4), P(-0.6, -6.2), P(-3.6, -3.8), P(-5, 1)], 3), LAI.piel);
-  // sombra bajo la barbilla y en el lado de atrás
-  poligono(g, [P(-5, 1), P(-3.6, -3.8), P(-0.6, -6.2), P(-1.6, -3.4), P(-3.6, 0.2)], LAI.pielS);
-  // la oreja, algo puntiaguda, asoma entre el pelo por detrás
-  poligono(g, [P(-6.4, -0.6), P(-4.8, -2.2), P(-4.2, 1), P(-5.8, 2.8)], LAI.piel);
-  rect(g, Math.round(P(-5.2, 0.2)[0]), Math.round(P(-5.2, 0.2)[1]), 1, 1, LAI.pielS);
-  // el ojo de delante: negro, almendrado y grande, con un punto de luz; entornado, más fino y con el párpado marcado
-  const ojo = cara.ojo ?? "abierto";
-  if (ojo === "cerrado") linea(g, ...P(1.6, 0.6), ...P(5, 1), LAI.ojo, 1);
-  else {
-    const alto = ojo === "abierto_mucho" ? 2.6 : ojo === "entorna" ? 1.3 : 2;
-    poligono(g, [P(1.2, 0.6), P(2.6, 0.6 + alto * 0.75), P(4.4, 0.6 + alto), P(5.4, 1.4), P(4.4, 0.2 - alto * 0.3), P(2.4, -0.4)], LAI.ojo);
-    if (ojo === "entorna") linea(g, ...P(1.4, 1 + alto), ...P(5.2, 1.8 + alto * 0.4), LAI.pielS, 1);
-    const b = P(4, 0.2 + alto * 0.7);
-    rect(g, Math.round(b[0]), Math.round(b[1]), 1, 1, LAI.ojoL);
-  }
-  // la boca pequeña: una línea corta y seria; los dientes apretados al hacer fuerza; una o pequeña del susto
-  const boca = cara.boca ?? "seria";
-  if (boca === "seria") linea(g, ...P(3.2, -3.4), ...P(4.8, -3.2), LAI.pielS, 1);
-  else if (boca === "mueca") linea(g, ...P(3, -3.2), ...P(5, -3.6), LAI.pielS, 1);
-  else if (boca === "o") rect(g, Math.round(P(4, -3.4)[0]), Math.round(P(4, -3.4)[1]), 1, 1, "#7a3a3c");
-  else { linea(g, ...P(3, -3.2), ...P(5.2, -3.2), LAI.camisa, 1); linea(g, ...P(3, -4), ...P(5, -4), LAI.pielS, 1); }
-  if (cara.sudor) rect(g, Math.round(P(5.6, 3)[0]), Math.round(P(5.6, 3)[1]), 1, 2, "#a8dcff");
-  // el casquete del pelo, liso, con la raya de luz
-  poligono(g, curvaSuave([P(-8, 1.6), P(-7.2, 6.8), P(-2.6, 9.4), P(3, 9.2), P(6.6, 6.4), P(7.2, 3.8), P(5, 4.8), P(1.6, 5.4), P(-3.6, 4.8), P(-6.4, 3.4), P(-7, 0.6)], 3), LAI.pelo);
-  linea(g, ...P(-4.8, 7.4), ...P(2.6, 8.4), LAI.peloL, 1);
-  // el flequillo: cae de lado sobre el ojo de atrás y la mitad de atrás de la cara, hasta la mejilla, sin cortar el
-  // ojo de delante
-  poligono(g, curvaSuave([P(-1.6, 7.6), P(2.4, 6.2), P(1.4, 2.4), P(0.6, -1.6), P(-0.6, -3.6), P(-1.8, -1.2), P(-3.2, 3.4)], 3), LAI.pelo);
-  linea(g, ...P(1, 5), ...P(0, -2.4), LAI.peloS, 1);
-  linea(g, ...P(-1.4, 6), ...P(-2.4, 1), LAI.peloL, 1);
+  cabezaPixelLaia(g, piv, inc, cara);
 }
 /* La melena: larga, lisa y suelta, como una cortina que nace de toda la parte de atrás de la cabeza y cae por la espalda
    hasta más abajo de la cintura; solo la punta va atada con una cinta (24-dic-2026, el usuario: «parece cola de caballo,
@@ -253,28 +223,42 @@ export function cabezaLaia(g: CanvasRenderingContext2D, piv: V, inc: number, car
 export function melenaLaia(g: CanvasRenderingContext2D, cab: V, inc: number, largo = 30, vuelo: V = [0, 0]): void {
   const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
   const H = (a: number, b: number): V => sum(sum(cab, por(d, a)), por(u, b));
-  // la línea central: arranca en medio de la parte de atrás de la cabeza y cae, algo hacia atrás
-  const ini = H(-5.6, 1);
-  const pts: V[] = [];
-  for (let i = 0; i <= 6; i++) {
-    const k = i / 6;
-    pts.push([ini[0] - 5.6 * k + vuelo[0] * k * k * 1.2, ini[1] + largo * k + vuelo[1] * k * k * 1.2]);
-  }
-  // ancha como la cabeza arriba (es todo el pelo de atrás), se va estrechando poco a poco; la punta, atada, y abierta
-  const anchoEn = (k: number) => (k < 0.82 ? 6.2 - k * 3.4 : k < 0.9 ? 2.2 : 2.8 + (k - 0.9) * 8);
+  // (25-dic-2026, «algo raro en su pelo»: era un bloque liso de borde recto, que se ve tieso. Ahora son mechones sueltos,
+  // cada uno con su onda y su ancho, que se juntan en la cinta y se abren en la punta)
+  // el eje: arranca en medio de la parte de atrás de la cabeza y cae, algo hacia atrás, con la inercia
+  const ini = H(-4.6, 1);
+  const eje = (k: number): V => [ini[0] - 3.4 * k + vuelo[0] * k * k * 1.2, ini[1] + largo * k + vuelo[1] * k * k * 1.2];
+  const nor = (k: number): V => { const a = eje(Math.max(0, k - 0.04)), b = eje(Math.min(1, k + 0.04)), dd = uni(res(b, a)); return [-dd[1], dd[0]]; };
+  // ancha como la cabeza arriba, se estrecha hasta la cinta y se abre en la punta
+  const anchoEn = (k: number) => (k < 0.82 ? 5.6 - k * 3 : k < 0.88 ? 2 : 2 + (k - 0.88) * 14);
+  const N = 10, K = (i: number) => i / N;
+  // el fondo, en sombra: es lo que se ve entre mechón y mechón; el borde ondula un poco
   const izq: V[] = [], der: V[] = [];
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-    const dd = uni(res(b, a)), n: V = [-dd[1], dd[0]], w = anchoEn(i / 6);
-    izq.push(sum(pts[i], por(n, w))); der.push(sum(pts[i], por(n, -w)));
+  for (let i = 0; i <= N; i++) {
+    const k = K(i), n = nor(k), w = anchoEn(k), o = Math.sin(k * 9) * 0.5 * (1 - k);
+    izq.push(sum(eje(k), por(n, w + o))); der.push(sum(eje(k), por(n, -w + o)));
   }
-  // arriba se junta con la cabeza: la corona y la nuca
-  poligono(g, curvaSuave([H(-1, 8.6), ...izq, ...der.reverse(), H(-8.6, 3)], 3), LAI.pelo);
-  // mechones: dos líneas de sombra que bajan y una de luz en el borde de atrás
-  for (const off of [-1.8, 1.6]) for (let i = 0; i + 1 < 5; i++) linea(g, ...sum(pts[i], [off * (1 - i / 6), 0]), ...sum(pts[i + 1], [off * (1 - (i + 1) / 6), 0]), LAI.peloS, 1);
-  for (let i = 0; i + 1 < 4; i++) linea(g, ...sum(der[der.length - 1 - i], [1, 0]), ...sum(der[der.length - 2 - i], [1, 0]), LAI.peloL, 1);
-  // la cinta, cerca de la punta
-  const c = lerp(pts[5], pts[6], 0.4);
-  linea(g, c[0] - 2, c[1], c[0] + 2, c[1], LAI.cinta, 2);
+  poligono(g, curvaSuave([H(-1, 7.6), ...izq, ...der.reverse(), H(-6.8, 3)], 3), LAI.peloS);
+  // tres mechones encima, cada uno con su onda, su ancho y su punta
+  const MECHONES = [
+    { o: 0.5, w: 0.5, fase: 0.6, fin: 1, color: LAI.pelo },
+    { o: -0.48, w: 0.46, fase: 2.4, fin: 0.94, color: LAI.pelo },
+    { o: 0, w: 0.4, fase: 4.4, fin: 0.98, color: LAI.peloL },
+  ];
+  for (const m of MECHONES) {
+    const a: V[] = [], b: V[] = [];
+    for (let i = 0; i <= N; i++) {
+      const k = K(i) * m.fin, n = nor(k), w = anchoEn(k);
+      // junto a la cinta los mechones se juntan en el centro; en la punta se vuelven a separar
+      const junta = k > 0.78 && k < 0.92 ? 0.15 : 1;
+      const c = sum(eje(k), por(n, m.o * w * 0.55 * junta + Math.sin(k * 7 + m.fase) * 0.6));
+      const ancho = Math.max(0.5, w * m.w * (k > 0.9 ? 0.7 : 1) * (m.color === LAI.peloL ? 0.55 : 1));
+      a.push(sum(c, por(n, ancho))); b.push(sum(c, por(n, -ancho)));
+    }
+    poligono(g, curvaSuave([...a, ...b.reverse()], 2), m.color);
+  }
+  // la cinta, donde se juntan
+  const c = eje(0.85), nc = nor(0.85);
+  linea(g, ...sum(c, por(nc, -2.2)), ...sum(c, por(nc, 2.2)), LAI.cinta, 2);
 }
 export { gr as grados };

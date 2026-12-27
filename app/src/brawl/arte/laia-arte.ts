@@ -5,7 +5,10 @@ import type { Golpe, Luchador } from "../sim/tipos.ts";
 import type { Concepto } from "./torvrena-fuerte.ts";
 import { CONTORNO } from "./torvrena-fuerte.ts";
 import { contornear, crearLienzos } from "./pixel.ts";
-import { anotarEstadoL, conceptoDeFotogramaL, dibujoAtrapadoL, dibujoDerrotaL, dibujoEntradaL, dibujoLaia, dibujoVictoriaL } from "./laia-repertorio.ts";
+import { anotarEstadoL, conceptoDeFotogramaL, dibujoAtrapadoL, dibujoCambioL, dibujoDerrotaL, dibujoEntradaL, dibujoLaia, dibujoVictoriaL } from "./laia-repertorio.ts";
+import { ARTE } from "./indice.ts";
+import type { ArtePersonaje } from "./indice.ts";
+import { FORMAS_LAIA } from "../datos/personajes/laia.ts";
 import type { DibujoL } from "./laia-repertorio.ts";
 import { cabezaLaia, cuelloPiel, melenaLaia } from "./laia-piezas.ts";
 
@@ -28,10 +31,13 @@ function recorrido(l: Luchador, tick: number): number {
   return r.d;
 }
 
-const dibujos = new WeakMap<Luchador, { c: Concepto; giro: number; tick: number }>();
+/* La caché es por fotograma de simulación y por momento: en la entrada, la victoria y la derrota la simulación está
+   parada (el tick no avanza) y sin la clave del momento se repetía la guardia guardada (26-dic-2026). */
+const dibujos = new WeakMap<Luchador, { c: Concepto; giro: number; tick: number; m: string }>();
 function dibujoDe(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto; giro: number } | null {
   const ya = dibujos.get(l);
-  if (ya && ya.tick === tick) return ya;
+  const m = `${momento.cuenta}/${momento.fin}`;
+  if (ya && ya.tick === tick && ya.m === m) return ya;
   let d: DibujoL | null = null;
   const enMomento = momento.cuenta > 0 || (momento.fin >= 0 && l.estado !== "ko" && l.estado !== "fuera");
   if (momento.cuenta > 0) d = dibujoEntradaL(150 - momento.cuenta);
@@ -44,24 +50,223 @@ function dibujoDe(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto
   }
   if (!d) return null;
   const c = conceptoDeFotogramaL(d.f);
-  const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, tick };
+  const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, tick, m };
   dibujos.set(l, r);
   return r;
 }
 let tickActual = 0;
 
+/* ---------- Forma ajena y burla: Laia con el aspecto de otro ----------
+   Con Forma ajena (sim/kit-laia.ts) se dibuja con el arte del rival copiado, todo el tiempo salvo en sus propios trucos
+   (los especiales y la definitiva, que lo delatan). La burla imita la del rival más cercano con su aspecto: la cara se
+   le rompe al empezar y al acabar. El rival se dibuja con un luchador de mentira, siempre el mismo objeto por cada
+   Laia (los artes guardan cosas por luchador), con los recursos iniciales de ese personaje. */
+const BURLA_CAMBIO = 8;          // ticks de la cara que se rompe, al principio y al final de la burla
+const disfraces = new WeakMap<Luchador, Luchador>();
+function disfraz(l: Luchador, k: number, golpe: string | null, golpeT: number): Luchador {
+  const f = FORMAS_LAIA[k - 1];
+  let x = disfraces.get(l);
+  if (!x) { x = {} as Luchador; disfraces.set(l, x); }
+  Object.assign(x, l);
+  x.pj = f.id;
+  x.recursos = { ...f.def.recursos };
+  x.golpe = golpe as Luchador["golpe"];
+  x.golpeT = golpeT;
+  return x;
+}
+/* La transformación (26-dic-2026: «que no parezca alguien que se pone un disfraz, sino alguien cuyo cuerpo recuerda cómo
+   ser otra persona»): primero se le borra la cara (su forma verdadera), luego el cuerpo pasa del suyo al del rival por
+   filas, de la cabeza a los pies, mientras las proporciones se mezclan y la carne tiembla; al final se asienta. k va de 0
+   (Laia) a 1 (el rival). Al tomar la forma (Forma ajena), al soltarla y al empezar y acabar la burla imitada. */
+type Morph = { morph: number; arte: ArtePersonaje; x: Luchador };
+type Ajeno = { arte: ArtePersonaje; x: Luchador; golpe: Golpe | null } | Morph | null;
+const esMorph = (a: Ajeno | undefined): a is Morph => !!a && "morph" in a;
+const MORPH_SOLTAR = 12;          // ticks de la vuelta a su aspecto al acabarse la Forma ajena
+function morph(l: Luchador, k: number, forma: number): Morph | null {
+  const f = FORMAS_LAIA[forma - 1];
+  if (!f || !ARTE[f.id]) return null;
+  const x = disfraz(l, forma, null, 0);
+  x.estado = "quieto"; x.t = 0;
+  return { morph: Math.max(0, Math.min(1, k)), arte: ARTE[f.id], x };
+}
+const finesForma = new WeakMap<Luchador, { forma: number; fin: number }>();
+/* ¿Con qué aspecto se dibuja ahora? null: el suyo. Si es otro, el arte, el luchador de mentira y su golpe */
+function ajeno(l: Luchador, tick: number): Ajeno {
+  const R = l.recursos;
+  const enAtaque = l.estado === "ataque" && !!l.golpe;
+  // la burla, con el aspecto del rival que imita: se transforma al empezar y vuelve al acabar
+  if (enAtaque && l.golpe === "burla" && R.burlaDe > 0) {
+    const t = l.golpeT, total = 60;
+    if (t < BURLA_CAMBIO) return morph(l, t / BURLA_CAMBIO, R.burlaDe);
+    if (t >= total - BURLA_CAMBIO) return morph(l, (total - t) / BURLA_CAMBIO, R.burlaDe);
+    const f = FORMAS_LAIA[R.burlaDe - 1], suya = f.def.golpes.burla;
+    if (!suya || !ARTE[f.id]) return null;
+    const tt = Math.floor(((t - BURLA_CAMBIO) * suya.total) / (total - 2 * BURLA_CAMBIO));
+    return { arte: ARTE[f.id], x: disfraz(l, R.burlaDe, "burla", tt), golpe: suya };
+  }
+  // Forma ajena: le ha tocado la cara (tick 13 del agarre) y su cuerpo se va volviendo el del rival
+  if (enAtaque && l.golpe === "agarre_especial" && R.forma > 0 && l.golpeT >= 13) return morph(l, (l.golpeT - 13) / 12, R.forma);
+  // al acabarse la Forma ajena vuelve a su aspecto
+  const ff = finesForma.get(l);
+  if (!(R.forma > 0 && R.formaT > 0) && ff && ff.fin >= 0 && tick - ff.fin < MORPH_SOLTAR) return morph(l, 1 - (tick - ff.fin) / MORPH_SOLTAR, ff.forma);
+  if (!(R.forma > 0 && R.formaT > 0)) return null;
+  const f = FORMAS_LAIA[R.forma - 1];
+  if (!ARTE[f.id]) return null;
+  if (enAtaque) {
+    const id = l.golpe as string;
+    const copia = /^esp_k_f\d_(.+)$/.exec(id);
+    // sus trucos (especiales, contraataque, definitiva) se ven con su propio aspecto
+    if (!copia && (id.startsWith("esp_") || id === "definitiva" || id === "burla" || id === "agarre_especial")) return null;
+    const suyo = copia ? copia[1] : id;
+    return { arte: ARTE[f.id], x: disfraz(l, R.forma, suyo, l.golpeT), golpe: (f.def.golpes as Record<string, Golpe>)[suyo] ?? null };
+  }
+  return { arte: ARTE[f.id], x: disfraz(l, R.forma, l.golpe, l.golpeT), golpe: null };
+}
+const ajenos = new WeakMap<Luchador, { tick: number; a: Ajeno }>();
+function ajenoDe(l: Luchador, tick: number): Ajeno {
+  const ya = ajenos.get(l);
+  if (ya && ya.tick === tick) return ya.a;
+  // cuándo se le acabó la Forma ajena (para la vuelta a su aspecto)
+  let ff = finesForma.get(l);
+  if (!ff) { ff = { forma: 0, fin: -1 }; finesForma.set(l, ff); }
+  if (l.recursos.forma > 0 && l.recursos.formaT > 0) { ff.forma = l.recursos.forma; ff.fin = -1; }
+  else if (ff.forma > 0 && ff.fin < 0) ff.fin = tick;
+  else if (ff.fin >= 0 && tick - ff.fin >= MORPH_SOLTAR) { ff.forma = 0; ff.fin = -1; }
+  const a = ajeno(l, tick);
+  ajenos.set(l, { tick, a });
+  return a;
+}
+const cambioC = () => conceptoDeFotogramaL(dibujoCambioL().f);
+
+/* Los ojos de cambiante, que lo delatan con la forma de otro. Torvrena y Hooey ya tienen los ojos casi negros, así que lo
+   que cambia es la forma. Las rendijas entornadas de Torvrena se vuelven ojos negros enteros, más altos y sin brillo. Las
+   espirales de Hooey se rellenan y quedan dos círculos negros macizos. A Cassius nunca se le ven los ojos (los tapa el
+   sombrero, docs/brawl/cassius-animacion.md), así que con su forma no se le ven. Se hace sobre los píxeles ya pintados,
+   buscando el color de los ojos de cada uno, para no tocar el arte de los demás. */
+const OJOS_AJENOS: Record<string, { color: [number, number, number]; modo: "rendija" | "espiral" }> = {
+  torvrena: { color: [0x14, 0x0c, 0x08], modo: "rendija" },   // OJO de arte/torvrena.ts
+  hooey: { color: [0x16, 0x30, 0x1a], modo: "espiral" },      // HOO.ojo de arte/hooey-piezas.ts
+};
+function ojosDeCambiante(g: CanvasRenderingContext2D, pj: string): void {
+  const o = OJOS_AJENOS[pj];
+  if (!o) return;
+  const W = 128, H = 112, img = g.getImageData(0, 0, W, H), d = img.data;
+  const ojo = new Uint8Array(W * H);
+  let hay = false;
+  for (let i = 0; i < W * H; i++) {
+    if (d[i * 4 + 3] > 0 && d[i * 4] === o.color[0] && d[i * 4 + 1] === o.color[1] && d[i * 4 + 2] === o.color[2]) { ojo[i] = 1; hay = true; }
+  }
+  if (!hay) return;
+  const negro = new Uint8Array(W * H);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    if (ojo[i]) { negro[i] = 1; if (o.modo === "rendija" && d[(i - W) * 4 + 3] > 0) negro[i - W] = 1; continue; }
+    if (d[i * 4 + 3] === 0) continue;
+    if (o.modo === "rendija") {
+      // el brillo blanco junto al ojo (cuando mira atento) también se apaga
+      const blanco = d[i * 4] > 240 && d[i * 4 + 1] > 240 && d[i * 4 + 2] > 240;
+      if (blanco && (ojo[i - 1] || ojo[i + 1])) negro[i] = 1;
+    }
+  }
+  // las espirales: cada una se rellena como un círculo de su mismo tamaño (su caja sin las esquinas); las rayas largas
+  // (el ceño al hacer fuerza) solo se oscurecen
+  if (o.modo === "espiral") {
+    const visto = new Uint8Array(W * H);
+    for (let i0 = 0; i0 < W * H; i0++) {
+      if (!ojo[i0] || visto[i0]) continue;
+      const pila = [i0], grupo: number[] = [];
+      visto[i0] = 1;
+      while (pila.length) {
+        const i = pila.pop()!; grupo.push(i);
+        for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) {
+          const j = i + dy * W + dx;
+          if (j >= 0 && j < W * H && ojo[j] && !visto[j]) { visto[j] = 1; pila.push(j); }
+        }
+      }
+      const xs = grupo.map((i) => i % W), ys = grupo.map((i) => (i / W) | 0);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      if (x1 - x0 > 5 || y1 - y0 > 5 || x1 - x0 < 1 || y1 - y0 < 1) continue;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const esquina = (x === x0 || x === x1) && (y === y0 || y === y1);
+        const j = y * W + x;
+        if ((!esquina || x1 - x0 < 2 || y1 - y0 < 2) && d[j * 4 + 3] > 0) negro[j] = 1;
+      }
+    }
+  }
+  for (let i = 0; i < W * H; i++) if (negro[i]) { d[i * 4] = 0; d[i * 4 + 1] = 0; d[i * 4 + 2] = 0; d[i * 4 + 3] = 255; }
+  g.putImageData(img, 0, 0);
+}
+
+/* La transformación pintada: su forma verdadera (la mano en la cara) y el rival en lienzos aparte; cada fila sale de uno
+   u otro según por dónde va la mezcla (de la cabeza a los pies), estirada a una caja que pasa de la proporción del uno a
+   la del otro, con un temblor de carne que es más fuerte a medio camino */
+let lienzosMorph: [CanvasRenderingContext2D, CanvasRenderingContext2D] | null = null;
+function caja(d: Uint8ClampedArray, W: number, H: number): [number, number, number, number] {
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? [W / 2, H - 1, W / 2, H - 1] : [x0, y0, x1, y1];
+}
+function pintarMorph(g: CanvasRenderingContext2D, m: Morph, tick: number, paleta: number): void {
+  const W = 128, H = 112;
+  if (!lienzosMorph) {
+    const n = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c.getContext("2d", { willReadFrequently: true })!; };
+    lienzosMorph = [n(), n()];
+  }
+  const [A, B] = lienzosMorph;
+  A.clearRect(0, 0, W, H); B.clearRect(0, 0, W, H);
+  cambioC().cuerpo(A);
+  m.arte.dibujar(B, m.x, null, tick, paleta);
+  const a = A.getImageData(0, 0, W, H).data, b = B.getImageData(0, 0, W, H).data;
+  const ca = caja(a, W, H), cb = caja(b, W, H);
+  const k = m.morph, cl = (v: number) => Math.max(0, Math.min(1, v));
+  const e = cl((k - 0.15) / 0.7), prop = e * e * (3 - 2 * e);          // las proporciones
+  const barrido = cl((k - 0.1) / 0.8);                                   // por dónde va el cambio, de arriba abajo
+  const cx = ca.map((v, i) => Math.round(v + (cb[i] - v) * prop)) as [number, number, number, number];
+  const out = g.createImageData(W, H), o = out.data;
+  const fuerza = Math.sin(Math.PI * e) * 2;
+  for (let y = cx[1]; y <= cx[3]; y++) {
+    const fy = (y - cx[1]) / Math.max(1, cx[3] - cx[1]);
+    const deB = fy < barrido, src = deB ? b : a, cs = deB ? cb : ca;
+    const sy = Math.round(cs[1] + fy * (cs[3] - cs[1]));
+    const tiembla = Math.round(Math.sin(y * 0.8 + tick * 0.7) * fuerza);
+    for (let x = cx[0]; x <= cx[2]; x++) {
+      const fx = (x - cx[0]) / Math.max(1, cx[2] - cx[0]);
+      const sx = Math.round(cs[0] + fx * (cs[2] - cs[0])) - tiembla;
+      if (sx < 0 || sx >= W || sy < 0 || sy >= H) continue;
+      const i = (sy * W + sx) * 4, j = (y * W + x) * 4;
+      if (src[i + 3] === 0) continue;
+      o[j] = src[i]; o[j + 1] = src[i + 1]; o[j + 2] = src[i + 2]; o[j + 3] = src[i + 3];
+    }
+  }
+  g.putImageData(out, 0, 0);
+}
+
 export const laiaArte = {
   ANCHO: 128, ALTO: 112, OX: 64, OY: 104,
-  dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number): void {
+  dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number, paleta = 0): void {
     tickActual = tick;
     anotarEstadoL(l);
+    const a = ajenoDe(l, tick);
+    if (esMorph(a)) { pintarMorph(g, a, tick, paleta); return; }
+    if (a) {
+      a.arte.dibujar(g, a.x, a.golpe, tick, paleta);
+      // con Forma ajena le delatan los ojos (en la burla no: es una imitación a la vista de todos)
+      if (!(l.estado === "ataque" && l.golpe === "burla")) ojosDeCambiante(g, a.x.pj);
+      return;
+    }
     const d = dibujoDe(l, golpe, tick);
     if (d) d.c.cuerpo(g);
   },
-  detras(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number): void {
+  detras(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number, paleta = 0): void {
+    const a = ajenoDe(l, tick);
+    if (esMorph(a)) return;
+    if (a) { a.arte.detras?.(g, a.x, a.golpe, tick, paleta); return; }
     dibujoDe(l, golpe, tick)?.c.fondo?.(g);
   },
-  encima(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number): void {
+  encima(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number, paleta = 0): void {
+    const a = ajenoDe(l, tick);
+    if (esMorph(a)) return;
+    if (a) { a.arte.encima?.(g, a.x, a.golpe, tick, paleta); return; }
     dibujoDe(l, golpe, tick)?.c.efectos?.(g);
   },
   retrato(g: CanvasRenderingContext2D): void {
@@ -71,9 +276,19 @@ export const laiaArte = {
     cabezaLaia(lz.ga, [16, 19], 0.05, { ojo: "entorna" });
     contornear(lz, g, CONTORNO);
   },
-  giro(l: Luchador, golpe: Golpe | null): number { return dibujoDe(l, golpe, tickActual)?.giro ?? 0; },
-  mano(): [number, number] | null { return null; },
+  giro(l: Luchador, golpe: Golpe | null): number {
+    const a = ajenoDe(l, tickActual);
+    if (esMorph(a)) return 0;
+    if (a) return a.arte.giro?.(a.x, a.golpe) ?? 0;
+    return dibujoDe(l, golpe, tickActual)?.giro ?? 0;
+  },
+  mano(l: Luchador): [number, number] | null { const a = ajenoDe(l, tickActual); return a && !esMorph(a) ? a.arte.mano?.(a.x) ?? null : null; },
 };
 
 /* Para revisar (grabador y hoja de evaluación): el nombre del dibujo de Laia que se ve en este fotograma */
-export const nombreDibujoLaia = (l: Luchador): string => dibujos.get(l)?.c.nombre ?? "";
+export const nombreDibujoLaia = (l: Luchador): string => {
+  const a = ajenos.get(l)?.a;
+  if (a && esMorph(a)) return `Forma ajena: cambia (${Math.round(a.morph * 100)} %)`;
+  if (a) return `con la forma de ${a.x.pj}`;
+  return dibujos.get(l)?.c.nombre ?? "";
+};

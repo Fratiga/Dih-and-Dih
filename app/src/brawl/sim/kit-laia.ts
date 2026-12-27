@@ -1,6 +1,6 @@
 /* Brawl: el kit de Laia, el ladrón cambiante (docs/brawl/laia-kit.md). Va en su propio archivo y se registra solo en
    KITS al importarse (lo importa datos/personajes/laia.ts).
-   - Ataque furtivo: sus golpes hacen un 50 % más cuando el rival le da la espalda, está ocupado (atacando a otro o
+   - Ataque furtivo: sus golpes hacen un 50 % más (y aturden un 30 % más) cuando el rival le da la espalda, está ocupado (atacando a otro o
      recuperándose de un golpe fallado), tiene un aliado de Laia pegado, está leído, o cuando sale de su escondite.
    - Honda (esp_neutral): 4 piedras; recupera una cada 4 s.
    - Leer las intenciones (esp_lado): del tick 4 al 22, si le atacan, se aparta y aparece a la espalda de quien le atacó
@@ -8,8 +8,10 @@
    - Esconderse (esp_abajo): casi invisible 4 s (6 s potenciado). Su primer golpe al salir es furtivo. Lo descubre recibir
      un golpe (el potenciado aguanta el primero), agarrar o que se acabe el tiempo.
    - Manos largas (Ligero con el rival agarrado): le roba medio segmento de medidor.
-   - Forma ajena (Ligero y Medio con el rival agarrado): toma su forma 8 s; sus golpes normales salen como los del rival
-     (datos/personajes/laia.ts, FORMAS_LAIA). Los aéreos todavía no se copian.
+   - Forma ajena (Ligero y Medio con el rival agarrado): toma su forma 8 s; sus golpes normales y aéreos salen como los
+     del rival (datos/personajes/laia.ts, FORMAS_LAIA). El aéreo empieza como el suyo y en el primer tick pasa a la copia
+     (así no hace falta un gancho más en el motor).
+   - Burla: imita la burla del rival más cercano, con su aspecto (si es uno de los que puede imitar; si no, la daga).
    - Esquiva asombrosa: una vez cada 8 s, el primer golpe que recibe le hace la mitad de daño y de retroceso.
    - Evasión: los golpes que no salen de una caja ni de un proyectil (ondas y estallidos de los kits) le hacen la mitad.
    - «Por la espalda» (definitiva): aparece detrás del rival leído (o del más cercano); todas sus puñaladas son furtivas. */
@@ -30,6 +32,7 @@ export const LAIA_CFG = {
   forma: 480,              // ticks de Forma ajena
   esquiva: 480,            // ticks entre dos Esquivas asombrosas
   aliado: 40,              // píxeles: un aliado de Laia así de cerca del rival hace furtivo el golpe
+  aturde: 1.3,             // multiplicador del aturdimiento de un golpe furtivo
 } as const;
 
 /* Las formas que puede tomar (en el mismo orden que FORMAS_LAIA en datos/personajes/laia.ts) */
@@ -75,6 +78,12 @@ const LAIA: Kit = {
 
   cadaTick(p, l) {
     const R = l.recursos;
+    // el golpe furtivo de este tick aturde más (el combate ya ha pasado: se alarga el aturdimiento que dejó)
+    if (R.aturde) {
+      const v = p.luchadores[R.aturde - 1];
+      if (R.aturdeT === p.tick && v.estado === "aturdido" && v.tickGolpe === p.tick) v.aturdido = Math.round(v.aturdido * LAIA_CFG.aturde);
+      R.aturde = 0;
+    }
     if (R.leidoT > 0 && --R.leidoT === 0) R.leido = 0;
     if (R.formaT > 0 && --R.formaT === 0) { R.forma = 0; p.emitirEvento("estudio", l.x, l.y - 40 * U, l.idx, 1); }
     if (R.escondido > 0) {
@@ -98,6 +107,13 @@ const LAIA: Kit = {
 
   tick(p, l, id, _g, t) {
     const R = l.recursos;
+    // con la forma de un rival, sus aéreos: el de Laia pasa a la copia en el primer tick (antes de cualquier caja)
+    if (t === 1 && R.forma > 0 && R.formaT > 0 && id.startsWith("aire_")) {
+      const copia = `esp_k_f${R.forma}_${id}` as IdGolpe;
+      if (p.pj(l).def.golpes[copia]) { p.forzarGolpe(l, copia); return; }
+    }
+    // la burla: a quién imita (el rival más cercano, si es una de sus formas)
+    if (id === "burla" && t === 1) { const r = p.rivalMasCercano(l); R.burlaDe = r ? FORMAS.indexOf(r.pj) + 1 : 0; }
     // salir del escondite atacando: ese golpe es furtivo
     if (t === 1 && R.escondido > 0 && id !== "esp_abajo" && ATACA(p, l)) { R.escondido = 0; R.furtivo = 1; }
     if (id === "esp_abajo" && t === 10) {
@@ -138,6 +154,7 @@ const LAIA: Kit = {
   modDano(p, a, d, dano) {
     if (!esFurtivo(p, a, d)) return dano;
     a.recursos.furtivo = 0;
+    a.recursos.aturde = d.idx + 1; a.recursos.aturdeT = p.tick;
     p.emitirEvento("estudio", d.x, d.y - 36 * U, a.idx, 1, d.idx);
     return dano * LAIA_CFG.furtivo;
   },

@@ -17,7 +17,12 @@ const gr = (x: number) => (x * Math.PI) / 180;
 /* ---------- La pose ---------- */
 
 export type ArmaL = "estoque" | "daga" | "daga_reves";
-export interface BrazoL { h: V; c: V; m: V; tipo: ManoLaia; ang?: number; arma?: ArmaL }   // ang: hacia dónde apunta su arma (grados; la daga al revés apunta al lado contrario)
+export interface BrazoL { h: V; c: V; m: V; tipo: ManoLaia; ang?: number; arma?: ArmaL; envaina?: number; sobreCara?: boolean }
+/* sobreCara: la mano cercana va por delante de la cara aunque esté alzada (se tapa la cara, se limpia la mejilla) */
+/* envaina: el estoque entrando en la vaina; la parte de la hoja que queda fuera (1 entera, 0 dentro). La mano y la hoja se
+   colocan solas en la boca de la vaina, en su mismo ángulo: así el estoque no desaparece de golpe al envainar. */
+export const envainando = (p: PoseL, k: number, nombre = `${p.nombre}: la mete en la vaina`): PoseL =>
+  ({ ...p, nombre, efectos: undefined, fondo: undefined, vaina: "vacia", bD: { ...p.bD, envaina: k } });   // ang: hacia dónde apunta su arma (grados; la daga al revés apunta al lado contrario)
 export interface PoseL {
   nombre: string; texto: string;
   C: V; W: V; N: V; cab: V; inc: number;                  // inc en grados (+ mira abajo)
@@ -27,6 +32,8 @@ export interface PoseL {
   abrigo?: V;                                             // vuelo de los faldones
   melena?: V;                                             // vuelo de la melena
   vaina?: "llena" | "vacia";                              // la vaina del estoque en la cadera (llena: el estoque dentro)
+  verdadera?: boolean;
+  cabezaAtras?: boolean;                                  // la cabeza mira hacia atrás (el giro, mirar por encima del hombro)                                    // su forma de cambiante: otra cabeza, sin melena, piel marfil
   efectos?: (g: CanvasRenderingContext2D, m: MarcasL) => void;
   fondo?: (g: CanvasRenderingContext2D, m: MarcasL) => void;
 }
@@ -34,7 +41,52 @@ export type MarcasL = { punta: V; puntaL: V };
 
 const Pq = (p: V): V => q(p[0], p[1]);
 
-export function pintarPoseL(g: CanvasRenderingContext2D, p: PoseL, m: MarcasL): void {
+/* Vista de 3/4 (25-dic-2026, el usuario: «demasiado agresivamente de perfil»). Las poses tenían los dos hombros casi en
+   el mismo punto y las dos caderas también, así que brazos y piernas salían del centro y se leía de perfil puro. Aquí se
+   separan según el ancho del torso: el hombro cercano hacia la espalda y el lejano hacia el pecho, y lo mismo, menos, las
+   caderas. Se hace al pintar, para todas las poses a la vez; codo y mano siguen al hombro en parte. */
+const HOMBRO_3_4 = 5, CADERA_3_4 = 2;
+function enTresCuartos(p: PoseL): PoseL {
+  const dx = p.W[0] - p.N[0], dy = p.W[1] - p.N[1], l = Math.hypot(dx, dy) || 1;
+  const f: V = [dy / l, -dx / l];   // hacia el pecho
+  const mueve = (b: BrazoL, k0: number): BrazoL => {
+    // con la mano por encima del hombro, el hombro se separa menos (el brazo cercano alzado cruzaba la cara)
+    const k = b.m[1] < b.h[1] - 8 ? k0 * 0.3 : k0;
+    const s = (v: V, a: number): V => [v[0] + f[0] * k * a, v[1] + f[1] * k * a];
+    return { ...b, h: s(b.h, 1), c: s(b.c, 0.6), m: s(b.m, 0.25) };
+  };
+  const pierna = (q4: [V, V, V, V], k: number): [V, V, V, V] => {
+    const s = (v: V, a: number): V => [v[0] + f[0] * k * a, v[1] + f[1] * k * a];
+    return [s(q4[0], 1), s(q4[1], 0.5), q4[2], q4[3]];
+  };
+  return { ...p, bL: mueve(p.bL, HOMBRO_3_4), bD: mueve(p.bD, -HOMBRO_3_4), pD: pierna(p.pD, CADERA_3_4), pL: pierna(p.pL, -CADERA_3_4) };
+}
+
+/* La forma verdadera de cambiante (dirección «frío y calculador», 26-dic-2026): su cara es su compostura. Cuando la pierde
+   (un golpe fuerte, la derrota) o cuando se pone la cara (la entrada), se ve un instante, como la dibujó el creador de
+   Laia: otra cabeza (pelo blanco muy corto, ojos negros grandes, laia-cabezas-mapas.ts), sin melena, y la piel de las
+   manos marfil (se cambian los colores exactos de piel de lo ya pintado). */
+const VERDADERA: Record<string, string> = {
+  "#ead08a": "#f2f1ee", "#c4a25e": "#cdd2dc", "#f8e9b8": "#ffffff", "#9c7e44": "#a9afbd",
+  "#f3e0d0": "#f7f2e8", "#d9bba6": "#ddd5c8", "#fff3e8": "#fffdf7",
+};
+function aVerdadera(g: CanvasRenderingContext2D): void {
+  const w = g.canvas.width, h = g.canvas.height, img = g.getImageData(0, 0, w, h), d = img.data;
+  const mapa = new Map<number, [number, number, number]>();
+  for (const [a, b] of Object.entries(VERDADERA)) mapa.set(parseInt(a.slice(1), 16), [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)]);
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 200) continue;
+    const c = mapa.get((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+    if (c) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
+  }
+  g.putImageData(img, 0, 0);
+}
+export function pintarPoseL(g: CanvasRenderingContext2D, p0: PoseL, m: MarcasL): void {
+  pintarPoseBase(g, p0, m);
+  if (p0.verdadera) aVerdadera(g);
+}
+function pintarPoseBase(g: CanvasRenderingContext2D, p0: PoseL, m: MarcasL): void {
+  const p = enTresCuartos(p0);
   const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N), cab = Pq(p.cab), inc = gr(p.inc);
   const arma = (b: BrazoL): V | null => {
     if (b.ang === undefined || !b.arma) return null;
@@ -46,22 +98,52 @@ export function pintarPoseL(g: CanvasRenderingContext2D, p: PoseL, m: MarcasL): 
   abrigoLaia(g, N, W, C, p.abrigo ?? [0, 0]);
   // la melena, suelta, cae sobre la espalda del abrigo y por detrás del torso: por encima del torso tapaba el pecho (se
   // leía de perfil) y por detrás del abrigo no se veía (parecía pelo corto)
-  // (no más larga que hasta el suelo: en las poses bajas se metía por él)
-  melenaLaia(g, cab, inc, Math.max(10, Math.min(32, q(0, 0)[1] - cab[1] - 6)), p.melena ?? [0, 0]);
+  // No llega al suelo: en las poses bajas se metía por él, y la punta se aplastaba contra el suelo como una barra. Lo
+  // que no cabe hacia abajo se desparrama hacia atrás (tumbado, el pelo extendido por el suelo detrás de la cabeza).
+  const vm = p.melena ?? [0, 0];
+  // el suelo es el del escenario, salvo colgado del borde: ahí los pies quedan por debajo y la melena cuelga libre
+  const suelo = Math.max(0, p.pL[2][1], p.pL[3][1], p.pD[2][1], p.pD[3][1]);
+  const espacio = q(0, suelo)[1] - cab[1] - 14 - Math.max(0, vm[1]) * 1.2;
+  const largoM = Math.max(4, Math.min(32, espacio));
+  const vueloM: [number, number] = espacio < 16 ? [vm[0] - (16 - largoM) * 0.9, Math.min(0, vm[1])] : vm;
+  if (!p.verdadera) melenaLaia(g, cab, inc, largoM, vueloM);   // en su forma verdadera tiene el pelo corto
   piernaLaia(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   piernaLaia(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   torsoLaia(g, N, W, C);
   // la vaina cuelga de la cadera hacia atrás y abajo, según la inclinación del cuerpo (fija, salía como un palo en las
   // poses tumbadas, agachadas o en el aire)
+  const bD = p.bD;
+  let env: { mano: V; codo: V; va: number; fuera: number } | null = null;
   if (p.vaina) {
-    const eje = Math.atan2(C[1] - W[1], C[0] - W[0]);
-    vainaLaia(g, Pq([p.C[0] + 2, p.C[1] - 1]), p.vaina === "llena", eje + gr(58));
+    const eje = Math.atan2(C[1] - W[1], C[0] - W[0]), boca = Pq([p.C[0] + 2, p.C[1] - 1]), va = eje + gr(58);
+    vainaLaia(g, boca, p.vaina === "llena", va);
+    // envainando: la mano en la boca de la vaina, con la hoja que queda fuera alineada con ella
+    if (bD.envaina !== undefined && bD.arma === "estoque") {
+      const fuera = 24 * bD.envaina, d: V = [Math.cos(va), Math.sin(va)];
+      const mano: V = [boca[0] - d[0] * fuera, boca[1] - d[1] * fuera], h = Pq(bD.h);
+      const a = ik(h, mano, 9, 9, 1), b = ik(h, mano, 9, 9, -1);
+      env = { mano, codo: a[1] > b[1] ? a : b, va, fuera };
+    }
   }
   abrigoDelante(g, N, W, C, p.abrigo ?? [0, 0]);
+  // la mano cercana alzada por delante de la cabeza: el brazo va por detrás de la cabeza, que si no le tapaba la cara (con
+  // la mano por detrás de la nuca, al apartarse el pelo, sigue por encima)
+  const alzado = !env && !bD.sobreCara && bD.m[1] < p.cab[1] + 4 && bD.m[0] > p.cab[0];
+  if (alzado) {
+    m.punta = arma(bD) ?? m.punta;
+    brazoLaia(g, Pq(bD.h), Pq(bD.c), Pq(bD.m), true, bD.tipo);
+  }
   cuelloPiel(g, N, inc);
-  cabezaLaia(g, cab, inc, p.cara);
-  m.punta = arma(p.bD) ?? m.punta;
-  brazoLaia(g, Pq(p.bD.h), Pq(p.bD.c), Pq(p.bD.m), true, p.bD.tipo);
+  cabezaLaia(g, cab, inc, { ...p.cara, ...(p.verdadera ? { verdadera: true } : {}), ...(p.cabezaAtras ? { atras: true } : {}) });
+  if (alzado) return;
+  if (env) {
+    // casi dentro, solo asoman la empuñadura y la guarda contra la boca de la vaina
+    estoque(g, env.mano, env.va, Math.max(2.5, env.fuera));
+    brazoLaia(g, Pq(bD.h), env.codo, env.mano, true, "agarre");
+    return;
+  }
+  m.punta = arma(bD) ?? m.punta;
+  brazoLaia(g, Pq(bD.h), Pq(bD.c), Pq(bD.m), true, bD.tipo);
 }
 
 export function conceptoL(p: PoseL): Concepto {
@@ -85,9 +167,17 @@ export function mezclaL(a: PoseL, b: PoseL, k: number, nombre = `${a.nombre} →
 }
 
 /* Una pierna con la rodilla resuelta (cinemática inversa), doblada hacia delante (adelante 1) o hacia atrás (-1) */
-export function pz(cad: V, tob: V, punta: V, adelante = 1): [V, V, V, V] {
+export function pz(cad: V, tob: V, punta: V, _adelante = 1): [V, V, V, V] {
   const a = ik(cad, tob, 13.5, 13, 1), b = ik(cad, tob, 13.5, 13, -1);
-  const rod = (a[0] - b[0]) * adelante >= 0 ? a : b;
+  // La rodilla se dobla siempre hacia delante, como la de una persona: el muslo va hacia delante y la espinilla hacia
+  // atrás. Mirando a la derecha, la rodilla queda en el lado de delante de la línea cadera-tobillo (producto cruzado
+  // negativo, con la y hacia abajo). La regla de antes («hacia donde apuntan los dedos», 25-dic-2026) la doblaba hacia
+  // atrás cuando el pie se estira de puntillas hacia atrás: la pierna de atrás al correr, la rodilla apoyada en el suelo
+  // (26-dic-2026, el usuario: «mira cómo se doblan las rodillas»).
+  const lx = tob[0] - cad[0], ly = tob[1] - cad[1];
+  const lado = (v: V) => lx * (v[1] - cad[1]) - ly * (v[0] - cad[0]);
+  const rod = lado(a) < lado(b) ? a : b;
+  void punta;
   return [cad, [Math.round(rod[0] * 2) / 2, Math.round(rod[1] * 2) / 2], tob, punta];
 }
 

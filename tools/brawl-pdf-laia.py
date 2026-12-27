@@ -26,12 +26,15 @@ TEXTOS.update({
 })
 
 SECCIONES = [
-    ("laia-reposo", "Reposo (cambia el peso, juega con la daga, se aparta el pelo)"), ("laia-desplazamiento", "Desplazamiento"),
+    ("laia-reposo", "Reposo (quieto, comprueba el filo, cambia el peso)"), ("laia-desplazamiento", "Desplazamiento"),
     ("laia-golpes", "Golpes: la daga, la estocada a fondo, arriba, al correr y burla"),
     ("laia-suelo", "Golpes de suelo"), ("laia-kit", "Especiales, agarres y «Por la espalda»"),
     ("laia-aire", "Salto y aire"), ("laia-aereos", "Ataques aéreos"),
     ("laia-aereos-contacto", "Caída rápida y aéreos que conectan"),
     ("laia-reacciones", "Reacciones y estados"),
+    ("laia-forma-torvrena", "Forma ajena y burla contra Torvrena"),
+    ("laia-forma-cassius", "Forma ajena y burla contra Cassius"),
+    ("laia-forma-hooey", "Forma ajena y burla contra Hooey"),
     ("laia-momentos", "Entrada, victoria y derrota"),
 ]
 NOMBRE_ESTADO = {

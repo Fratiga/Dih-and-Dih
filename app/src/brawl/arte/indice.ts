@@ -221,10 +221,12 @@ const torvrenaArte: ArtePersonaje = {
 /* ---------- Cassius (arte/cassius-repertorio.ts, arte/cassius-disparo.ts, arte/cassius-piezas.ts) ---------- */
 /* El dibujo de cada luchador se calcula una vez por fotograma (dibujar) y lo reutilizan las capas de detrás y de
    encima, que necesitan las marcas del cuerpo (punta del cigarro, de la ballesta, boca) */
-const dibujosC = new WeakMap<Luchador, { c: Concepto; giro: number; espejo: boolean; tick: number }>();
+const dibujosC = new WeakMap<Luchador, { c: Concepto; giro: number; espejo: boolean; tick: number; m: string }>();
 function dibujoDeCassius(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto; giro: number; espejo: boolean } | null {
   const ya = dibujosC.get(l);
-  if (ya && ya.tick === tick) return ya;
+  // la clave lleva el momento: en la entrada, la victoria y la derrota la simulación está parada y el tick no avanza
+  const m = `${momento.cuenta}/${momento.fin}`;
+  if (ya && ya.tick === tick && ya.m === m) return ya;
   let d: DibujoC | null = null;
   const enMomento = momento.cuenta > 0 || (momento.fin >= 0 && l.estado !== "ko" && l.estado !== "fuera");
   if (momento.cuenta > 0) d = dibujoEntradaC(150 - momento.cuenta);
@@ -237,7 +239,7 @@ function dibujoDeCassius(l: Luchador, golpe: Golpe | null, tick: number): { c: C
   }
   if (!d) return null;
   const c = conceptoDeFotograma(d.f);
-  const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, espejo: !!d.espejo, tick };
+  const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, espejo: !!d.espejo, tick, m };
   dibujosC.set(l, r);
   return r;
 }
@@ -296,10 +298,12 @@ const cassiusArte: ArtePersonaje = {
 };
 
 /* ---------- Hooey (arte/hooey-repertorio.ts, arte/hooey-martillazo.ts, arte/hooey-piezas.ts) ---------- */
-const dibujosH = new WeakMap<Luchador, { c: Concepto; giro: number; espejo: boolean; tick: number }>();
+const dibujosH = new WeakMap<Luchador, { c: Concepto; giro: number; espejo: boolean; tick: number; m: string }>();
 function dibujoDeHooey(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto; giro: number; espejo: boolean } | null {
   const ya = dibujosH.get(l);
-  if (ya && ya.tick === tick) return ya;
+  // la clave lleva el momento: en la entrada, la victoria y la derrota la simulación está parada y el tick no avanza
+  const m = `${momento.cuenta}/${momento.fin}`;
+  if (ya && ya.tick === tick && ya.m === m) return ya;
   let d: DibujoH | null = null;
   const enMomento = momento.cuenta > 0 || (momento.fin >= 0 && l.estado !== "ko" && l.estado !== "fuera");
   if (momento.cuenta > 0) d = dibujoEntradaH(150 - momento.cuenta);
@@ -312,7 +316,7 @@ function dibujoDeHooey(l: Luchador, golpe: Golpe | null, tick: number): { c: Con
   }
   if (!d) return null;
   const c = conceptoDeFotogramaH(d.f);
-  const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, espejo: !!d.espejo, tick };
+  const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, espejo: !!d.espejo, tick, m };
   dibujosH.set(l, r);
   return r;
 }

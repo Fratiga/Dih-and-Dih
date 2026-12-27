@@ -19,7 +19,7 @@ const SALIDA = path.resolve(process.argv[3] || path.join(os.tmpdir(), "brawl-gra
 const FILTRO = process.argv[4] ? process.argv[4].split(",").map((x) => x.trim()) : null;
 
 /* ---------- Botones (sim/tipos.ts) ---------- */
-const B = { IZQ: 1, DER: 2, ARR: 4, ABA: 8, LIG: 16, MED: 32, FUE: 64, ESP: 128, AGA: 256, BLO: 512, SAL: 1024 };
+const B = { IZQ: 1, DER: 2, ARR: 4, ABA: 8, LIG: 16, MED: 32, FUE: 64, ESP: 128, AGA: 256, BLO: 512, SAL: 1024, BUR: 4096 };
 
 /* Un paso: botones mantenidos durante «mantener» ticks y luego «esperar» ticks sueltos.
    «antes» corre en la página antes del paso (colocar luchadores, dar medidor...). */
@@ -567,6 +567,21 @@ GUIONES["ryn-kit"] = {
     ...ordenR("orden con el manto", B.LIG, B.DER, ""),
   ],
 };
+for (const [id, idx, nombre] of [["torvrena", 0, "Torvrena"], ["cassius", 3, "Cassius"], ["hooey", 4, "Hooey"]]) {
+  GUIONES[`laia-forma-${id}`] = {
+    luchadores: [5, idx], fuentes: ["maniqui", "maniqui"],
+    pasos: [
+      paso("agarre", B.AGA, 1, 20, COLOCAR(285, 309)), paso(`forma ajena (toma la forma de ${nombre})`, B.LIG | B.MED, 1, 60),
+      paso(`ligero con la forma de ${nombre}`, B.LIG, 1, 40),
+      paso(`medio con la forma de ${nombre}`, B.MED, 1, 50),
+      paso("anda con su forma", B.DER, 40, 0), paso("", 0, 1, 10),
+      paso("salta", B.SAL, 1, 10), paso(`aéreo con la forma de ${nombre}`, B.MED, 1, 50),
+      paso("honda (su propio truco, con su aspecto)", B.ABA, 1, 0), paso("", B.ABA | B.DER, 1, 0), paso("", B.DER | B.LIG, 1, 40),
+      paso("", 0, 1, 500),
+      paso(`burla (imita a ${nombre})`, B.BUR, 1, 66, COLOCAR(220, 330)),
+    ],
+  };
+}
 const G = GUIONES[guionId];
 if (!G) { console.error(`Guion desconocido: ${guionId}. Hay: ${Object.keys(GUIONES).join(", ")}`); process.exit(1); }
 
@@ -623,7 +638,7 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
   await cdp("Page.enable");
   await cdp("Emulation.setDeviceMetricsOverride", { width: 640, height: 360, deviceScaleFactor: 1, mobile: false });
-  const url = `${ORIGEN}/app/dist-brawl/brawl.html?directo`;   // sin portada ni mapa: directo a la selección
+  const url = `${ORIGEN}/app/${process.env.BRAWL_DIST || "dist-brawl"}/brawl.html?directo`;   // sin portada ni mapa: directo a la selección
   await cdp("Page.navigate", { url });
   await esperar(800);
   const menu = {

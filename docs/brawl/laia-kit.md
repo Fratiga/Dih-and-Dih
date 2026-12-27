@@ -117,18 +117,23 @@ Desaparece, aparece detrás del rival leído (o del más cercano) y le da una r�
 
 ## En la simulación (24-dic-2026)
 
-El kit vive en `app/src/brawl/sim/kit-laia.ts`, que se registra solo, y los datos en `app/src/brawl/datos/personajes/laia.ts`. Pruebas: `node tests/brawl-laia.test.ts`, 34 comprobaciones.
+El kit vive en `app/src/brawl/sim/kit-laia.ts`, que se registra solo, y los datos en `app/src/brawl/datos/personajes/laia.ts`. Pruebas: `node tests/brawl-laia.test.ts`, 39 comprobaciones.
 
-- **Ataque furtivo:** +50 % de daño. Lo dispara cualquiera de estas condiciones: el rival de espaldas, el rival ocupado (atacando a otro o recuperando un golpe fallado), un aliado de Laia a menos de 40 px del rival, el rival leído, el primer golpe al salir del escondite y toda la definitiva. **Pendiente:** que también aturda más; hoy solo sube el daño.
+- **Ataque furtivo:** +50 % de daño. Lo dispara cualquiera de estas condiciones: el rival de espaldas, el rival ocupado (atacando a otro o recuperando un golpe fallado), un aliado de Laia a menos de 40 px del rival, el rival leído, el primer golpe al salir del escondite y toda la definitiva. Además aturde un 30 % más (25-dic-2026).
 - **Honda:** 4 piedras, que se recuperan de una en una cada 4 s. La piedra hace 4.
 - **Leer las intenciones:** contraataca del tick 4 al 22. Si le pegan en ese tramo, no recibe el golpe, aparece a la espalda de quien le atacó y le da una puñalada furtiva. Si nadie le ataca, el rival de delante queda leído 4 s.
 - **Esconderse:** 4 s, o 6 potenciado. En la pantalla se ve al 20 % de opacidad.
 - **Manos largas:** roba 50 de medidor.
-- **Forma ajena:** 8 s. Copia los golpes normales de suelo de Torvrena, Cassius y Hooey (`FORMAS_LAIA`). **Pendiente:**
-  - los aéreos, que necesitan un gancho nuevo del motor;
-  - el dibujo con la forma del rival;
+- **Forma ajena:** 8 s. Copia los golpes normales de suelo y los aéreos (Ligero, Medio y Fuerte) de Torvrena, Cassius y Hooey (`FORMAS_LAIA`). El aéreo empieza como el suyo y en el primer tick pasa a la copia, desde el propio kit, sin tocar el motor. Se dibuja con el arte del rival, con la paleta de Laia, salvo en sus propios trucos (especiales y definitiva), que se ven con su aspecto. Lo delatan los ojos de cambiante. Como Torvrena y Hooey ya tienen los ojos casi negros, lo que cambia es la forma:
+  - con Torvrena, ojos negros enteros y más altos, sin brillo, en lugar de sus rendijas entornadas;
+  - con Hooey, dos círculos negros macizos en lugar de las espirales;
+  - con Cassius, nada: sus ojos nunca se ven (los tapa el sombrero).
+
+  Se hace sobre los píxeles ya pintados, sin tocar el arte de los demás. Un personaje nuevo con ojos visibles necesita su color y su forma en `OJOS_AJENOS` (`arte/laia-arte.ts`). **Pendiente:**
   - los personajes que se añadan después (hay que sumarlos a la lista);
   - con los maniquíes no copia nada.
+- **Burla:** imita la burla del rival más cercano con su aspecto. La cara se le rompe al empezar y al acabar. Contra quien no puede imitar (los maniquíes), lanza la daga al aire y la recoge.
+- **Aéreos de Fuerte:** sacan el estoque. Duran y pegan lo mismo que la variante de Fuerte de siempre, pero la caja llega más lejos hacia donde apunta la hoja. El de atrás pasa de patada a tajo.
 - **Esquiva asombrosa:** la mitad de daño y de retroceso, una vez cada 8 s.
 - **Evasión:** la mitad de daño de los golpes sin caja ni proyectil (ondas y estallidos de los kits).
 - **Por la espalda:** aparece detrás del rival en su tick 18, contando la congelación de 20 ticks del inicio. En las pruebas hace 40 de daño al maniquí.

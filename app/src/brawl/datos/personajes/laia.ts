@@ -11,6 +11,7 @@ import { TORVRENA } from "./torvrena.ts";
 import { CASSIUS } from "./cassius.ts";
 import { HOOEY } from "./hooey.ts";
 import type { CajaGolpe, DefPersonaje, DefProyectil, Golpe, IdGolpe } from "../../sim/tipos.ts";
+import { DIRS_AIRE, variante } from "../../sim/aereos.ts";
 
 const c = (x: number, y: number, w: number, h: number, ini: number, fin: number, dano: number, angulo: number, base: number, escala: number, grupo = 1, pausaExtra = 0): CajaGolpe =>
   ({ x, y, w, h, ini, fin, dano, angulo, base, escala, grupo, pausaExtra });
@@ -34,7 +35,7 @@ export const LAIA_BASE: DefPersonaje = {
   kit: "laia",
   // piedras (honda, 4), escondido (ticks), leido (índice del rival leído + 1) y leidoT, esquivaT (tick desde el que vuelve
   // la Esquiva asombrosa), forma (1 Torvrena, 2 Cassius, 3 Hooey; 0 él mismo) y formaT, y los avisos del kit
-  recursos: { piedras: 4, escondido: 0, escEx: 0, leido: 0, leidoT: 0, leyendo: 0, esquivaT: 0, forma: 0, formaT: 0, contra: 0, furtivo: 0, defi: 0 },
+  recursos: { piedras: 4, escondido: 0, escEx: 0, leido: 0, leidoT: 0, leyendo: 0, esquivaT: 0, forma: 0, formaT: 0, contra: 0, furtivo: 0, defi: 0, aturde: 0, aturdeT: 0, burlaDe: 0 },
   movimientos: [
     { pasos: "2,3,6,9", golpe: "esp_arriba" },                     // ↓↘→↗: Estocada al cielo (la recuperación)
     { pasos: "2,3,6", golpe: "esp_neutral" },                      // ↓↘→: la honda
@@ -90,15 +91,40 @@ export const LAIA_BASE: DefPersonaje = {
   },
 };
 
+/* Los aéreos de Fuerte sacan el estoque (arte/laia-repertorio.ts): los de Medio a su tiempo y fuerza (sim/aereos.ts), con
+   la caja estirada hacia donde apunta la hoja, que llega más lejos que la daga */
+const ESTOQUE_AIRE: Record<string, { caja: [number, number, number, number]; tipo: Golpe["tipo"] }> = {
+  neutro: { caja: [-6, -4, 12, 6], tipo: "cortante" },       // el círculo, más ancho
+  adelante: { caja: [0, -2, 14, 0], tipo: "perforante" },     // la estocada, más larga
+  atras: { caja: [-12, -4, 12, 4], tipo: "cortante" },        // tajo atrás en lugar de patada
+  arriba: { caja: [0, -12, 0, 12], tipo: "perforante" },
+  abajo: { caja: [0, 0, 0, 10], tipo: "perforante" },
+};
+for (const d of DIRS_AIRE) {
+  const base = LAIA_BASE.golpes[`aire_${d}`], e = ESTOQUE_AIRE[d];
+  const v = variante(base, "f", d);
+  LAIA_BASE.golpes[`aire_${d}_f`] = { ...v, tipo: e.tipo, cajas: v.cajas.map((k) => ({ ...k, x: k.x + e.caja[0], y: k.y + e.caja[1], w: k.w + e.caja[2], h: k.h + e.caja[3] })) };
+}
+
 /* Forma ajena (sim/kit-laia.ts): con la forma de un rival, sus golpes normales salen en lugar de los suyos. Se guardan
    aquí, ya con su ritmo, con el nombre esp_k_f<forma>_<golpe>. Las formas son los personajes de la campaña con kit; los
    que se añadan después hay que sumarlos a FORMAS_LAIA. */
 export const FORMAS_LAIA: { id: string; def: DefPersonaje }[] = [{ id: "torvrena", def: TORVRENA }, { id: "cassius", def: CASSIUS }, { id: "hooey", def: HOOEY }];
 export const NORMALES_COPIABLES: IdGolpe[] = ["ligero", "medio", "fuerte", "ligero_abajo", "medio_abajo", "fuerte_abajo", "ligero_arriba", "medio_arriba", "antiaereo"];
+/* los aéreos también: el de Medio de cada dirección y sus variantes de Ligero y Fuerte (las del rival o, si no las
+   define, las que saldrían de su Medio, sim/aereos.ts) */
+export const AEREOS_COPIABLES: IdGolpe[] = DIRS_AIRE.flatMap((d) => [`aire_${d}`, `aire_${d}_l`, `aire_${d}_f`] as IdGolpe[]);
 const conFormas = (def: DefPersonaje): DefPersonaje => {
   const golpes = { ...def.golpes } as Record<string, Golpe>;
   FORMAS_LAIA.forEach((f, k) => {
     for (const id of NORMALES_COPIABLES) { const g = f.def.golpes[id]; if (g) golpes[`esp_k_f${k + 1}_${id}`] = g; }
+    for (const d of DIRS_AIRE) {
+      const base = f.def.golpes[`aire_${d}`];
+      if (!base) continue;
+      golpes[`esp_k_f${k + 1}_aire_${d}`] = base;
+      golpes[`esp_k_f${k + 1}_aire_${d}_l`] = f.def.golpes[`aire_${d}_l`] ?? variante(base, "l", d);
+      golpes[`esp_k_f${k + 1}_aire_${d}_f`] = f.def.golpes[`aire_${d}_f`] ?? variante(base, "f", d);
+    }
   });
   return { ...def, golpes: golpes as DefPersonaje["golpes"] };
 };

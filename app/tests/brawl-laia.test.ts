@@ -63,6 +63,16 @@ function danoAl(p: Partida, r: Luchador, n = 40): number { const a = r.porcentaj
   meter(b.p, b.c, [LIG], 0);
   afirma(danoAl(b.p, b.r) === 6, "por la espalda hace un 50 % más (6)");
 }
+// 3b. Ataque furtivo: también aturde un 30 % más
+{
+  const a = partida(300, 324);
+  meter(a.p, a.c, [LIG], 0); danoAl(a.p, a.r); a.p.paso([0, 0]);
+  const normal = a.r.aturdido;
+  const b = partida(300, 324);
+  b.r.dir = 1;
+  meter(b.p, b.c, [LIG], 0); danoAl(b.p, b.r); b.p.paso([0, 0]);
+  afirma(normal > 0 && b.r.aturdido > normal, `el furtivo aturde más (${b.r.aturdido} frente a ${normal})`);
+}
 // 4. Leer las intenciones: si le atacan en la ventana, aparece a su espalda y le da una puñalada furtiva
 {
   const { p, c, r } = partida(300, 324);
@@ -112,8 +122,27 @@ function danoAl(p: Partida, r: Luchador, n = 40): number { const a = r.porcentaj
   afirma(c.recursos.forma === 1 && c.recursos.formaT > 0, "toma la forma de Torvrena");
   esperar(p, 30);
   afirma(meter(p, c, [LIG], 0) === "esp_k_f1_ligero", "con su forma, el Ligero es el de Torvrena");
+  esperar(p, 50);
+  p.paso([B.SAL, 0]); esperar(p, 8);
+  let aereo: string | null = null;
+  for (let t = 0; t < 6; t++) { p.paso([t === 0 ? MED : 0, 0]); if (c.estado === "ataque" && c.golpe) aereo = c.golpe; }
+  afirma(aereo === "esp_k_f1_aire_neutro", `con su forma, el aéreo es el de Torvrena (${aereo})`);
+  esperar(p, 60);
+  p.paso([B.SAL, 0]); esperar(p, 8);
+  aereo = null;
+  for (let t = 0; t < 6; t++) { p.paso([t === 0 ? (FUE | ARR) : ARR, 0]); if (c.estado === "ataque" && c.golpe) aereo = c.golpe; }
+  afirma(aereo === "esp_k_f1_aire_arriba_f", `y el de Fuerte hacia arriba también (${aereo})`);
   esperar(p, 500);
   afirma(c.recursos.forma === 0, "a los 8 s vuelve a ser él");
+}
+// 8b. La burla imita al rival más cercano (si es una de sus formas)
+{
+  const a = partida(300, 400, TORVRENA);
+  meter(a.p, a.c, [B.BUR], 2);
+  afirma(a.c.golpe === "burla" && a.c.recursos.burlaDe === 1, "contra Torvrena, imita su burla");
+  const b = partida(300, 400);
+  meter(b.p, b.c, [B.BUR], 2);
+  afirma(b.c.golpe === "burla" && b.c.recursos.burlaDe === 0, "contra el maniquí, su burla de siempre");
 }
 // 9. Esquiva asombrosa: el primer golpe le hace la mitad; el siguiente, entero
 {
