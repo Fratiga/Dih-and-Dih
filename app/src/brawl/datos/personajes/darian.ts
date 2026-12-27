@@ -59,6 +59,10 @@ export const DARIAN_BASE: DefPersonaje = {
     antiaereo: { total: 50, carga: { t: 11, max: 60 }, tipo: "cortante", cajas: [c(12, -102, 40, 56, 14, 15, 15, 85, 8, 1.0), c(4, -112, 23, 37, 16, 19, 15, 85, 8, 1.0)] },
     // corriendo: embiste con el hombro de la hombrera
     carrera: { total: 38, sinFriccion: true, impulsos: [{ t: 1, vx: 4 }, { t: 16, vx: 0.5 }], cajas: [c(2, -53, 39, 29, 6, 14, 9, 35, 6.5, 0.5)] },
+    // corriendo con Medio, «Arrastre»: arrastra a Desgarro por detrás rayando el suelo y la saca de abajo arriba por delante; lanza hacia arriba
+    medio_carrera: { total: 40, sinFriccion: true, tipo: "cortante", impulsos: [{ t: 1, vx: 3.5 }, { t: 15, vx: 0.6 }], cajas: [c(17, -92, 43, 95, 12, 15, 10, 75, 7, 0.6)] },
+    // corriendo con Fuerte, «Tajo del verdugo»: la alza por encima de la cabeza sin dejar de correr y la descarga hasta el suelo; si falla, queda vendido
+    fuerte_carrera: { total: 56, sinFriccion: true, tipo: "cortante", impulsos: [{ t: 1, vx: 4 }, { t: 17, vx: 0.3 }], cajas: [c(24, -90, 41, 90, 16, 19, 17, 50, 9.5, 1.1, 1, 3)] },
     // aéreos de Medio; los de Ligero y Fuerte salen de estos (sim/aereos.ts)
     aire_neutro: { total: 32, aereo: true, aterrizaje: 10, tipo: "cortante", cajas: [c(-32, -62, 66, 58, 8, 15, 9, 50, 6.5, 0.5)] },     // Desgarro da la vuelta alrededor
     aire_adelante: { total: 34, aereo: true, aterrizaje: 11, tipo: "cortante", cajas: [c(12, -38, 44, 55, 10, 14, 11, 40, 7, 0.65)] },  // tajo por encima, hacia delante

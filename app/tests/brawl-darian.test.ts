@@ -270,5 +270,18 @@ afirma((DARIAN.aguante ?? 100) >= (HOOEY.aguante ?? 100), "la guardia más dura 
   afirma(correr() === correr(), "dos partidas iguales acaban igual (determinista)");
 }
 
+// ---- golpes a la carrera: uno por botón (27-dic-2026) ----
+{
+  const COR = B.COR;
+  for (const [boton, id] of [[LIG, "carrera"], [MED, "medio_carrera"], [FUE, "fuerte_carrera"]] as const) {
+    const { p, c } = partida(160, 480);
+    pasos(p, 25, DER | COR);
+    afirma(c.estado === "correr", `corre antes de ${id}`);
+    afirma(meter(p, c, [DER | COR | boton]) === id, `corriendo, ese botón saca ${id}`);
+  }
+  const { p, c } = partida();
+  afirma(meter(p, c, [MED]) === "medio" && (pasos(p, 60), meter(p, c, [FUE]) === "fuerte"), "quieto, Medio y Fuerte siguen siendo los de siempre");
+}
+
 console.log(`${ok} bien, ${fallos} mal`);
 if (fallos) process.exit(1);

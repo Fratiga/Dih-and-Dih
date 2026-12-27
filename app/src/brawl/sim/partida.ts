@@ -492,9 +492,11 @@ export class Partida {
       if (b === B.ESP) { if (this.especialSuelto(l, permite)) return true; continue; }
       if (b === B.AGA) { if (!permite("agarre", "agarre")) continue; this.empezarAgarre(l); return true; }
       if (b === B.FUE || b === B.MED || b === B.LIG) {
-        // corriendo, Ligero es la embestida; Medio y Fuerte salen como sus golpes de siempre (cada botón, el suyo)
+        // corriendo, Ligero es la embestida; Medio y Fuerte tienen su golpe a la carrera si el personaje lo trae (si no, el de siempre)
         const golpes = this.pj(l).def.golpes;
-        const especial = l.estado === "correr" && b === B.LIG ? "carrera" : b === B.FUE && v > 0 ? "antiaereo"
+        const especial = l.estado === "correr" && b === B.LIG ? "carrera"
+          : l.estado === "correr" && b === B.MED && golpes.medio_carrera ? "medio_carrera" : l.estado === "correr" && b === B.FUE && golpes.fuerte_carrera ? "fuerte_carrera"
+          : b === B.FUE && v > 0 ? "antiaereo"
           : v > 0 && b === B.LIG && golpes.ligero_arriba ? "ligero_arriba" : v > 0 && b === B.MED && golpes.medio_arriba ? "medio_arriba" : null;
         const abajo = v < 0;
         const propio = this.kit(l)?.normal?.(this, l, b, v);

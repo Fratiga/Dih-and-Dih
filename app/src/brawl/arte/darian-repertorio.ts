@@ -892,6 +892,46 @@ const conMira = (p: PoseD, mira: number, ojo?: number): PoseD => ({ ...p, espada
 
 /* ---------- Los golpes: claves con los tiempos de los datos sin el ritmo lento (datos/ritmo.ts estira los ligeros y medios) */
 
+/* ---------- Golpes a la carrera con Medio y Fuerte ---------- */
+
+/* chispas que saltan de los dientes cuando la hoja raya el suelo (hacia atrás y arriba) */
+const chispasD = (g: CanvasRenderingContext2D, p: V, k: number): void => {
+  for (let i = 0; i < 6; i++) {
+    const a = -2.2 - (((i * 37 + k * 13) % 10) / 10) * 0.9, d = 3 + ((i * 5 + k * 3) % 7);
+    g.fillStyle = i % 3 === 0 ? "#ffd27a" : i % 3 === 1 ? "#efe2c2" : "#f08a3c";
+    g.fillRect(Math.round(p[0] + Math.cos(a) * d), Math.round(p[1] + Math.sin(a) * d), 1, 1);
+  }
+};
+/* Medio a la carrera, «Arrastre»: corre arrastrando a Desgarro por detrás, los dientes rayando el suelo, y la saca de
+   abajo hacia arriba por delante en un tajo que lanza hacia arriba */
+const MC_ARRASTRA = DD("Medio a la carrera: arrastra", "Corre encorvado arrastrando a Desgarro por detrás; los dientes rayan el suelo y saltan chispas.", {
+  C: [3, -26], lean: 26, inc: 12, cara: { ojos: "abiertos" }, m: [-7, -26], ang: 145, pD: [[-10, 0], [-5, 0]], pL: [[11, -1], [16, 0]], capa: [-5, -1],
+  espada: { ojo: 1, late: 0.6 }, efectos: (g, m) => chispasD(g, m.punta, 0),
+});
+const MC_ARRASTRA_B = Pd("Medio a la carrera: arrastra (otro paso)", "Otra zancada; la hoja sigue rayando el suelo detrás.", MC_ARRASTRA, {
+  C: [4, -25], pD: [[8, -2], [13, -1]], pL: [[-8, 0], [-3, 0]], m: [-6, -25], ang: 147, efectos: (g, m) => chispasD(g, m.punta, 1),
+});
+const MC_SACA = DD("Medio a la carrera: saca", "Clava la pierna de delante, alza la mano y la hoja sale de detrás rozando el suelo bajo él.", {
+  C: [4, -25], lean: 16, inc: 8, cara: { ojos: "abiertos" }, m: [4, -40], ang: 75, pD: [[-12, 0], [-7, 0]], pL: [[12, 0], [17, 0]], capa: [-4, -1],
+  espada: { ojo: 1, late: 0.8 }, efectos: (g, m) => chispasD(g, m.punta, 2),
+});
+const MC_BARRE = Pd("Medio a la carrera: barre", "La hoja pasa por delante a ras de suelo, ya subiendo.", MC_SACA, { lean: 8, inc: 2, m: [12, -30], ang: 12, efectos: undefined });
+const MC_SUBE = DD("Medio a la carrera: sube", "Se abre hacia atrás y la hoja sube por delante, de abajo arriba.", {
+  C: [2, -29], lean: -4, inc: -8, cara: { ojos: "abiertos" }, m: [12, -50], ang: -55, pD: [[-10, 0], [-5, 0]], pL: [[11, 0], [16, 0]], capa: [3, -2], espada: { ojo: 1 },
+});
+const MC_ALTO = Pd("Medio a la carrera: arriba", "La hoja queda arriba, por delante, con el brazo estirado hacia delante.", MC_SUBE, { lean: -6, inc: -10, m: [16, -60], ang: -72 });
+/* Fuerte a la carrera, «Tajo del verdugo»: sin dejar de correr alza a Desgarro por la espalda y por encima de la cabeza
+   y la descarga delante hasta que muerde el suelo. Si falla, se queda doblado sacándola */
+const FC_ALZA = DD("Fuerte a la carrera: alza", "Sin dejar de correr, echa a Desgarro atrás y arriba por la espalda.", {
+  C: [3, -27], lean: 18, inc: 6, cara: { ojos: "abiertos" }, m: [-10, -46], ang: -170, pD: [[-10, 0], [-5, 0]], pL: [[11, -1], [16, 0]], capa: [-5, -1],
+  espada: { ojo: 1, late: 0.8 },
+});
+const FC_ALTO = DD("Fuerte a la carrera: por encima", "Último paso con la hoja por encima de la cabeza; el brazo sube por la nuca, por delante de la cabeza.", {
+  C: [3, -29], lean: 4, inc: -6, cara: { ojos: "abiertos" }, m: [-3, -70], ang: -80, pD: [[-12, 0], [-7, 0]], pL: [[12, 0], [17, 0]], capa: [-3, -2],
+  espada: { dientes: 3, ojo: 1, late: 1 },
+});
+const FC_CORONA = Pd("Fuerte a la carrera: sobre la coronilla", "La hoja apunta ya hacia delante, la mano sobre la coronilla; el cuerpo empieza a volcarse.", FC_ALTO, { lean: 12, inc: 4, m: [6, -70], ang: -20 });
+
 const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   ligero: [[0, L_ARMA], [3.5, L_ALZA], [6, L_CORTE], [10, L_RECOGE], [15, GUARDIA]],
   medio: [[0, M_ARMA], [9, M_TAJO1], [11, M_VUELTA], [13, M_SUBE], [15, M_TAJO2], [20, M_SIGUE], [25, M_BAJA], [31, GUARDIA]],
@@ -903,6 +943,8 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   medio_arriba: [[0, MU_ARMA], [10, MU_DELANTE], [11, MU_ARRIBA], [13, MU_DETRAS], [22, GUARDIA]],
   antiaereo: [[0, AA_ARMA], [11, AA_CARGA], [14, AA_SUBE], [16, AA_ALTO], [26, AA_SIGUE], [34, AA_BAJA], [42, GUARDIA]],
   carrera: [[0, ARRANCA], [6, CA_EMBISTE], [11, CA_CHOCA], [16, CA_FRENA], [23, ASIENTA], [30, GUARDIA]],
+  medio_carrera: [[0, ARRANCA], [4, MC_ARRASTRA], [8, MC_ARRASTRA_B], [10.3, MC_SACA], [12.3, MC_BARRE], [14.8, MC_SUBE], [17, MC_ALTO], [24, AA_SIGUE], [31, AA_BAJA], [40, GUARDIA]],
+  fuerte_carrera: [[0, ARRANCA], [4, FC_ALZA], [9, FC_ALZA], [12.5, FC_ALTO], [15, FC_CORONA], [17.5, IMPACTO_D], [21.5, SIGUE], [28, F_ARRASTRA], [36, F_RECOGE], [45, F_ENDEREZA], [56, GUARDIA]],
   aire_neutro: [[0, AN_ARMA], [6, AN_BOLA], [16, AN_BOLA], [20, AN_SIGUE], [26, CUMBRE]],
   aire_adelante: [[0, AD_ARMA], [3, AD_ALZA], [7, AD_ENCIMA], [11, AD_TAJO], [15, AD_SIGUE], [20, AD_RECOGE], [27, CUMBRE]],
   aire_atras: [[0, AT_MIRA], [4, AT_CARGA], [8, AT_LATIGO], [13, AT_RECOGE], [20, CUMBRE]],

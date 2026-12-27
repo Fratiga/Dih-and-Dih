@@ -94,6 +94,7 @@ export type IdGolpe =
   | "ligero_abajo" | "medio_abajo" | "fuerte_abajo"
   | "ligero_arriba" | "medio_arriba"      // golpes hacia arriba de suelo (opcionales: si no están, sale el normal)
   | "antiaereo" | "carrera"
+  | "medio_carrera" | "fuerte_carrera"   // corriendo con Medio o Fuerte (opcionales: si no están, sale el normal)
   | IdAire | IdAireVariante
   | IdEspecialAire
   | "esp_neutral" | "esp_lado" | "esp_arriba" | "esp_abajo"
@@ -132,7 +133,7 @@ export interface DefPersonaje {
   recursos?: Record<string, number>;   // contadores propios del kit (arpones, trampas...), se reponen al reaparecer
   kit?: string;                    // mecánicas propias: ver sim/kits.ts
   rodar: number;                   // distancia al rodar (píxeles)
-  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | "esp_neutral_cadena" | "ligero_arriba" | "medio_arriba" | "burla" | `esp_k_${string}` | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
+  golpes: Partial<Record<IdGolpe, Golpe>> & Record<Exclude<IdGolpe, "esp_alt" | "esp_neutral_cadena" | "ligero_arriba" | "medio_arriba" | "medio_carrera" | "fuerte_carrera" | "burla" | `esp_k_${string}` | IdGolpeAgarre | IdAireVariante | IdEspecialAire>, Golpe>;
   /* Movimientos de palanca propios (docs/juego-de-pelea.md, «Movimientos por personaje»): cada uno saca su golpe. Si un
      personaje no los define, usa los comunes (sim/movimientos.ts). pasos: direcciones en notación numérica separadas por
      comas, con alternativas con «|» («2,3|6,9»; ↓·↓ es «1|2|3,4|5|6|7|8|9,1|2|3»). ventana: ticks en que tiene que caber (por defecto la común). En el aire, si existe, sale «<golpe>_aire». */

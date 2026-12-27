@@ -203,6 +203,8 @@ export const LISTAS: Record<string, SeccionMov[]> = {
       filas: [
         { nombre: "Los dientes", entrada: "hasta 4 en el marcador", texto: "Le crece uno cada 4 segundos. Con dientes, los tajos hacen más daño." },
         { nombre: "Ataque múltiple", entrada: "Medio", texto: "Dos tajos seguidos." },
+        { nombre: "Arrastre", entrada: "Medio corriendo", texto: "Arrastra la espada rayando el suelo y la saca de abajo arriba. Lanza hacia arriba." },
+        { nombre: "Tajo del verdugo", entrada: "Fuerte corriendo", texto: "La alza sin dejar de correr y la descarga hasta el suelo. Si falla, queda vendido." },
       ],
     },
     {
