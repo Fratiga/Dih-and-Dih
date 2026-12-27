@@ -832,8 +832,16 @@ const AF_ARMA = Pd("Aéreo adelante fuerte: el verdugo", "Se arquea del todo hac
   lean: -16, inc: -12, cara: { ojos: "abiertos" }, m: [-8, -56], ang: -160, brazoDetras: true, pD: [[-4, -8], [0, -7]], pL: [[6, -10], [10, -9]], capa: [3, -2], espada: { ojo: 1, late: 1 },
 });
 /* por encima de la cabeza: sin ella, la hoja iría del verdugo al tajo por debajo y por detrás (el camino corto) */
-const AF_ALTO = Pd("Aéreo adelante fuerte: por encima", "La hoja pasa por encima de la cabeza, con el brazo por detrás para no taparle la cara; el cuerpo ya se dobla hacia delante.", CUMBRE, {
-  lean: 8, inc: 0, cara: { ojos: "abiertos" }, m: [1, -66], ang: -50, brazoDetras: true, pD: [[-8, -10], [-5, -7]], pL: [[3, -13], [6, -10]], capa: [2, -1], espada: { ojo: 1, late: 1 },
+const AF_ALTO = Pd("Aéreo adelante fuerte: por encima", "La hoja pasa por encima de la cabeza con el brazo estirado arriba por la nuca: va por delante de la cabeza pero no le tapa la cara. El cuerpo ya se dobla hacia delante.", CUMBRE, {
+  lean: 8, inc: 0, cara: { ojos: "abiertos" }, m: [-2, -73], ang: -45, pD: [[-8, -10], [-5, -7]], pL: [[3, -13], [6, -10]], capa: [2, -1], espada: { ojo: 1, late: 1 },
+});
+/* bajando: el brazo cruza por delante de la cara */
+/* la hoja ya por delante y la mano sobre la coronilla; el brazo va siempre por delante de la cabeza y al bajar tapa la cara un momento */
+const AF_CORONA = Pd("Aéreo adelante fuerte: sobre la coronilla", "La hoja apunta ya hacia delante y la mano queda sobre la coronilla, con el brazo por delante de la cabeza.", CUMBRE, {
+  lean: 14, inc: 4, cara: { ojos: "abiertos" }, m: [5, -71], ang: -8, pD: [[-9, -11], [-6, -8]], pL: [[0, -14], [3, -11]], espada: { ojo: 1, late: 1 },
+});
+const AF_BAJA = Pd("Aéreo adelante fuerte: baja", "La hoja cae por delante; el brazo baja cruzando por delante de la cara y el cuerpo se dobla.", CUMBRE, {
+  lean: 22, inc: 10, cara: { ojos: "abiertos" }, m: [14, -50], ang: 40, pD: [[-11, -12], [-9, -8]], pL: [[-4, -15], [-1, -11]], espada: { ojo: 1, late: 1 },
 });
 const AF_TAJO = Pd("Aéreo adelante fuerte: tajo", "Descarga la espada hasta abajo del todo, doblado por la mitad, con las piernas atrás.", CUMBRE, {
   lean: 36, inc: 20, cara: { ojos: "abiertos" }, m: [12, -28], ang: 84, pD: [[-14, -14], [-12, -10]], pL: [[-9, -17], [-6, -13]], espada: { ojo: 1 },
@@ -903,7 +911,7 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   aire_arriba_l: [[0, CUMBRE], [4, UL_ARMA], [6, UL_PUNTA], [10, UL_RECOGE], [17, CUMBRE]],
   aire_abajo_l: [[0, CUMBRE], [6, BL_ARMA], [9, BL_PISA], [14, BL_RECOGE], [22, CUMBRE]],
   aire_neutro_f: [[0, CUMBRE], [6, NF_ARMA], [11, NF_BARRE], [16, NF_SIGUE], [26, NF_RECOGE], [36, CUMBRE]],
-  aire_adelante_f: [[0, CUMBRE], [8, AF_ARMA], [9, AF_ARMA], [12.3, AF_ALTO], [15.6, AF_TAJO], [21, AF_SIGUE], [30, AF_RECOGE], [40, CUMBRE]],   // el tajo cae dentro de la caja (14 en estas claves)
+  aire_adelante_f: [[0, CUMBRE], [8, AF_ARMA], [8.8, AF_ARMA], [11.8, AF_ALTO], [13, AF_CORONA], [14.2, AF_BAJA], [16, AF_TAJO], [21, AF_SIGUE], [30, AF_RECOGE], [40, CUMBRE]],   // el tajo cae dentro de la caja (14 en estas claves)
   aire_atras_f: [[0, CUMBRE], [6, ATF_ARMA], [11, ATF_TAJO], [16, ATF_SIGUE], [26, ATF_RECOGE], [35, CUMBRE]],
   aire_arriba_f: [[0, CUMBRE], [6, ARF_ARMA], [11, ARF_DA], [16, ARF_SIGUE], [26, ARF_RECOGE], [35, CUMBRE]],
   aire_abajo_f: [[0, CUMBRE], [9, ABF_ARMA], [16, ABF_DA], [22, ABF_DA2], [32, ABF_SACA], [44, CUMBRE]],
