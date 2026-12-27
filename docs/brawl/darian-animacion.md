@@ -99,3 +99,42 @@ En el juego desde el 25-dic-2026, índice 7 de `PERSONAJES`, pendiente de evalua
   - el muñón se retuerce sin parar;
   - un bulto de carne sube por la vena del brazo y llega a la mano justo antes de cada latido de Desgarro;
   - la capa y el pelo se mecen y, en los golpes, van con retraso según se mueve.
+
+## 5. Revisión: el que menos controla lo que lleva encima (26-dic-2026)
+
+Tras la evaluación del PDF, la regla de movimiento quedó así: **Darian no mueve el cuerpo y después la espada. Mueve el cuerpo alrededor de una espada que pesa demasiado y que está viva.** Los tiempos, las cajas y el equilibrio no cambian: todo es dibujo.
+
+**Problemas encontrados, por prioridad, y lo que se hizo:**
+1. **El Golpe Cauterizante se encendía de golpe.** Desgarro solo sabía estar al rojo o no estarlo. Ahora `desgarro()` acepta el calor a medias: el hueso se pone al rojo desde la empuñadura hasta donde llega, con un frente de rojo apagado, naranja detrás y amarillo junto a la mano. El golpe:
+   - sale de la guardia con un paso;
+   - humea;
+   - se calienta tramo a tramo en 9 fotogramas, con el ojo latiendo deprisa;
+   - suelta brasas desde el tramo caliente;
+   - se hinca con el muñón ayudando a sujetarla y descarga;
+   - en el suelo se apaga desde la punta, todavía humeando.
+2. **Sin inercia.** Desgarro es un muelle colgado de la mano:
+   - al acelerar se queda atrás;
+   - al frenar se adelanta;
+   - al aterrizar da un latigazo hacia abajo;
+   - en los golpes, solo un 30 %, para no separarse de las cajas.
+
+   La capa y el pelo van con retraso en el mundo: al girar se quedan un momento del lado de antes.
+3. **El reposo**, en tres capas desfasadas:
+   - el cuerpo cambia el peso en una curva lenta y respira hondo;
+   - el muñón da un espasmo cada 113 fotogramas aunque el cuerpo esté quieto;
+   - la actuación: mira a Desgarro y, una vez de cada tres vueltas, sin avisar, se vuelve de golpe hacia su propia sombra con la espada lista. Viene de su ficha: «lanza un cuchillo contra la sombra de quien le hable».
+4. **Transiciones y recuperaciones.** El primer fotograma de cada golpe, de agacharse y de aterrizar sale de la pose de antes. Al acabar un golpe no vuelve a la guardia de una vez: el peso se le va hacia delante y tarda 16 fotogramas en asentarse. El segundo tajo del Ataque múltiple compromete todo el cuerpo y el primero es más ligero.
+5. **Salto, aire y caídas:**
+   - el impulso se hunde del todo;
+   - al subir, la espada se queda colgando por debajo;
+   - cayendo, la espada se le va;
+   - aterriza en dos tiempos, y en el segundo la punta golpea el suelo y el peso le dobla;
+   - la caída rápida empieza con un «se deja caer» y lleva rayas de velocidad.
+6. **Andar y correr.** El torso va por detrás de las piernas, el muñón compensa el vaivén de la espada y la punta rasca el suelo en los apoyos. Corriendo, Desgarro rebota detrás.
+7. **Especiales y momentos:**
+   - en el agarre se echa atrás para compensar al muñón, y sujetando se balancea con los tirones;
+   - en Abrir el núcleo le cuesta sacar la espada;
+   - en la burla el ojo de la hoja mira el diente;
+   - en la entrada, la espada llega antes que él y la levanta con esfuerzo;
+   - en la victoria, Desgarro inspecciona el escenario mientras él no se mueve;
+   - en la derrota, el muñón sigue retorciéndose por el suelo y la espada intenta levantarse sola cada poco.

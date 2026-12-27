@@ -368,7 +368,7 @@ export function desgarro(g: CanvasRenderingContext2D, m: V, ang: number, o: Opci
   // n apunta al lomo: el filo (n negativo) va por delante en el tajo, que gira en el sentido de las agujas del reloj
   const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [d[1], -d[0]];
   const E = (a: number, b: number): V => sum(sum(m, por(d, a)), por(n, b));
-  const largo = o.largo ?? 40, late = o.late ?? 0, hin = late * 0.9, rojo = (o.rojo ?? 0) > 0.5;
+  const largo = o.largo ?? 40, late = o.late ?? 0, hin = late * 0.9, calor = Math.max(0, Math.min(1, o.rojo ?? 0)), rojo = calor >= 0.98;
   const base = rojo ? "#e8823c" : DAR.hueso, sombra = rojo ? "#b8501c" : DAR.huesoS, luz = rojo ? "#ffd27a" : DAR.huesoL;
   // el pomo: un nudo de hueso; la empuñadura queda bajo la carne
   // (corto por detrás de la mano: de largo se montaba sobre el antebrazo)
@@ -394,6 +394,17 @@ export function desgarro(g: CanvasRenderingContext2D, m: V, ang: number, o: Opci
   for (let i = 12; i >= 0; i--) { const k = i / 14; lomoS.push(E(A(k), curva(k) + wl(k) * 0.45)); }
   poligono(g, lomoS, sombra);
   for (let i = 0; i + 1 < 13; i++) { const k = i / 14, k2 = (i + 1) / 14; linea(g, ...E(A(k), curva(k) - wf(k) + 1), ...E(A(k2), curva(k2) - wf(k2) + 1), luz, 1); }
+  // el calor a medias: el hueso se pone al rojo desde la empuñadura hasta donde llega (calor, 0-1), de dentro afuera.
+  // En el frente, un rojo apagado; detrás, naranja; junto a la empuñadura, ya amarillo. Al enfriarse, se apaga desde la punta
+  if (calor > 0 && !rojo) {
+    for (let i = 0; i < 14; i++) {
+      const k = i / 14, k2 = (i + 1) / 14, km = (k + k2) / 2;
+      if (km > calor) break;
+      const c = km > calor - 0.12 ? "#8a2e1c" : km > calor - 0.3 ? "#c8551e" : "#e8823c";
+      poligono(g, [E(A(k), curva(k) + wl(k) * 0.8), E(A(k2), curva(k2) + wl(k2) * 0.8), E(A(k2), curva(k2) - wf(k2) * 0.8), E(A(k), curva(k) - wf(k) * 0.8)], c);
+      if (km < calor - 0.3) linea(g, ...E(A(k), curva(k) - wf(k) + 1), ...E(A(k2), curva(k2) - wf(k2) + 1), "#ffd27a", 1);
+    }
+  }
   // el surco del tuétano, con los poros
   for (let i = 0; i + 1 < 11; i++) { const k = 0.04 + i * 0.07, k2 = k + 0.07; linea(g, ...E(A(k), curva(k) + 0.6), ...E(A(k2), curva(k2) + 0.6), sombra, 1); }
   if (!rojo) for (const k of [0.3, 0.45, 0.58, 0.7]) px(g, E(A(k), curva(k) + 2), DAR.poro);

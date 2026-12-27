@@ -108,16 +108,30 @@ const barrido = (lado: number): Ef => (g, m) => {
   rayas(g, [[[x + lado * 4, y - 1], [x + lado * 22, y - 1]], [[x + lado * 8, y + 2], [x + lado * 30, y + 2]]]);
 };
 const juntos = (...fs: (Ef | undefined)[]): Ef => (g, m) => { for (const f of fs) f?.(g, m); };
-/* El humo de la hoja que se apaga: unas bocanadas grises que suben desde el filo */
-const humo: Ef = (g, m) => {
-  const b = [(m.filo[0] + m.punta[0]) / 2, (m.filo[1] + m.punta[1]) / 2];
-  for (const [dx, dy, c] of [[-1, -4, "#8f8a96"], [1, -7, "#a8a3ae"], [-1, -10, "#8f8a96"], [2, -12, "#bdb8c2"], [4, -3, "#8f8a96"], [5, -6, "#a8a3ae"]] as [number, number, string][]) { g.fillStyle = c; g.fillRect(Math.round(b[0] + dx), Math.round(b[1] + dy), 2, 1); }
-};
-/* Las chispas del fuego de Desgarro al rojo */
-const brasas = (n = 4): Ef => (g, m) => {
+/* Golpe Cauterizante: hasta dónde llega el calor por la hoja (0 a 1, desde la empuñadura) en cada fotograma */
+function calorCauterizante(t: number): number {
+  if (t < 3) return 0;
+  if (t < 12) return (t - 3) / 9;
+  if (t < 21) return 1;
+  if (t < 44) return 1 - (t - 21) / 23;
+  return 0;
+}
+/* Las brasas salen del tramo caliente, más cerca del frente del calor, y suben */
+const brasasCalor = (c: number, t: number): Ef => (g, m) => {
+  const mano = m.mano ?? m.filo, n = Math.round(1 + c * 4);
   for (let i = 0; i < n; i++) {
-    const k = 0.35 + i * 0.15, p: V = [m.filo[0] + (m.punta[0] - m.filo[0]) * k, m.filo[1] + (m.punta[1] - m.filo[1]) * k];
-    g.fillStyle = i % 2 ? "#ffd27a" : "#f08a3c"; g.fillRect(Math.round(p[0]) + (i % 3) - 1, Math.round(p[1]) - 2 - i, 1, 2);
+    const k = c * (0.45 + 0.55 * (((i * 37 + t * 3) % 10) / 10)), sube = (t * 2 + i * 5) % 9;
+    const p: V = [mano[0] + (m.punta[0] - mano[0]) * k, mano[1] + (m.punta[1] - mano[1]) * k];
+    g.fillStyle = (i + t) % 3 ? "#f08a3c" : "#ffd27a"; g.fillRect(Math.round(p[0]) + ((i * 3) % 3) - 1, Math.round(p[1]) - 2 - sube, 1, 1);
+  }
+};
+/* El humo que sube de la hoja: bocanadas grises que se van apartando */
+const humoQueSube = (t: number): Ef => (g, m) => {
+  const b = [(m.filo[0] + m.punta[0]) / 2, (m.filo[1] + m.punta[1]) / 2];
+  for (let i = 0; i < 4; i++) {
+    const sube = (t + i * 4) % 14, x = b[0] + (i % 2 ? 3 : -2) + Math.round(sube / 5);
+    g.fillStyle = sube < 5 ? "#bdb8c2" : sube < 10 ? "#a8a3ae" : "#8f8a96";
+    g.fillRect(Math.round(x), Math.round(b[1] - 3 - sube), sube < 8 ? 2 : 1, 1);
   }
 };
 
@@ -135,17 +149,35 @@ const MIRA_DESGARRO = Pd("Mira a Desgarro", "Levanta la espada delante de la car
 const MUNON_TIEMBLA = Pd("El muñón se mueve", "El muñón se retuerce solo y él lo mira de reojo, sin moverse.", GUARDIA, {
   inc: 8, munon: { largo: 7, hacia: [16, -40], ondula: 4 },
 });
-const BUCLE_REPOSO: [number, PoseD][] = [[0, GUARDIA], [90, GUARDIA_B], [150, MIRA_DESGARRO], [210, GUARDIA], [270, MUNON_TIEMBLA], [320, GUARDIA_B], [345, GUARDIA]];
+/* Su sombra: está algo chalado; de vez en cuando se vuelve de golpe hacia su propia sombra, con la espada lista, y se
+   queda mirándola como a alguien (su ficha: «lanza un cuchillo contra la sombra de quien le hable») */
+const SOMBRA = DD("Su sombra", "Se vuelve de golpe hacia su propia sombra con la espada lista y se queda mirándola, como si fuera alguien; el muñón se queda tieso.", {
+  C: [-2, -28], lean: -4, inc: 16, cara: { ojos: "abiertos" }, m: [-6, -38], ang: 158, pD: [[-9, 0], [-4, 0]], pL: [[8, 0], [13, 0]],
+  munon: { largo: 5, hacia: [6, -22], ondula: 0 }, espada: { ojo: 1, late: 0.8 }, capa: [2, 0],
+});
+/* El reposo va en tres capas desfasadas: el cuerpo (cambia el peso despacio y respira hondo), lo orgánico (el muñón da
+   espasmos por su cuenta mientras el cuerpo sigue quieto; el latido y el pulso los pone vida()) y la actuación (mira a
+   Desgarro y el ojo le devuelve la mirada; una vez de cada tres vueltas, sin avisar, se vuelve hacia su sombra) */
+function gesto(x: number, ini: number, fin: number, entra: number, sale: number): number {
+  if (x < ini || x >= fin) return 0;
+  const k = x < ini + entra ? (x - ini + 1) / entra : x >= fin - sale ? (fin - x) / sale : 1;
+  return Math.round(Math.min(1, k) * 4) / 4;
+}
 function reposo(t: number): PoseD {
-  const x = t % 360;
-  let i = 0;
-  for (let k = 0; k < BUCLE_REPOSO.length; k++) if (x >= BUCLE_REPOSO[k][0]) i = k;
-  const A = BUCLE_REPOSO[i][1], [b, B] = BUCLE_REPOSO[(i + 1) % BUCLE_REPOSO.length];
-  const fin = i + 1 < BUCLE_REPOSO.length ? b : 360;
-  const p = fin - x <= 1 ? mezclaD(A, B, 0.75) : fin - x <= 3 ? mezclaD(A, B, 0.4) : A;
-  // respira despacio, hundiendo los hombros; el muñón no para
-  const r = tronco(p, 0, respiro(t, 140), true);
-  return { ...r, munon: { ...r.munon, ondula: (r.munon.ondula ?? 0) + t / 20 }, capa: [Math.round(Math.sin((t / 120) * Math.PI * 2)), 0] };
+  const x = t % 360, vuelta = Math.floor(t / 360);
+  // el cuerpo: el peso va y viene en una curva lenta, a escalones de un sexto
+  const peso = Math.round((0.5 - 0.5 * Math.cos((t / 300) * Math.PI * 2)) * 6) / 6;
+  let p = mezclaD(GUARDIA, GUARDIA_B, peso);
+  // la actuación
+  const mira = gesto(x, 150, 206, 8, 12);
+  if (mira) p = mezclaD(p, MIRA_DESGARRO, mira);
+  if (vuelta % 3 === 1) { const s = gesto(x, 262, 334, 2, 30); if (s) p = mezclaD(p, SOMBRA, s); }
+  else { const m = gesto(x, 268, 318, 6, 10); if (m) p = mezclaD(p, MUNON_TIEMBLA, m); }
+  // lo orgánico: un espasmo del muñón cada 113 fotogramas, aunque el cuerpo no se mueva
+  const e = t % 113;
+  if (e < 18) p = { ...p, munon: { ...p.munon, largo: p.munon.largo + Math.round(Math.sin((e / 18) * Math.PI) * 5), ondula: (p.munon.ondula ?? 0) + e / 3 } };
+  // respira hondo, hundiendo los hombros (dos píxeles)
+  return tronco(p, 0, respiro(t, 160, 2), true);
 }
 
 /* ---------- Desplazamiento ---------- */
@@ -164,9 +196,12 @@ function andar(f: number): PoseD {
   const C: V = [1, -29 + baja * 1.2];
   const mece = Math.sin(f * Math.PI * 2);
   return D("Andar", "Paso pesado y lento, encorvado; se hunde en cada apoyo y Desgarro se mece baja por delante.", {
-    C, lean: 9, inc: 4, m: [C[0] + 2 + mece, C[1] - 5], ang: 42 + mece * 4,
+    // el torso va un poco por detrás de las piernas en cada paso; el muñón compensa el vaivén de la espada
+    C, lean: 9 + Math.cos(f * Math.PI * 4) * 1.5, inc: 4, m: [C[0] + 2 + mece, C[1] - 5], ang: 42 + mece * 4,
     pL: [[tL[0] + 3, tL[1]], [pL[0] + 3, pL[1]]], pD: [[tD[0] - 1, tD[1]], [pD[0] - 1, pD[1]]],
-    munon: { largo: 3, hacia: [C[0] + 22, C[1] - 18], ondula: f * 6 }, capa: [-1, 0],
+    munon: { largo: 3, hacia: [C[0] + 22 - mece * 4, C[1] - 18 + mece * 2], ondula: f * 6 }, capa: [-1, 0],
+    // en los apoyos fuertes la punta de Desgarro rasca el suelo
+    efectos: (f * 2) % 1 < 0.1 ? (g, m) => polvo(g, [m.punta[0], q(0, 0)[1]], -1, 2) : undefined,
   });
 }
 /* Correr: torpe y pesado, muy echado hacia delante, con Desgarro arrastrándose detrás y la capa al viento */
@@ -175,7 +210,9 @@ function correr(f: number): PoseD {
   const vuelo = Math.abs(Math.sin(f * Math.PI * 2)) * 1.5;
   const C: V = [3, -28 - vuelo];
   return D("Correr", "Corre torpe y pesado, echado hacia delante, con Desgarro arrastrándose detrás y la capa al viento.", {
-    C, lean: 20, inc: 8, m: [C[0] - 7, C[1] - 4], ang: 165,
+    // Desgarro va a rastras detrás, rebotando contra el suelo
+    C, lean: 20, inc: 8, m: [C[0] - 7, C[1] - 4], ang: 165 + Math.sin(f * Math.PI * 4) * 7,
+    efectos: (f * 2) % 1 < 0.15 ? (g, m) => polvo(g, [m.punta[0], q(0, 0)[1]], -1, 2) : undefined,
     pL: [[tL[0] + 5, tL[1]], [pL[0] + 5, pL[1]]], pD: [[tD[0] + 1, tD[1]], [pD[0] + 1, pD[1]]],
     munon: { largo: 4, hacia: [C[0] + 26, C[1] - 12], ondula: f * 8 }, capa: [-6, -2], pelo: [-3, -1], faldon: [-2, 0],
   });
@@ -197,9 +234,9 @@ const ASIENTA = Pd("Asienta", "Asienta el peso tras frenar; la espada vuelve a b
 export const AGACHADO = DD("Agachado", "Muy agachado, las rodillas abiertas y la espada atravesada por delante, a ras de suelo.", {
   C: [-1, -18], lean: 18, inc: 6, m: [6, -24], ang: 12, pD: [[-8, 0], [-3, 0]], pL: [[8, 0], [13, 0]], munon: { largo: 2, hacia: [22, -30], ondula: 1 },
 });
-const IMPULSO = Pd("Impulso", "Se hunde para saltar, la espada atrás.", AGACHADO, { C: [-1, -20], lean: 14, m: [-7, -28], ang: 150 });
-const SUBE = DD("Sube", "Sube estirado, una rodilla arriba, con Desgarro levantada por delante; la capa cuelga.", {
-  C: [0, -31], lean: 2, inc: -4, cara: { ojos: "abiertos" }, m: [5, -47], ang: -55, pD: [[-2, -10], [2, -9]], pL: [[6, -15], [10, -14]], capa: [0, 4], pelo: [0, 2],
+const IMPULSO = Pd("Impulso", "Se hunde del todo para saltar, la espada atrás y abajo: le cuesta despegar.", AGACHADO, { C: [-1, -16], lean: 20, inc: 10, m: [-8, -24], ang: 155 });
+const SUBE = DD("Sube", "Sube estirado, una rodilla arriba; Desgarro se queda atrás, colgando por debajo, y la capa cuelga.", {
+  C: [0, -31], lean: 2, inc: -4, cara: { ojos: "abiertos" }, m: [3, -40], ang: 112, pD: [[-2, -10], [2, -9]], pL: [[6, -15], [10, -14]], capa: [0, 4], pelo: [0, 2],
 });
 export const CUMBRE = DD("Cumbre", "Arriba del todo: las piernas recogidas, la espada por delante y la capa flotando.", {
   C: [0, -30], lean: 5, m: [6, -38], ang: -8, pD: [[-1, -13], [3, -12]], pL: [[8, -16], [12, -15]],
@@ -207,9 +244,15 @@ export const CUMBRE = DD("Cumbre", "Arriba del todo: las piernas recogidas, la e
 const CAE = DD("Cae", "Cae a plomo con las piernas buscando el suelo, la espada en alto y la capa subiendo.", {
   C: [0, -30], lean: 4, inc: 6, m: [5, -45], ang: -35, pD: [[-3, -3], [1, -2]], pL: [[5, -4], [9, -3]], capa: [0, -6], pelo: [0, -3], faldon: [0, -2],
 });
-const CAE_RAPIDA = Pd("Caída rápida", "Se deja caer recto, las piernas juntas y la punta de la espada hacia abajo.", CAE, {
-  m: [4, -36], ang: 82, pD: [[-1, -1], [3, 0]], pL: [[3, -1], [7, 0]], capa: [0, -9], pelo: [0, -4],
+const CAE_RAPIDA = Pd("Caída rápida", "Se desploma con todo el peso: las piernas juntas, la punta de la espada hacia abajo, la capa y el pelo hacia arriba.", CAE, {
+  m: [4, -36], ang: 82, pD: [[-1, -1], [3, 0]], pL: [[3, -1], [7, 0]], capa: [0, -11], pelo: [0, -5],
+  efectos: (g) => rayas(g, [[q(-7, -80), q(-7, -68)], [q(3, -84), q(3, -70)], [q(10, -76), q(10, -66)]]),
 });
+const SE_DEJA_CAER = Pd("Se deja caer", "Se encoge y se deja caer: decide desplomarse.", CAE, { lean: 10, inc: 12, m: [6, -40], ang: 60, pD: [[-2, -8], [2, -7]], pL: [[6, -10], [10, -9]] });
+const ATERRIZA_PESO = Pd("Aterriza: el peso", "La espada cae de punta contra el suelo y el peso le dobla del todo.", AGACHADO, {
+  C: [-1, -15], lean: 26, inc: 14, m: [9, -18], ang: 40, efectos: (g, m) => polvo(g, [m.punta[0], q(0, 0)[1]], 1, 3),
+});
+const ENTRA_ALZA = Pd("Entrada: la levanta", "Levanta la espada con esfuerzo, echado atrás para no irse con ella.", GUARDIA, { lean: -6, inc: -2, cara: { ojos: "abiertos" }, m: [7, -46], ang: -50, pD: [[-8, 0], [-3, 0]], espada: { ojo: 1, late: 0.8 } });
 const ATERRIZA = Pd("Aterriza", "Aterriza a plomo: se hunde del todo y la espada casi toca el suelo.", AGACHADO, { C: [-1, -16], lean: 22, inc: 10, m: [8, -20], ang: 22, efectos: (g) => { polvo(g, q(-6, 0), -1, 3); polvo(g, q(8, 0), 1, 3); } });
 /* Doble salto: el muñón da un latigazo hacia abajo y lo empuja */
 const DOBLE = Pd("Doble salto", "El muñón da un latigazo contra el aire, hacia abajo, y le empuja hacia arriba.", CUMBRE, {
@@ -290,11 +333,11 @@ const L_RECOGE = Pd("Ligero: recoge", "La hoja sigue un poco hacia abajo y vuelv
 // Medio: Ataque múltiple, dos tajos seguidos: de arriba abajo y de vuelta, en ocho
 const M_ARMA = Pd("Medio: arma", "Alza la espada por encima del hombro, de lado, con el peso atrás.", GUARDIA, { lean: -2, m: [0, -54], ang: -120, brazoDetras: true, cara: { ojos: "abiertos" } });
 const M_TAJO1 = Pd("Medio: primer tajo", "El primer tajo, de arriba abajo por delante.", GUARDIA, {
-  C: [1, -28], lean: 12, m: [9, -38], ang: 40, cara: { ojos: "abiertos" }, espada: { ojo: 1 }, efectos: estela([-4, -48], 52, -80, 40),
+  C: [1, -28], lean: 8, m: [9, -38], ang: 40, cara: { ojos: "abiertos" }, espada: { ojo: 1 }, efectos: estela([-4, -48], 52, -80, 40),
 });
 const M_VUELTA = Pd("Medio: vuelta", "Sin parar, la hoja da la vuelta por abajo y vuelve a subir.", GUARDIA, { C: [1, -28], lean: 10, m: [6, -30], ang: 120 });
 const M_TAJO2 = Pd("Medio: segundo tajo", "El segundo, de abajo arriba y hacia delante, con todo el cuerpo.", GUARDIA, {
-  C: [2, -28], lean: 14, m: [10, -46], ang: -30, pL: [[10, 0], [15, 0]], cara: { ojos: "abiertos" }, espada: { ojo: 1 }, efectos: estela([-2, -48], 52, 110, -30),
+  C: [4, -27], lean: 20, inc: 8, m: [12, -46], ang: -30, pD: [[-12, 0], [-7, 0]], pL: [[12, 0], [17, 0]], cara: { ojos: "abiertos" }, espada: { ojo: 1, late: 0.8 }, capa: [-4, -2], efectos: estela([-2, -48], 52, 110, -30),
 });
 const M_SIGUE = Pd("Medio: sigue", "La hoja sigue hacia arriba y él se queda abierto un momento.", GUARDIA, { C: [2, -28], lean: 8, m: [6, -50], ang: -70, pL: [[10, 0], [15, 0]] });
 // Fuerte: el tajo de referencia (arte/darian-tajo.ts), con un dibujo de paso por encima de la cabeza
@@ -377,13 +420,13 @@ const DI_LANZA = Pd("Diente: lanza", "Lo lanza como un cuchillo con un latigazo 
 // Golpe Cauterizante: la hoja al rojo
 const ROJO: OpcionesDesgarro = { rojo: 1, ojo: 1, late: 1 };
 const CAU_ARMA = Pd("Cauterizante: se enciende", "Alza a Desgarro, que se pone al rojo de la empuñadura a la punta.", GUARDIA, {
-  lean: -4, inc: -6, cara: { ojos: "abiertos" }, m: [-2, -56], ang: -115, brazoDetras: true, espada: ROJO, efectos: brasas(4),
+  lean: -4, inc: -6, cara: { ojos: "abiertos" }, m: [-2, -56], ang: -115, brazoDetras: true, espada: ROJO,
 });
 const CAU_TAJO = Pd("Cauterizante: tajo", "Un tajo de fuego de arriba abajo, con todo el cuerpo.", GUARDIA, {
   C: [2, -27], lean: 18, m: [11, -36], ang: 42, pD: [[-10, 0], [-5, 0]], pL: [[12, 0], [17, 0]], cara: { ojos: "abiertos" }, espada: ROJO,
-  efectos: juntos(estela([-2, -46], 54, -110, 42), brasas(5)),
+  efectos: estela([-2, -46], 54, -110, 42),
 });
-const CAU_SIGUE = Pd("Cauterizante: sigue", "La hoja humea en el suelo; él se queda doblado.", CAU_TAJO, { lean: 22, m: [8, -28], ang: 75, espada: { rojo: 1, ojo: 0.5, late: 0.5 }, efectos: brasas(3) });
+const CAU_SIGUE = Pd("Cauterizante: sigue", "La hoja humea en el suelo; él se queda doblado.", CAU_TAJO, { lean: 22, m: [8, -28], ang: 75, espada: { rojo: 1, ojo: 0.5, late: 0.5 } });
 // Zarpazo de carne: la recuperación
 const ZAR_AGACHA = Pd("Zarpazo: se encoge", "Se encoge un instante, el muñón recogido.", CUMBRE, { munon: { largo: 1, hacia: [10, -60], ondula: 0 } });
 const ZAR_ESTIRA = Pd("Zarpazo: se estira", "El muñón se estira hacia arriba, largo, buscando un borde.", CUMBRE, {
@@ -408,8 +451,8 @@ const REAC_TAJO = Pd("Sujétalo (equipo): tajo", "Le da un tajo mientras su comp
 
 /* ---------- Agarres: con el muñón ---------- */
 
-const AGA_ESTIRA = Pd("Agarre: lanza el muñón", "Lanza el muñón hacia delante como un látigo.", GUARDIA, { lean: 12, cara: { ojos: "abiertos" }, m: [-4, -38], ang: 160, munon: { largo: 14, hacia: [34, -42], ondula: 1 } });
-const AGA_ALCANZA = Pd("Agarre: alcanza", "El muñón llega lejos, abierto en tentáculos, para enroscarse.", AGA_ESTIRA, { lean: 14, munon: { largo: 30, hacia: [42, -38], ondula: 0.5 } });
+const AGA_ESTIRA = Pd("Agarre: lanza el muñón", "Lanza el muñón hacia delante como un látigo y echa el cuerpo atrás para no irse con él.", GUARDIA, { lean: 0, cara: { ojos: "abiertos" }, m: [-4, -38], ang: 160, munon: { largo: 14, hacia: [34, -42], ondula: 1 } });
+const AGA_ALCANZA = Pd("Agarre: alcanza", "El muñón llega lejos, abierto en tentáculos; él se echa atrás, con los pies clavados, para compensar.", AGA_ESTIRA, { C: [-2, -29], lean: -8, pD: [[-10, 0], [-5, 0]], munon: { largo: 30, hacia: [42, -38], ondula: 0.5 } });
 const SUJETA = Pd("Sujeta", "Lo tiene enroscado con el muñón, a un brazo de distancia, con la espada lista.", GUARDIA, {
   lean: 4, cara: { ojos: "abiertos" }, m: [-4, -44], ang: -140, munon: { largo: 14, hacia: [28, -38], ondula: 0.4 }, espada: { ojo: 1, late: 0.6 },
 });
@@ -502,14 +545,14 @@ const AB_SACA = Pd("Aéreo abajo: saca", "Levanta la espada, que le cuesta.", CU
 // Especiales
 const DI_SIGUE = Pd("Diente: recoge", "El muñón vuelve retorciéndose; él sigue el diente con la mirada y la espada cae por delante.", GUARDIA, { lean: 8, inc: 2, cara: { ojos: "abiertos" }, m: [3, -36], ang: 70, munon: { largo: 8, hacia: [24, -44], ondula: 3 } });
 const CAU_PREPARA = Pd("Cauterizante: empieza a arder", "Levanta la espada por delante y la hoja empieza a humear.", GUARDIA, {
-  lean: 2, inc: -2, cara: { ojos: "abiertos" }, m: [8, -42], ang: -28, espada: { ojo: 1, late: 0.6 }, efectos: brasas(2),
+  lean: 2, inc: -2, cara: { ojos: "abiertos" }, m: [8, -42], ang: -28, espada: { ojo: 1, late: 0.6 },
 });
 const CAU_CARGA = Pd("Cauterizante: aprieta", "Se hunde con la hoja al rojo muy atrás, apretando los dientes.", CAU_ARMA, {
-  C: [-1, -28], lean: -8, inc: -8, m: [-5, -58], ang: -125, pD: [[-9, 0], [-4, 0]], pL: [[9, 0], [14, 0]], espada: ROJO, efectos: brasas(6),
+  C: [-1, -28], lean: -8, inc: -8, m: [-5, -58], ang: -125, pD: [[-9, 0], [-4, 0]], pL: [[9, 0], [14, 0]], espada: ROJO,
+  munon: { largo: 9, hacia: [-2, -58], ondula: 0.4 },
 });
 const CAU_HUMEA = Pd("Cauterizante: humea", "Saca la hoja del suelo, que se va apagando y echa humo.", CAU_SIGUE, {
   lean: 16, inc: 12, m: [7, -30], ang: 62, espada: { rojo: 1, ojo: 0.4, late: 0.3 },
-  efectos: juntos(brasas(2), humo),
 });
 const CAU_ENDEREZA = Pd("Cauterizante: se endereza", "Se endereza con la hoja ya apagada.", GUARDIA, { lean: 10, inc: 6, m: [5, -32], ang: 52, espada: { ojo: 0.5, late: 0.2 } });
 const SUJ_ACECHA = Pd("Sujétalo: acecha", "Pasa el peso adelante sin moverse del sitio; el muñón tantea el aire.", SUJ_GUARDIA, {
@@ -524,12 +567,12 @@ const AGA_RECOGE = Pd("Agarre: recoge", "No ha cogido nada: el muñón vuelve re
 const BURLA_GIRA = Pd("Burla: gira la hoja", "Gira la hoja para ver el filo por el otro lado.", BURLA_A, { inc: -2, m: [6, -43], ang: -35 });
 const BURLA_TIRA_B = Pd("Burla: tira fuerte", "Tira más fuerte, echado atrás; la espada cierra el ojo de dolor.", BURLA_TIRA, { lean: -6, inc: -4, munon: { largo: 9, hacia: [24, -56], ondula: 0 }, espada: { ojo: 0, late: 1 } });
 const BURLA_MIRA = Pd("Burla: mira el diente", "Mira el diente que tiene el muñón, sin ninguna emoción.", BURLA_ARRANCA, {
-  inc: 4, munon: { largo: 6, hacia: [16, -56], ondula: 0 }, efectos: (g, m) => { if (m.munon) pintaDiente(g, m.munon); },
+  inc: 4, munon: { largo: 6, hacia: [16, -56], ondula: 0 }, espada: { ojo: 1, late: 0.6 }, efectos: (g, m) => { if (m.munon) pintaDiente(g, m.munon); },
 });
 const NUC_EMPUJA = Pd("Abrir el núcleo: hunde", "Hunde la espada hasta la empuñadura, casi de rodillas; la tierra se abre.", NUC_CLAVA, {
   C: [-1, -16], lean: 24, inc: 16, efectos: (g) => { polvo(g, q(2, 0), -1, 4); polvo(g, q(18, 0), 1, 4); },
 });
-const NUC_ARRANCA = Pd("Abrir el núcleo: arranca", "Tira de la espada hacia arriba con todo el cuerpo.", NUC_CLAVA, { C: [-1, -22], lean: 6, inc: 4, m: [12, -36], ang: 80, efectos: (g) => polvo(g, q(14, 0), 1, 3) });
+const NUC_ARRANCA = Pd("Abrir el núcleo: arranca", "Tira de la espada hacia arriba echado atrás, con los pies clavados: le cuesta sacarla.", NUC_CLAVA, { C: [-3, -24], lean: -10, inc: 2, m: [12, -36], ang: 80, pD: [[-11, 0], [-6, 0]], efectos: (g) => polvo(g, q(14, 0), 1, 3) });
 const NUC_RESOPLA = Pd("Abrir el núcleo: resopla", "Levanta la cabeza, todavía apoyado en la espada.", ROTA_A, { lean: 16, inc: 10, cara: { ojos: "entornados" } });
 
 /* ---------- Los golpes: claves con los tiempos de los datos sin el ritmo lento (datos/ritmo.ts estira los ligeros y medios) */
@@ -551,7 +594,7 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   aire_arriba: [[0, AU_ARMA], [5, AU_DELANTE], [8, AU_HOJA], [12, AU_DETRAS], [20, CUMBRE]],
   aire_abajo: [[0, AB_ARMA], [6, AB_ALZA], [12, AB_CLAVA], [18, AB_EMPUJA], [25, AB_SACA], [31, CUMBRE]],
   esp_neutral: [[0, DI_ARRANCA], [9, DI_TIRA], [14, DI_LANZA], [20, DI_SIGUE], [29, GUARDIA]],
-  esp_lado: [[0, CAU_PREPARA], [6, CAU_ARMA], [12, CAU_CARGA], [16, CAU_TAJO], [21, CAU_SIGUE], [30, CAU_HUMEA], [39, CAU_ENDEREZA], [47, GUARDIA]],
+  esp_lado: [[0, mezclaD(GUARDIA, CAU_PREPARA, 0.5)], [3, CAU_PREPARA], [7, CAU_ARMA], [12, CAU_CARGA], [16, CAU_TAJO], [21, CAU_SIGUE], [30, CAU_HUMEA], [39, CAU_ENDEREZA], [47, GUARDIA]],
   esp_arriba: [[0, ZAR_AGACHA], [6, ZAR_ESTIRA], [16, ZAR_TIRA], [32, CAE]],
   esp_abajo: [[0, mezclaD(GUARDIA, SUJ_GUARDIA, 0.5)], [3, SUJ_GUARDIA], [13, SUJ_ACECHA], [23, SUJ_VENDIDO], [31, SUJ_RESOPLA], [40, GUARDIA]],
   esp_k_abre: [[0, ABRE_SUJETA], [3, ABRE_ALZA], [6, ABRE_TAJO], [14, ABRE_SIGUE], [23, ABRE_ENDEREZA], [32, GUARDIA]],
@@ -587,6 +630,7 @@ function golpeRecibido(l: Luchador): { atras: boolean; leve: boolean } {
   if (l.t <= 1) empujes.set(l, lado * l.dir);
   return { atras: (empujes.get(l) ?? -1) > 0, leve: l.aturdido < 16 };
 }
+const caidas = new WeakMap<Luchador, number>();
 const poseAire = (vy: number): PoseD => (vy < -2.2 ? SUBE : vy < -0.9 ? mezclaD(SUBE, CUMBRE, 0.5) : vy <= 0.9 ? CUMBRE : vy <= 2.2 ? mezclaD(CUMBRE, CAE, 0.5) : CAE);
 
 /* Lo vivo de Desgarro y de él según el juego: los dientes que tiene, el latido de la hoja (uno cada 50 ticks, doble,
@@ -626,7 +670,43 @@ function vida(p: PoseD, reloj: number, dientes: number, plata: boolean, sube: nu
 export function dibujoDarian(l: Luchador, golpe: Golpe | null, fase: (ciclo: number) => number, reloj: number): DibujoD | null {
   const d = dibujoBase(l, golpe, fase);
   if (!d) return null;
-  return { ...d, f: { ...d.f, pose: vivo(d.f.pose, l, reloj) } };
+  return { ...d, f: { ...d.f, pose: inercia(l, vivo(d.f.pose, l, reloj), reloj, d) } };
+}
+
+/* La inercia: Darian no controla del todo lo que lleva encima. Desgarro es un muelle colgado de la mano: al acelerar se
+   queda atrás, al frenar se le adelanta y al aterrizar da un latigazo hacia abajo; en los golpes, solo un poco (las cajas
+   siguen a la hoja). La capa y el pelo van con retraso en el mundo: al girar se quedan un momento del lado de antes. Y al
+   cambiar de estado (empezar o acabar un golpe, agacharse, aterrizar) el primer fotograma sale de la pose de antes. */
+interface Inercia { reloj: number; vx: number; vy: number; off: number; v: number; capa: number; pelo: number; clave: string; prev: PoseD | null; libre: boolean }
+const inercias = new WeakMap<Luchador, Inercia>();
+const SIN_PASO = new Set(["tumbado", "rodar", "tech", "girar", "ko", "reaparicion", "aturdido", "guardia", "guardiaRota", "esquiva", "esquivaAire"]);
+function inercia(l: Luchador, p: PoseD, reloj: number, d: DibujoD): PoseD {
+  let s = inercias.get(l);
+  if (!s) { s = { reloj, vx: l.vx, vy: l.vy, off: 0, v: 0, capa: (p.capa?.[0] ?? 0) * l.dir, pelo: (p.pelo?.[0] ?? 0) * l.dir, clave: "", prev: null, libre: true }; inercias.set(l, s); }
+  const libre = !d.giro && !d.espejo;
+  if (s.reloj !== reloj) {
+    const ax = ((l.vx - s.vx) * l.dir) / 100, aterriza = s.vy > 200 && l.vy <= 0;
+    s.v += Math.max(-4, Math.min(4, ax * 9));
+    if (aterriza) { const a = ((p.bD.ang % 360) + 360) % 360; s.v += (a > 90 && a < 270 ? -1 : 1) * 7; }
+    s.off += s.v; s.v += -0.16 * s.off - 0.24 * s.v;
+    s.off = Math.max(-30, Math.min(30, s.off));
+    s.vx = l.vx; s.vy = l.vy; s.reloj = reloj;
+  }
+  const escala = l.estado === "ataque" ? 0.3 : 1;
+  let out: PoseD = { ...p, bD: { ...p.bD, ang: p.bD.ang + s.off * escala } };
+  // la capa y el pelo, con retraso en el mundo (en los giros y volteretas el dibujo va girado: ahí no)
+  const capaM = (p.capa?.[0] ?? 0) * l.dir - l.vx / 110, peloM = (p.pelo?.[0] ?? 0) * l.dir - l.vx / 160;
+  if (libre && s.libre) {
+    s.capa += (capaM - s.capa) * 0.22; s.pelo += (peloM - s.pelo) * 0.35;
+    out = { ...out, capa: [Math.max(-9, Math.min(9, Math.round(s.capa * l.dir * 2) / 2)), p.capa?.[1] ?? 0], pelo: [Math.max(-7, Math.min(7, Math.round(s.pelo * l.dir * 2) / 2)), p.pelo?.[1] ?? 0] };
+  } else { s.capa = capaM; s.pelo = peloM; }
+  s.libre = libre;
+  // el paso desde la pose de antes al cambiar de estado
+  const clave = `${l.estado}|${l.golpe ?? ""}|${l.golpeN}`;
+  const base = out;
+  if (clave !== s.clave && s.prev && libre && !SIN_PASO.has(l.estado)) out = { ...mezclaD(s.prev, out, 0.5), efectos: out.efectos, fondo: out.fondo };
+  s.clave = clave; s.prev = libre ? base : null;
+  return out;
 }
 function dibujoBase(l: Luchador, golpe: Golpe | null, fase: (ciclo: number) => number): DibujoD | null {
   const vy = l.vy / 100;
@@ -643,6 +723,13 @@ function dibujoBase(l: Luchador, golpe: Golpe | null, fase: (ciclo: number) => n
     }
     if (!claves) return F(GUARDIA);
     let pose = enSecuencia(claves, tt);
+    // Golpe Cauterizante: el calor avanza por la hoja tick a tick (humo, rojo desde la empuñadura, brasas donde llega el
+    // rojo) y al final se apaga desde la punta, todavía humeando. El ojo late deprisa mientras se calienta
+    if (id === "esp_lado") {
+      const c = calorCauterizante(tt);
+      pose = { ...pose, espada: { ...pose.espada, rojo: c, late: tt < 12 ? ((tt >> 1) & 1 ? 1 : 0.5) : pose.espada?.late } };
+      return F(pose, juntos(pose.efectos, c > 0 ? brasasCalor(c, tt) : undefined, tt < 5 || (tt > 18 && tt < 54) ? humoQueSube(tt) : undefined));
+    }
     // la carga (Fuerte): se hunde en escalones y la hoja palpita
     if (golpe?.carga && t === golpe.carga.t && l.carga > 0) {
       pose = tronco(pose, 0, (l.carga >> 3) & 1);
@@ -659,6 +746,11 @@ function dibujoBase(l: Luchador, golpe: Golpe | null, fase: (ciclo: number) => n
         return F(mezclaD(DERRAPE, ASIENTA, (l.t - 9) / 7));
       }
       if (l.t < 6 && anterior(l) === "girar") return F(ASIENTA);
+      // tras un golpe no vuelve a la guardia de una vez: el peso se le va hacia delante y tarda en asentarse
+      if (anterior(l) === "ataque" && l.t < 16) {
+        const k = Math.sin((l.t / 16) * Math.PI);
+        return F(tronco(mezclaD(GUARDIA, GUARDIA_B, Math.round(k * 4) / 4), Math.round(k * 2), Math.round(k * 1.5)));
+      }
       return F(reposo(l.t));
     }
     case "caminar": return F(andar(fase(CICLO_ANDAR)));
@@ -666,17 +758,23 @@ function dibujoBase(l: Luchador, golpe: Golpe | null, fase: (ciclo: number) => n
     case "girar": return F(l.t < 3 ? DERRAPE : l.t < 6 ? PIVOTE : mezclaD(PIVOTE, ARRANCA, 0.5), undefined, 0, l.t >= 5);
     case "agachado": return F(l.t < 3 && ["quieto", "caminar", "correr"].includes(anterior(l)) ? mezclaD(GUARDIA, AGACHADO, 0.5) : AGACHADO);
     case "presalto": return F(IMPULSO);
-    case "aterrizaje": return F(l.t < 3 ? ATERRIZA : AGACHADO);
+    case "aterrizaje": return F(l.t < 2 ? ATERRIZA : l.t < 5 ? ATERRIZA_PESO : mezclaD(ATERRIZA_PESO, AGACHADO, 0.5));
     case "aire": {
       if (l.pared !== 0 && l.t < 12) return F(SALTO_PARED);
       if (l.saltosUsados > 0 && l.t < 14) return F(l.t < 7 ? DOBLE : mezclaD(DOBLE, CUMBRE, 0.5));
-      if (l.caidaRapida) return F(CAE_RAPIDA);
-      return F(poseAire(vy));
+      if (l.caidaRapida) {
+        if (!caidas.has(l)) caidas.set(l, l.reloj);
+        return F(l.reloj - caidas.get(l)! < 4 ? SE_DEJA_CAER : CAE_RAPIDA);
+      }
+      caidas.delete(l);
+      // cayendo, la espada se le va: no la controla del todo
+      const pa = poseAire(vy);
+      return F(vy > 1 ? { ...pa, bD: { ...pa.bD, ang: pa.bD.ang + Math.sin(l.t / 3.5) * 7 } } : pa);
     }
     case "esquivaAire": return F(ESQUIVA_AIRE);
     case "borde": return F(l.t < 3 ? mover(COLGADO_A, 0, 2) : ciclo([[0, COLGADO_A], [14, COLGADO_B]], 28, l.t));
     case "subirBorde": return F(l.t < 8 ? TREPA : l.t < 13 ? RODILLA : INCORPORA);
-    case "agarrando": return F(tronco(SUJETA, 0, respiro(l.t, 24), true));
+    case "agarrando": return F(tronco(SUJETA, Math.round(Math.sin(l.t / 7) * 1.2), respiro(l.t, 24), true));   // el agarrado tira y él se balancea
     case "guardia": return F(l.aturdido > 0 ? CUBRE_GOLPE : tronco(CUBRE, 0, (l.t >> 3) & 1, true));
     case "guardiaRota": return F(Math.floor(l.t / 16) % 2 ? ROTA_B : ROTA_A, (g) => estrellitas(g, l.t));
     case "esquiva": return F(AGAZAPA);
@@ -707,9 +805,11 @@ export function dibujoEntradaD(t: number): DibujoD | null {
 }
 function entradaD(t: number): DibujoD | null {
   if (t < 0) return null;
-  // entra arrastrando la espada, se planta y la clava; el ojo se abre
+  // entra arrastrando la espada, que llega antes que él; la levanta con esfuerzo, tambaleándose, y la clava delante
   if (t < 40) return F(mover(ENTRA_ARRASTRA, Math.round((t - 40) / 3), 0));
-  if (t < 46) return F(mezclaD(ENTRA_ARRASTRA, ENTRA_PLANTA, (t - 40) / 6));
+  if (t < 44) return F(mezclaD(ENTRA_ARRASTRA, ENTRA_ALZA, (t - 39) / 5));
+  if (t < 54) return F(tronco(ENTRA_ALZA, Math.round(Math.sin((t - 44) / 2) * 1.2), 0, true));
+  if (t < 58) return F(mezclaD(ENTRA_ALZA, ENTRA_PLANTA, (t - 53) / 5));
   if (t < 84) return F(tronco(ENTRA_PLANTA, 0, respiro(t, 34), true));
   if (t < 92) return F(mezclaD(ENTRA_PLANTA, GUARDIA, 0.5));
   return null;
@@ -717,11 +817,20 @@ function entradaD(t: number): DibujoD | null {
 export function dibujoVictoriaD(t: number): DibujoD { return vidaSola(victoriaD(t), t); }
 function victoriaD(t: number): DibujoD {
   if (t < 8) return F(mezclaD(GUARDIA, VICTORIA, t / 8));
-  // la hoja mira a un lado y a otro (el ojo se cierra y se abre), él respira con ella en alto
+  // él no celebra: se queda quieto respirando. La que mira es Desgarro: la hoja gira despacio a un lado y a otro desde
+  // la mano, abriendo y cerrando el ojo, como si inspeccionara el escenario
   const p = tronco(VICTORIA, 0, respiro(t, 50), true);
-  return F({ ...p, espada: { ...p.espada, ojo: (t >> 5) % 3 === 2 ? 0.3 : 1 } });
+  return F({ ...p, bD: { ...p.bD, ang: p.bD.ang + Math.round(Math.sin(t / 38) * 9) }, espada: { ...p.espada, ojo: (t >> 5) % 3 === 2 ? 0.3 : 1 } });
 }
-export function dibujoDerrotaD(t: number): DibujoD { return vidaSola(F(tronco(DERROTA, 0, respiro(t, 70), true)), t); }
+/* Derrota: el cuerpo se rinde, lo demás no. El muñón sigue retorciéndose por el suelo y, cada poco, Desgarro intenta
+   levantarse sola: la hoja da un tirón, abre el ojo y vuelve a caer */
+export function dibujoDerrotaD(t: number): DibujoD {
+  const p = tronco(DERROTA, 0, respiro(t, 70), true), ph = t % 90, tiron = ph < 12 ? Math.sin((ph / 12) * Math.PI) : 0;
+  return vidaSola(F({
+    ...p, munon: { largo: 18, hacia: [24, -2], ondula: t / 6 },
+    bD: { ...p.bD, ang: p.bD.ang - Math.round(tiron * 10) }, espada: { ...p.espada, ojo: tiron > 0 ? 1 : 0.3, late: tiron },
+  }), t);
+}
 export const conceptoDeFotogramaDarian = (f: FotogramaD): Concepto => conceptoDeFotogramaD(f);
 
 function estrellitas(g: CanvasRenderingContext2D, t: number): void {
@@ -734,13 +843,13 @@ function estrellitas(g: CanvasRenderingContext2D, t: number): void {
 
 /* Todas las poses clave, por grupos, para la hoja de revisión */
 export const POSES_DARIAN: Record<string, PoseD[]> = {
-  "Reposo y desplazamiento": [GUARDIA, GUARDIA_B, MIRA_DESGARRO, MUNON_TIEMBLA, andar(0), andar(0.25), andar(0.5), andar(0.75), correr(0), correr(0.25), correr(0.5), correr(0.75), ARRANCA, DERRAPE, PIVOTE, ASIENTA],
-  "Aire": [AGACHADO, IMPULSO, SUBE, CUMBRE, CAE, CAE_RAPIDA, ATERRIZA, DOBLE, ESQUIVA_AIRE, INDEFENSO_A, INDEFENSO_B, SALTO_PARED],
+  "Reposo y desplazamiento": [GUARDIA, GUARDIA_B, MIRA_DESGARRO, MUNON_TIEMBLA, SOMBRA, andar(0), andar(0.25), andar(0.5), andar(0.75), correr(0), correr(0.25), correr(0.5), correr(0.75), ARRANCA, DERRAPE, PIVOTE, ASIENTA],
+  "Aire": [AGACHADO, IMPULSO, SUBE, CUMBRE, CAE, SE_DEJA_CAER, CAE_RAPIDA, ATERRIZA, ATERRIZA_PESO, DOBLE, ESQUIVA_AIRE, INDEFENSO_A, INDEFENSO_B, SALTO_PARED],
   "Bordes": [COLGADO_A, COLGADO_B, TREPA, RODILLA, INCORPORA],
   "Defensa y reacciones": [CUBRE, CUBRE_GOLPE, ROTA_A, ROTA_B, AGAZAPA, RUEDA, GOLPEADO, GOLPEADO_LEVE, GOLPEADO_ESPALDA, DESPEDIDO_A, DESPEDIDO_B, DESPEDIDO_ESPALDA, TUMBADO_DE_PIE, SENTADO, TRASTABILLA, AGARRADO_A, AGARRADO_B, ATRAPADO_A, ATRAPADO_B, PARADO],
   "Golpes de suelo": [L_ARMA, L_CORTE, L_RECOGE, M_ARMA, M_TAJO1, M_VUELTA, M_TAJO2, M_SIGUE, M_BAJA, PREPARA, CARGA, F_ALTO, IMPACTO, SIGUE, F_ARRASTRA, F_RECOGE, F_ENDEREZA, LA_ARMA, LA_PUNTA, LA_RECOGE, MA_ARMA, MA_BARRE, MA_SIGUE, MA_RECOGE, FA_ARMA, FA_CARGA, FA_DELANTE, FA_DETRAS, FA_SIGUE, FA_ENDEREZA, LU_ARMA, LU_PUNTA, MU_ARMA, MU_DELANTE, MU_ARRIBA, MU_DETRAS, AA_ARMA, AA_CARGA, AA_SUBE, AA_ALTO, AA_SIGUE, AA_BAJA, CA_EMBISTE, CA_CHOCA],
   "Aéreos": [AN_ARMA, AN_A, AN_B, AN_C, AN_SIGUE, AD_ARMA, AD_ALZA, AD_TAJO, AD_SIGUE, AD_RECOGE, AT_MIRA, AT_CARGA, AT_LATIGO, AT_RECOGE, AU_ARMA, AU_DELANTE, AU_HOJA, AU_DETRAS, AB_ARMA, AB_ALZA, AB_CLAVA, AB_EMPUJA, AB_SACA],
   "Especiales": [DI_ARRANCA, DI_TIRA, DI_LANZA, DI_SIGUE, CAU_PREPARA, CAU_ARMA, CAU_CARGA, CAU_TAJO, CAU_SIGUE, CAU_HUMEA, CAU_ENDEREZA, ZAR_AGACHA, ZAR_ESTIRA, ZAR_TIRA, SUJ_GUARDIA, SUJ_ACECHA, SUJ_VENDIDO, SUJ_RESOPLA, ABRE_SUJETA, ABRE_ALZA, ABRE_TAJO, ABRE_SIGUE, ABRE_ENDEREZA, REAC_ARMA, REAC_TAJO],
   "Agarres": [AGA_ESTIRA, AGA_ALCANZA, AGA_RECOGE, SUJETA, AG_GOLPE, LAN_AD_ARMA, LAN_AD, LAN_AT_GIRA, LAN_AT, LAN_AR_ALZA, LAN_AR, LAN_AB_ALZA, LAN_AB],
-  "Burla, definitiva y partida": [BURLA_A, BURLA_GIRA, BURLA_TIRA, BURLA_TIRA_B, BURLA_ARRANCA, BURLA_MIRA, BURLA_SUELTA, NUC_ALZA, NUC_CLAVA, NUC_EMPUJA, NUC_ARRANCA, NUC_FAUCES, NUC_TAJO, NUC_SIGUE, NUC_RESOPLA, ENTRA_ARRASTRA, ENTRA_PLANTA, VICTORIA, DERROTA],
+  "Burla, definitiva y partida": [BURLA_A, BURLA_GIRA, BURLA_TIRA, BURLA_TIRA_B, BURLA_ARRANCA, BURLA_MIRA, BURLA_SUELTA, NUC_ALZA, NUC_CLAVA, NUC_EMPUJA, NUC_ARRANCA, NUC_FAUCES, NUC_TAJO, NUC_SIGUE, NUC_RESOPLA, ENTRA_ARRASTRA, ENTRA_ALZA, ENTRA_PLANTA, VICTORIA, DERROTA],
 };
