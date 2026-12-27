@@ -192,11 +192,14 @@ const LADO_RECARGA_KEY = "compendioLadoRecargando";
 
 async function ladoObtenerPerfilYAdmin() {
   const supabase = await fichasCliente();
-  const [{ data: perfil }, { data: esAdminRPC }, ambos] = await Promise.all([
+  const [{ data: perfil, error: errPerfil }, { data: esAdminRPC, error: errAdmin }, ambos] = await Promise.all([
     supabase.from("perfiles").select("side, username").maybeSingle(),
     supabase.rpc("fichas_es_admin"),
     supabase.rpc("side_ve_ambos").then(r => r, () => ({ data: null }))   // sin la tabla de excepciones, nadie la tiene
   ]);
+  // Un error no es «no tiene perfil»: si Supabase falla (sin conexión, o el 402 del 27-dic-2026 por pasar la cuota),
+  // se lanza para que ladoSincronizar se quede con lo cacheado. Antes se borraban el nombre y el Side de todos.
+  if (errPerfil || errAdmin) throw errPerfil || errAdmin;
   return { side: perfil?.side || null, username: perfil?.username || "", admin: !!esAdminRPC, veAmbos: ambos && ambos.data === true };
 }
 
@@ -317,12 +320,14 @@ async function ladoSincronizarEditorCartas() {
   } catch (e) { /* se queda con lo cacheado */ }
 }
 
-/* Evita loops de recarga infinita si por lo que sea el valor nunca
-   converge (p. ej. RLS mal configurada) — recarga como máximo una vez por
-   "sesión" de sessionStorage, no en cada carga de página. */
+/* Evita el bucle de recargas si el valor nunca converge (p. ej. RLS mal configurada): como mucho una recarga cada
+   5 minutos por pestaña. Antes el seguro duraba toda la vida de la pestaña,
+   y una recarga gastada en un mal momento (el bloqueo del 27-dic-2026) dejaba la pestaña sin poder corregirse: el nombre
+   ya estaba bien guardado, pero la página seguía mostrando el correo. Un valor viejo «1» cuenta como antiguo. */
 function recargarSiHaceFalta() {
-  if (sessionStorage.getItem(LADO_RECARGA_KEY)) return;
-  sessionStorage.setItem(LADO_RECARGA_KEY, "1");
+  const ultima = Number(sessionStorage.getItem(LADO_RECARGA_KEY)) || 0;
+  if (Date.now() - ultima < 300000) return;
+  sessionStorage.setItem(LADO_RECARGA_KEY, String(Date.now()));
   location.reload();
 }
 
