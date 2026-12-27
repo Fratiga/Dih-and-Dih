@@ -151,10 +151,11 @@ const humoQueSube = (t: number): Ef => (g, m) => {
    Se dibujan dentro de cada caja activa, metidos unos píxeles por cada lado (siempre algo más pequeños que la caja), solo
    mientras pega: así marcan dónde y cuándo hace daño. Son de Desgarro: carne, hueso, dientes y sangre */
 type CajaG = { x: number; y: number; w: number; h: number; ini: number; fin: number };
-type TipoEfecto = "tajo" | "estocada" | "barrido" | "carne" | "contundente" | "fuego";
+type TipoEfecto = "tajo" | "estocada" | "barrido" | "carne" | "contundente" | "fuego" | "rueda";
 const TIPO_EFECTO: Record<string, TipoEfecto> = {
   ligero_abajo: "estocada", ligero_arriba: "estocada", aire_adelante_l: "estocada", aire_arriba_l: "estocada", aire_abajo: "estocada", aire_abajo_f: "estocada",
   medio_abajo: "barrido", fuerte_abajo: "barrido", levantarse: "barrido",
+  aire_atras_f: "estocada",
   aire_atras: "carne", aire_atras_l: "carne", agarre: "carne", esp_arriba: "carne",
   carrera: "contundente", aire_neutro_l: "contundente", aire_abajo_l: "contundente",
   esp_lado: "fuego",
@@ -186,21 +187,47 @@ function anotarTraza(l: Luchador, tipo: TipoEfecto, p: PoseD, reloj: number): Tr
   if (h.length > 4) h.shift();
   return h;
 }
-function efectoGolpe(id: string, golpe: Golpe, activas: CajaG[], t: number, h: Traza[]): { detras?: Ef; delante?: Ef } {
-  const tipo = TIPO_EFECTO[id] ?? (golpe.tipo === "calor" ? "fuego" : "tajo");
+/* Golpes sin cajas (lanzamientos, golpes con el rival agarrado, el Diente arrojadizo y la definitiva): su momento de
+   impacto hace de ventana para el rastro, que sigue igual a la hoja, al muñón o al punto que golpea */
+const VENTANA_SIN_CAJA = (t: number): CajaG => ({ x: 0, y: 0, w: 0, h: 0, ini: Math.max(1, t - 3), fin: t + 1 });
+function sinCaja(id: string, golpe: Golpe): CajaG[] {
+  if (golpe.cajas.length) return [];
+  if (golpe.lanzamiento) return [VENTANA_SIN_CAJA(golpe.lanzamiento.t)];
+  if (id === "esp_neutral") return [VENTANA_SIN_CAJA(15)];                                   // el diente sale en el 15
+  if (id === "definitiva") return [{ x: 0, y: 0, w: 0, h: 0, ini: 14, fin: 20 }, { x: 0, y: 0, w: 0, h: 0, ini: 44, fin: 50 }];   // tentáculos y tajo
+  return [];
+}
+const TIPO_SIN_CAJA: Record<string, TipoEfecto> = { esp_neutral: "carne", lanzar_abajo: "estocada" };
+function tipoDe(id: string, golpe: Golpe, t: number): TipoEfecto {
+  if (id === "definitiva") return t < 30 ? "contundente" : "tajo";
+  if (id === "aire_neutro") return "rueda";
+  return TIPO_EFECTO[id] ?? TIPO_SIN_CAJA[id] ?? (golpe.tipo === "calor" ? "fuego" : "tajo");
+}
+/* para las herramientas: apagar el rastro y comparar */
+export const DEPURA_RASTRO = { apagado: false };
+function efectoGolpe(id: string, golpe: Golpe, activas: CajaG[], t: number, h: Traza[], tipo: TipoEfecto): { detras?: Ef; delante?: Ef } {
+  void golpe;
   // solo el rastro de los fotogramas en que pega (el tramo que llega a un tick activo): las cajas se hicieron con él
   const k0 = activas[0], p = (t - k0.ini) / Math.max(1, k0.fin - k0.ini + 1), ini = Math.min(...activas.map((k) => k.ini));
   const copia = h.filter((x, i) => x.t >= ini || (i + 1 < h.length && h[i + 1].t >= ini));
-  const ef: Ef = (g) => dibujaRastro(g, tipo, activas, copia, p);
-  return tipo === "tajo" || tipo === "fuego" || tipo === "carne" ? { detras: ef } : { delante: ef };
+  const mi = ARCO_MINIMO.has(id);
+  return { detras: (g) => dibujaRastro(g, tipo, activas, copia, p, "detras", mi), delante: (g) => dibujaRastro(g, tipo, activas, copia, p, "delante", mi) };
 }
-function dibujaRastro(g: CanvasRenderingContext2D, tipo: TipoEfecto, activas: CajaG[], h: Traza[], p: number): void {
+const ARCO_MINIMO = new Set(["aire_neutro_f", "lanzar_atras"]);
+function dibujaRastro(g: CanvasRenderingContext2D, tipo: TipoEfecto, activas: CajaG[], h: Traza[], p: number, capa: "detras" | "delante", minimo = false): void {
   if (!h.length) return;
+  // el tajo y el fuego van enteros detrás del cuerpo (no le tapan la cara); el barrido, delante; el resto se reparte
+  if ((tipo === "tajo" || tipo === "fuego") && capa === "delante") return;
+  if (tipo === "barrido" && capa === "detras") return;
   void activas;
   g.save();
   const Q2 = (v: V) => q(Math.round(v[0]), Math.round(v[1]));
   const ult = h[h.length - 1];
   if (tipo === "tajo" || tipo === "fuego" || tipo === "barrido") {
+    // en los golpes en que la hoja apenas gira mientras pega (ARCO_MINIMO) el rastro sería una astilla: se alarga hacia atrás hasta 30°
+    const dif = (a: number, b: number) => ((((b - a) % 360) + 540) % 360) - 180;
+    let giroT = 0; for (let i = 0; i + 1 < h.length; i++) giroT += dif(h[i].ang, h[i + 1].ang);
+    if (minimo && Math.abs(giroT) < 30) { const sg = giroT < 0 ? -1 : 1; h = [{ ...h[0], ang: h[0].ang - sg * (30 - Math.abs(giroT)) }, ...h]; }
     const fu = tipo === "fuego", base = fu ? FUEGO : SANGRE, viejo = fu ? "#b8501c" : SANGRE_O, borde = fu ? FUEGO_L : HUESO;
     // lo que barrió la hoja entre cada dos fotogramas: el más reciente, entero; los de antes, más oscuros
     // entre dos fotogramas la hoja gira alrededor de la mano: el barrido es una media luna (mitad de fuera de la hoja)
@@ -226,37 +253,68 @@ function dibujaRastro(g: CanvasRenderingContext2D, tipo: TipoEfecto, activas: Ca
     }
     if (tipo === "barrido") polvo(g, [Q2(ult.b)[0], q(0, 0)[1]], 1, 2);
   } else if (tipo === "estocada") {
-    // la lanzada: rayas detrás de la punta en la dirección del golpe y un chorro de sangre delante
-    // la dirección es la de la hoja (en una estocada la punta casi no se mueve): rayas a los lados de la mitad de fuera
+    // la lanzada: detrás, una punta de lanza de sangre alrededor de la mitad de fuera de la hoja que se alarga más allá
+    // de la punta; delante, el estallido de púas de hueso y la sangre que salpica
     const A = ult.a, B = ult.b, dx = B[0] - A[0], dy = B[1] - A[1], dl = Math.hypot(dx, dy) || 1;
-    const ux = dx / dl, uy = dy / dl, nx = -uy, ny = ux, k = Math.min(1, 0.4 + p);
-    for (const [o, ini, col, w] of [[-4, 0.15, HUESO, 1], [4, 0.1, HUESO, 1], [-7, 0.45, SANGRE, 1], [7, 0.4, SANGRE, 1]] as const) {
-      const p1 = Q2([A[0] + dx * ini + nx * o, A[1] + dy * ini + ny * o]), p2 = Q2([A[0] + dx * (ini + (0.85 - ini) * k) + nx * o * 0.6, A[1] + dy * (ini + (0.85 - ini) * k) + ny * o * 0.6]);
-      linea(g, p1[0], p1[1], p2[0], p2[1], col, w);
+    const ux = dx / dl, uy = dy / dl, nx = -uy, ny = ux, largo = 6 + p * 6;
+    if (capa === "detras") {
+      const P = (f: number, o: number): V => Q2([A[0] + dx * f + nx * o, A[1] + dy * f + ny * o]);
+      const punta = Q2([B[0] + ux * largo, B[1] + uy * largo]);
+      poligono(g, [P(0, 0), P(0.55, 4), P(0.9, 5), punta, P(0.9, -5), P(0.55, -4)], SANGRE);
+      poligono(g, [P(0.35, 0), P(0.7, 2.5), punta, P(0.7, -2.5)], SANGRE_O);
+      linea(g, P(0.2, 2)[0], P(0.2, 2)[1], punta[0], punta[1], HUESO, 1); linea(g, P(0.2, -2)[0], P(0.2, -2)[1], punta[0], punta[1], HUESO_S, 1);
+    } else {
+      const c = Q2([B[0] + ux * (largo - 2), B[1] + uy * (largo - 2)]), r = 4 + p * 3;
+      for (let i = 0; i < 7; i++) { const a = Math.atan2(uy, ux) + (i - 3) * 0.5; linea(g, c[0] + Math.cos(a) * r * 0.4, c[1] + Math.sin(a) * r * 0.4, c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, i % 2 ? HUESO_S : HUESO, i === 3 ? 2 : 1); }
+      for (let i = 0; i < 5; i++) { const v = Q2([B[0] + ux * (2 + i * 2) + nx * ((i % 3) - 1) * 3, B[1] + uy * (2 + i * 2) + ny * ((i % 3) - 1) * 3]); g.fillStyle = i % 2 ? SANGRE : SANGRE_O; g.fillRect(v[0], v[1] + Math.round(p * i), 2, 2); }
     }
-    // el estallido de la punta: un aro de púas de hueso y la sangre que salpica hacia delante
-    const c = Q2([B[0] - ux * 2, B[1] - uy * 2]), r = 3 + p * 3;
-    for (let i = 0; i < 6; i++) { const a = Math.atan2(uy, ux) + (i - 2.5) * 0.55; linea(g, c[0] + Math.cos(a) * r * 0.5, c[1] + Math.sin(a) * r * 0.5, c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, i % 2 ? HUESO : HUESO_S, 1); }
-    for (let i = 0; i < 4; i++) { const v = Q2([B[0] - ux * (3 + i * 2) + nx * ((i % 3) - 1) * 3, B[1] - uy * (3 + i * 2) + ny * ((i % 3) - 1) * 3]); g.fillStyle = i % 2 ? SANGRE : SANGRE_O; g.fillRect(v[0], v[1] + Math.round(p * i), 2, 2); }
   } else if (tipo === "carne") {
-    // el rastro del muñón: un trazo de carne ondulado por donde ha pasado su punta, que gotea
-    for (let i = 0; i + 1 < h.length; i++) {
-      const A = h[i].b, B = h[i + 1].b;
-      for (let s2 = 0; s2 <= 1; s2 += 0.1) {
-        const x = A[0] + (B[0] - A[0]) * s2, y = A[1] + (B[1] - A[1]) * s2 + Math.sin(s2 * 6 + i) * 1.5, v = Q2([x, y]);
-        g.fillStyle = i + 2 === h.length ? CARNE : SANGRE_O; g.fillRect(v[0] - 1, v[1] - 1, 3, 3); g.fillStyle = "#c8505a"; g.fillRect(v[0], v[1] - 1, 1, 1);
+    // el muñón: detrás, la carne que ha barrido el tentáculo entre fotograma y fotograma (de la mitad a la punta), roja y
+    // con el borde pálido; delante, la punta revienta en salpicaduras y gotea
+    if (capa === "detras") {
+      for (let i = 0; i + 1 < h.length; i++) {
+        const A = h[i], B = h[i + 1], nuevo = i + 2 === h.length;
+        poligono(g, [Q2(A.a), Q2(A.b), Q2(B.b), Q2(B.a)], nuevo ? CARNE : SANGRE_O);
+        const pa = Q2(A.b), pb = Q2(B.b); linea(g, pa[0], pa[1], pb[0], pb[1], "#d0606a", nuevo ? 2 : 1);
       }
+      // el latigazo: el propio tentáculo se marca grueso, de la mitad a la punta
+      for (let s2 = 0; s2 <= 1.001; s2 += 0.1) { const v = Q2([ult.a[0] + (ult.b[0] - ult.a[0]) * s2, ult.a[1] + (ult.b[1] - ult.a[1]) * s2]); g.fillStyle = SANGRE_O; g.fillRect(v[0] - 3, v[1] - 3, 6, 6); }
+    } else {
+      const v = Q2(ult.b), r = 4 + p * 5;
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.4, x = Math.round(v[0] + Math.cos(a) * r), y = Math.round(v[1] + Math.sin(a) * r); g.fillStyle = i % 3 === 0 ? "#d0606a" : i % 2 ? CARNE : SANGRE; g.fillRect(x - 1, y - 1, 3, 3); }
+      disco(g, v[0], v[1], 2.5, SANGRE);
+      g.fillStyle = SANGRE; g.fillRect(v[0], v[1] + 4, 1, 3); g.fillRect(v[0] + 3, v[1] + 5, 1, 4); g.fillRect(v[0] - 3, v[1] + 4, 1, 2);
     }
-    // el latigazo: la mitad de fuera del muñón se marca con un trazo grueso y la punta revienta en salpicaduras
-    for (let s2 = 0; s2 <= 1.001; s2 += 0.125) { const v = Q2([ult.a[0] + (ult.b[0] - ult.a[0]) * s2, ult.a[1] + (ult.b[1] - ult.a[1]) * s2]); g.fillStyle = SANGRE_O; g.fillRect(v[0] - 2, v[1] - 2, 4, 4); }
-    const v = Q2(ult.b), r = 3 + p * 4;
-    for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.4, x = Math.round(v[0] + Math.cos(a) * r), y = Math.round(v[1] + Math.sin(a) * r); g.fillStyle = i % 2 ? CARNE : SANGRE; g.fillRect(x, y, 2, 2); }
-    g.fillStyle = SANGRE; g.fillRect(v[0], v[1] + 3, 1, 2); g.fillRect(v[0] + 2, v[1] + 4, 1, 3);
+  } else if (tipo === "rueda") {
+    // el aéreo neutro: el cuerpo entero gira (el sprite rota alrededor del centro del cuerpo), así que en el dibujo la
+    // hoja apenas se mueve. El rastro es la rueda que va dejando: una media luna por detrás de la hoja, alrededor del centro
+    if (capa === "detras") {
+      const P: V = [0, -34], T = ult.b, R = Math.hypot(T[0] - P[0], T[1] - P[1]) - 6, th = Math.atan2(T[1] - P[1], T[0] - P[0]);
+      const barre = (1.2 + p * 1.4), fuera: V[] = [], dentro: V[] = [];
+      for (let s2 = 0; s2 <= 1.001; s2 += 1 / 10) {
+        const a = th - barre * (1 - s2), kd = 1 - 0.45 * Math.min(1, s2 * 2.5);
+        fuera.push(Q2([P[0] + Math.cos(a) * R, P[1] + Math.sin(a) * R])); dentro.push(Q2([P[0] + Math.cos(a) * R * kd, P[1] + Math.sin(a) * R * kd]));
+      }
+      poligono(g, [...fuera, ...dentro.reverse()], SANGRE);
+      for (let j = 0; j + 1 < fuera.length; j++) linea(g, fuera[j][0], fuera[j][1], fuera[j + 1][0], fuera[j + 1][1], HUESO, j > fuera.length / 2 ? 2 : 1);
+      for (let j = 2; j < fuera.length; j += 2) { g.fillStyle = HUESO; g.fillRect(fuera[j][0], fuera[j][1] - 2, 1, 2); }
+    }
   } else {
-    // contundente: una estrella de hueso donde golpea, que crece y se abre
-    const c = Q2(ult.b), r = 5 + p * 4;
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.3, rr = i % 2 ? r * 0.7 : r; linea(g, c[0] + Math.cos(a) * rr * 0.35, c[1] + Math.sin(a) * rr * 0.35, c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr, i % 2 ? HUESO_S : HUESO, i % 2 ? 1 : 2); }
-    disco(g, c[0], c[1], 2, SANGRE); disco(g, c[0], c[1], 1, HUESO);
+    // contundente (hombro, botas): delante, una estrella de hueso maciza donde golpea, con dos ondas de choque;
+    // detrás, rayas de velocidad por donde venía
+    const c = Q2(ult.b), r = 7 + p * 4;
+    const A = h[0].b, dx = ult.b[0] - A[0], dy = ult.b[1] - A[1], dl = Math.hypot(dx, dy);
+    const ux = dl > 2 ? dx / dl : 1, uy = dl > 2 ? dy / dl : 0;
+    if (capa === "detras") {
+      for (const o of [-6, -1, 4]) { const p1 = Q2([ult.b[0] - ux * (8 + Math.abs(o)) - uy * o, ult.b[1] - uy * (8 + Math.abs(o)) + ux * o]), p2 = Q2([ult.b[0] - ux * (22 + Math.abs(o)) - uy * o, ult.b[1] - uy * (22 + Math.abs(o)) + ux * o]); linea(g, p1[0], p1[1], p2[0], p2[1], o === -1 ? HUESO : HUESO_S, 1); }
+    } else {
+      const pts: [number, number][] = [];
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + 0.2, rr = i % 2 ? r * 0.45 : r * (i % 4 === 0 ? 1 : 0.8); pts.push([c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr]); }
+      poligono(g, pts, HUESO);
+      disco(g, c[0], c[1], r * 0.35, HUESO_S); disco(g, c[0], c[1], 2, SANGRE);
+      const ang = Math.atan2(uy, ux);
+      for (const [rr, w] of [[r + 3, 1], [r + 6, 1]] as const) for (let s2 = -0.7; s2 <= 0.7; s2 += 0.1) { const a = ang + s2; g.fillStyle = w ? HUESO_S : HUESO; g.fillRect(Math.round(c[0] + Math.cos(a) * rr), Math.round(c[1] + Math.sin(a) * rr), 1, 1); }
+    }
   }
   g.restore();
 }
@@ -1053,10 +1111,10 @@ export function dibujoDarian(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
   const enGolpe = l.estado === "ataque" && !!golpe;
   const { pose, efectos: ef0 } = calor(l, d.f.pose, enGolpe && esDeGolpe(d.f.efectos) ? undefined : d.f.efectos, reloj);
   let final = inercia(l, vivo(pose, l, reloj), reloj, d, golpe);
-  const activas = enGolpe ? golpe!.cajas.filter((k) => l.golpeT >= k.ini && l.golpeT <= k.fin) : [];
-  const tipoG: TipoEfecto = enGolpe ? TIPO_EFECTO[l.golpe!] ?? (golpe!.tipo === "calor" ? "fuego" : "tajo") : "tajo";
+  const activas = enGolpe ? [...golpe!.cajas, ...sinCaja(l.golpe!, golpe!)].filter((k) => l.golpeT >= k.ini && l.golpeT <= k.fin) : [];
+  const tipoG: TipoEfecto = enGolpe ? tipoDe(l.golpe!, golpe!, l.golpeT) : "tajo";
   const traza = enGolpe ? anotarTraza(l, tipoG, final, reloj) : [];
-  const eg = activas.length ? efectoGolpe(l.golpe!, golpe!, activas, l.golpeT, traza) : {};
+  const eg = activas.length && !DEPURA_RASTRO.apagado ? efectoGolpe(l.golpe!, golpe!, activas, l.golpeT, traza, tipoG) : {};
   const efectos = eg.delante ? juntos(ef0, eg.delante) : ef0;
   if (eg.detras) final = { ...final, fondo: juntos(final.fondo, eg.detras) };
   ultimaPoseD.set(l, final);

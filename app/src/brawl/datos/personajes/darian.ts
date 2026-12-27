@@ -64,7 +64,7 @@ export const DARIAN_BASE: DefPersonaje = {
     // corriendo con Fuerte, «Tajo del verdugo»: la alza por encima de la cabeza sin dejar de correr y la descarga hasta el suelo; si falla, queda vendido
     fuerte_carrera: { total: 56, sinFriccion: true, tipo: "cortante", impulsos: [{ t: 1, vx: 4 }, { t: 17, vx: 0.3 }], cajas: [c(24, -90, 41, 90, 16, 19, 17, 50, 9.5, 1.1, 1, 3)] },
     // aéreos de Medio; los de Ligero y Fuerte salen de estos (sim/aereos.ts)
-    aire_neutro: { total: 32, aereo: true, aterrizaje: 10, tipo: "cortante", cajas: [c(-32, -62, 66, 58, 8, 15, 9, 50, 6.5, 0.5)] },     // Desgarro da la vuelta alrededor
+    aire_neutro: { total: 32, aereo: true, aterrizaje: 10, tipo: "cortante", cajas: [c(-52, -86, 104, 104, 8, 15, 9, 50, 6.5, 0.5)] },     // Desgarro da la vuelta alrededor
     aire_adelante: { total: 34, aereo: true, aterrizaje: 11, tipo: "cortante", cajas: [c(12, -38, 44, 55, 10, 14, 11, 40, 7, 0.65)] },  // tajo por encima, hacia delante
     aire_atras: { total: 30, aereo: true, aterrizaje: 10, cajas: [c(-25, -50, 31, 18, 8, 11, 10, 145, 7.5, 0.7)] },                     // latigazo del muñón hacia atrás
     aire_arriba: { total: 30, aereo: true, aterrizaje: 9, tipo: "cortante", cajas: [c(-43, -108, 59, 40, 8, 12, 9, 85, 6.5, 0.55)] },  // la hoja hacia arriba
@@ -104,7 +104,7 @@ export const DARIAN: DefPersonaje = { ...LENTO, golpes: { ...LENTO.golpes,
   aire_atras_l: aereoPropio("atras", "l", [-15, -58, 22, 18]),
   aire_arriba_l: aereoPropio("arriba", "l", [15, -100, 20, 35]),
   aire_abajo_l: aereoPropio("abajo", "l", [-9, -20, 28, 32]),
-  aire_neutro_f: aereoPropio("neutro", "f", [27, -42, 37, 34]),
+  aire_neutro_f: aereoPropio("neutro", "f", [20, -55, 44, 63]),
   aire_adelante_f: aereoPropio("adelante", "f", [7, -70, 49, 92]),
   aire_atras_f: aereoPropio("atras", "f", [-58, -62, 32, 34]),
   aire_arriba_f: aereoPropio("arriba", "f", [-14, -112, 64, 49]),
