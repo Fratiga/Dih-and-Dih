@@ -27,7 +27,7 @@ TEXTOS.update({
 
 SECCIONES = [
     ("laia-reposo", "Reposo (quieto, comprueba el filo, cambia el peso)"), ("laia-desplazamiento", "Desplazamiento"),
-    ("laia-golpes", "Golpes: la daga, la estocada a fondo, arriba, al correr y burla"),
+    ("laia-golpes", "Golpes: la daga, la estocada a fondo, arriba, los tres a la carrera y burla"),
     ("laia-suelo", "Golpes de suelo"), ("laia-kit", "Especiales, agarres y «Por la espalda»"),
     ("laia-aire", "Salto y aire"), ("laia-aereos", "Ataques aéreos"),
     ("laia-aereos-contacto", "Caída rápida y aéreos que conectan"),

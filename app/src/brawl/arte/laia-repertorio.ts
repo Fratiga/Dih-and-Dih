@@ -338,6 +338,41 @@ const CA_TAJO = P("Resbalón", "Resbala hacia delante muy bajo y corta con la da
   pD: pz([2, -16], [13, -1], [18, -1]), pL: pz([0, -16], [-12, -1], [-8, 0], -1), abrigo: [-6, -2], melena: [-9, -2],
   efectos: (g) => { estela(10, -28, 10, 15, -40, 40)(g); polvo(g, q(-6, 0), -1, 3); },
 });
+/* Medio corriendo, la zancadilla: se tira bajo con la mano libre en el suelo y barre el tobillo con la pierna estirada */
+const ZAN_BAJA = P("Zancadilla: se tira", "Corriendo, se deja caer hacia delante y apoya la mano libre en el suelo.", {
+  C: [1, -14], W: [4, -21], N: [8, -30], cab: [11, -35], inc: 14,
+  bD: Bz([8, -29], [12, -15], "abierta"), bL: Escondida([6, -29], [3, -20]),
+  pD: pz([2, -14], [10, -2], [14, -1]), pL: pz([0, -14], [-9, -2], [-6, 0], -1), abrigo: [-5, -2], melena: [-8, -2],
+});
+const ZAN_BARRE = P("Zancadilla", "Pegado al suelo sobre la mano, barre el tobillo del rival con la pierna estirada a ras de suelo.", {
+  C: [-2, -8], W: [1, -15], N: [4, -23], cab: [6, -28], inc: 10, cara: { ojo: "abierto" },
+  bD: Bz([4, -22], [10, -2], "abierta"), bL: Escondida([2, -22], [-2, -13]),
+  pD: pz([-1, -8], [10, -4], [22, -2]), pL: pz([-3, -8], [-11, -2], [-15, 0], -1), abrigo: [-4, 1], melena: [-6, 2],
+  efectos: (g) => { rayasDe(12, -3, 26, -3)(g); polvo(g, q(22, 0), 1, 3); },
+});
+/* Fuerte corriendo, la estocada en picado: desenvaina hacia atrás, salta corto con el estoque en alto y al caer lo clava en
+   diagonal hacia abajo, delante, con una rodilla casi en el suelo. Baja; la estocada a fondo va horizontal y de pie */
+const EP_SACA = P("Estocada en picado: desenvaina", "Corriendo, se agacha para saltar y desenvaina el estoque hacia atrás, bajo.", {
+  C: [1, -21], W: [5, -29], N: [9, -39], cab: [12, -45], inc: 4,
+  bD: Es([9, -38], [-3, -31], 165), bL: Escondida([7, -38], [4, -28]), vaina: "vacia",
+  pD: pz([2, -21], [11, -2], [16, -1]), pL: pz([0, -21], [-11, -3], [-8, 0], -1), abrigo: [-6, -2], melena: [-10, -3],
+});
+const EP_SALTA = P("Estocada en picado: salta", "Un salto corto hacia delante con el estoque en alto, la punta adelante; las rodillas arriba.", {
+  C: [2, -33], W: [4, -42], N: [6, -52], cab: [8, -58], inc: 0, cara: { ojo: "abierto" },
+  bD: Es([6, -50], [5, -63], 15, true), bL: Escondida([4, -50], [6, -41]), vaina: "vacia",
+  pD: pz([3, -33], [11, -25], [9, -17]), pL: pz([1, -33], [-4, -22], [-1, -16], -1), abrigo: [-2, 5], melena: [-4, 6],
+});
+const EP_CLAVA = P("Estocada en picado", "Cae sobre la rodilla y clava el estoque en diagonal hacia abajo, delante, con el cuerpo encima de la hoja.", {
+  C: [3, -15], W: [7, -23], N: [11, -32], cab: [14, -37], inc: 20, cara: { ojo: "abierto" },
+  bD: Es([11, -31], [19, -19], 42), bL: Escondida([9, -31], [6, -20]), vaina: "vacia",
+  pD: pz([4, -15], [14, -1], [19, 0]), pL: pz([2, -15], [-8, -2], [-12, 0], -1), abrigo: [2, -3], melena: [4, -4],
+  efectos: (g) => { rayasDe(8, -34, 18, -22)(g); polvo(g, q(30, 0), 1, 4); },
+});
+const EP_ARRANCA = P("Estocada en picado: lo arranca", "Saca el estoque del suelo y se levanta, sin dejar de mirar.", {
+  C: [1, -21], W: [3, -30], N: [6, -40], cab: [8, -46], inc: 8,
+  bD: Es([6, -38], [15, -34], 15), bL: Escondida([4, -38], [4, -28]), vaina: "vacia",
+  pD: pz([2, -21], [11, -2], [16, -1]), pL: pz([0, -21], [-8, -2], [-4, 0], -1), melena: [1, 0],
+});
 /* Burla: limpia la hoja entre dos dedos sin mirar al rival, como si ya hubiera acabado */
 const BUR_LANZA = P("Burla: limpia la hoja", "Sin mirar al rival, pasa la hoja de la daga entre dos dedos para limpiarla.", {
   bL: Bz([-1, -43], [6, -38], "agarre", { arma: "daga", ang: 0 }), bD: Bz([1, -43], [9, -38], "agarre"), cara: { ojo: "cerrado" },
@@ -604,6 +639,8 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   medio_arriba: [[0, MAR_ARMA], [8, MAR_DA], [12, MAR_SIGUE], [19, ma(MAR_SIGUE, GUARDIA)], [23, GUARDIA]],
   antiaereo: [[0, AA_ECHA], [11, AA_SACA], [14, AA_ARRIBA], [24, AA_ENVAINA], [28, envainando(AA_ENVAINA, 0.5)], [31, envainando(AA_ENVAINA, 0.12)], [34, GUARDIA]],
   carrera: [[0, CA_SALE], [5, CA_TAJO], [16, ma(CA_TAJO, GUARDIA)], [24, GUARDIA]],
+  medio_carrera: [[0, ZAN_BAJA], [5, ZAN_BARRE], [13, recupera(ZAN_BARRE, "Zancadilla: se recoge")], [20, AGACHADO], [29, GUARDIA]],
+  fuerte_carrera: [[0, EP_SACA], [6, EP_SALTA], [13, EP_CLAVA], [23, EP_ARRANCA], [31, ENVAINA], [35, envainando(ENVAINA, 0.5)], [38, envainando(ENVAINA, 0.12)], [42, GUARDIA]],
   burla: [[0, GUARDIA], [6, BUR_LANZA], [34, BUR_COGE], [52, GUARDIA]],
   levantarse: [[0, SENTADO], [6, LEV_BARRE], [16, RODILLA], [22, INCORPORA]],
   // aéreos de Medio
@@ -648,7 +685,7 @@ const AEREOS = new Set(["neutro", "adelante", "atras", "arriba", "abajo"]);
 export const POSES_LAIA: Record<string, PoseL[]> = {
   "Reposo y desplazamiento": [GUARDIA, GUARDIA_B, FILO, andar(0), andar(0.25), andar(0.5), andar(0.75), correr(0), correr(0.25), correr(0.5), correr(0.75), ARRANCA, DERRAPE, GIRO_MIRA, PIVOTE, GIRO_LLEGA, ASIENTA],
   "Aire": [AGACHADO, IMPULSO_S, SUBE, CUMBRE, CAE, CAE_RAPIDA, ATERRIZA, SALTO_PARED, ESQUIVA_AIRE, INDEFENSO_A, INDEFENSO_B],
-  "Golpes de suelo": [LIG_ARMA, LIG_DA, LIG_SIGUE, MED_ARMA, MED_DA1, MED_DA2, LA_ARMA, LA_DA, MA_ARMA, MA_DA, FA_ARMA, FA_DESLIZA, LAR_ARMA, LAR_DA, MAR_ARMA, MAR_DA, MAR_SIGUE, AA_ECHA, AA_SACA, AA_ARRIBA, AA_ENVAINA, CA_TAJO, BUR_LANZA, BUR_COGE, LEV_BARRE],
+  "Golpes de suelo": [LIG_ARMA, LIG_DA, LIG_SIGUE, MED_ARMA, MED_DA1, MED_DA2, LA_ARMA, LA_DA, MA_ARMA, MA_DA, FA_ARMA, FA_DESLIZA, LAR_ARMA, LAR_DA, MAR_ARMA, MAR_DA, MAR_SIGUE, AA_ECHA, AA_SACA, AA_ARRIBA, AA_ENVAINA, CA_TAJO, ZAN_BAJA, ZAN_BARRE, EP_SACA, EP_SALTA, EP_CLAVA, EP_ARRANCA, BUR_LANZA, BUR_COGE, LEV_BARRE],
   "Aéreos": [AN_ARMA, AN_TAJO, AAD_ARMA, AAD_DA, AAD_SIGUE, AAT_ARMA, AAT_PATADA, AAR_ARMA, AAR_DA, AAB_ARMA, AAB_DA],
   "Aéreos de Ligero": [NL, ADL, ATL, ARL, ABL],
   "Aéreos de Fuerte (con el estoque)": [NF_SACA, NF_ALZA, NF_GIRA, NF_SIGUE, NF_ENVAINA, NF_MEDIO, NF_CASI, ADF_ARMA, ADF_DA, ATF_ARMA, ATF_GIRA, ARF_ARMA, ARF_DA, ABF_ARMA, ABF_DA],

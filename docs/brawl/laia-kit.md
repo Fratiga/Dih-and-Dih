@@ -143,3 +143,10 @@ El kit vive en `app/src/brawl/sim/kit-laia.ts`, que se registra solo, y los dato
   - 13 de daño;
   - en total, 44 ticks.
 
+
+## Golpes a la carrera (27-dic-2026)
+
+El usuario eligió «zancadilla + estocada». Antes solo tenía el de Ligero.
+- **Ligero corriendo, resbalón:** resbala bajo y corta a la cintura con la daga. Es el que ya tenía.
+- **Medio corriendo, zancadilla:** se tira al suelo sobre la mano libre y barre el tobillo con la pierna estirada. Hace 4 de daño y el rival en el suelo queda tumbado (`sim/kit-laia.ts`, tras el combate). Si falla, se queda abajo y es castigable.
+- **Fuerte corriendo, estocada en picado:** salta corto desenvainando y al caer clava el estoque en diagonal hacia abajo, delante, con una rodilla casi en el suelo. Hace 10 de daño y lanza. Es a propósito distinta de la estocada a fondo, que va horizontal y de pie, y del desenvainar hacia arriba.

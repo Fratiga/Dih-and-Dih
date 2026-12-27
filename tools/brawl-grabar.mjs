@@ -492,6 +492,8 @@ GUIONES["laia-golpes"] = {
     paso("arco arriba", B.ARR | B.MED, 1, 44, COLOCAR(250, 480)),
     paso("desenvaina arriba (antiaéreo)", B.ARR | B.FUE, 1, 60, COLOCAR(250, 480)),
     paso("resbalón (ligero corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 480)), paso("", B.DER | 2048 | B.LIG, 1, 50),
+    paso("zancadilla (medio corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 330)), paso("", B.DER | 2048 | B.MED, 1, 70),
+    paso("estocada en picado (fuerte corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 330)), paso("", B.DER | 2048 | B.FUE, 1, 60),
     paso("burla (lanza la daga)", B.BUR, 1, 66, COLOCAR(250, 480)),
   ],
 };

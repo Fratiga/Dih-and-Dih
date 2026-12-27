@@ -160,6 +160,24 @@ function danoAl(p: Partida, r: Luchador, n = 40): number { const a = r.porcentaj
     afirma(toma && b.c.recursos.burlaDe === k + 1, `toma la forma de ${f.id} y su burla lo imita (forma ${c.recursos.forma}, burla ${b.c.recursos.burlaDe})`);
   }
 }
+// 8d. Corriendo (27-dic-2026): Ligero el resbalón, Medio la zancadilla que deja al rival tumbado y Fuerte la estocada en picado
+{
+  const corre = (golpe: number) => {
+    const t = partida(160, 320);
+    esperar(t.p, 22, DER | B.COR);
+    const g = meter(t.p, t.c, [DER | B.COR | golpe], 0);
+    return { ...t, g };
+  };
+  afirma(corre(LIG).g === "carrera", "Ligero corriendo: el resbalón");
+  const z = corre(MED);
+  afirma(z.g === "medio_carrera", `Medio corriendo: la zancadilla (${z.g})`);
+  let tumbado = false;
+  for (let i = 0; i < 40 && !tumbado; i++) { z.p.paso([0, 0]); if (z.r.estado === "tumbado") tumbado = true; }
+  afirma(tumbado, `la zancadilla deja al rival tumbado (${z.r.estado})`);
+  const e = corre(FUE);
+  afirma(e.g === "fuerte_carrera", `Fuerte corriendo: la estocada en picado (${e.g})`);
+  afirma(danoAl(e.p, e.r, 40) > 0, "la estocada en picado le alcanza");
+}
 // 9. Esquiva asombrosa: el primer golpe le hace la mitad; el siguiente, entero
 {
   const { p, c, r } = partida(300, 322);

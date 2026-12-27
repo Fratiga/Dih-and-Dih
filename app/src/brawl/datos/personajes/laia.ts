@@ -39,7 +39,7 @@ export const LAIA_BASE: DefPersonaje = {
   kit: "laia",
   // saetas (los virotes de la ballesta de mano, 4), escondido (ticks), leido (índice del rival leído + 1) y leidoT, esquivaT (tick desde el que vuelve
   // la Esquiva asombrosa), forma (1 Torvrena, 2 Cassius, 3 Hooey; 0 él mismo) y formaT, y los avisos del kit
-  recursos: { saetas: 4, escondido: 0, escEx: 0, leido: 0, leidoT: 0, leyendo: 0, esquivaT: 0, forma: 0, formaT: 0, contra: 0, furtivo: 0, defi: 0, aturde: 0, aturdeT: 0, burlaDe: 0 },
+  recursos: { saetas: 4, zanca: 0, zancaT: 0, escondido: 0, escEx: 0, leido: 0, leidoT: 0, leyendo: 0, esquivaT: 0, forma: 0, formaT: 0, contra: 0, furtivo: 0, defi: 0, aturde: 0, aturdeT: 0, burlaDe: 0 },
   movimientos: [
     { pasos: "2,3,6,9", golpe: "esp_arriba" },                     // ↓↘→↗: Estocada al cielo (la recuperación)
     { pasos: "2,3,6", golpe: "esp_neutral" },                      // ↓↘→: la ballesta de mano
@@ -60,6 +60,12 @@ export const LAIA_BASE: DefPersonaje = {
     // antiaéreo: desenvaina hacia arriba
     antiaereo: { total: 40, tipo: "perforante", cajas: [c(6, -50, 20, 30, 12, 13, 12, 85, 8, 0.95), c(-4, -84, 22, 40, 13, 16, 12, 88, 8, 0.95)] },
     carrera: { total: 30, tipo: "cortante", sinFriccion: true, impulsos: [{ t: 1, vx: 4.6 }, { t: 14, vx: 0.5 }], cajas: [c(6, -36, 22, 24, 6, 12, 7, 35, 6, 0.45)] },
+    // corriendo (27-dic-2026, el usuario eligió «zancadilla + estocada»): Medio, la zancadilla, que barre el tobillo a ras de
+    // suelo y deja al rival tumbado (sim/kit-laia.ts), poco daño y castigable si falla; Fuerte, la estocada en picado: un
+    // salto corto desenvainando y al caer clava el estoque en diagonal hacia abajo, delante (no la estocada a fondo, que va
+    // horizontal y de pie)
+    medio_carrera: { total: 34, sinFriccion: true, impulsos: [{ t: 1, vx: 3.8 }, { t: 12, vx: 0.8 }, { t: 18, vx: 0 }], cajas: [c(6, -12, 24, 12, 6, 11, 4, 80, 2, 0.1)] },
+    fuerte_carrera: { total: 46, sinFriccion: true, tipo: "perforante", impulsos: [{ t: 1, vx: 4.4 }, { t: 13, vx: 1 }, { t: 20, vx: 0 }], cajas: [c(14, -30, 30, 30, 13, 17, 10, 35, 6.5, 0.55)] },
     // ---- aéreos de Medio (los de Ligero y Fuerte salen de estos: sim/aereos.ts) ----
     aire_neutro: { total: 26, aereo: true, aterrizaje: 7, tipo: "cortante", cajas: [c(-18, -48, 40, 34, 6, 12, 7, 50, 6, 0.45)] },       // vuelta con la daga
     aire_adelante: { total: 26, aereo: true, aterrizaje: 8, tipo: "perforante", cajas: [c(8, -44, 24, 20, 7, 10, 9, 40, 6.5, 0.6)] },   // puñalada de frente

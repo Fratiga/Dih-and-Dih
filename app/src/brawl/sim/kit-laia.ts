@@ -86,6 +86,14 @@ const LAIA: Kit = {
       if (R.aturdeT === p.tick && v.estado === "aturdido" && v.tickGolpe === p.tick) v.aturdido = Math.round(v.aturdido * LAIA_CFG.aturde);
       R.aturde = 0;
     }
+    if (R.zanca) {
+      const v = p.luchadores[R.zanca - 1];
+      if (R.zancaT === p.tick && v.tickGolpe === p.tick && v.suelo >= 0 && v.estado !== "ko" && v.estado !== "fuera") {
+        v.lanzar = null; v.aturdido = 0; v.volteo = false;
+        v.estado = "tumbado"; v.t = 0; v.golpe = null; v.invulIni = 0; v.invulFin = 0;
+      }
+      R.zanca = 0;
+    }
     if (R.leidoT > 0 && --R.leidoT === 0) R.leido = 0;
     if (R.formaT > 0 && --R.formaT === 0) { R.forma = 0; p.emitirEvento("estudio", l.x, l.y - 40 * U, l.idx, 1); }
     if (R.escondido > 0) {
@@ -154,6 +162,8 @@ const LAIA: Kit = {
   },
 
   modDano(p, a, d, dano) {
+    // la zancadilla (Medio corriendo): el rival en el suelo queda tumbado (en cadaTick, tras el combate)
+    if (a.estado === "ataque" && a.golpe === "medio_carrera" && d.suelo >= 0) { a.recursos.zanca = d.idx + 1; a.recursos.zancaT = p.tick; }
     if (!esFurtivo(p, a, d)) return dano;
     a.recursos.furtivo = 0;
     a.recursos.aturde = d.idx + 1; a.recursos.aturdeT = p.tick;

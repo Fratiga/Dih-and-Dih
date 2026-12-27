@@ -255,6 +255,9 @@ export const LISTAS: Record<string, SeccionMov[]> = {
         { nombre: "La daga", entrada: "Ligero · Medio · aéreos", texto: "Cortos y rápidos, desde la daga escondida junto al muslo." },
         { nombre: "Estocada a fondo", entrada: "Fuerte", texto: "Desenvaina y se tira a fondo: cruza medio escenario." },
         { nombre: "Aéreos con el estoque", entrada: "Fuerte en el aire", texto: "Sacan el estoque: llegan más lejos hacia donde apunta la hoja." },
+        { nombre: "Resbalón", entrada: "Ligero corriendo", texto: "Resbala muy bajo y corta a la altura de la cintura." },
+        { nombre: "Zancadilla", entrada: "Medio corriendo", texto: "Se tira al suelo y barre el tobillo: el rival queda tumbado. Poco daño; si falla, se queda en el suelo." },
+        { nombre: "Estocada en picado", entrada: "Fuerte corriendo", texto: "Salta corto desenvainando y al caer clava el estoque en diagonal hacia abajo, delante." },
       ],
     },
     {
