@@ -209,7 +209,9 @@ function dibujaRastro(g: CanvasRenderingContext2D, tipo: TipoEfecto, activas: Ca
       const A = h[i], B = h[i + 1], nuevo = i + 2 === h.length, fuera: V[] = [], dentro: V[] = [];
       for (let s2 = 0; s2 <= 1.001; s2 += 1 / 6) {
         const mm: V = [A.m[0] + (B.m[0] - A.m[0]) * s2, A.m[1] + (B.m[1] - A.m[1]) * s2], r = (giro(A.ang, B.ang, s2) * Math.PI) / 180, lg = A.lg + (B.lg - A.lg) * s2;
-        fuera.push(Q2([mm[0] + Math.cos(r) * lg, mm[1] + Math.sin(r) * lg])); dentro.push(Q2([mm[0] + Math.cos(r) * lg * 0.55, mm[1] + Math.sin(r) * lg * 0.55]));
+        // la cola (el tramo más viejo) acaba en punta: el borde de dentro se junta con el de fuera
+        const kd = i === 0 ? 1 - 0.45 * s2 * s2 * (3 - 2 * s2) : 0.55;
+        fuera.push(Q2([mm[0] + Math.cos(r) * lg, mm[1] + Math.sin(r) * lg])); dentro.push(Q2([mm[0] + Math.cos(r) * lg * kd, mm[1] + Math.sin(r) * lg * kd]));
       }
       poligono(g, [...fuera, ...dentro.reverse()], nuevo ? base : viejo);
       for (let j = 0; j + 1 < fuera.length; j++) linea(g, fuera[j][0], fuera[j][1], fuera[j + 1][0], fuera[j + 1][1], borde, nuevo ? 2 : 1);

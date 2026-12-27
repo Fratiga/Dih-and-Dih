@@ -51,19 +51,26 @@ function dibujoDe(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto
 }
 let tickActual = 0;
 
+/* Lienzo con margen: los dibujos se hacen en el de 128×112 (pies en 64,104), pero los rastros de los golpes grandes se
+   salen de él y quedaban cortados en recto. Se dibuja todo desplazado MARGEN px dentro de uno mayor. */
+const MARGEN = 28;
+const conMargen = (g: CanvasRenderingContext2D, f?: (g: CanvasRenderingContext2D) => void): void => {
+  if (!f) return;
+  g.save(); g.translate(MARGEN, MARGEN); f(g); g.restore();
+};
 export const darianArte = {
-  ANCHO: 128, ALTO: 112, OX: 64, OY: 104,
+  ANCHO: 128 + 2 * MARGEN, ALTO: 112 + 2 * MARGEN, OX: 64 + MARGEN, OY: 104 + MARGEN,
   dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number): void {
     tickActual = tick;
     anotarEstadoD(l);
     const d = dibujoDe(l, golpe, tick);
-    if (d) d.c.cuerpo(g);
+    if (d) conMargen(g, d.c.cuerpo);
   },
   detras(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number): void {
-    dibujoDe(l, golpe, tick)?.c.fondo?.(g);
+    conMargen(g, dibujoDe(l, golpe, tick)?.c.fondo);
   },
   encima(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number): void {
-    dibujoDe(l, golpe, tick)?.c.efectos?.(g);
+    conMargen(g, dibujoDe(l, golpe, tick)?.c.efectos);
   },
   retrato(g: CanvasRenderingContext2D): void {
     const lz = crearLienzos(32, 32);
