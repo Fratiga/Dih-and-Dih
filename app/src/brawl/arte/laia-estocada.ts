@@ -154,7 +154,25 @@ export function conceptoL(p: PoseL): Concepto {
 /* Mezcla de dos poses: puntos y ángulos se interpolan; lo que no se mezcla (la cara, la mano) lo da la más cercana */
 const mv = (a: V, b: V, k: number): V => lerp(a, b, k);
 const mn = (a: number, b: number, k: number) => a + (b - a) * k;
-const mb = (a: BrazoL, b: BrazoL, k: number): BrazoL => ({ h: mv(a.h, b.h, k), c: mv(a.c, b.c, k), m: mv(a.m, b.m, k), tipo: k < 0.5 ? a.tipo : b.tipo, arma: (k < 0.5 ? a : b).arma, ang: a.ang !== undefined && b.ang !== undefined ? mn(a.ang, b.ang, k) : (k < 0.5 ? a : b).ang });
+/* El ángulo por el lado corto (el arma no da la vuelta entera para ir de -170 a 170) */
+const ma360 = (a: number, b: number, k: number) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
+/* El brazo pasa de una pose a otra en arco alrededor del hombro, como un golpe de verdad, en vez de atajar en línea recta
+   (27-dic-2026, el usuario: «que no haya tanto salto entre fotogramas, que se lean bien los ataques»): el codo y la mano
+   giran alrededor del hombro y su distancia a él se mezcla aparte */
+function enArco(ha: V, pa: V, hb: V, pb: V, h: V, k: number): V {
+  const ra = [pa[0] - ha[0], pa[1] - ha[1]], rb = [pb[0] - hb[0], pb[1] - hb[1]];
+  const aa = (Math.atan2(ra[1], ra[0]) * 180) / Math.PI, ab = (Math.atan2(rb[1], rb[0]) * 180) / Math.PI;
+  const an = (ma360(aa, ab, k) * Math.PI) / 180, r = mn(Math.hypot(ra[0], ra[1]), Math.hypot(rb[0], rb[1]), k);
+  return [h[0] + Math.cos(an) * r, h[1] + Math.sin(an) * r];
+}
+const mb = (a: BrazoL, b: BrazoL, k: number): BrazoL => {
+  const h = mv(a.h, b.h, k);
+  return {
+    h, c: enArco(a.h, a.c, b.h, b.c, h, k), m: enArco(a.h, a.m, b.h, b.m, h, k),
+    tipo: k < 0.5 ? a.tipo : b.tipo, arma: (k < 0.5 ? a : b).arma, sobreCara: (k < 0.5 ? a : b).sobreCara,
+    ang: a.ang !== undefined && b.ang !== undefined ? ma360(a.ang, b.ang, k) : (k < 0.5 ? a : b).ang,
+  };
+};
 const mp = (a: [V, V, V, V], b: [V, V, V, V], k: number): [V, V, V, V] => [mv(a[0], b[0], k), mv(a[1], b[1], k), mv(a[2], b[2], k), mv(a[3], b[3], k)];
 export function mezclaL(a: PoseL, b: PoseL, k: number, nombre = `${a.nombre} → ${b.nombre}`): PoseL {
   const c = k < 0.5 ? a : b;

@@ -229,6 +229,47 @@ export const LISTAS: Record<string, SeccionMov[]> = {
     },
   ],
 
+  laia: [
+    {
+      titulo: "Ataque furtivo",
+      filas: [
+        { nombre: "Ataque furtivo", entrada: "pasiva", texto: "Sus golpes hacen un 50 % más y aturden más si el rival está de espaldas, ocupado (atacando a otro o recuperándose de un golpe fallado), junto a un aliado de Laia, leído, o si Laia sale de su escondite." },
+        { nombre: "Piedras", entrada: "4 en el marcador", texto: "Las gasta la honda. Recupera una cada 4 segundos." },
+      ],
+    },
+    {
+      titulo: "Especiales",
+      filas: [
+        { nombre: "Honda", entrada: "↓↘→ + golpe", texto: "Una piedrita en arco: poco daño, pero corta lo que esté haciendo el rival. Sin piedras no sale. También en el aire." },
+        { nombre: "Leer las intenciones", entrada: "↓↙← + golpe", texto: "Abre la guardia a propósito. Si le atacan, se aparta y aparece a su espalda con una puñalada furtiva. Si no, el rival queda leído 4 segundos." },
+        { nombre: "Estocada al cielo", entrada: "↓↘→↗ + golpe", texto: "Desenvaina y sale volando en diagonal detrás del estoque. Su recuperación." },
+        { nombre: "Esconderse", entrada: "↓·↓ + golpe", texto: "Se funde con el fondo 4 segundos (6 potenciado). El primer golpe al salir es furtivo; recibir un golpe o agarrar lo descubre." },
+      ],
+    },
+    {
+      titulo: "La daga y el estoque",
+      filas: [
+        { nombre: "La daga", entrada: "Ligero · Medio · aéreos", texto: "Cortos y rápidos, desde la daga escondida junto al muslo." },
+        { nombre: "Estocada a fondo", entrada: "Fuerte", texto: "Desenvaina y se tira a fondo: cruza medio escenario." },
+        { nombre: "Aéreos con el estoque", entrada: "Fuerte en el aire", texto: "Sacan el estoque: llegan más lejos hacia donde apunta la hoja." },
+      ],
+    },
+    {
+      titulo: "Siempre",
+      filas: [
+        { nombre: "Forma ajena", entrada: "Ligero + Medio agarrando", texto: "Le toca la cara y toma su forma 8 segundos: sus golpes normales y aéreos pasan a ser los del rival. Sus ojos negros lo delatan. No funciona con los maniquíes." },
+        { nombre: "Manos largas", entrada: "Ligero agarrando", texto: "En vez del golpe corto, le roba medio segmento de medidor." },
+        { nombre: "Esquiva asombrosa", entrada: "pasiva", texto: "Una vez cada 8 segundos, el primer golpe que recibe le hace la mitad de daño y de retroceso." },
+        { nombre: "Evasión", entrada: "pasiva", texto: "Las ondas y los estallidos le hacen la mitad." },
+        { nombre: "Burla", entrada: "Burla", texto: "Imita la burla del rival más cercano con su aspecto. Si no puede, limpia la hoja sin mirarlo." },
+      ],
+    },
+    {
+      titulo: "Definitiva",
+      filas: [{ nombre: "Por la espalda", entrada: "movimiento + Medio y Fuerte", texto: "Desaparece, aparece detrás del rival leído (o del más cercano) y lo acribilla a puñaladas furtivas. Remata con una estocada a fondo." }],
+    },
+  ],
+
   ryn: [
     {
       titulo: "Inspiración bárdica",

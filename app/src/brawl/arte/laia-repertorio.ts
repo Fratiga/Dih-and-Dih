@@ -73,16 +73,28 @@ function ciclo(claves: [number, PoseL][], periodo: number, t: number): PoseL {
   return x === fin - 1 && A !== B ? mezclaL(A, B, 0.5) : A;
 }
 type Clave = [number, PoseL];
-/* Antes de cada clave, uno o dos intermedios hacia ella (más cerca del destino: arranca rápido y llega seco) */
+/* Antes de cada clave, dibujos de paso hacia ella. Hacia un golpe (una pose con efectos: la estela o las rayas), dos y
+   muy cerca del destino, para que salga seco. Hacia lo demás (recuperar, preparar, envainar), hasta cuatro con
+   aceleración y frenada, para que no salte (27-dic-2026, el usuario: «que no haya tanto salto entre fotogramas») */
 function enSecuencia(claves: Clave[], t: number): PoseL {
   let i = 0;
   for (let k = 0; k < claves.length; k++) if (t >= claves[k][0]) i = k;
   const [a, A] = claves[i];
   if (i + 1 < claves.length) {
     const [b, B] = claves[i + 1];
-    const hueco = b - a;
-    if (hueco >= 6 && t === b - 2) return mezclaL(A, B, 0.35);
-    if (hueco >= 3 && t === b - 1) return mezclaL(A, B, 0.7);
+    const hueco = b - a, falta = b - t;
+    if (B.efectos) {
+      if (hueco >= 6 && falta === 2) return mezclaL(A, B, 0.35);
+      if (hueco >= 3 && falta === 1) return mezclaL(A, B, 0.7);
+    } else {
+      // después de un golpe, el golpe aguanta (se lee, con su estela) y solo al final recupera; si no, hasta cuatro de paso
+      const n = A.efectos ? Math.min(2, hueco - 3) : Math.min(4, hueco - 1);
+      if (n > 0 && falta <= n) {
+        const x = (n - falta + 1) / (n + 1), suave = x * x * (3 - 2 * x);
+        const p = mezclaL(A, B, suave);
+        return A.efectos && suave < 0.4 ? { ...p, efectos: A.efectos } : p;
+      }
+    }
   }
   return A;
 }
@@ -132,7 +144,11 @@ function reposo(t: number): PoseL {
    Ciclos atados a la distancia (arte/laia-arte.ts): lo que avanza el cuerpo en un ciclo es lo que el pie apoyado recorre
    hacia atrás, así no patina. Anda erguido y medido, sin bote, con la mano a la espalda; corre bajo y deslizándose, la
    cabeza firme, la daga atrás pegada al brazo y la melena y el abrigo estirados detrás. */
-const ZANCADA_ANDAR = 24, ZANCADA_CORRER = 30, APOYO_ANDAR = 0.55, APOYO_CORRER = 0.4;
+/* Andar (27-dic-2026, el usuario: «la animación de caminar es demasiado rápida para la velocidad»): anda a 1,8 px por
+   tick, el más rápido del elenco, y con 24 px de zancada daba unos 5 pasos por segundo. Ahora la zancada es todo lo larga
+   que da la pierna (30 px, con la cadera 2 px más baja al andar) y el apoyo dura la mitad del ciclo: 60 px por ciclo,
+   unos 3,6 pasos por segundo */
+const ZANCADA_ANDAR = 30, ZANCADA_CORRER = 30, APOYO_ANDAR = 0.5, APOYO_CORRER = 0.4;
 export const CICLO_ANDAR = Math.round(ZANCADA_ANDAR / APOYO_ANDAR), CICLO_CORRER = Math.round(ZANCADA_CORRER / APOYO_CORRER);
 function pie(fase: number, zancada: number, alza: number, apoyo: number): V {
   const f = ((fase % 1) + 1) % 1;
@@ -143,10 +159,10 @@ function pie(fase: number, zancada: number, alza: number, apoyo: number): V {
 export function andar(fase: number): PoseL {
   const f = ((fase % 1) + 1) % 1, mece = Math.round(Math.sin(f * Math.PI * 2));
   const tD = pie(f, ZANCADA_ANDAR, 3, APOYO_ANDAR), tL = pie(f + 0.5, ZANCADA_ANDAR, 3, APOYO_ANDAR);
-  const C: V = [0, -24];
-  return P("Andar", "Paso medido y estrecho, sin bote: la cabeza no sube ni baja. La mano sigue a la espalda y la daga, escondida.", {
-    C, W: [0, -33], N: [1, -44], cab: [2, -50], inc: 4,
-    bD: ALaEspalda([2, -42]), bL: Escondida([0, -42], [4 - mece, -26]),
+  const C: V = [0, -22];
+  return P("Andar", "Paso largo y medido, sin bote: la cabeza no sube ni baja. La mano sigue a la espalda y la daga, escondida.", {
+    C, W: [0, -31], N: [1, -42], cab: [2, -48], inc: 4,
+    bD: ALaEspalda([2, -40]), bL: Escondida([0, -40], [4 - mece, -24]),
     pD: pz(C, tD, [tD[0] + 5, tD[1] + 1]), pL: pz(C, tL, [tL[0] + 5, tL[1] + 1]),
     abrigo: [-1 - mece, 0], melena: [-1, 0],
   });
@@ -367,8 +383,12 @@ const ATL = con(CUMBRE, { nombre: "Talonazo", texto: "Mira atrás y suelta un ta
 const ARL = con(CUMBRE, { nombre: "Corte arriba rápido", texto: "Un corte corto por encima de la cabeza; las piernas se descuelgan.", bL: Dg([1, -46], [6, -60], -70, false, true), bD: ALaEspalda([3, -46]), pD: pz([0, -27], [3, -14], [5, -4]), pL: pz([-2, -27], [-3, -14], [-1, -4], -1), melena: [0, 5], efectos: estela(2, -52, 9, 0, -120, -50) });
 const ABL = con(CUMBRE, { nombre: "Pinchazo abajo", texto: "Abre las rodillas y pincha hacia abajo entre ellas, corto, el tronco encima.", N: [3, -45], cab: [5, -50], bL: Dg([2, -43], [4, -28], 90, false), pD: pz([0, -27], [8, -18], [9, -11]), pL: pz([-2, -27], [-6, -17], [-8, -10], -1), melena: [0, -5], efectos: rayasDe(4, -20, 4, -14) });
 /* Aéreos de Fuerte: saca el estoque (el arma de sus golpes Fuertes) y lo envaina al acabar */
-const NF_SACA = con(CUMBRE, { nombre: "Giro con el estoque: desenvaina", texto: "Recogido, desenvaina el estoque hacia atrás.", bD: Es([2, -45], [4, -38], 160), vaina: "vacia" });
-const NF_GIRA = con(CUMBRE, { nombre: "Giro con el estoque", texto: "Gira estirado con el estoque por fuera: un círculo más ancho que el de la daga.", bD: Es([2, -45], [16, -42], 0), pD: pz([0, -27], [9, -18], [16, -15]), pL: pz([-2, -27], [-8, -15], [-14, -11], -1), melena: [-6, -4], abrigo: [-4, -3], vaina: "vacia", efectos: estela(2, -40, 22, 0, -160, 80) });
+/* Neutro de Fuerte: la media luna. No gira (el giro es de la daga, el Medio): desenvaina hacia atrás, sube el estoque por
+   encima de la cabeza arqueándose y lo baja en un arco grande por delante, doblándose detrás de él */
+const NF_SACA = con(CUMBRE, { nombre: "Media luna: desenvaina", texto: "Recogido, desenvaina el estoque hacia atrás, por debajo.", bD: Es([2, -45], [-4, -38], 160), vaina: "vacia", melena: [1, 1] });
+const NF_ALZA = con(CUMBRE, { nombre: "Media luna: lo alza", texto: "Se arquea hacia atrás y sube el estoque por encima de la cabeza, la punta atrás; las piernas se sueltan.", W: [-1, -37], N: [-2, -48], cab: [0, -54], inc: -10, cara: { ojo: "abierto" }, bD: Es([-1, -46], [-3, -63], -150, true), pD: pz([0, -27], [5, -14], [9, -6]), pL: pz([-2, -27], [-4, -14], [-2, -5], -1), melena: [2, 4], abrigo: [1, 3], vaina: "vacia" });
+const NF_GIRA = con(CUMBRE, { nombre: "Media luna", texto: "Baja el estoque en un arco grande por delante, de arriba abajo, y se dobla detrás de él; las rodillas suben.", W: [2, -36], N: [5, -45], cab: [8, -50], inc: 16, bD: Es([4, -43], [17, -36], 35), pD: pz([0, -27], [9, -21], [7, -14]), pL: pz([-2, -27], [4, -18], [0, -13], -1), melena: [-4, -6], abrigo: [-3, -4], vaina: "vacia", efectos: estela(3, -44, 22, 0, -110, 50) });
+const NF_SIGUE = con(NF_GIRA, { nombre: "Media luna: para", texto: "El estoque para abajo, por delante; la melena le cae por encima.", bD: Es([4, -43], [12, -30], 70), melena: [2, 3], abrigo: [1, 2], efectos: undefined });
 const NF_ENVAINA = con(CUMBRE, { nombre: "Aéreo Fuerte: envaina", texto: "Recogido, envaina el estoque en la cadera.", bD: Es([2, -45], [3, -30], 150), vaina: "vacia" });
 const NF_MEDIO = envainando(NF_ENVAINA, 0.5, "Aéreo Fuerte: el estoque entra en la vaina"), NF_CASI = envainando(NF_ENVAINA, 0.12, "Aéreo Fuerte: casi envainado");
 const ADF_ARMA = con(CUMBRE, { nombre: "Estocada aérea: arma", texto: "Desenvaina y echa el estoque atrás, el cuerpo recogido.", bD: Es([2, -45], [-4, -40], 0), vaina: "vacia" });
@@ -602,7 +622,7 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   aire_atras_l: [[0, ma(CUMBRE, ATL, 0.3)], [3, ATL], [8, recupera(ATL, "Talonazo: recoge")], [14, CUMBRE]],
   aire_arriba_l: [[0, ma(CUMBRE, ARL, 0.3)], [3, ARL], [8, recupera(ARL, "Corte arriba rápido: recoge")], [14, CUMBRE]],
   aire_abajo_l: [[0, ma(CUMBRE, ABL, 0.3)], [5, ABL], [11, recupera(ABL, "Pinchazo abajo: recoge")], [18, CUMBRE]],
-  aire_neutro_f: [[0, NF_SACA], [7, NF_GIRA], [17, ma(NF_GIRA, NF_ENVAINA)], [22, NF_ENVAINA], [25, NF_MEDIO], [28, NF_CASI], [31, CUMBRE]],
+  aire_neutro_f: [[0, NF_SACA], [5, NF_ALZA], [9, NF_GIRA], [14, NF_SIGUE], [20, NF_ENVAINA], [24, NF_MEDIO], [27, NF_CASI], [31, CUMBRE]],
   aire_adelante_f: [[0, ADF_ARMA], [8, ADF_DA], [15, ADF_SIGUE], [21, NF_ENVAINA], [24, NF_MEDIO], [27, NF_CASI], [30, CUMBRE]],
   aire_atras_f: [[0, ATF_ARMA], [7, ATF_GIRA], [13, ma(ATF_GIRA, NF_ENVAINA)], [19, NF_ENVAINA], [22, NF_MEDIO], [25, NF_CASI], [28, CUMBRE]],
   aire_arriba_f: [[0, ARF_ARMA], [7, ARF_DA], [15, ma(ARF_DA, NF_ENVAINA)], [19, NF_ENVAINA], [22, NF_MEDIO], [25, NF_CASI], [28, CUMBRE]],
@@ -635,7 +655,7 @@ export const POSES_LAIA: Record<string, PoseL[]> = {
   "Golpes de suelo": [LIG_ARMA, LIG_DA, LIG_SIGUE, MED_ARMA, MED_DA1, MED_DA2, LA_ARMA, LA_DA, MA_ARMA, MA_DA, FA_ARMA, FA_DESLIZA, LAR_ARMA, LAR_DA, MAR_ARMA, MAR_DA, MAR_SIGUE, AA_ECHA, AA_SACA, AA_ARRIBA, AA_ENVAINA, CA_TAJO, BUR_LANZA, BUR_COGE, LEV_BARRE],
   "Aéreos": [AN_ARMA, AN_TAJO, AAD_ARMA, AAD_DA, AAD_SIGUE, AAT_ARMA, AAT_PATADA, AAR_ARMA, AAR_DA, AAB_ARMA, AAB_DA],
   "Aéreos de Ligero": [NL, ADL, ATL, ARL, ABL],
-  "Aéreos de Fuerte (con el estoque)": [NF_SACA, NF_GIRA, NF_ENVAINA, NF_MEDIO, NF_CASI, ADF_ARMA, ADF_DA, ATF_ARMA, ATF_GIRA, ARF_ARMA, ARF_DA, ABF_ARMA, ABF_DA],
+  "Aéreos de Fuerte (con el estoque)": [NF_SACA, NF_ALZA, NF_GIRA, NF_SIGUE, NF_ENVAINA, NF_MEDIO, NF_CASI, ADF_ARMA, ADF_DA, ATF_ARMA, ATF_GIRA, ARF_ARMA, ARF_DA, ABF_ARMA, ABF_DA],
   "Especiales": [HON_SACA, HON_GIRA, HON_SUELTA, LEE, LEE_MARCA, CONTRA_APARECE, CONTRA_DA, CIELO_ARMA, CIELO_SUBE, CIELO_GIRA, ESC_ENVUELVE, ESC_AGAZAPA, DEF_DESAPARECE, DEF_PUN_A, DEF_PUN_B],
   "Estocada a fondo": [RECOGE, IMPULSO, A_FONDO, VUELVE, ENVAINA, envainando(ENVAINA, 0.5), envainando(ENVAINA, 0.12)],
   "Agarres": [AGA_ALCANZA, AGA_FALLA, SUJETA, LZ_ADE, LZ_ATR_A, LZ_ATR_B, LZ_ARR, LZ_ABA, ROBA, ROBA_GUARDA, TOCA_CARA, CAMBIA, RODILLAZO, POMO],
@@ -695,11 +715,11 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     if (!claves && aereo && AEREOS.has(aereo[1])) { claves = GOLPES[`aire_${aereo[1]}` as IdGolpe]; tt = Math.floor(t / (aereo[2] === "l" ? 0.75 : 1.35)); }
     else if (copia) tt = t;
     if (!claves) return F(GUARDIA);
-    const pose = enSecuencia(claves, tt);
+    let pose = enSecuencia(claves, tt);
+    // el arranque parte de la pose en que estaba (de pie o en el aire), sin saltar de golpe a la preparación
+    if (tt < 3 && !copia) pose = mezclaL(l.suelo >= 0 ? GUARDIA : poseAire(vy), pose, (tt + 1) / 3.5, pose.nombre);
     // el giro aéreo da una vuelta entera mientras corta
     if (id === "aire_neutro" && tt >= 6 && tt < 13) return F(pose, pose.efectos, ((tt - 6) / 7) * Math.PI * 2);
-    // con el estoque, una vuelta más lenta
-    if (id === "aire_neutro_f" && tt >= 7 && tt < 17) return F(pose, pose.efectos, ((tt - 7) / 10) * Math.PI * 2);
     return F(pose);
   }
   switch (l.estado) {

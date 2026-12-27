@@ -94,7 +94,7 @@ export const LAIA_BASE: DefPersonaje = {
 /* Los aéreos de Fuerte sacan el estoque (arte/laia-repertorio.ts): los de Medio a su tiempo y fuerza (sim/aereos.ts), con
    la caja estirada hacia donde apunta la hoja, que llega más lejos que la daga */
 const ESTOQUE_AIRE: Record<string, { caja: [number, number, number, number]; tipo: Golpe["tipo"] }> = {
-  neutro: { caja: [-6, -4, 12, 6], tipo: "cortante" },       // el círculo, más ancho
+  neutro: { caja: [14, -16, -6, 6], tipo: "cortante" },      // la media luna: por encima y por delante, no alrededor (27-dic-2026)
   adelante: { caja: [0, -2, 14, 0], tipo: "perforante" },     // la estocada, más larga
   atras: { caja: [-12, -4, 12, 4], tipo: "cortante" },        // tajo atrás en lugar de patada
   arriba: { caja: [0, -12, 0, 12], tipo: "perforante" },

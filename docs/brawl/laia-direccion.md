@@ -85,3 +85,15 @@ El usuario pidió «Haz los aéreos, los agarres y el giro» y pegó una segunda
 ## Lo que falta
 
 - Revisar el PDF y el juego a tamaño real y en movimiento.
+
+## Aéreo neutro de Fuerte y dibujos de paso (27-dic-2026)
+
+El usuario dijo «no me gusta que su aéreo medio y aéreo fuerte sean los dos una voltereta, solo que una es más rápida», y también: «sobre todo, que no haya tanto salto entre fotogramas, que se lean bien los ataques y qué está haciendo».
+- **Neutro de Fuerte, la media luna:** desenvaina hacia atrás, sube el estoque por encima de la cabeza arqueándose y lo baja en un arco grande por delante, doblándose detrás de él. No gira; el giro queda para la daga (el Medio). La caja de golpe va por encima y por delante, no alrededor (`ESTOQUE_AIRE.neutro` en `datos/personajes/laia.ts`).
+- **Brazos en arco:** entre dos poses, el codo y la mano giran alrededor del hombro y el arma gira por el lado corto (`mezclaL` en `laia-estocada.ts`). Antes atajaban en línea recta.
+- **Dibujos de paso (`enSecuencia`):**
+  - hacia un golpe, dos y muy cerca del destino, para que salga seco;
+  - después de un golpe, el golpe aguanta con su estela y solo al final recupera;
+  - hacia lo demás, hasta cuatro, con aceleración y frenada.
+- **Arranque:** los golpes parten de la pose en que estaba, de pie o en el aire, durante sus 3 primeros ticks. Antes saltaban de golpe a la preparación.
+- **Andar más lento de cadencia (27-dic-2026):** el usuario dijo «la animación de caminar es demasiado rápida para la velocidad». La zancada pasó de 24 a 30 px, el apoyo dura la mitad del ciclo y la cadera va 2 px más baja al andar. Son 60 px por ciclo, unos 3,6 pasos por segundo, frente a 5 antes. Si aún se ve rápido, lo que queda es bajar la velocidad de andar, 1,8 px por tick, como se hizo con Cassius. Eso toca el kit.
