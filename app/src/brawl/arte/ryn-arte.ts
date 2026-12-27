@@ -11,6 +11,8 @@ import { contornear, crearLienzos } from "./pixel.ts";
 import { anotarEstadoR, conceptoDeFotogramaR, dibujoAtrapadoR, dibujoDerrotaR, dibujoEntradaR, dibujoRyn, dibujoVictoriaR } from "./ryn-repertorio.ts";
 import type { DibujoR } from "./ryn-repertorio.ts";
 import { cabezaRyn, chispasGlamour, peloAtras, usarPaletaR, usarTiempoR } from "./ryn-piezas.ts";
+import { mezclaR } from "./ryn-orden.ts";
+import type { PoseR } from "./ryn-orden.ts";
 
 const ANCHO = 128;
 function enEspejo(c: Concepto): Concepto {
@@ -43,11 +45,42 @@ function conInercia(d: DibujoR, l: Luchador): DibujoR {
   return { ...d, f: { ...d.f, pose: { ...p, pelo: [pelo[0] + ix, pelo[1] + iy], falda: { ...p.falda, vuelo: [vu[0] + ix * 0.6, vu[1] + (l.suelo >= 0 ? 0 : iy * 0.6)] } } } };
 }
 
-const dibujos = new WeakMap<Luchador, { c: Concepto; giro: number; tick: number; m: string }>();
-function dibujoDe(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto; giro: number } | null {
-  // en la cuenta atrás y al final el reloj de la partida no avanza: el momento también cuenta para reutilizar el dibujo
-  const ya = dibujos.get(l), m = `${momento.cuenta}:${momento.fin}`;
-  if (ya && ya.tick === tick && ya.m === m) return ya;
+/* Al cambiar de estado, la pose nueva sale de la que se estaba viendo, en unos fotogramas, en lugar de empezar en seco
+   (27-dic-2026, revisión: «termina un ataque y vuelve a guardia como si el cuerpo se reiniciara»). Al recibir un golpe,
+   casi al instante. No se mezcla si el dibujo gira entero (tumbada, rueda), se refleja (el giro) o desaparece */
+const transiciones = new WeakMap<Luchador, { clave: string; ult: DibujoR | null; desde: PoseR | null; t0: number; n: number; tick: number; res: DibujoR | null }>();
+const claveDe = (l: Luchador) => (momento.cuenta > 0 ? "entrada" : momento.fin >= 0 && l.estado !== "ko" && l.estado !== "fuera" ? "fin"
+  : l.estado === "ataque" ? `ataque:${l.golpe}`
+  : l.estado === "aire" ? `aire:${l.caidaRapida ? 1 : 0}:${l.saltosUsados}:${l.pared !== 0 ? 1 : 0}` : l.estado);
+function duracion(antes: string, ahora: string): number {
+  if (ahora === "aturdido" || ahora === "ko" || ahora === "agarrado" || ahora === "paralizado") return 2;
+  if (ahora === "aterrizaje") return 4;
+  if (ahora.startsWith("ataque:")) return 3;
+  if (antes.startsWith("ataque:")) return 8;
+  if (ahora === "quieto" || ahora === "agachado") return 6;
+  return 4;
+}
+const curva = (u: number) => u * u * (3 - 2 * u);
+function conTransicion(d: DibujoR, l: Luchador, tick: number): DibujoR {
+  let tr = transiciones.get(l);
+  if (!tr) { tr = { clave: claveDe(l), ult: null, desde: null, t0: 0, n: 0, tick: -1, res: null }; transiciones.set(l, tr); }
+  if (tr.tick === tick && tr.res) return tr.res;
+  const clave = claveDe(l), ult = tr.ult;
+  if (clave !== tr.clave) {
+    const puede = ult && !ult.f.pose.oculto && !d.f.pose.oculto && Math.abs((ult.giro ?? 0) - (d.giro ?? 0)) < 0.01 && !!ult.espejo === !!d.espejo;
+    tr.desde = puede ? ult!.f.pose : null; tr.t0 = tick; tr.n = duracion(tr.clave, clave); tr.clave = clave;
+  }
+  let res = d;
+  if (tr.desde && tick - tr.t0 < tr.n) {
+    const k = curva((tick - tr.t0 + 1) / (tr.n + 1));
+    res = { ...d, f: { ...d.f, pose: { ...mezclaR(tr.desde, d.f.pose, k, d.f.pose.nombre), efectos: d.f.pose.efectos, fondo: d.f.pose.fondo } } };
+  } else tr.desde = null;
+  tr.ult = res; tr.tick = tick; tr.res = res;
+  return res;
+}
+
+/* El dibujo que toca este tick (sin pintar): lo usan el juego y la auditoría de continuidad (tools/brawl-auditar-ryn.ts) */
+export function elegirDibujoRyn(l: Luchador, golpe: Golpe | null, tick: number): DibujoR | null {
   let d: DibujoR | null = null;
   const enMomento = momento.cuenta > 0 || (momento.fin >= 0 && l.estado !== "ko" && l.estado !== "fuera");
   if (momento.cuenta > 0) d = dibujoEntradaR(150 - momento.cuenta);
@@ -56,16 +89,27 @@ function dibujoDe(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto
     const trampa = l.marcas.find((mm) => mm.tipo === "atrapado");
     const dist = recorrido(l, tick);
     if (trampa && (l.estado === "quieto" || l.estado === "caminar")) d = dibujoAtrapadoR(Math.max(0, 50 - trampa.t));
-    else d = dibujoRyn(l, golpe, (ciclo) => (dist / ciclo) % 1);
+    else d = dibujoRyn(l, golpe, (ciclo) => (dist / ciclo) % 1, tick);
   }
   if (!d) return null;
   d = conInercia(d, l);
+  d = conTransicion(d, l, tick);
   // el Manto de majestad: chispas del Glamour a su alrededor mientras dura
   const manto = l.recursos.manto ?? 0;
   if (manto > 0 && !d.f.pose.oculto) {
     const prev = d.f.efectos;
     d = { ...d, f: { ...d.f, efectos: (g, mm) => { prev?.(g, mm); chispasGlamour(g, mm.pecho, 12 + ((tick >> 4) & 1), manto < 60 ? 3 : 6, tick); } } };
   }
+  return d;
+}
+
+const dibujos = new WeakMap<Luchador, { c: Concepto; giro: number; tick: number; m: string }>();
+function dibujoDe(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto; giro: number } | null {
+  // en la cuenta atrás y al final el reloj de la partida no avanza: el momento también cuenta para reutilizar el dibujo
+  const ya = dibujos.get(l), m = `${momento.cuenta}:${momento.fin}`;
+  if (ya && ya.tick === tick && ya.m === m) return ya;
+  const d = elegirDibujoRyn(l, golpe, tick);
+  if (!d) return null;
   const c = conceptoDeFotogramaR(d.f);
   const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, tick, m };
   dibujos.set(l, r);

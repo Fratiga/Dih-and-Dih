@@ -76,7 +76,7 @@ export function pintarPoseR(g: CanvasRenderingContext2D, p0: PoseR, m: MarcasR):
   if (!p.bLDelante) brazo(p.bL, false);
   piernaRyn(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   piernaRyn(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
-  faldaRyn(g, W, C, suelo, { vuelo: p.falda?.vuelo, abre: p.falda?.abre, largo: p.falda?.largo, rodillas: [Pq(p.pL[1]), Pq(p.pD[1])] });
+  faldaRyn(g, W, C, suelo, { vuelo: p.falda?.vuelo, abre: p.falda?.abre, largo: p.falda?.largo, rodillas: [Pq(p.pL[1]), Pq(p.pD[1])], piernas: [[Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2])], [Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2])]] });
   torsoRyn(g, N, W, p.frente ?? 0.4);
   m.pecho = lerp(N, W, 0.4);
   // la gargantilla antes que la cabeza: la barbilla la tapa por arriba, nunca al revés
@@ -97,8 +97,43 @@ export function conceptoR(p: PoseR): Concepto {
    pose más cercana. */
 const mv = (a: V, b: V, k: number): V => lerp(a, b, k);
 const mn = (a: number, b: number, k: number) => a + (b - a) * k;
-const mbR = (a: BrazoR, b: BrazoR, k: number): BrazoR => ({ h: mv(a.h, b.h, k), c: mv(a.c, b.c, k), m: mv(a.m, b.m, k), tipo: k < 0.5 ? a.tipo : b.tipo, caida: mv(a.caida ?? [0, 1], b.caida ?? [0, 1], k) });
-const mpR = (a: Pierna, b: Pierna, k: number): Pierna => [mv(a[0], b[0], k), mv(a[1], b[1], k), mv(a[2], b[2], k), mv(a[3], b[3], k)];
+/* Los brazos pasan de una pose a otra en arco: se mezclan los ángulos del brazo y del antebrazo (por el camino corto) y
+   sus largos, no los puntos, que en línea recta acortaban el brazo al cruzar por delante del cuerpo (27-dic-2026) */
+const angulo = (d: V) => Math.atan2(d[1], d[0]);
+function mezclaAng(a: number, b: number, k: number): number {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * k;
+}
+function arco(h0: V, c0: V, m0: V, h1: V, c1: V, m1: V, k: number): [V, V, V] {
+  const h = mv(h0, h1, k);
+  const a1 = mezclaAng(angulo([c0[0] - h0[0], c0[1] - h0[1]]), angulo([c1[0] - h1[0], c1[1] - h1[1]]), k);
+  const a2 = mezclaAng(angulo([m0[0] - c0[0], m0[1] - c0[1]]), angulo([m1[0] - c1[0], m1[1] - c1[1]]), k);
+  const l1 = mn(Math.hypot(c0[0] - h0[0], c0[1] - h0[1]), Math.hypot(c1[0] - h1[0], c1[1] - h1[1]), k);
+  const l2 = mn(Math.hypot(m0[0] - c0[0], m0[1] - c0[1]), Math.hypot(m1[0] - c1[0], m1[1] - c1[1]), k);
+  const c: V = [h[0] + Math.cos(a1) * l1, h[1] + Math.sin(a1) * l1];
+  return [h, c, [c[0] + Math.cos(a2) * l2, c[1] + Math.sin(a2) * l2]];
+}
+const mbR = (a: BrazoR, b: BrazoR, k: number): BrazoR => {
+  if (k <= 0) return a;
+  if (k >= 1) return b;
+  const [h, c, m] = arco(a.h, a.c, a.m, b.h, b.c, b.m, k);
+  return { h, c, m, tipo: k < 0.5 ? a.tipo : b.tipo, caida: mv(a.caida ?? [0, 1], b.caida ?? [0, 1], k) };
+};
+/* Las piernas: cadera, tobillo y punta en línea; la rodilla se vuelve a resolver con los largos del muslo y la pierna
+   (en línea recta la pierna se encogía a medio camino), del lado de la rodilla mezclada */
+const lado = (x: Pierna) => Math.sign((x[1][0] - x[0][0]) * (x[2][1] - x[0][1]) - (x[1][1] - x[0][1]) * (x[2][0] - x[0][0]));
+const mpR = (a: Pierna, b: Pierna, k: number): Pierna => {
+  if (k <= 0) return a;
+  if (k >= 1) return b;
+  // si las dos poses doblan la rodilla hacia lados distintos, la pierna gira en arco (la rodilla no cambia de lado de golpe)
+  if (lado(a) !== lado(b) && lado(a) !== 0 && lado(b) !== 0) { const [c0, r0, t0] = arco(a[0], a[1], a[2], b[0], b[1], b[2], k); return [c0, r0, t0, [t0[0] + mn(a[3][0] - a[2][0], b[3][0] - b[2][0], k), t0[1] + mn(a[3][1] - a[2][1], b[3][1] - b[2][1], k)]]; }
+  const cad = mv(a[0], b[0], k), tob = mv(a[2], b[2], k), guia = mv(a[1], b[1], k);
+  const r1 = ik(cad, tob, 12.5, 12, 1), r2 = ik(cad, tob, 12.5, 12, -1);
+  const rod = Math.hypot(r1[0] - guia[0], r1[1] - guia[1]) <= Math.hypot(r2[0] - guia[0], r2[1] - guia[1]) ? r1 : r2;
+  return [cad, rod, tob, mv(a[3], b[3], k)];
+};
 export function mezclaR(a: PoseR, b: PoseR, k: number, nombre = `${a.nombre} → ${b.nombre}`): PoseR {
   const c = k < 0.5 ? a : b;
   return {
@@ -107,8 +142,8 @@ export function mezclaR(a: PoseR, b: PoseR, k: number, nombre = `${a.nombre} →
     frente: mn(a.frente ?? 0.4, b.frente ?? 0.4, k), pelo: mv(a.pelo ?? [0, 0], b.pelo ?? [0, 0], k),
     bL: mbR(a.bL, b.bL, k), bD: mbR(a.bD, b.bD, k), pL: mpR(a.pL, b.pL, k), pD: mpR(a.pD, b.pD, k),
     falda: { vuelo: mv(a.falda?.vuelo ?? [0, 0], b.falda?.vuelo ?? [0, 0], k), abre: mn(a.falda?.abre ?? 0, b.falda?.abre ?? 0, k), largo: mn(a.falda?.largo ?? 1, b.falda?.largo ?? 1, k) },
-    daga: a.daga && b.daga && a.daga.mano === b.daga.mano ? { mano: a.daga.mano, ang: mn(a.daga.ang, b.daga.ang, k) } : c.daga,
-    laud: a.laud && b.laud ? { ...c.laud!, p: mv(a.laud.p, b.laud.p, k), ang: mn(a.laud.ang, b.laud.ang, k) } : c.laud,
+    daga: a.daga && b.daga && a.daga.mano === b.daga.mano ? { mano: a.daga.mano, ang: (mezclaAng(gr(a.daga.ang), gr(b.daga.ang), k) * 180) / Math.PI } : c.daga,   // por el camino corto
+    laud: a.laud && b.laud ? { ...c.laud!, p: mv(a.laud.p, b.laud.p, k), ang: (mezclaAng(gr(a.laud.ang), gr(b.laud.ang), k) * 180) / Math.PI } : c.laud,
     ballesta: a.ballesta !== undefined && b.ballesta !== undefined ? mn(a.ballesta, b.ballesta, k) : c.ballesta,
   };
 }

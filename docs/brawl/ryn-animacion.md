@@ -135,3 +135,83 @@ Para revisarla:
 ![Las cuatro estaciones](referencias/ryn-estaciones.png)
 
 *Otoño, invierno, primavera y verano.*
+
+## 4. Revisión de la evaluación del PDF (27-dic-2026)
+
+Revisaste el PDF y la conclusión fue: «Hay demasiadas poses sostenidas, poca participación del cuerpo en algunos ataques y demasiada dependencia de la guardia». Para no corregir a ojo, primero se midió.
+
+**La auditoría** (`node tools/brawl-auditar-ryn.ts [filtro] [--detalle]`, desde la raíz) juega cada animación en la simulación real, tick a tick. Usa la pose que elige el juego, con la inercia y las transiciones, y mide dos cosas:
+- cuánto salta cada pieza del cuerpo de un tick al siguiente (manos, codos, cabeza, cuello, cadera, rodillas, pies, punta de la daga y laúd);
+- cuántos ticks seguidos se queda el cuerpo sin apartarse medio píxel de donde estaba. El pelo no cuenta, porque se mueve siempre.
+
+Recorre 53 casos: reposo, andar, correr y girar, agacharse, saltos, los 18 golpes de suelo y especiales, 11 aéreos, las cuatro órdenes, los agarres, las reacciones, la entrada, la victoria y la derrota. Las mediciones sirven para encontrar problemas, no son el objetivo (control-de-calidad.md).
+
+| | Antes | Después |
+|---|---|---|
+| Salto mayor de una pieza entre dos ticks | 33 px (la daga al pasar a caída rápida) | 16 px |
+| Saltos de más de 6 px | 358 | 312 |
+
+La medida de lo congelado cambió a mitad de la revisión: al principio contaba los ticks en que nada se movía 0,3 px, y eso daba por quieto un movimiento lento. Por eso no se comparan los números de antes y de después. Con la medida final, lo más largo sin moverse son 33 ticks (frenando tras correr y girar); el reposo, 23; un golpe, 27 como mucho.
+
+Los saltos de más de 6 px que quedan son casi todos movimientos rápidos a propósito:
+- los pies al correr, que van atados a la distancia recorrida;
+- el latigazo del dedo al soltar la orden, ahora en tres fotogramas en vez de uno;
+- la punta de la daga en las puñaladas de 4 fotogramas;
+- el KO, que da vueltas mientras sale volando.
+
+**Lo general, que afecta a todo el repertorio:**
+- **Entre claves, la pose aguanta y viaja.** Antes cada pose clave se quedaba quieta y saltaba a la siguiente en dos fotogramas de paso. Ahora aguanta un instante cediendo un poco hacia la siguiente (no se congela) y viaja repartida por todo el hueco. Mientras aguanta conserva sus efectos.
+- **Brazos en arco.** Los brazos pasan de una pose a otra mezclando los ángulos del brazo y del antebrazo, no los puntos. En línea recta, el brazo se acortaba al cruzar por delante del cuerpo.
+- **Piernas.** La rodilla se recoloca con los largos reales del muslo y la pierna. Si las dos poses la doblan hacia lados distintos, la pierna gira en arco: antes la rodilla cambiaba de lado de golpe (hasta 21 px).
+- **Daga y laúd** giran por el camino corto.
+- **Transiciones entre estados.** Lo que pedías: que no se reinicie en la guardia. Al cambiar de estado, la pose nueva sale de la que se estaba viendo:
+  - 3 fotogramas al empezar un golpe;
+  - 8 al volver de un golpe;
+  - 6 al quedarse quieta o agacharse;
+  - 4 al aterrizar;
+  - casi al instante al recibir un golpe.
+
+  No se mezcla cuando el dibujo gira entero (tumbada, rueda), se refleja (el giro) o desaparece (Paso feérico).
+
+**Lo concreto, punto por punto de la revisión:**
+- **Reposo.** El bucle de 360 fotogramas viaja despacio entre sus claves. Siempre respira, el peso se mece, la cabeza se ladea y la mano suelta se mueve.
+  - El mechón va en cuatro tiempos: la mano sube a la sien con la cabeza ladeada hacia ella, los dedos toman el mechón, lo llevan tras la oreja con la barbilla subiendo, y la mano baja resbalando por la melena.
+  - El filo, también en cuatro: alza la daga, la gira hasta que un destello recorre la hoja (la cabeza sigue el arma), la gira al otro lado y la baja con un giro de muñeca. La mano va por delante de la cara, no encima, para que no la tape.
+- **Andar.** La cadera gira con cada paso y los hombros van a contrapeso. La cabeza acompaña con retraso y la barbilla sube y baja. La daga se mece. La falda reacciona después de cada paso y el pelo lleva otro ritmo.
+- **Correr.** El tronco se adelanta con cada zancada y la cabeza lo sigue con retraso.
+- **Girar.** Frena, gira de frente sobre la punta del pie y arranca. Al reflejarse, la melena y la falda siguen yendo hacia donde iban y la alcanzan, en vez de cambiar de lado de golpe.
+- **Salto.** Tiene compresión más honda (el pecho sobre las rodillas) y un despegue estirado de puntillas, con los brazos arriba y la falda y la melena abajo un instante. Subida, cumbre y caída se funden sin escalones según la velocidad. Al acabar un aéreo no vuelve a una cumbre fija: sigue el salto por donde va.
+- **Aéreos con silueta propia:**
+  - adelante, se lanza entera en diagonal como una flecha, con las piernas estiradas detrás;
+  - arriba, se estira en vertical de los pies a la punta de la daga;
+  - abajo, abre las piernas y rasguea entre ellas;
+  - el neutro (la falda) y el taconazo ya la tenían.
+- **La orden.** El gesto se construye en los tres fotogramas anteriores a la palabra, que sale en el mismo tick, sin acelerar. El remate llega en cuatro fotogramas, y cada orden tiene el suyo:
+  - tras «¡Fuera!», la mano en la cadera (el aprobado);
+  - tras «¡Ven!», lo sigue llamando con el dedo;
+  - tras «¡Al suelo!», se echa la melena atrás;
+  - tras «¡Alto!», baja la palma despacio, seria.
+- **Acorde.** En la carga ya no sostiene el laúd quieta: los dedos tantean las cuerdas y el instrumento vibra.
+- **Burla cruel.** La risita tiene cuerpo: se tapa la boca con el dorso de la mano, echada atrás y con los hombros arriba, y la risa le sacude los hombros.
+- **Manto de majestad.** El mantenimiento respira: los brazos flotan un poco más arriba y el peso cambia de pierna.
+- **Reacciones:**
+  - el golpe en el suelo va por tiempos: el impacto (se encoge, con los hombros arriba), el rebote y se recompone sacudiendo la cabeza;
+  - la despedida, la guardia rota y el KO se funden entre sus poses en vez de alternar en seco;
+  - la tumbada respira;
+  - la agachada respira y mece el peso.
+- **Entrada.** La reverencia tiene trayectoria: baja, recoge la falda, aguanta, la abre, se incorpora y vuelve a la guardia.
+- **Victoria.** Señala al cielo, baja el brazo en un arco hacia el público, hace una reverencia corta y queda en la pose final, que respira y se echa la melena atrás de vez en cuando.
+- **Derrota.** Se deja caer sentada de golpe y no se queda quieta: resopla, aparta la cara y da un taconazo, contrariada.
+
+Sin cambios en tiempos, cajas ni ventanas de combate.
+
+**«En casi todos los frames se le sale un poco la pierna atravesando la falda» (27-dic-2026).** Eran dos fallos:
+- **Rendijas.** La falda se rellenaba con triángulos en abanico, y en los más finos el redondeo dejaba columnas de un píxel sin pintar. Ahora se rellena entera como un solo polígono.
+- **La falda era más estrecha que la pierna.** En el borde de delante asomaban la rodilla o la espinilla. Ahora la tela envuelve las piernas:
+  - el muslo, siempre;
+  - la espinilla, hasta el bajo, si va más o menos vertical;
+  - en una patada (el muslo casi horizontal, el pie en el aire y la pierna estirada: taconazo, salto en la pared) solo media pierna, que sale por debajo.
+
+De paso salieron tres poses con las piernas mal construidas (la arrodillada, el acorde grave y la sentada): la rodilla salía disparada por encima de la cadera.
+
+La comprobación (`node tools/brawl-falda-ryn.ts`, y la columna de la falda en `tools/brawl-auditar-ryn.ts`) pinta cada pose en una cuadrícula y cuenta los píxeles de pierna a la vista por encima del bajo. Antes asomaba en 80 de las 151 poses. Ahora asoma en 3, todas a propósito: el taconazo, el salto en la pared y la voltereta al salir despedida. Tick a tick en el juego, andar, correr, la guardia, los golpes y las órdenes quedan limpios. Por debajo del bajo se siguen viendo los zapatos y, al dar el paso, la pantorrilla, como con una falda larga de verdad.

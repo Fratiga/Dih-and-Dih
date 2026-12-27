@@ -257,7 +257,8 @@ export function torsoRyn(g: CanvasRenderingContext2D, N: V, W: V, frente = 0.4):
 /* La falda larga: tela desde el talle hasta los tobillos, en forma de A. El bajo es una curva de cinco puntos que se
    queda atrás con la inercia (más cuanto más abajo), ondula siempre un poco, se apoya en la rodilla que sube y deja
    ver los pies. Como la falda de Torvrena y el poncho de Cassius: cuelga, nunca es una bandera. */
-export interface OpcionesFalda { vuelo?: V; rodillas?: V[]; largo?: number; abre?: number }
+/* piernas: [cadera, rodilla, tobillo] de cada pierna, en píxeles del lienzo, para que la tela cubra muslos y espinillas */
+export interface OpcionesFalda { vuelo?: V; rodillas?: V[]; largo?: number; abre?: number; piernas?: [V, V, V][] }
 export function faldaRyn(g: CanvasRenderingContext2D, W: V, C: V, suelo: number, o: OpcionesFalda = {}): void {
   const v0 = o.vuelo ?? [0, 0];
   const vuelo: V = [Math.max(-8, Math.min(5, v0[0])), Math.max(-6, Math.min(3, v0[1]))];
@@ -278,9 +279,68 @@ export function faldaRyn(g: CanvasRenderingContext2D, W: V, C: V, suelo: number,
     if (R[0] - C[0] > 3 && R[1] < bajo[0][1] - 2) { bajo[0] = lerp(bajo[0], sum(R, [2, 2]), 0.85); bajo[1] = lerp(bajo[1], sum(R, [0, 3]), 0.5); }
   }
   const curva = curvaSuave(bajo, 4);
-  const lados: V[] = [T(W, 4, 0), lerp(T(W, 4.2, 0), bajo[0], 0.5), ...curva, lerp(T(W, -4.2, 0), bajo[4], 0.5), T(W, -4, 0)];
+  DEPURA_FALDA.bajo = curva;
+  // los costados: del talle a media altura y al bajo. Donde un muslo o una espinilla asoma por el costado unos pocos
+  // píxeles, la tela se apoya en él y lo cubre (27-dic-2026, el usuario: «se le sale un poco la pierna atravesando la
+  // falda»). Si asoma mucho es a propósito (una patada): la pierna sale por debajo, con la falda levantada
+  const delante = [T(W, 4, 0), lerp(T(W, 4.2, 0), bajo[0], 0.5), curva[0]], detras = [T(W, -4, 0), lerp(T(W, -4.2, 0), bajo[4], 0.5), curva[curva.length - 1]];
+  const bordeX = (c: V[], y: number): number => {
+    if (y <= c[0][1]) return c[0][0];
+    for (let i = 0; i + 1 < c.length; i++) if (y <= c[i + 1][1]) return c[i][0] + ((y - c[i][1]) / Math.max(0.01, c[i + 1][1] - c[i][1])) * (c[i + 1][0] - c[i][0]);
+    return c[c.length - 1][0];
+  };
+  const costado = (c: V[], lado: 1 | -1): V[] => {
+    const tramos = new Map<number, number>();
+    for (const [cad, rod, tob] of o.piernas ?? []) {
+      for (const [p0, p1, w0, w1] of [[cad, rod, 2.8, 2.1], [rod, tob, 2.1, 1.5]] as [V, V, number, number][]) {
+        const pasos = Math.max(2, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1])));
+        for (let i = 0; i <= pasos; i++) {
+          const k = i / pasos, x = p0[0] + (p1[0] - p0[0]) * k, y = p0[1] + (p1[1] - p0[1]) * k, w = w0 + (w1 - w0) * k + 0.9;
+          if (y < c[0][1] + 1 || y > c[2][1] - 0.5) continue;
+          const borde = bordeX(c, y), sale = lado > 0 ? x + w - borde : borde - (x - w);
+          if (sale <= 0 || sale > 6) continue;
+          const yy = Math.round(y / 2) * 2, xx = x + w * lado, ya = tramos.get(yy);
+          if (ya === undefined || (lado > 0 ? xx > ya : xx < ya)) tramos.set(yy, xx);
+        }
+      }
+    }
+    const pts: V[] = [c[1], ...[...tramos].map(([y, x]) => [x, y] as V)].sort((a, b) => a[1] - b[1]);
+    return pts.map((q) => [lado > 0 ? Math.max(q[0], bordeX(c, q[1])) : Math.min(q[0], bordeX(c, q[1])), q[1]] as V);
+  };
+  const lados: V[] = [delante[0], ...costado(delante, 1), ...curva, ...costado(detras, -1).reverse(), detras[0]];
   const centro = lerp(W, base, 0.45);
+  // un solo polígono (con triángulos en abanico quedaban rendijas de un píxel por las que se veía la pierna), y el
+  // abanico encima por si el contorno se cruzara con mucho vuelo
+  poligono(g, lados, RYN.falda);
   for (let k = 0; k < lados.length; k++) poligono(g, [centro, lados[k], lados[(k + 1) % lados.length]], RYN.falda);
+  // la tela envuelve las piernas: el muslo siempre (en una patada, con el muslo casi horizontal, solo la mitad: la pierna
+  // sale por debajo) y la espinilla hasta el bajo si va más o menos vertical
+  const yBajoEn = (x: number): number => {
+    let q = curva[0], dd = Infinity;
+    for (const c of curva) if (Math.abs(c[0] - x) < dd) { dd = Math.abs(c[0] - x); q = c; }
+    return q[1];
+  };
+  const tubo = (a: V, b: V, r: number) => {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 0.5) return;
+    const nn: V = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
+    poligono(g, [sum(a, por(nn, r)), sum(b, por(nn, r)), sum(b, por(nn, -r)), sum(a, por(nn, -r))], RYN.falda);
+    disco(g, b[0], b[1], Math.max(1, Math.round(r - 0.4)), RYN.falda);
+  };
+  for (const [cad, rod, tob] of o.piernas ?? []) {
+    const lm = Math.hypot(rod[0] - cad[0], rod[1] - cad[1]) || 1, vertical = Math.abs(rod[1] - cad[1]) / lm;
+    // patada: muslo casi horizontal, el pie en el aire y la pierna estirada (arrodillada, el pie sigue en el suelo; con
+    // las piernas recogidas en el aire, la pierna no se estira)
+    const patada = vertical < 0.45 && tob[1] < suelo - 6 && Math.hypot(tob[0] - cad[0], tob[1] - cad[1]) > 15;
+    tubo(cad, lerp(cad, rod, patada ? 0.5 : 1), 3.7);
+    if (patada) continue;
+    const lp = Math.hypot(tob[0] - rod[0], tob[1] - rod[1]) || 1, vp = Math.abs(tob[1] - rod[1]) / lp;
+    if (vp < 0.6) continue;
+    const hy = yBajoEn(tob[0]) - 0.5;
+    if (rod[1] >= hy) continue;
+    const k = tob[1] > hy ? (hy - rod[1]) / (tob[1] - rod[1]) : 0.8;
+    tubo(rod, lerp(rod, tob, Math.min(0.8, k)), 3.1);
+  }
   // la mitad de atrás en sombra y los pliegues que caen del talle
   poligono(g, [T(W, -3.2, 0), T(W, -0.6, 0), lerp(bajo[2], bajo[3], 0.5), bajo[4], lerp(T(W, -3.4, 0), bajo[4], 0.5)], RYN.faldaS);
   linea(g, ...T(W, 1.4, -1), ...lerp(bajo[1], bajo[2], 0.4), RYN.faldaS, 1);
@@ -335,12 +395,16 @@ export function manoRyn(g: CanvasRenderingContext2D, m: V, dir: V, cerca: boolea
   rect(g, Math.round(m[0] + n[0]), Math.round(m[1] + n[1]), 1, 1, ks);
 }
 /* Pierna: bajo la falda solo asoman la pantorrilla y el zapato; con la falda levantada se ve la pierna entera */
+/* Para la comprobación de la falda (tools/brawl-falda-ryn.ts): qué se está pintando y por dónde va el bajo */
+export const DEPURA_FALDA = { capa: "", bajo: [] as V[] };
 export function piernaRyn(g: CanvasRenderingContext2D, cad: V, rod: V, tob: V, punta: V, cerca: boolean): void {
+  DEPURA_FALDA.capa = "pierna";
   const k = cerca ? RYN.piel : RYN.pielS, ks = cerca ? RYN.pielS : "#8c5c3e";
   miembro(g, cad, rod, 2.8, 2.1, k, ks, null, 0, -1);
   miembro(g, rod, tob, 2.1, 1.5, k, ks, null, 0, -1);
   const d = uni(res(punta, tob)), n: V = [-d[1], d[0]];
   poligono(g, [sum(tob, por(n, -1.4)), sum(punta, por(n, -0.6)), sum(punta, por(n, 0.9)), sum(tob, por(n, 1.4))], cerca ? RYN.zapato : RYN.zapatoS);
+  DEPURA_FALDA.capa = "";
 }
 
 /* ---------- La daga y el laúd ---------- */
