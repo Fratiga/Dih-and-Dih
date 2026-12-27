@@ -57,10 +57,9 @@ Un destello pequeño en la daga avisa de que el golpe va a ser furtivo. Sin eso,
 
 Movimientos según la regla del elenco: hacia delante ↓↘→, de lado ↓↙←, hacia arriba ↓↘→↗ y en el sitio ↓·↓.
 
-- **Neutral, Honda (↓↘→):** lanza una piedrita en arco. Hace poco daño y corta lo que esté haciendo el rival. Lleva 4 piedras y recupera una cada 4 segundos.
-  - Potenciado: tres piedras en abanico.
-  
-  *Fuente: «honda, 4 piedritas» de su ficha.*
+- **Neutral, Ballesta de mano (↓↘→):** saca la ballesta del abrigo con la mano libre, apunta con el brazo estirado y dispara un virote recto y rápido. Hace poco daño y corta lo que esté haciendo el rival. Lleva 4 virotes y recupera uno cada 4 segundos. También en el aire.
+
+  *Fuente: «ballesta de mano» de su ficha. Hasta el 27-dic-2026 era una honda (también de su ficha); el usuario prefirió la ballesta de mano. Ryn también tiene una ballesta (2 virotes por vida) y Cassius la suya de postura; la de Laia es rápida, de una mano, y se recarga sola.*
 - **Lado, Leer las intenciones (↓↙←):** se queda medio segundo mirando al rival.
   - Si el rival le ataca en ese momento, se aparta y aparece a su espalda con una estocada furtiva. Es un contraataque.
   - Si no pasa nada, el rival queda leído 4 segundos: el siguiente golpe que le dé es furtivo.
@@ -120,14 +119,15 @@ Desaparece, aparece detrás del rival leído (o del más cercano) y le da una r�
 El kit vive en `app/src/brawl/sim/kit-laia.ts`, que se registra solo, y los datos en `app/src/brawl/datos/personajes/laia.ts`. Pruebas: `node tests/brawl-laia.test.ts`, 39 comprobaciones.
 
 - **Ataque furtivo:** +50 % de daño. Lo dispara cualquiera de estas condiciones: el rival de espaldas, el rival ocupado (atacando a otro o recuperando un golpe fallado), un aliado de Laia a menos de 40 px del rival, el rival leído, el primer golpe al salir del escondite y toda la definitiva. Además aturde un 30 % más (25-dic-2026).
-- **Honda:** 4 piedras, que se recuperan de una en una cada 4 s. La piedra hace 4.
+- **Ballesta de mano:** 4 virotes (el recurso `saetas`), que se recuperan de uno en uno cada 4 s. El virote va recto a 9 px por tick y hace 4. Antes era una honda con piedras en arco.
 - **Leer las intenciones:** contraataca del tick 4 al 22. Si le pegan en ese tramo, no recibe el golpe, aparece a la espalda de quien le atacó y le da una puñalada furtiva. Si nadie le ataca, el rival de delante queda leído 4 s.
 - **Esconderse:** 4 s, o 6 potenciado. En la pantalla se ve al 20 % de opacidad.
 - **Manos largas:** roba 50 de medidor.
-- **Forma ajena:** 8 s. Copia los golpes normales de suelo y los aéreos (Ligero, Medio y Fuerte) de Torvrena, Cassius y Hooey (`FORMAS_LAIA`). El aéreo empieza como el suyo y en el primer tick pasa a la copia, desde el propio kit, sin tocar el motor. Se dibuja con el arte del rival, con la paleta de Laia, salvo en sus propios trucos (especiales y definitiva), que se ven con su aspecto. Lo delatan los ojos de cambiante. Como Torvrena y Hooey ya tienen los ojos casi negros, lo que cambia es la forma:
+- **Forma ajena:** 8 s. Copia los golpes normales de suelo y los aéreos (Ligero, Medio y Fuerte) de todo el elenco: Torvrena, Cassius, Hooey, Eledar, Darian y Ryn (`FORMAS_LAIA`). Hasta el 27-dic-2026 solo copiaba a los tres primeros, porque los demás llegaron después. Una prueba avisa si falta alguien de `PERSONAJES`. El aéreo empieza como el suyo y en el primer tick pasa a la copia, desde el propio kit, sin tocar el motor. Se dibuja con el arte del rival, con la paleta de Laia, salvo en sus propios trucos (especiales y definitiva), que se ven con su aspecto. Lo delatan los ojos de cambiante. Como Torvrena y Hooey ya tienen los ojos casi negros, lo que cambia es la forma:
   - con Torvrena, ojos negros enteros y más altos, sin brillo, en lugar de sus rendijas entornadas;
   - con Hooey, dos círculos negros macizos en lugar de las espirales;
-  - con Cassius, nada: sus ojos nunca se ven (los tapa el sombrero).
+  - con Cassius, nada: sus ojos nunca se ven (los tapa el sombrero);
+  - con Eledar, Darian y Ryn, que tienen ojos de verdad (blanco, iris y pupila), el ojo entero se vuelve negro, solo en la cabeza.
 
   Se hace sobre los píxeles ya pintados, sin tocar el arte de los demás. Un personaje nuevo con ojos visibles necesita su color y su forma en `OJOS_AJENOS` (`arte/laia-arte.ts`). **Pendiente:**
   - los personajes que se añadan después (hay que sumarlos a la lista);

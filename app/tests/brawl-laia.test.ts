@@ -1,12 +1,12 @@
-/* Pruebas del kit de Laia (docs/brawl/laia-kit.md): movimientos propios, Ataque furtivo, honda, Leer las intenciones,
+/* Pruebas del kit de Laia (docs/brawl/laia-kit.md): movimientos propios, Ataque furtivo, ballesta de mano, Leer las intenciones,
    Esconderse, Manos largas, Forma ajena, Esquiva asombrosa, Evasión, estocada a fondo, Estocada al cielo y «Por la
    espalda». Desde app/: node tests/brawl-laia.test.ts */
 import { Partida } from "../src/brawl/sim/partida.ts";
 import { B } from "../src/brawl/sim/tipos.ts";
 import type { DefPersonaje, Luchador } from "../src/brawl/sim/tipos.ts";
 import { U } from "../src/brawl/sim/cfg.ts";
-import { MANIQUI_LIGERO } from "../src/brawl/datos/maniquies.ts";
-import { LAIA } from "../src/brawl/datos/personajes/laia.ts";
+import { MANIQUI_LIGERO, PERSONAJES, PERSONAJES_PRUEBA } from "../src/brawl/datos/maniquies.ts";
+import { FORMAS_LAIA, LAIA } from "../src/brawl/datos/personajes/laia.ts";
 import { TORVRENA } from "../src/brawl/datos/personajes/torvrena.ts";
 import { DUEL_PRUEBA } from "../src/brawl/datos/escenarios.ts";
 import { IABasica } from "../src/brawl/ia/basica.ts";
@@ -36,22 +36,22 @@ function danoAl(p: Partida, r: Luchador, n = 40): number { const a = r.porcentaj
 
 // 1. Movimientos propios
 {
-  const a = partida(200, 480); afirma(meter(a.p, a.c, [ABA, ABA | DER, DER | LIG], 0) === "esp_neutral", "↓↘→ + golpe: la honda");
+  const a = partida(200, 480); afirma(meter(a.p, a.c, [ABA, ABA | DER, DER | LIG], 0) === "esp_neutral", "↓↘→ + golpe: la ballesta de mano");
   const b = partida(200, 480); afirma(meter(b.p, b.c, [ABA, ABA | IZQ, IZQ | LIG], 0) === "esp_lado", "↓↙← + golpe: Leer las intenciones");
   const c = partida(200, 480); afirma(meter(c.p, c.c, [ABA, ABA | DER, DER, DER | ARR | LIG], 0) === "esp_arriba", "↓↘→↗ + golpe: Estocada al cielo");
   const d = partida(200, 480); afirma(meter(d.p, d.c, [ABA, 0, ABA | LIG], 0) === "esp_abajo", "↓·↓ + golpe: Esconderse");
 }
-// 2. La honda: gasta una piedra, lanza una piedra en arco y la recupera a los 4 s
+// 2. La ballesta de mano: gasta un virote, lo dispara recto y lo recupera a los 4 s
 {
   const { p, c } = partida(200, 480);
   meter(p, c, [ABA, ABA | DER, DER | LIG], 16);
-  const pr = p.proyectiles.find((x) => x.tag === "piedra");
-  afirma(!!pr && c.recursos.piedras === 3, "lanza una piedra y le quedan 3");
-  afirma(!!pr && pr.vy < 0 && pr.g > 0, "la piedra sale en arco");
+  const pr = p.proyectiles.find((x) => x.tag === "virote");
+  afirma(!!pr && c.recursos.saetas === 3, "dispara un virote y le quedan 3");
+  afirma(!!pr && pr.vy === 0 && !pr.g, "el virote sale recto");
   esperar(p, 240);
-  afirma(c.recursos.piedras === 4, "a los 4 s recupera la piedra");
-  c.recursos.piedras = 0;
-  afirma(meter(p, c, [ABA, ABA | DER, DER | LIG], 0) !== "esp_neutral", "sin piedras no sale la honda");
+  afirma(c.recursos.saetas === 4, "a los 4 s recupera el virote");
+  c.recursos.saetas = 0;
+  afirma(meter(p, c, [ABA, ABA | DER, DER | LIG], 0) !== "esp_neutral", "sin virotes no dispara");
 }
 // 3. Ataque furtivo: de frente, un Ligero hace 4; por la espalda, 6
 {
@@ -143,6 +143,22 @@ function danoAl(p: Partida, r: Luchador, n = 40): number { const a = r.porcentaj
   const b = partida(300, 400);
   meter(b.p, b.c, [B.BUR], 2);
   afirma(b.c.golpe === "burla" && b.c.recursos.burlaDe === 0, "contra el maniquí, su burla de siempre");
+}
+// 8c. Puede copiar a todo el elenco (27-dic-2026: no copiaba a Eledar, Darian ni Ryn): cada personaje que no sea él ni un
+// maniquí está en sus formas, el agarre especial le da su forma y la burla lo imita
+{
+  const ids = FORMAS_LAIA.map((f) => f.id);
+  const faltan = PERSONAJES.filter((d) => d.id !== "laia" && !PERSONAJES_PRUEBA.includes(d) && !ids.includes(d.id)).map((d) => d.id);
+  afirma(faltan.length === 0, `todo el elenco está en sus formas${faltan.length ? " (faltan: " + faltan.join(", ") + ")" : ""}`);
+  for (const [k, f] of FORMAS_LAIA.entries()) {
+    const { p, c } = partida(300, 324, f.def);
+    for (let t = 0; t < 14; t++) p.paso([t === 0 ? AGA : 0, 0]);
+    meter(p, c, [LIG | MED], 40);
+    const toma = c.recursos.forma === k + 1;
+    const b = partida(300, 400, f.def);
+    meter(b.p, b.c, [B.BUR], 2);
+    afirma(toma && b.c.recursos.burlaDe === k + 1, `toma la forma de ${f.id} y su burla lo imita (forma ${c.recursos.forma}, burla ${b.c.recursos.burlaDe})`);
+  }
 }
 // 9. Esquiva asombrosa: el primer golpe le hace la mitad; el siguiente, entero
 {

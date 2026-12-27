@@ -68,6 +68,24 @@ export function daga(g: CanvasRenderingContext2D, m: V, ang: number, reves = fal
   linea(g, ...E(1.2, -2.6), ...E(1.2, 2.6), LAI.guarda, 1);
   return punta;
 }
+/* ---------- Ballesta de mano (27-dic-2026, en lugar de la honda) ----------
+   Pequeña, de una mano: culata de madera a lo largo de ang, el arco de metal delante, la cuerda y, si está cargada, el
+   virote encima. m: la mano (empuña la culata por detrás). Devuelve la punta del virote o del arco. */
+export function ballestaLaia(g: CanvasRenderingContext2D, m: V, ang: number, cargada = true): V {
+  const d: V = [Math.cos(ang), Math.sin(ang)], n: V = [-d[1], d[0]];
+  const E = (x: number, y: number): V => sum(sum(m, por(d, x)), por(n, y));
+  linea(g, ...E(-2, 0.6), ...E(7, 0.6), "#4a3222", 2);                // la culata, en sombra por debajo
+  linea(g, ...E(-2, -0.2), ...E(7, -0.2), "#7a5436", 1);              // y con luz por encima
+  linea(g, ...E(5, -4.5), ...E(7.5, 0), "#5c5864", 1);                // el arco de metal
+  linea(g, ...E(7.5, 0), ...E(5, 4.5), "#5c5864", 1);
+  const tensa = cargada ? 2 : 4.6;                                    // la cuerda: tensa atrás o suelta junto al arco
+  linea(g, ...E(5, -4.5), ...E(tensa, 0), "#d8d0c0", 1);
+  linea(g, ...E(tensa, 0), ...E(5, 4.5), "#d8d0c0", 1);
+  if (!cargada) return E(7.5, 0);
+  linea(g, ...E(2, -1.2), ...E(9, -1.2), "#c9a46a", 1);               // el virote
+  rect(g, Math.round(E(9.6, -1.2)[0]), Math.round(E(9.6, -1.2)[1]), 1, 1, LAI.hoja);
+  return E(9.6, -1.2);
+}
 /* ---------- Vaina del estoque ----------
    Cuelga de la cadera hacia atrás y abajo. cadera: donde va colgada; llena: con el estoque dentro (asoma la empuñadura con
    su guarda de lazo); si no, vacía. ang: hacia dónde va (radianes; por defecto, atrás y abajo). */

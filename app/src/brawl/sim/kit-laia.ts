@@ -2,7 +2,7 @@
    KITS al importarse (lo importa datos/personajes/laia.ts).
    - Ataque furtivo: sus golpes hacen un 50 % más (y aturden un 30 % más) cuando el rival le da la espalda, está ocupado (atacando a otro o
      recuperándose de un golpe fallado), tiene un aliado de Laia pegado, está leído, o cuando sale de su escondite.
-   - Honda (esp_neutral): 4 piedras; recupera una cada 4 s.
+   - Ballesta de mano (esp_neutral): 4 virotes (recurso saetas); recupera uno cada 4 s. Antes era una honda.
    - Leer las intenciones (esp_lado): del tick 4 al 22, si le atacan, se aparta y aparece a la espalda de quien le atacó
      con una puñalada furtiva (esp_k_contra). Si nadie le ataca, el rival que tiene delante queda leído 4 s.
    - Esconderse (esp_abajo): casi invisible 4 s (6 s potenciado). Su primer golpe al salir es furtivo. Lo descubre recibir
@@ -24,7 +24,7 @@ import type { Kit } from "./kits.ts";
 
 export const LAIA_CFG = {
   furtivo: 1.5,            // multiplicador del Ataque furtivo
-  piedraRecarga: 240,      // ticks para recuperar una piedra
+  saetaRecarga: 240,       // ticks para recuperar un virote
   leer: [4, 22] as [number, number],   // ticks de Leer las intenciones en que contraataca
   leido: 240,              // ticks que dura un rival leído
   escondido: 240, escondidoEx: 360,
@@ -35,8 +35,10 @@ export const LAIA_CFG = {
   aturde: 1.3,             // multiplicador del aturdimiento de un golpe furtivo
 } as const;
 
-/* Las formas que puede tomar (en el mismo orden que FORMAS_LAIA en datos/personajes/laia.ts) */
-const FORMAS = ["torvrena", "cassius", "hooey"];
+/* Las formas que puede tomar: las da datos/personajes/laia.ts (FORMAS_LAIA, en el mismo orden) al cargarse, para no
+   repetir aquí la lista ni importar los personajes desde el kit */
+const FORMAS: string[] = [];
+export function usarFormasLaia(ids: string[]): void { FORMAS.length = 0; FORMAS.push(...ids); }
 
 /* ¿Es furtivo este golpe de a contra d? */
 export function esFurtivo(p: Partida, a: Luchador, d: Luchador): boolean {
@@ -67,9 +69,9 @@ const LAIA: Kit = {
   especial(_p, l, id) {
     const R = l.recursos;
     if (id === "esp_neutral" || id === "esp_neutral_aire") {
-      if ((R.piedras ?? 0) <= 0) return null;
-      R.piedras--;
-      l.recargas.push({ rec: "piedras", t: LAIA_CFG.piedraRecarga });
+      if ((R.saetas ?? 0) <= 0) return null;
+      R.saetas--;
+      l.recargas.push({ rec: "saetas", t: LAIA_CFG.saetaRecarga });
       return id;
     }
     if (id === "esp_abajo" && (R.escondido ?? 0) > 0) return null;

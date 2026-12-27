@@ -2,7 +2,7 @@
    arte/laia-estocada.ts) con la dirección «frío y calculador» (docs/brawl/laia-direccion.md, 26-dic-2026): erguido y
    estrecho, la cabeza quieta, la daga escondida al revés junto al muslo, la mano libre a la espalda, golpes secos que
    salen de la quietud, y la forma verdadera de cambiante cuando pierde la compostura. El estoque va envainado en la cadera, que solo saca para la estocada a fondo, el antiaéreo, la Estocada al cielo y
-   el remate de la definitiva. La mano cercana queda libre: la honda, los agarres, robar.
+   el remate de la definitiva. La mano cercana queda libre: la ballesta de mano, los agarres, robar.
    Coordenadas en píxeles desde los pies, mirando a la derecha. D: brazo y pierna cercanos; L: lejanos (la daga).
    Medidas: cadera a 25 px del suelo, cuello a 45, cabeza a 51; muslo 13,5 y pierna 13; brazo y antebrazo 9. */
 import type { Golpe, IdGolpe, Luchador } from "../sim/tipos.ts";
@@ -402,19 +402,15 @@ const ABF_ARMA = con(CUMBRE, { nombre: "Estocada abajo: arma", texto: "Alza el e
 const ABF_DA = con(AAB_DA, { nombre: "Estocada abajo", texto: "Clava el estoque hacia abajo con todo el peso; llega más abajo que la daga.", bD: Es([2, -45], [3, -26], 90), bL: Dg([0, -45], [8, -42], -90), vaina: "vacia", efectos: rayasDe(3, -74, 3, -64) });
 
 /* ---------- Especiales ---------- */
-/* La honda: la saca, la hace girar por encima de la cabeza y suelta */
-const correa = (h: V, a: number) => (g: CanvasRenderingContext2D) => {
-  const m = q(h[0], h[1]), p: V = [m[0] + Math.cos(a) * 8, m[1] + Math.sin(a) * 8];
-  g.fillStyle = "#6a4a30";
-  for (let i = 0; i <= 8; i++) g.fillRect(Math.round(m[0] + (p[0] - m[0]) * (i / 8)), Math.round(m[1] + (p[1] - m[1]) * (i / 8)), 1, 1);
-  g.fillStyle = "#9a958e"; g.fillRect(Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 2);
-};
-const HON_SACA = P("Honda: la saca", "Saca la honda del abrigo con la mano libre.", { bD: Bz([1, -43], [-3, -50], "agarre", {}, true), cara: { ojo: "abierto" } });
-const HON_GIRA = P("Honda: la hace girar", "La hace girar por encima de la cabeza, con la piedra silbando.", { bD: Bz([1, -43], [-4, -61], "agarre", { c: [-7, -51] }), inc: 2, cara: { ojo: "abierto" } });
-const HON_SUELTA = P("Honda: suelta", "Suelta la piedra con un latigazo del brazo hacia delante.", {
-  C: [0, -25], W: [2, -34], N: [4, -45], cab: [6, -51], cara: { ojo: "abierto" },
-  bD: Bz([4, -43], [16, -46], "abierta"), pD: pz([1, -25], [12, -1], [17, 0]), efectos: estela(4, -48, 10, 14, -110, -20),
+/* La ballesta de mano (27-dic-2026, en lugar de la honda): la mano libre sale de la espalda, la saca de dentro del abrigo,
+   apunta con el brazo estirado sin mover la cabeza y dispara con un culatazo seco hacia arriba; luego la guarda */
+const Bal = (h: V, m: V, ang: number, cargada = true, arriba = false): BrazoL => Bz(h, m, "agarre", { ang, arma: cargada ? "ballesta" : "ballesta_vacia" }, arriba);
+const BAL_SACA = P("Ballesta de mano: la saca", "La mano libre sale de la espalda y saca la ballesta de dentro del abrigo.", { bD: Bal([1, -43], [4, -36], 95), cara: { ojo: "abierto" } });
+const BAL_APUNTA = P("Ballesta de mano: apunta", "Estira el brazo a la altura del hombro y apunta, quieto, la cabeza firme.", { C: [0, -25], N: [1, -45], cab: [2, -51], bD: Bal([2, -43], [14, -43], 0) });
+const BAL_DISPARA = P("Ballesta de mano: dispara", "Dispara: el culatazo le sube la mano un poco; la cuerda queda suelta.", {
+  C: [0, -25], N: [1, -45], cab: [2, -51], bD: Bal([2, -43], [13, -45], -16, false), melena: [-1, 0], efectos: rayasDe(18, -47, 26, -48),
 });
+const BAL_GUARDA = P("Ballesta de mano: la guarda", "Baja la ballesta y la mete otra vez en el abrigo.", { bD: Bal([1, -43], [4, -36], 95, false) });
 /* Leer las intenciones: el cebo. Abre la guardia a propósito, los brazos caídos y la daga colgando de dos dedos: parece
    un descuido y es una trampa */
 const LEE = P("El cebo", "Abre la guardia a propósito: los brazos caídos y la daga colgando de dos dedos. Parece un descuido; es una trampa.", {
@@ -628,8 +624,8 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   aire_arriba_f: [[0, ARF_ARMA], [7, ARF_DA], [15, ma(ARF_DA, NF_ENVAINA)], [19, NF_ENVAINA], [22, NF_MEDIO], [25, NF_CASI], [28, CUMBRE]],
   aire_abajo_f: [[0, ABF_ARMA], [11, ABF_DA], [20, ma(ABF_DA, NF_ENVAINA)], [28, NF_ENVAINA], [31, NF_MEDIO], [34, NF_CASI], [38, CUMBRE]],
   // especiales
-  esp_neutral: [[0, HON_SACA], [4, HON_GIRA], [11, HON_SUELTA], [18, ma(HON_SUELTA, GUARDIA)], [24, GUARDIA]],
-  esp_neutral_aire: [[0, con(HON_SACA, { pD: CUMBRE.pD, pL: CUMBRE.pL })], [4, con(HON_GIRA, { pD: CUMBRE.pD, pL: CUMBRE.pL })], [11, con(HON_SUELTA, { pD: CUMBRE.pD, pL: CUMBRE.pL })], [20, CUMBRE]],
+  esp_neutral: [[0, BAL_SACA], [5, BAL_APUNTA], [12, BAL_DISPARA], [19, BAL_GUARDA], [25, GUARDIA]],
+  esp_neutral_aire: [[0, con(BAL_SACA, { pD: CUMBRE.pD, pL: CUMBRE.pL })], [5, con(BAL_APUNTA, { pD: CUMBRE.pD, pL: CUMBRE.pL })], [12, con(BAL_DISPARA, { pD: CUMBRE.pD, pL: CUMBRE.pL })], [19, con(BAL_GUARDA, { pD: CUMBRE.pD, pL: CUMBRE.pL })], [25, CUMBRE]],
   esp_lado: [[0, ma(GUARDIA, LEE, 0.6)], [3, LEE], [23, LEE_MARCA], [32, GUARDIA]],
   esp_k_contra: [[0, CONTRA_APARECE], [4, CONTRA_DA], [10, ma(CONTRA_DA, GUARDIA)], [18, GUARDIA]],
   esp_arriba: [[0, CIELO_ARMA], [5, CIELO_SUBE], [16, CIELO_GIRA], [24, envainando(CIELO_GIRA, 0.5)], [28, envainando(CIELO_GIRA, 0.12)], [32, CUMBRE]],
@@ -656,7 +652,7 @@ export const POSES_LAIA: Record<string, PoseL[]> = {
   "Aéreos": [AN_ARMA, AN_TAJO, AAD_ARMA, AAD_DA, AAD_SIGUE, AAT_ARMA, AAT_PATADA, AAR_ARMA, AAR_DA, AAB_ARMA, AAB_DA],
   "Aéreos de Ligero": [NL, ADL, ATL, ARL, ABL],
   "Aéreos de Fuerte (con el estoque)": [NF_SACA, NF_ALZA, NF_GIRA, NF_SIGUE, NF_ENVAINA, NF_MEDIO, NF_CASI, ADF_ARMA, ADF_DA, ATF_ARMA, ATF_GIRA, ARF_ARMA, ARF_DA, ABF_ARMA, ABF_DA],
-  "Especiales": [HON_SACA, HON_GIRA, HON_SUELTA, LEE, LEE_MARCA, CONTRA_APARECE, CONTRA_DA, CIELO_ARMA, CIELO_SUBE, CIELO_GIRA, ESC_ENVUELVE, ESC_AGAZAPA, DEF_DESAPARECE, DEF_PUN_A, DEF_PUN_B],
+  "Especiales": [BAL_SACA, BAL_APUNTA, BAL_DISPARA, BAL_GUARDA, LEE, LEE_MARCA, CONTRA_APARECE, CONTRA_DA, CIELO_ARMA, CIELO_SUBE, CIELO_GIRA, ESC_ENVUELVE, ESC_AGAZAPA, DEF_DESAPARECE, DEF_PUN_A, DEF_PUN_B],
   "Estocada a fondo": [RECOGE, IMPULSO, A_FONDO, VUELVE, ENVAINA, envainando(ENVAINA, 0.5), envainando(ENVAINA, 0.12)],
   "Agarres": [AGA_ALCANZA, AGA_FALLA, SUJETA, LZ_ADE, LZ_ATR_A, LZ_ATR_B, LZ_ARR, LZ_ABA, ROBA, ROBA_GUARDA, TOCA_CARA, CAMBIA, RODILLAZO, POMO],
   "Defensa y reacciones": [CUBRE, ROTA_A, ROTA_B, RUEDA, GOLPEADO, GOLPEADO_ESPALDA, DESPEDIDO_A, DESPEDIDO_B, DESPEDIDO_ESPALDA, TUMBADO, SENTADO, RODILLA, RECOMPONE, TRASTABILLA, AGARRADO_A, AGARRADO_B, AGARRADO_C, ATRAPADO_A, PARADO],
@@ -691,11 +687,6 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     const copia = /^esp_k_f\d_(.+)$/.exec(id);
     if (copia) id = copia[1];
     if (id === "fuerte") return { f: fotogramaFuerte(t) };
-    // la honda gira mientras la carga
-    if ((id === "esp_neutral" || id === "esp_neutral_aire") && t >= 4 && t < 11) {
-      const p = GOLPES[id as IdGolpe]![1][1];
-      return F(p, correa(p.bD.m, (t * 70 * Math.PI) / 180));
-    }
     // la definitiva: desaparece, aparece detrás, puñaladas alternas y remata desenvainando a fondo
     if (id === "definitiva") {
       if (t < 12) return F(DEF_DESAPARECE);

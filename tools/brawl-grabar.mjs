@@ -498,7 +498,7 @@ GUIONES["laia-golpes"] = {
 GUIONES["laia-kit"] = {
   luchadores: [5, 1], fuentes: ["maniqui", "maniqui"],
   pasos: [
-    ...mov("honda", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 40, COLOCAR(220, 420)),
+    ...mov("ballesta de mano", [B.ABA, B.ABA | B.DER, B.DER | B.LIG], 40, COLOCAR(220, 420)),
     ...mov("leer las intenciones (el rival le ataca: contraataque)", [B.ABA, B.ABA | B.IZQ, B.IZQ | B.LIG], 0, COLOCAR(285, 309)), paso("", 0, 1, 50, "", B.LIG),
     ...mov("leer las intenciones (nadie le ataca)", [B.ABA, B.ABA | B.IZQ, B.IZQ | B.LIG], 50, COLOCAR(250, 320)),
     ...mov("estocada al cielo", [B.ABA, B.ABA | B.DER, B.DER, B.DER | B.ARR | B.LIG], 70, COLOCAR(250, 480)),
@@ -568,7 +568,7 @@ GUIONES["ryn-kit"] = {
     ...ordenR("orden con el manto", B.LIG, B.DER, ""),
   ],
 };
-for (const [id, idx, nombre] of [["torvrena", 0, "Torvrena"], ["cassius", 3, "Cassius"], ["hooey", 4, "Hooey"]]) {
+for (const [id, idx, nombre] of [["torvrena", 0, "Torvrena"], ["cassius", 3, "Cassius"], ["hooey", 4, "Hooey"], ["eledar", 6, "Eledar"], ["darian", 7, "Darian"], ["ryn", 8, "Ryn"]]) {
   GUIONES[`laia-forma-${id}`] = {
     luchadores: [5, idx], fuentes: ["maniqui", "maniqui"],
     pasos: [
@@ -577,7 +577,7 @@ for (const [id, idx, nombre] of [["torvrena", 0, "Torvrena"], ["cassius", 3, "Ca
       paso(`medio con la forma de ${nombre}`, B.MED, 1, 50),
       paso("anda con su forma", B.DER, 40, 0), paso("", 0, 1, 10),
       paso("salta", B.SAL, 1, 10), paso(`aéreo con la forma de ${nombre}`, B.MED, 1, 50),
-      paso("honda (su propio truco, con su aspecto)", B.ABA, 1, 0), paso("", B.ABA | B.DER, 1, 0), paso("", B.DER | B.LIG, 1, 40),
+      paso("ballesta de mano (su propio truco, con su aspecto)", B.ABA, 1, 0), paso("", B.ABA | B.DER, 1, 0), paso("", B.DER | B.LIG, 1, 40),
       paso("", 0, 1, 500),
       paso(`burla (imita a ${nombre})`, B.BUR, 1, 66, COLOCAR(220, 330)),
     ],

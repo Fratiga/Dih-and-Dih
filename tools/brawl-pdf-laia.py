@@ -35,6 +35,9 @@ SECCIONES = [
     ("laia-forma-torvrena", "Forma ajena y burla contra Torvrena"),
     ("laia-forma-cassius", "Forma ajena y burla contra Cassius"),
     ("laia-forma-hooey", "Forma ajena y burla contra Hooey"),
+    ("laia-forma-eledar", "Forma ajena y burla contra Eledar"),
+    ("laia-forma-darian", "Forma ajena y burla contra Darian"),
+    ("laia-forma-ryn", "Forma ajena y burla contra Ryn"),
     ("laia-momentos", "Entrada, victoria y derrota"),
 ]
 NOMBRE_ESTADO = {

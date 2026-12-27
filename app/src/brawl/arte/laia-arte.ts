@@ -147,7 +147,33 @@ const OJOS_AJENOS: Record<string, { color: [number, number, number]; modo: "rend
   torvrena: { color: [0x14, 0x0c, 0x08], modo: "rendija" },   // OJO de arte/torvrena.ts
   hooey: { color: [0x16, 0x30, 0x1a], modo: "espiral" },      // HOO.ojo de arte/hooey-piezas.ts
 };
+/* Eledar, Darian y Ryn tienen ojos de verdad (blanco, iris, pupila): se vuelven negros enteros, solo en la cabeza (las
+   filas de arriba de la figura) para no teñir otros sitios del mismo color */
+const OJOS_COLORES: Record<string, string[]> = {
+  eledar: ["#58609c", "#1c1238"],            // ELE.ojo y ojoS de arte/eledar-piezas.ts
+  darian: ["#e6eef2", "#5aa8d8"],            // DAR.ojo e iris de arte/darian-piezas.ts
+  ryn: ["#fbf5ea", "#e69a2e", "#4a2a10"],    // RYN.blanco, ojo y ojoS de arte/ryn-piezas.ts
+};
+function ojosDeColores(g: CanvasRenderingContext2D, colores: string[]): void {
+  const W = 128, H = 112, img = g.getImageData(0, 0, W, H), d = img.data;
+  const rgb = colores.map((c) => parseInt(c.slice(1), 16));
+  let arriba = H;
+  for (let i = 0; i < W * H && arriba === H; i++) if (d[i * 4 + 3] > 0) arriba = (i / W) | 0;
+  const tope = Math.min(H, arriba + 26), ojo = new Uint8Array(W * H);
+  for (let y = arriba; y < tope; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (d[i * 4 + 3] > 0 && rgb.includes((d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2])) ojo[i] = 1;
+  }
+  for (let y = arriba; y < tope; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    // el brillo blanco pegado al iris también se apaga
+    const brillo = d[i * 4] > 240 && d[i * 4 + 1] > 240 && d[i * 4 + 2] > 240 && (ojo[i - 1] || ojo[i + 1]);
+    if (ojo[i] || brillo) { d[i * 4] = 0; d[i * 4 + 1] = 0; d[i * 4 + 2] = 0; d[i * 4 + 3] = 255; }
+  }
+  g.putImageData(img, 0, 0);
+}
 function ojosDeCambiante(g: CanvasRenderingContext2D, pj: string): void {
+  if (OJOS_COLORES[pj]) { ojosDeColores(g, OJOS_COLORES[pj]); return; }
   const o = OJOS_AJENOS[pj];
   if (!o) return;
   const W = 128, H = 112, img = g.getImageData(0, 0, W, H), d = img.data;

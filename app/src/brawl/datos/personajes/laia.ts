@@ -1,24 +1,28 @@
 /* Brawl: Laia, el ladrón cambiante. Kit aprobado el 24-dic-2026 (docs/brawl/laia-kit.md).
    Fuente: su ficha (Laia Kieff, cambiante, pícaro Inquisitivo de nivel 7; Destreza 18, Sabiduría 18; daga, «daga cool»,
-   estoque, honda con 4 piedritas; Sigilo y Perspicacia), su bio, la crónica y su carta de Triunfos.
+   estoque, ballesta de mano, honda; Sigilo y Perspicacia), su bio, la crónica y su carta de Triunfos.
    Ligero y rápido, más ladrón que espadachín: cuchilladas cortas con la daga empuñada al revés y el estoque envainado,
-   que solo saca para la estocada a fondo (el Fuerte). El Ataque furtivo, la honda, Leer las intenciones, Esconderse,
+   que solo saca para la estocada a fondo (el Fuerte). El Ataque furtivo, la ballesta de mano, Leer las intenciones, Esconderse,
    Forma ajena, Manos largas y las pasivas viven en sim/kit-laia.ts.
    Cajas en píxeles, relativas a los pies, mirando a la derecha. Las cifras son de partida y se ajustan probando. */
-import "../../sim/kit-laia.ts";
+import { usarFormasLaia } from "../../sim/kit-laia.ts";
 import { conRitmo } from "../ritmo.ts";
 import { TORVRENA } from "./torvrena.ts";
 import { CASSIUS } from "./cassius.ts";
 import { HOOEY } from "./hooey.ts";
+import { ELEDAR } from "./eledar.ts";
+import { DARIAN } from "./darian.ts";
+import { RYN } from "./ryn.ts";
 import type { CajaGolpe, DefPersonaje, DefProyectil, Golpe, IdGolpe } from "../../sim/tipos.ts";
 import { DIRS_AIRE, variante } from "../../sim/aereos.ts";
 
 const c = (x: number, y: number, w: number, h: number, ini: number, fin: number, dano: number, angulo: number, base: number, escala: number, grupo = 1, pausaExtra = 0): CajaGolpe =>
   ({ x, y, w, h, ini, fin, dano, angulo, base, escala, grupo, pausaExtra });
 
-/* La piedra de la honda: sale en arco, pega poco y corta lo que esté haciendo el rival */
-const piedra = (vy: number, vx = 6): DefProyectil => ({
-  w: 6, h: 6, vx, vy, gravedad: 0.22, vida: 80, x: 14, y: -46, dano: 4, angulo: 40, base: 3.5, escala: 0.15, fuerza: 1, tag: "piedra",
+/* El virote de la ballesta de mano (27-dic-2026: el usuario prefiere la ballesta de mano de su ficha a la honda): recto y
+   rápido, pega poco y corta lo que esté haciendo el rival. Sale de la mano estirada, a la altura del hombro */
+const virote = (vy = 0): DefProyectil => ({
+  w: 10, h: 4, vx: 9, vy, vida: 60, x: 15, y: -43, dano: 4, angulo: 30, base: 3.5, escala: 0.15, fuerza: 1, virote: true, tipo: "perforante", tag: "virote",
 });
 
 /* sin el ritmo lento de los ligeros y medios (datos/ritmo.ts): para comparar tiempos */
@@ -33,12 +37,12 @@ export const LAIA_BASE: DefPersonaje = {
   aguante: 80,           // CA 12: la guardia floja
   disjunto: 8,           // la hoja de la daga
   kit: "laia",
-  // piedras (honda, 4), escondido (ticks), leido (índice del rival leído + 1) y leidoT, esquivaT (tick desde el que vuelve
+  // saetas (los virotes de la ballesta de mano, 4), escondido (ticks), leido (índice del rival leído + 1) y leidoT, esquivaT (tick desde el que vuelve
   // la Esquiva asombrosa), forma (1 Torvrena, 2 Cassius, 3 Hooey; 0 él mismo) y formaT, y los avisos del kit
-  recursos: { piedras: 4, escondido: 0, escEx: 0, leido: 0, leidoT: 0, leyendo: 0, esquivaT: 0, forma: 0, formaT: 0, contra: 0, furtivo: 0, defi: 0, aturde: 0, aturdeT: 0, burlaDe: 0 },
+  recursos: { saetas: 4, escondido: 0, escEx: 0, leido: 0, leidoT: 0, leyendo: 0, esquivaT: 0, forma: 0, formaT: 0, contra: 0, furtivo: 0, defi: 0, aturde: 0, aturdeT: 0, burlaDe: 0 },
   movimientos: [
     { pasos: "2,3,6,9", golpe: "esp_arriba" },                     // ↓↘→↗: Estocada al cielo (la recuperación)
-    { pasos: "2,3,6", golpe: "esp_neutral" },                      // ↓↘→: la honda
+    { pasos: "2,3,6", golpe: "esp_neutral" },                      // ↓↘→: la ballesta de mano
     { pasos: "2,1,4", golpe: "esp_lado" },                         // ↓↙←: Leer las intenciones
     { pasos: "1|2|3,4|5|6|7|8|9,1|2|3", golpe: "esp_abajo" },      // ↓·↓: Esconderse
   ],
@@ -63,8 +67,8 @@ export const LAIA_BASE: DefPersonaje = {
     aire_arriba: { total: 24, aereo: true, aterrizaje: 7, tipo: "cortante", cajas: [c(-10, -76, 30, 24, 6, 10, 7, 85, 6, 0.5)] },
     aire_abajo: { total: 32, aereo: true, aterrizaje: 11, tipo: "perforante", cajas: [c(-6, -8, 18, 16, 9, 14, 9, 270, 5.5, 0.5)] },   // puñalada hacia abajo
     // ---- especiales (reglas en sim/kit-laia.ts) ----
-    esp_neutral: { total: 30, cajas: [], proyectil: { t: 12, def: piedra(-2.4) } },                          // la honda
-    esp_neutral_aire: { total: 30, aereo: true, aterrizaje: 8, cajas: [], proyectil: { t: 12, def: piedra(-0.6) } },
+    esp_neutral: { total: 30, cajas: [], proyectil: { t: 12, def: virote() } },                              // la ballesta de mano
+    esp_neutral_aire: { total: 30, aereo: true, aterrizaje: 8, cajas: [], proyectil: { t: 12, def: virote(0.6) } },
     esp_lado: { total: 40, cajas: [] },                                                                      // Leer las intenciones: contraataque del 4 al 22
     esp_k_contra: { total: 26, tipo: "perforante", cajas: [c(6, -40, 22, 14, 4, 7, 9, 40, 7, 0.7, 1, 2)] },  // la puñalada por la espalda del contraataque
     esp_arriba: { total: 34, indefenso: true, tipo: "perforante", impulsos: [{ t: 5, vx: 3.4, vy: -10 }], cajas: [c(4, -60, 22, 26, 6, 12, 6, 75, 6.5, 0.5)] },   // Estocada al cielo
@@ -107,9 +111,11 @@ for (const d of DIRS_AIRE) {
 }
 
 /* Forma ajena (sim/kit-laia.ts): con la forma de un rival, sus golpes normales salen en lugar de los suyos. Se guardan
-   aquí, ya con su ritmo, con el nombre esp_k_f<forma>_<golpe>. Las formas son los personajes de la campaña con kit; los
-   que se añadan después hay que sumarlos a FORMAS_LAIA. */
-export const FORMAS_LAIA: { id: string; def: DefPersonaje }[] = [{ id: "torvrena", def: TORVRENA }, { id: "cassius", def: CASSIUS }, { id: "hooey", def: HOOEY }];
+   aquí, ya con su ritmo, con el nombre esp_k_f<forma>_<golpe>. Las formas son todos los personajes del elenco salvo él
+   (27-dic-2026: no copiaba a Eledar, Darian ni Ryn, que llegaron después). Los que se añadan hay que sumarlos aquí; la
+   prueba de tests/brawl-laia.test.ts falla si falta alguno de PERSONAJES. */
+export const FORMAS_LAIA: { id: string; def: DefPersonaje }[] = [TORVRENA, CASSIUS, HOOEY, ELEDAR, DARIAN, RYN].map((def) => ({ id: def.id, def }));
+usarFormasLaia(FORMAS_LAIA.map((f) => f.id));
 export const NORMALES_COPIABLES: IdGolpe[] = ["ligero", "medio", "fuerte", "ligero_abajo", "medio_abajo", "fuerte_abajo", "ligero_arriba", "medio_arriba", "antiaereo"];
 /* los aéreos también: el de Medio de cada dirección y sus variantes de Ligero y Fuerte (las del rival o, si no las
    define, las que saldrían de su Medio, sim/aereos.ts) */

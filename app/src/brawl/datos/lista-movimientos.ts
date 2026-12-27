@@ -237,13 +237,13 @@ export const LISTAS: Record<string, SeccionMov[]> = {
       titulo: "Ataque furtivo",
       filas: [
         { nombre: "Ataque furtivo", entrada: "pasiva", texto: "Sus golpes hacen un 50 % más y aturden más si el rival está de espaldas, ocupado (atacando a otro o recuperándose de un golpe fallado), junto a un aliado de Laia, leído, o si Laia sale de su escondite." },
-        { nombre: "Piedras", entrada: "4 en el marcador", texto: "Las gasta la honda. Recupera una cada 4 segundos." },
+        { nombre: "Virotes", entrada: "4", texto: "Los gasta la ballesta de mano. Recupera uno cada 4 segundos." },
       ],
     },
     {
       titulo: "Especiales",
       filas: [
-        { nombre: "Honda", entrada: "↓↘→ + golpe", texto: "Una piedrita en arco: poco daño, pero corta lo que esté haciendo el rival. Sin piedras no sale. También en el aire." },
+        { nombre: "Ballesta de mano", entrada: "↓↘→ + golpe", texto: "Saca la ballesta del abrigo y dispara un virote recto y rápido: poco daño, pero corta lo que esté haciendo el rival. Sin virotes no dispara. También en el aire." },
         { nombre: "Leer las intenciones", entrada: "↓↙← + golpe", texto: "Abre la guardia a propósito. Si le atacan, se aparta y aparece a su espalda con una puñalada furtiva. Si no, el rival queda leído 4 segundos." },
         { nombre: "Estocada al cielo", entrada: "↓↘→↗ + golpe", texto: "Desenvaina y sale volando en diagonal detrás del estoque. Su recuperación." },
         { nombre: "Esconderse", entrada: "↓·↓ + golpe", texto: "Se funde con el fondo 4 segundos (6 potenciado). El primer golpe al salir es furtivo; recibir un golpe o agarrar lo descubre." },

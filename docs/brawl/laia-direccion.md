@@ -8,7 +8,7 @@ Las poses clave de la propuesta siguen en `app/src/brawl/arte/laia-direccion.ts`
 
 1. **La cabeza es el punto fijo.** No cabecea al andar ni al correr, y al girarse se gira primero. Toda la calma del personaje se lee ahí.
 2. **La daga va escondida.** La lleva al revés, con la hoja tendida a lo largo del antebrazo, junto al muslo. El rival no la ve hasta que corta. La guardia de ahora la pone delante del pecho, como cualquier luchador.
-3. **La mano libre va a la espalda.** Pelea con una mano. La otra solo sale para robar, agarrar, la honda o la cara.
+3. **La mano libre va a la espalda.** Pelea con una mano. La otra solo sale para robar, agarrar, la ballesta de mano o la cara.
 4. **Erguido y estrecho.** Tiene los pies juntos y casi nunca se agazapa. Es una columna fina con el abrigo, lo contrario de la guardia ancha de Torvrena, y se reconoce sin verle la cara.
 5. **Quietud y golpe seco.** Cada golpe sale de la quietud, sin preparación, por el camino más corto, y para en seco. No hay florituras ni vuelve a la guardia con rebote.
 6. **La melena y el abrigo enseñan la velocidad.** El cuerpo para en seco y el pelo sigue, y después cae. No se mueven solos.
@@ -97,3 +97,16 @@ El usuario dijo «no me gusta que su aéreo medio y aéreo fuerte sean los dos u
   - hacia lo demás, hasta cuatro, con aceleración y frenada.
 - **Arranque:** los golpes parten de la pose en que estaba, de pie o en el aire, durante sus 3 primeros ticks. Antes saltaban de golpe a la preparación.
 - **Andar más lento de cadencia (27-dic-2026):** el usuario dijo «la animación de caminar es demasiado rápida para la velocidad». La zancada pasó de 24 a 30 px, el apoyo dura la mitad del ciclo y la cadera va 2 px más baja al andar. Son 60 px por ciclo, unos 3,6 pasos por segundo, frente a 5 antes. Si aún se ve rápido, lo que queda es bajar la velocidad de andar, 1,8 px por tick, como se hizo con Cassius. Eso toca el kit.
+
+## Ballesta de mano en lugar de la honda (27-dic-2026)
+
+El usuario dijo «preferiría que en vez de una honda, usara una ballesta de mano». La ballesta de mano está en su ficha.
+- **En el juego:** dispara un virote recto y rápido en vez de una piedra en arco. Sigue con 4 virotes, que se recuperan de uno en uno cada 4 s, el mismo daño y el mismo corte de la acción del rival.
+- **El dibujo:** la mano libre sale de la espalda y saca la ballesta de dentro del abrigo. Apunta con el brazo estirado y la cabeza firme, y dispara con un culatazo seco hacia arriba que deja la cuerda suelta. Después la guarda. La ballesta es un arma de la mano (`ballestaLaia` en `laia-piezas.ts`), así que se mezcla en los dibujos de paso en lugar de aparecer y desaparecer.
+
+## Forma ajena con todo el elenco (27-dic-2026)
+
+El usuario vio que no podía copiar a Darian: ni el agarre especial ni la burla hacían nada contra él. La lista de formas solo tenía a Torvrena, Cassius y Hooey, los que había cuando se hizo el kit. Ahora están los seis.
+- **La lista vive en un solo sitio:** `FORMAS_LAIA` en `datos/personajes/laia.ts`. El kit la recibe de ahí, en vez de tener su propia copia.
+- **Una prueba lo vigila** (`tests/brawl-laia.test.ts`, 8c): falla si un personaje de `PERSONAJES` no está en la lista. También comprueba que el agarre especial da la forma y la burla imita a cada uno.
+- **Ojos:** Eledar, Darian y Ryn tienen el ojo entero negro con su forma.

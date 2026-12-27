@@ -9,14 +9,14 @@ import { polvo, q, rayas } from "./torvrena-fuerte.ts";
 import type { Concepto, V } from "./torvrena-fuerte.ts";
 import { lerp } from "./torvrena-fuerte.ts";
 import { ik } from "./pixel.ts";
-import { abrigoDelante, abrigoLaia, brazoLaia, cabezaLaia, cuelloPiel, daga, estoque, melenaLaia, piernaLaia, torsoLaia, vainaLaia } from "./laia-piezas.ts";
+import { abrigoDelante, abrigoLaia, ballestaLaia, brazoLaia, cabezaLaia, cuelloPiel, daga, estoque, melenaLaia, piernaLaia, torsoLaia, vainaLaia } from "./laia-piezas.ts";
 import type { CaraLaia, ManoLaia } from "./laia-piezas.ts";
 
 const gr = (x: number) => (x * Math.PI) / 180;
 
 /* ---------- La pose ---------- */
 
-export type ArmaL = "estoque" | "daga" | "daga_reves";
+export type ArmaL = "estoque" | "daga" | "daga_reves" | "ballesta" | "ballesta_vacia";
 export interface BrazoL { h: V; c: V; m: V; tipo: ManoLaia; ang?: number; arma?: ArmaL; envaina?: number; sobreCara?: boolean }
 /* sobreCara: la mano cercana va por delante de la cara aunque esté alzada (se tapa la cara, se limpia la mejilla) */
 /* envaina: el estoque entrando en la vaina; la parte de la hoja que queda fuera (1 entera, 0 dentro). La mano y la hoja se
@@ -90,6 +90,7 @@ function pintarPoseBase(g: CanvasRenderingContext2D, p0: PoseL, m: MarcasL): voi
   const C = Pq(p.C), W = Pq(p.W), N = Pq(p.N), cab = Pq(p.cab), inc = gr(p.inc);
   const arma = (b: BrazoL): V | null => {
     if (b.ang === undefined || !b.arma) return null;
+    if (b.arma === "ballesta" || b.arma === "ballesta_vacia") return ballestaLaia(g, Pq(b.m), gr(b.ang), b.arma === "ballesta");
     return b.arma === "estoque" ? estoque(g, Pq(b.m), gr(b.ang)) : daga(g, Pq(b.m), gr(b.ang), b.arma === "daga_reves");
   };
   // el arma y el brazo lejanos, por detrás del cuerpo
