@@ -215,3 +215,13 @@ Sin cambios en tiempos, cajas ni ventanas de combate.
 De paso salieron tres poses con las piernas mal construidas (la arrodillada, el acorde grave y la sentada): la rodilla salía disparada por encima de la cadera.
 
 La comprobación (`node tools/brawl-falda-ryn.ts`, y la columna de la falda en `tools/brawl-auditar-ryn.ts`) pinta cada pose en una cuadrícula y cuenta los píxeles de pierna a la vista por encima del bajo. Antes asomaba en 80 de las 151 poses. Ahora asoma en 3, todas a propósito: el taconazo, el salto en la pared y la voltereta al salir despedida. Tick a tick en el juego, andar, correr, la guardia, los golpes y las órdenes quedan limpios. Por debajo del bajo se siguen viendo los zapatos y, al dar el paso, la pantorrilla, como con una falda larga de verdad.
+
+## 5. El pelo, como en sus dibujos (28-dic-2026)
+
+**«Ondulado largo hasta casi las rodillas».** La melena llega hasta casi las rodillas y hace dos eses y media bien marcadas a lo largo, con todos los mechones a la vez. Antes la onda daba solo media vuelta en todo el largo y se veía como una lámina recta en diagonal. La melena se abre hacia abajo y el borde queda en lóbulos, como en el dibujo de su ropa. Un mechón cae por detrás del hombro de delante y asoma por ese lado, así que el pelo enmarca todo el cuerpo.
+
+Los dos mechones que enmarcan la cara caen ondulados por delante de los hombros hasta el pecho. El de este lado empieza con la mecha crema y se aclara a ceniza hacia la punta. Las puntas de la capa de delante también pasan a ceniza (`peloC` y `peloCS` en la paleta; las estaciones los matizan como al resto del pelo).
+
+**Las alitas.** Son dos mechones que se levantan encima de cada oreja, en media luna: anchos en la raíz, acabados en punta y del color del pelo, con filo oscuro y una luz por dentro de la curva. La punta se mece un poco. Antes probé otras formas que no eran: un rizo que colgaba bajo la oreja («flácidas») y una nubecita de rizos en la raíz.
+
+Todo está en las piezas (`ryn-piezas.ts`), así que vale para las 151 poses del repertorio. Sin cambios en tiempos, cajas ni ventanas de combate. Las grabaciones y el PDF son anteriores a este cambio.

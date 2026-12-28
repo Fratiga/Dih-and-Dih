@@ -17,6 +17,8 @@ const OTONO = {
   piel: "#d39a6e", pielS: "#ad7550", pielL: "#e6b48a", rubor: "#c97866",
   // castaño oscuro con mechas más claras y la mecha crema que le cae por la cara (referencias del 24-dic-2026)
   pelo: "#4d3427", peloS: "#2f1f18", peloL: "#7d604c", mecha: "#eee0c4", mechaS: "#c4b294",
+  // el tono ceniza de las puntas, los mechones de delante y las alitas (la_ryn_y_su_nueva_ropita.png)
+  peloC: "#a08b74", peloCS: "#7c6856",
   ojo: "#e69a2e", ojoS: "#4a2a10", blanco: "#fbf5ea", ceja: "#2e1c14", labio: "#8e4a3c",
   corpino: "#f5ae55", corpinoS: "#cf8634", corpinoL: "#ffd08c", banda: "#5c7a2c", bandaS: "#3f5720",
   falda: "#5e8a5a", faldaS: "#40643d", faldaL: "#7fa677",
@@ -40,7 +42,7 @@ const tinte = (hex: string, hacia: string, k: number): string => {
 };
 /* por grupo, cuánto se tiñe: el pelo apenas, la ropa algo más */
 const GRUPOS: [keyof PaletaRyn, number][] = [
-  ["pelo", 0.1], ["peloS", 0.08], ["peloL", 0.12],
+  ["pelo", 0.1], ["peloS", 0.08], ["peloL", 0.12], ["peloC", 0.1], ["peloCS", 0.1],
   ["corpino", 0.16], ["corpinoS", 0.16], ["corpinoL", 0.14], ["banda", 0.14], ["bandaS", 0.14],
   ["falda", 0.16], ["faldaS", 0.16], ["faldaL", 0.14], ["manga", 0.14], ["mangaS", 0.14], ["mangaL", 0.12],
 ];
@@ -87,34 +89,42 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
   const arrastre = (t: number): V => [vuelo[0] * Math.pow(t, 1.4) * 2, vuelo[1] * Math.pow(t, 1.4) * 1.4];
   // el arranque, detrás de la cabeza: une las raíces para que no queden huecos arriba
   poligono(g, curvaSuave([H(-1, 10), H(-7, 9.4), H(-10.6, 6), H(-12.4, 0), H(-12, -5), H(-2, -6), H(2.5, -2), H(2.5, 3.5)], 3), RYN.peloS);
-  const mechon = (x: number, largoM: number, ancho: number, fase: number, rizo: number, color: string, luz: string | null) => {
-    const n = 12, izq: V[] = [], der: V[] = [], centro: V[] = [];
+  /* Ondas como en sus dibujos (28-dic-2026, «más parecido a las imágenes de referencia»): dos eses y media bien
+     marcadas a lo largo de la melena, en fase entre mechones para que se lean como ondas de todo el pelo y no como
+     hilos sueltos; la melena se abre hacia abajo (abre) y el borde de fuera queda en lóbulos. Con una sola media onda
+     se veía como una lámina recta en diagonal. */
+  const mechon = (x: number, largoM: number, ancho: number, fase: number, abre: number, color: string, luz: string | null) => {
+    const n = 18, izq: V[] = [], der: V[] = [], centro: V[] = [];
     for (let k = 0; k <= n; k++) {
       const t = k / n, y = 4 - t * largoM * L;
-      let dx = Math.sin(t * 5.2 + fase + tiempoPelo / (10 + fase)) * 1.9 * Math.pow(t, 0.6);
-      if (t > 0.8) dx += ((t - 0.8) / 0.2) ** 2 * 2.6 * rizo;   // el rizo de la punta
-      centro.push(sum(H(x + dx, y), arrastre(t)));
+      const onda = Math.sin(t * 15 - fase * 0.25 + tiempoPelo / (13 + fase)) * 2.3 * Math.min(1, t * 2.2);
+      centro.push(sum(H(x + onda + abre * t * t, y), arrastre(t)));
     }
     for (let k = 0; k <= n; k++) {
       const a = centro[Math.max(0, k - 1)], b = centro[Math.min(n, k + 1)];
-      // anchos y solapados arriba (una melena con volumen); se estrechan y se separan solo hacia las puntas (si no,
-      // con el contorno entre ellos parecían rastas)
-      const t = k / n, d = uni(res(b, a)), nn: V = [-d[1], d[0]], w = (ancho + 1.6) * (t < 0.55 ? 1 : 1 - ((t - 0.55) / 0.45) * 0.85) / 2;
+      // anchos y solapados (una melena con volumen); se estrechan solo al final, en una punta redonda
+      const t = k / n, d = uni(res(b, a)), nn: V = [-d[1], d[0]], w = (ancho + 1.6) * (t < 0.7 ? 1 : 1 - ((t - 0.7) / 0.3) * 0.7) / 2;
       izq.push(sum(centro[k], por(nn, w))); der.push(sum(centro[k], por(nn, -w)));
     }
     poligono(g, curvaSuave([...izq, ...der.reverse()], 2), color);
-    if (luz) { const c = curvaSuave(centro.slice(1, n - 1), 2); for (let k = 0; k + 1 < c.length; k++) linea(g, ...c[k], ...c[k + 1], luz, 1); }
+    // la luz cae en la cara de fuera de cada onda, en el tono ceniza de las puntas
+    if (luz) {
+      const c = curvaSuave(centro.slice(3, n), 2);
+      for (let k = 0; k + 1 < c.length; k++) linea(g, ...c[k], ...c[k + 1], k > c.length * 0.45 ? RYN.peloC : luz, 1);
+    }
   };
-  // capa de atrás (oscura): la más ancha, llega por detrás de todo el cuerpo
-  mechon(1.4, 30, 3.8, 3.7, 1, RYN.peloS, null);
-  mechon(-2.4, 33, 4, 2.9, -1, RYN.peloS, null);
-  mechon(-6, 31, 4, 2, 1, RYN.peloS, null);
-  mechon(-9.4, 34, 4.2, 1.1, -1, RYN.peloS, null);
-  mechon(-12, 30, 3.8, 0, 1, RYN.peloS, null);
-  // capa de delante (con luz): mechones más cortos y sueltos, con su mecha clara
-  mechon(-11, 27, 3.4, 0.6, -1, RYN.pelo, RYN.peloL);
-  mechon(-8.2, 31, 3.6, 1.6, 1, RYN.pelo, null);
-  mechon(-5, 25, 3.2, 2.5, -1, RYN.pelo, RYN.peloL);
+  // capa de atrás (oscura): la más ancha, llega por detrás de todo el cuerpo hasta casi las rodillas; el primero cae
+  // por detrás del hombro de delante y asoma por ese lado, como en sus dibujos, donde el pelo enmarca todo el cuerpo
+  mechon(5.6, 26, 3.4, 4.4, 1.4, RYN.peloS, null);
+  mechon(1.4, 34, 3.8, 3.4, 0, RYN.peloS, null);
+  mechon(-2.4, 37, 4, 2.6, -1, RYN.peloS, null);
+  mechon(-6, 35, 4, 1.8, -2, RYN.peloS, null);
+  mechon(-9.4, 38, 4.2, 1, -3, RYN.peloS, null);
+  mechon(-12, 34, 3.8, 0, -4, RYN.peloS, null);
+  // capa de delante (tono medio, con luz y puntas ceniza)
+  mechon(-11, 32, 3.4, 0.5, -3.4, RYN.pelo, RYN.peloL);
+  mechon(-8.2, 35, 3.6, 1.4, -2, RYN.pelo, RYN.peloL);
+  mechon(-5, 29, 3.2, 2.2, -1, RYN.pelo, RYN.peloL);
 }
 /* La cara de Ryn, de tres cuartos mirando a la derecha: once columnas (de x -4 a 6 desde el centro de la cabeza) y
    doce filas (de y -5 a 6). s piel, d piel en sombra, w blanco del ojo, a iris ámbar, p pupila, l pestaña, b ceja, m
@@ -185,24 +195,56 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   const mecha = curvaSuave([H(3.6, 10.4), H(1.4, 9.2), H(-1.2, 7.4), H(-3.2, 5)], 3);
   for (let k = 0; k + 1 < mecha.length; k++) linea(g, ...mecha[k], ...mecha[k + 1], RYN.mecha, 2);
   linea(g, ...H(3, 9.6), ...H(-2.6, 4.8), RYN.mechaS, 1);
-  // los dos mechones que enmarcan la cara: se estrechan hasta acabar en punta (gruesos y redondos abajo, el de este
-  // lado parecía un bulto colgando); el de este lado es corto, hasta la barbilla, y lleva la mecha crema
-  const ondaL = (y: number) => Math.sin(y * 0.55 + tiempoPelo / 14) * 0.5;
-  const mechonLado = (x0: number, x1: number, largo: number, v: V, mecha: boolean) => {
-    const ys = [3.6, 0, -largo * 0.35, -largo * 0.7, -largo];
-    const k = (n: number) => n / (ys.length - 1);
-    const dentro = ys.map((y, n) => sum(H(x0 + ondaL(y) * (n ? 1 : 0), y), por(v, k(n))));
-    // el borde de fuera se acerca al de dentro al bajar: el mechón se afila
-    const fuera = ys.map((y, n) => sum(H(x1 + (x0 - x1) * k(n) * 0.75 + ondaL(y + 1.5) * (n ? 1 : 0), y), por(v, k(n)))).reverse();
-    const punta = sum(H(x0 + (x1 - x0) * 0.2, -largo - 2.2), v);
-    poligono(g, curvaSuave([...dentro, punta, ...fuera], 3), RYN.pelo);
-    if (mecha) {
-      const m = [H(x0 - 0.5, 3.6), sum(H(x0 - 0.6 + ondaL(0), 0), por(v, 0.25)), sum(H(x0 - 0.5 + ondaL(-largo * 0.35), -largo * 0.35), por(v, 0.5)), sum(H(x0 - 0.3, -largo * 0.7), por(v, 0.75))];
-      for (let n = 0; n + 1 < m.length; n++) linea(g, ...m[n], ...m[n + 1], RYN.mecha, 1);
-    } else linea(g, ...H((x0 + x1) / 2, 2), ...sum(H(x0 + 0.6, -largo * 0.6), por(v, 0.6)), RYN.peloS, 1);
+  /* Los dos mechones que enmarcan la cara (28-dic-2026, con sus dibujos): caen ondulados por delante de los hombros
+     hasta el pecho, en eses como el resto de la melena, y se afilan en una punta; el de este lado lleva la mecha crema
+     arriba y se aclara a ceniza hacia la punta, como el de la izquierda del dibujo de su ropa */
+  const mechonLado = (x0: number, x1: number, largo: number, v: V, ceniza: boolean, fase: number) => {
+    const n = 10, dentro: V[] = [], fuera: V[] = [], centro: V[] = [];
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, y = 3.6 - t * largo, ancho = (x1 - x0) * (1 - t * 0.7);
+      const o = Math.sin(t * 7.5 + fase + tiempoPelo / 14) * 1.3 * Math.min(1, t * 2.5);
+      const base = sum(H(x0 + o, y), por(v, t));
+      dentro.push(base); fuera.push(sum(base, por(res(H(1, 0), H(0, 0)), ancho))); centro.push(sum(base, por(res(H(1, 0), H(0, 0)), ancho / 2)));
+    }
+    const punta = sum(H(x0 + (x1 - x0) * 0.15 + Math.sin(7.5 + fase + tiempoPelo / 14) * 1.3, 3.6 - largo - 2), v);
+    poligono(g, curvaSuave([...dentro, punta, ...fuera.reverse()], 3), RYN.pelo);
+    const c = curvaSuave(centro.slice(1), 2);
+    for (let k = 0; k + 1 < c.length; k++) {
+      const t = k / (c.length - 1);
+      if (ceniza) linea(g, ...c[k], ...c[k + 1], t < 0.3 ? RYN.mecha : t < 0.55 ? RYN.peloC : RYN.peloCS, t < 0.6 ? 2 : 1);
+      else if (t > 0.15) linea(g, ...c[k], ...c[k + 1], t > 0.6 ? RYN.peloL : RYN.peloS, 1);
+    }
   };
-  mechonLado(-3.2, -5.6, 6, vp, true);
-  mechonLado(6.2, 8.6, 10, vf, false);
+  mechonLado(-5.8, -3.2, 13, vp, true, 0.4);
+  mechonLado(6.2, 8.8, 15, vf, false, 1.6);
+  /* Las «alitas» (28-dic-2026, el usuario, con sus dibujos de referencia): un mechón a cada lado, justo encima de la
+     oreja, que se levanta hacia arriba y un poco hacia fuera en forma de media luna, ancho en la raíz y acabado en
+     punta. Del color del pelo, con su filo oscuro y una luz por dentro de la curva. Lo que no eran: dos hilos finos
+     (parecían astas), un ala grande, un rizo que colgaba («flácidas») ni una nubecita de rizos en la raíz. */
+  const ala = (base: V, tip: V, curva: V, ancho: number) => {
+    const m = Math.sin(tiempoPelo / 18) * 0.25;
+    const n = 8, c: V[] = [];
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, u = 1 - t;
+      // bezier cuadrática: base, control (curva), punta; la punta se mece un poco
+      c.push(H(u * u * base[0] + 2 * u * t * curva[0] + t * t * (tip[0] + m), u * u * base[1] + 2 * u * t * curva[1] + t * t * tip[1]));
+    }
+    const cinta = (extra: number): V[] => {
+      const izq: V[] = [], der: V[] = [];
+      c.forEach((q, i) => {
+        const a = c[Math.max(0, i - 1)], b = c[Math.min(n, i + 1)], d = uni(res(b, a)), nn: V = [-d[1], d[0]];
+        const w = ancho * (1 - i / n) + extra;
+        izq.push(sum(q, por(nn, w))); der.push(sum(q, por(nn, -w)));
+      });
+      return [...izq, ...der.reverse()];
+    };
+    poligono(g, cinta(0.8), RYN.peloS);
+    poligono(g, cinta(0), RYN.pelo);
+    for (let k = 1; k + 2 < c.length; k++) linea(g, ...c[k], ...c[k + 1], RYN.peloL, 1);
+  };
+  // (28-dic-2026: «un pelín más pequeñas y delgadas»)
+  ala([-7.4, 5.4], [-10.6, 9.8], [-10.4, 6.4], 1.15);   // la de este lado: sube por detrás, encima de la oreja larga
+  ala([7.4, 4.4], [10, 8.9], [10, 5.2], 1);    // la del otro lado, encima de la otra oreja
   // la oreja del otro lado apunta hacia el fondo: se ve corta, en escorzo, una punta ancha que asoma por detrás del pelo
   // (larga y fina parecía una antena)
   // (asoma por fuera del volumen del pelo, como en sus referencias)
