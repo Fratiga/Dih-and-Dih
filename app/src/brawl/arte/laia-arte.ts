@@ -5,7 +5,7 @@ import type { Golpe, Luchador } from "../sim/tipos.ts";
 import type { Concepto } from "./torvrena-fuerte.ts";
 import { CONTORNO } from "./torvrena-fuerte.ts";
 import { contornear, crearLienzos } from "./pixel.ts";
-import { anotarEstadoL, conceptoDeFotogramaL, dibujoAtrapadoL, dibujoCambioL, dibujoDerrotaL, dibujoEntradaL, dibujoLaia, dibujoVictoriaL } from "./laia-repertorio.ts";
+import { anotarEstadoL, conInercia, conceptoDeFotogramaL, dibujoAtrapadoL, dibujoCambioL, dibujoDerrotaL, dibujoEntradaL, dibujoLaia, dibujoVictoriaL } from "./laia-repertorio.ts";
 import { ARTE } from "./indice.ts";
 import { marcoComun } from "./marco-comun.ts";
 import type { Marco } from "./marco-comun.ts";
@@ -51,6 +51,7 @@ function dibujoDe(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto
     else d = dibujoLaia(l, golpe, (ciclo) => 0.25 + dist / ciclo);
   }
   if (!d) return null;
+  d = conInercia(l, d, tick);
   const c = conceptoDeFotogramaL(d.f);
   const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, tick, m };
   dibujos.set(l, r);

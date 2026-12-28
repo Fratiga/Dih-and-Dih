@@ -127,17 +127,36 @@ const GUARDIA_B = P("Guardia: cambia el peso", "Pasa el peso a la otra pierna, d
 const FILO = P("Comprueba el filo", "Sube la daga a la altura de los ojos y pasa el pulgar por el filo, mirando al rival por encima de la hoja.", {
   bL: Bz([-1, -43], [7, -46], "agarre", { arma: "daga", ang: -78 }), cara: { ojo: "abierto" },
 });
-/* El bucle del reposo (360 fotogramas): casi todo quieto, mirando; comprueba el filo una vez y cambia el peso */
-const BUCLE_REPOSO: [number, PoseL][] = [[0, GUARDIA], [140, FILO], [196, GUARDIA], [270, GUARDIA_B], [330, GUARDIA]];
+/* Un gesto que entra y sale suave (en cuartos): 0 fuera, 1 del todo */
+function gesto(x: number, ini: number, fin: number, entra: number, sale: number): number {
+  if (x < ini || x >= fin) return 0;
+  const k = x < ini + entra ? (x - ini + 1) / entra : x >= fin - sale ? (fin - x) / sale : 1;
+  return Math.round(Math.min(1, k) * 4) / 4;
+}
+/* El reposo (28-dic-2026, comparado con Darian: pasaba el 86 % del tiempo congelado). Sigue frío y quieto, pero vivo:
+   respira hondo y despacio (los hombros y el pecho, la cabeza apenas), parpadea cada tanto, el pelo y el bajo del abrigo
+   se mecen solos, y los dos gestos (comprobar el filo, cambiar el peso) entran y salen suaves en vez de saltar */
 function reposo(t: number): PoseL {
   const x = t % 360;
-  let i = 0;
-  for (let k = 0; k < BUCLE_REPOSO.length; k++) if (x >= BUCLE_REPOSO[k][0]) i = k;
-  const A = BUCLE_REPOSO[i][1], [b, B] = BUCLE_REPOSO[(i + 1) % BUCLE_REPOSO.length], fin = i + 1 < BUCLE_REPOSO.length ? b : 360;
-  let p = fin - x <= 1 ? mezclaL(A, B, 0.75) : fin - x <= 3 ? mezclaL(A, B, 0.4) : A;
-  // el pulgar recorre el filo: la hoja se inclina apenas
-  if (A === FILO) p = { ...p, bL: { ...p.bL, ang: -78 + (((x - 140) >> 3) % 2) * 4 } };
-  return tronco(p, 0, respiro(t, 120));
+  let p = GUARDIA;
+  const peso = gesto(x, 236, 340, 16, 20);
+  if (peso) p = mezclaL(p, GUARDIA_B, peso);
+  const filo = gesto(x, 120, 206, 10, 12);
+  if (filo) {
+    p = mezclaL(p, FILO, filo);
+    // el pulgar recorre el filo: la hoja se inclina apenas
+    if (filo === 1) p = { ...p, bL: { ...p.bL, ang: -78 + (((x - 130) >> 3) % 2) * 4 } };
+  }
+  // el pelo y el abrigo se mecen solos, despacio y a destiempo
+  const mel = p.melena ?? [0, 0], abr = p.abrigo ?? [0, 0];
+  p = { ...p, melena: [mel[0] + Math.round(Math.sin(t / 37) * 1.2), mel[1]], abrigo: [abr[0] + Math.round(Math.sin(t / 53 + 1) * 1.1), abr[1]] };
+  // parpadea cada tanto (no en el gesto del filo, que mira con los ojos abiertos)
+  if (!filo && t % 173 < 4) p = { ...p, cara: { ...p.cara, ojo: "cerrado" } };
+  // respira: los hombros y el pecho suben dos píxeles; la cabeza, uno
+  const r = respiro(t, 150, 2);
+  p = tronco(p, 0, -r);
+  if (r === 2) p = { ...p, cab: [p.cab[0], p.cab[1] + 1] };
+  return p;
 }
 
 /* ---------- Desplazamiento ----------
@@ -156,27 +175,36 @@ function pie(fase: number, zancada: number, alza: number, apoyo: number): V {
   const k = (f - apoyo) / (1 - apoyo);
   return [-zancada / 2 + k * zancada, -1 - Math.sin(k * Math.PI) * alza];
 }
+/* Andar (28-dic-2026, comparado con Darian: el cuerpo no se movía nada por encima de las piernas). Sigue medido y con la
+   cabeza firme, pero con peso: se hunde dos píxeles en cada apoyo (la cabeza, uno), el tronco se adelanta al empujar, el
+   brazo de la daga va y viene al revés que la pierna de delante, la mano de la espalda sube y baja con el paso, y el
+   abrigo y la melena le siguen con retraso */
 export function andar(fase: number): PoseL {
-  const f = ((fase % 1) + 1) % 1, mece = Math.round(Math.sin(f * Math.PI * 2));
+  const f = ((fase % 1) + 1) % 1, s = Math.sin(f * Math.PI * 2);
   const tD = pie(f, ZANCADA_ANDAR, 3, APOYO_ANDAR), tL = pie(f + 0.5, ZANCADA_ANDAR, 3, APOYO_ANDAR);
-  const C: V = [0, -22];
-  return P("Andar", "Paso largo y medido, sin bote: la cabeza no sube ni baja. La mano sigue a la espalda y la daga, escondida.", {
-    C, W: [0, -31], N: [1, -42], cab: [2, -48], inc: 4,
-    bD: ALaEspalda([2, -40]), bL: Escondida([0, -40], [4 - mece, -24]),
+  const hunde = Math.round((0.5 + 0.5 * Math.cos(f * Math.PI * 4)) * 2);        // 2 en los apoyos, 0 al pasar el pie
+  const empuja = Math.round(Math.sin(f * Math.PI * 4 + 0.6));                   // el tronco se adelanta al empujar
+  const C: V = [0, -22 + hunde];
+  const y = hunde, yc = Math.round(hunde / 2);
+  return P("Andar", "Paso largo y medido: se hunde un poco en cada apoyo y la cabeza casi no se mueve. La mano sigue a la espalda y la daga, escondida, va y viene con el paso.", {
+    C, W: [empuja, -31 + y], N: [1 + empuja, -42 + y], cab: [2 + empuja, -48 + yc], inc: 4,
+    bD: ALaEspalda([2 + empuja, -40 + y]), bL: Escondida([empuja, -40 + y], [4 - Math.round(s * 2.5), -24 + y + Math.round(Math.abs(s))]),
     pD: pz(C, tD, [tD[0] + 5, tD[1] + 1]), pL: pz(C, tL, [tL[0] + 5, tL[1] + 1]),
-    abrigo: [-1 - mece, 0], melena: [-1, 0],
+    abrigo: [-1 - Math.round(Math.sin(f * Math.PI * 2 - 0.9) * 1.5), 0], melena: [-1 + Math.round(Math.sin(f * Math.PI * 4 - 1.3)), 0],
   });
 }
+/* Correr: bajo y deslizándose, con la cabeza firme, pero con su bote (dos píxeles), el puño que va y viene, la daga que
+   se mece atrás y la melena y el abrigo ondeando */
 export function correr(fase: number): PoseL {
-  const f = ((fase % 1) + 1) % 1, vuelo = Math.round(0.5 - 0.5 * Math.cos(f * Math.PI * 4)), y = -22 - vuelo;
+  const f = ((fase % 1) + 1) % 1, vuelo = Math.round((0.5 - 0.5 * Math.cos(f * Math.PI * 4)) * 2), y = -22 - vuelo;
   const tD = pie(f, ZANCADA_CORRER, 8, APOYO_CORRER), tL = pie(f + 0.5, ZANCADA_CORRER, 9, APOYO_CORRER);
-  const C: V = [2, y];
+  const C: V = [2, y], c = Math.cos(f * Math.PI * 2), o = Math.sin(f * Math.PI * 4);
   const pl = (t: V): V => [t[0] + 3, t[1]];
-  return P("Correr", "Bajo y deslizándose, la cabeza firme y al frente: el brazo libre recogido, la daga atrás pegada al brazo, la melena y el abrigo estirados.", {
-    C, W: [6, y - 8], N: [10, y - 18], cab: [13, y - 24], inc: -4, cara: { ojo: "entorna" },
-    bD: Bz([10, y - 17], [16, y - 12], "puno"), bL: Escondida([9, y - 17], [-2, y - 7]),
+  return P("Correr", "Bajo y deslizándose, la cabeza firme y al frente: el puño va y viene, la daga se mece atrás pegada al brazo, la melena y el abrigo ondean.", {
+    C, W: [6, y - 8], N: [10, y - 18], cab: [13, y - 24 + Math.round(vuelo / 2)], inc: -4, cara: { ojo: "entorna" },
+    bD: Bz([10, y - 17], [16 + Math.round(c * 3), y - 12 - Math.round(Math.abs(c) * 2)], "puno"), bL: Escondida([9, y - 17], [-2 - Math.round(c * 2), y - 7]),
     pD: pz(C, pl(tD), [pl(tD)[0] + 5, tD[1] + 1]), pL: pz(C, pl(tL), [pl(tL)[0] + 5, tL[1] + 1]),
-    abrigo: [-8, -3 - vuelo], melena: [-14, -4],
+    abrigo: [-8 - Math.round(o * 2), -3 - vuelo + Math.round(Math.cos(f * Math.PI * 4 + 1))], melena: [-14 - Math.round(o * 1.5), -4 + Math.round(Math.cos(f * Math.PI * 4))],
   });
 }
 const ARRANCA = P("Arranca", "El primer empujón: baja el cuerpo de golpe, la pierna de atrás estirada; la cabeza no se mueve.", {
@@ -756,9 +784,19 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
       if (anterior(l) === "aturdido" && l.t < 10) return F(l.t < 2 ? ma(GOLPEADO, RECOMPONE) : l.t < 8 ? RECOMPONE : ma(RECOMPONE, GUARDIA));
       if (anterior(l) === "correr" && l.t < 12) return F(l.t < 2 ? ma(correr(0.5), DERRAPE) : l.t < 6 ? DERRAPE : ma(DERRAPE, ASIENTA, (l.t - 6) / 6));
       if (l.t < 4 && anterior(l) === "girar") return F(ASIENTA);
+      // deja de andar: el peso se le va un poco más allá y vuelve
+      if (anterior(l) === "caminar" && l.t < 10) return F(tronco(GUARDIA, Math.round(Math.sin((l.t / 10) * Math.PI) * 1.5), Math.round(Math.sin((l.t / 10) * Math.PI))));
+      // tras un golpe se asienta en un instante (frío: casi nada), en vez de quedarse clavado de golpe
+      if (anterior(l) === "ataque" && l.t < 8) return F(tronco(GUARDIA, Math.round(Math.sin((l.t / 8) * Math.PI)), 0));
       return F(reposo(l.t));
     }
-    case "caminar": return F(andar(fase(CICLO_ANDAR)));
+    case "caminar": {
+      // hacia atrás (sin dejar de encarar) el ciclo va al revés, si no los pies avanzan mientras el cuerpo retrocede
+      const f = fase(CICLO_ANDAR), p = andar(l.vx * l.dir < 0 ? 1 - f : f);
+      // el primer paso sale de la guardia
+      if (l.t < 8 && anterior(l) !== "correr") return F(mezclaL(GUARDIA, p, Math.round(((l.t + 1) / 8) * 4) / 4));
+      return F(p);
+    }
     case "correr": return F(l.t < 5 ? ma(ARRANCA, correr(fase(CICLO_CORRER)), l.t / 5) : correr(fase(CICLO_CORRER)));
     case "girar": return F(l.t < 3 ? GIRO_MIRA : l.t < 5 ? PIVOTE : l.t < 7 ? GIRO_LLEGA : ma(GIRO_LLEGA, GUARDIA), undefined, 0, l.t >= 5);
     case "agachado": return F(l.t < 2 && ["quieto", "caminar", "correr"].includes(anterior(l)) ? ma(GUARDIA, AGACHADO) : AGACHADO);
@@ -798,6 +836,34 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     case "indefenso": return F(ciclo([[0, INDEFENSO_A], [6, INDEFENSO_B]], 12, l.t));
     default: return F(GUARDIA);
   }
+}
+/* La inercia (28-dic-2026, como en Darian): la melena y el abrigo siguen al cuerpo con retraso en el mundo, así que al
+   arrancar se quedan atrás y al frenar se le van por delante y vuelven; y al cambiar de estado (empezar o acabar un golpe,
+   agacharse, aterrizar) el primer fotograma sale de la pose de antes. En los giros y volteretas no (va girado) */
+interface InerciaL { reloj: number; melena: number; abrigo: number; clave: string; prev: PoseL | null; libre: boolean }
+const inercias = new WeakMap<Luchador, InerciaL>();
+const SIN_PASO = new Set(["tumbado", "rodar", "tech", "girar", "ko", "reaparicion", "aturdido", "guardia", "guardiaRota", "esquiva", "esquivaAire"]);
+export function conInercia(l: Luchador, d: DibujoL, reloj: number): DibujoL {
+  const p = d.f.pose, libre = !d.giro && !d.espejo;
+  let s = inercias.get(l);
+  const melM = (p.melena?.[0] ?? 0) * l.dir - l.vx / 140, abrM = (p.abrigo?.[0] ?? 0) * l.dir - l.vx / 170;
+  if (!s) { s = { reloj, melena: melM, abrigo: abrM, clave: "", prev: null, libre }; inercias.set(l, s); }
+  let out = p;
+  if (s.reloj !== reloj) {
+    if (libre && s.libre) { s.melena += (melM - s.melena) * 0.3; s.abrigo += (abrM - s.abrigo) * 0.24; }
+    else { s.melena = melM; s.abrigo = abrM; }
+    s.reloj = reloj;
+  }
+  if (libre) {
+    const lim = (v: number, n: number) => Math.max(-n, Math.min(n, v));
+    out = { ...out, melena: [lim(Math.round(s.melena * l.dir), 16), p.melena?.[1] ?? 0], abrigo: [lim(Math.round(s.abrigo * l.dir), 10), p.abrigo?.[1] ?? 0] };
+  }
+  // el paso desde la pose de antes al cambiar de estado
+  const clave = `${l.estado}|${l.golpe ?? ""}|${l.golpeN}`;
+  const base = out;
+  if (clave !== s.clave && s.prev && libre && !SIN_PASO.has(l.estado)) out = { ...mezclaL(s.prev, out, 0.5, out.nombre), efectos: out.efectos, fondo: out.fondo };
+  s.clave = clave; s.prev = libre ? base : null; s.libre = libre;
+  return out === p ? d : { ...d, f: { ...d.f, pose: out } };
 }
 /* La trampa de Torvrena: tira del pie */
 export function dibujoAtrapadoL(t: number): DibujoL { return F(ciclo([[0, ATRAPADO_A], [10, ATRAPADO_B]], 20, t)); }

@@ -695,6 +695,12 @@ try {
     const shot = await cdp("Page.captureScreenshot", { format: "png", clip: { x: lienzo.x, y: lienzo.y, width: lienzo.w, height: lienzo.h, scale: 1 } });
     const nombre = `${String(n).padStart(4, "0")}.png`;
     fs.writeFileSync(path.join(SALIDA, "f", nombre), Buffer.from(shot.data, "base64"));
+    // con BRAWL_SPRITE=1, también el lienzo del sprite del luchador 1 (solo el personaje, sin fondo ni cámara, con los pies
+    // siempre en el mismo punto): para medir la fluidez con tools/brawl-medir-movimiento.py
+    if (process.env.BRAWL_SPRITE) {
+      const url = await evaluar(`(() => { const sp = brawl.escena().sprites[0]; return sp ? sp.tex.getSourceImage().toDataURL("image/png") : ""; })()`);
+      if (url) fs.writeFileSync(path.join(SALIDA, "f", "s" + nombre), Buffer.from(url.split(",")[1], "base64"));
+    }
     meta.fotogramas.push({ n, archivo: nombre, etiqueta, luchadores: est });
     n++;
   };
