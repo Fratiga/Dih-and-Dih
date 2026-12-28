@@ -123,7 +123,11 @@ const LAIA: Kit = {
       if (p.pj(l).def.golpes[copia]) { p.forzarGolpe(l, copia); return; }
     }
     // la burla: a quién imita (el rival más cercano, si es una de sus formas)
-    if (id === "burla" && t === 1) { const r = p.rivalMasCercano(l); R.burlaDe = r ? FORMAS.indexOf(r.pj) + 1 : 0; }
+    if (id === "burla" && t === 1) {
+      // con la forma de otro, la burla le devuelve la suya (28-dic-2026, el usuario); si no, imita al rival más cercano
+      if (R.forma > 0 && R.formaT > 0) { R.forma = 0; R.formaT = 0; R.burlaDe = 0; p.emitirEvento("estudio", l.x, l.y - 40 * U, l.idx, 1); }
+      else { const r = p.rivalMasCercano(l); R.burlaDe = r ? FORMAS.indexOf(r.pj) + 1 : 0; }
+    }
     // salir del escondite atacando: ese golpe es furtivo
     if (t === 1 && R.escondido > 0 && id !== "esp_abajo" && ATACA(p, l)) { R.escondido = 0; R.furtivo = 1; }
     if (id === "esp_abajo" && t === 10) {

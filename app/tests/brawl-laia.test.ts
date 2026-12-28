@@ -145,6 +145,16 @@ function danoAl(p: Partida, r: Luchador, n = 40): number { const a = r.porcentaj
   meter(b.p, b.c, [B.BUR], 2);
   afirma(b.c.golpe === "burla" && b.c.recursos.burlaDe === 0, "contra el maniquí, su burla de siempre");
 }
+// 8b2. Con la forma de otro, la burla le devuelve la suya (28-dic-2026)
+{
+  const { p, c } = partida(300, 324, TORVRENA);
+  for (let t = 0; t < 14; t++) p.paso([t === 0 ? AGA : 0, 0]);
+  meter(p, c, [LIG | MED], 40);
+  const tenia = c.recursos.forma === 1;
+  esperar(p, 30);
+  meter(p, c, [B.BUR], 4);
+  afirma(tenia && c.recursos.forma === 0 && c.recursos.formaT === 0, `la burla le quita la forma ajena (antes ${tenia}, ahora ${c.recursos.forma})`);
+}
 // 8c. Puede copiar a todo el elenco (27-dic-2026: no copiaba a Eledar, Darian ni Ryn): cada personaje que no sea él ni un
 // maniquí está en sus formas, el agarre especial le da su forma y la burla lo imita
 {

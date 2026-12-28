@@ -3,7 +3,7 @@
    calcula una vez por fotograma y lo reutilizan las capas de detrás y de encima. */
 import type { Golpe, Luchador } from "../sim/tipos.ts";
 import type { Concepto } from "./torvrena-fuerte.ts";
-import { CONTORNO } from "./torvrena-fuerte.ts";
+import { CONTORNO, q } from "./torvrena-fuerte.ts";
 import { contornear, crearLienzos } from "./pixel.ts";
 import { anotarEstadoL, conInercia, conceptoDeFotogramaL, dibujoAtrapadoL, dibujoCambioL, dibujoDerrotaL, dibujoEntradaL, dibujoLaia, dibujoVictoriaL } from "./laia-repertorio.ts";
 import { ARTE } from "./indice.ts";
@@ -52,7 +52,13 @@ function dibujoDe(l: Luchador, golpe: Golpe | null, tick: number): { c: Concepto
   }
   if (!d) return null;
   d = conInercia(l, d, tick);
-  const c = conceptoDeFotogramaL(d.f);
+  let c = conceptoDeFotogramaL(d.f);
+  // su propio giro (la rueda, la voltereta): alrededor del centro del ovillo, no de media altura como el giro del sprite
+  if (d.rueda) {
+    const { ang } = d.rueda, [cx, cy] = q(d.rueda.c[0], d.rueda.c[1]);
+    const gira = (f?: (g: CanvasRenderingContext2D) => void) => f && ((g: CanvasRenderingContext2D) => { g.save(); g.translate(cx, cy); g.rotate(ang); g.translate(-cx, -cy); f(g); g.restore(); });
+    c = { ...c, cuerpo: gira(c.cuerpo)!, fondo: gira(c.fondo), efectos: gira(c.efectos) };
+  }
   const r = { c: d.espejo ? enEspejo(c) : c, giro: d.giro ?? 0, tick, m };
   dibujos.set(l, r);
   return r;

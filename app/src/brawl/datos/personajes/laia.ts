@@ -54,7 +54,7 @@ export const LAIA_BASE: DefPersonaje = {
     fuerte: { total: 44, tipo: "perforante", sinFriccion: true, impulsos: [{ t: 8, vx: 7 }, { t: 16, vx: 0.6 }], cajas: [c(12, -42, 38, 10, 13, 15, 13, 30, 8, 1.0, 1, 2)] },
     ligero_abajo: { total: 15, tipo: "cortante", cajas: [c(6, -10, 18, 8, 4, 6, 3, 20, 4, 0.2)] },              // tajo al tobillo
     medio_abajo: { total: 26, tipo: "cortante", cajas: [c(4, -12, 26, 10, 8, 10, 7, 25, 6, 0.45)] },             // barrido con la daga
-    fuerte_abajo: { total: 36, tipo: "cortante", sinFriccion: true, impulsos: [{ t: 6, vx: 5 }, { t: 16, vx: 0 }], cajas: [c(8, -12, 28, 12, 8, 15, 10, 30, 7, 0.8)] },   // se desliza por el suelo con la daga por delante
+    fuerte_abajo: { total: 30, tipo: "cortante", sinFriccion: true, impulsos: [{ t: 6, vx: 5 }, { t: 16, vx: 0 }], cajas: [c(8, -12, 28, 12, 8, 15, 10, 30, 7, 0.8)] },   // se desliza por el suelo con la daga por delante
     ligero_arriba: { total: 16, tipo: "cortante", cajas: [c(-2, -66, 16, 20, 4, 7, 4, 88, 4.5, 0.25)] },
     medio_arriba: { total: 26, tipo: "cortante", cajas: [c(4, -60, 22, 24, 8, 9, 7, 92, 6, 0.45), c(-12, -76, 28, 22, 9, 11, 7, 92, 6, 0.45)] },
     // antiaéreo: desenvaina hacia arriba
@@ -64,8 +64,8 @@ export const LAIA_BASE: DefPersonaje = {
     // suelo y deja al rival tumbado (sim/kit-laia.ts), poco daño y castigable si falla; Fuerte, la estocada en picado: un
     // salto corto desenvainando y al caer clava el estoque en diagonal hacia abajo, delante (no la estocada a fondo, que va
     // horizontal y de pie)
-    medio_carrera: { total: 34, sinFriccion: true, impulsos: [{ t: 1, vx: 3.8 }, { t: 12, vx: 0.8 }, { t: 18, vx: 0 }], cajas: [c(6, -12, 24, 12, 6, 11, 4, 80, 2, 0.1)] },
-    fuerte_carrera: { total: 46, sinFriccion: true, tipo: "perforante", impulsos: [{ t: 1, vx: 4.4 }, { t: 13, vx: 1 }, { t: 20, vx: 0 }], cajas: [c(14, -30, 30, 30, 13, 17, 10, 35, 6.5, 0.55)] },
+    medio_carrera: { total: 30, sinFriccion: true, impulsos: [{ t: 1, vx: 3.8 }, { t: 12, vx: 0.8 }, { t: 18, vx: 0 }], cajas: [c(6, -12, 24, 12, 6, 11, 4, 80, 2, 0.1)] },
+    fuerte_carrera: { total: 41, sinFriccion: true, tipo: "perforante", impulsos: [{ t: 1, vx: 4.4 }, { t: 13, vx: 1 }, { t: 20, vx: 0 }], cajas: [c(14, -30, 30, 30, 13, 17, 10, 35, 6.5, 0.55)] },
     // ---- aéreos de Medio (los de Ligero y Fuerte salen de estos: sim/aereos.ts) ----
     aire_neutro: { total: 26, aereo: true, aterrizaje: 7, tipo: "cortante", cajas: [c(-18, -48, 40, 34, 6, 12, 7, 50, 6, 0.45)] },       // vuelta con la daga
     aire_adelante: { total: 26, aereo: true, aterrizaje: 8, tipo: "perforante", cajas: [c(8, -44, 24, 20, 7, 10, 9, 40, 6.5, 0.6)] },   // puñalada de frente

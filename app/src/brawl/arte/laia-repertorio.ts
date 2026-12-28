@@ -15,7 +15,9 @@ import type { BrazoL, MarcasL, PoseL } from "./laia-estocada.ts";
 import type { ManoLaia } from "./laia-piezas.ts";
 
 export interface FotogramaL { pose: PoseL; fase: string; efectos?: (g: CanvasRenderingContext2D, m: MarcasL) => void }
-export interface DibujoL { f: FotogramaL; giro?: number; espejo?: boolean }
+export interface DibujoL { f: FotogramaL; giro?: number; espejo?: boolean; rueda?: { ang: number; c: V } }
+/* rueda: gira su propio dibujo ang radianes alrededor de c (en coordenadas de la pose), en vez del giro del sprite entero
+   del juego, que gira alrededor de media altura (30 px) y dejaba la cabeza clavada en el centro (28-dic-2026) */
 const F = (pose: PoseL, efectos = pose.efectos, giro?: number, espejo = false): DibujoL => ({ f: { pose, fase: pose.nombre, efectos }, giro, espejo });
 
 export function conceptoDeFotogramaL(f: FotogramaL): Concepto {
@@ -187,11 +189,19 @@ export function andar(fase: number): PoseL {
   const tD = pie(f, ZANCADA_ANDAR, 3, APOYO_ANDAR), tL = pie(f + 0.5, ZANCADA_ANDAR, 3, APOYO_ANDAR);
   const hunde = Math.round((0.5 + 0.5 * Math.cos(f * Math.PI * 4)) * 2);        // 2 en los apoyos, 0 al pasar el pie
   const empuja = Math.round(Math.sin(f * Math.PI * 4 + 0.6));                   // el tronco se adelanta al empujar
-  const C: V = [0, -22 + hunde];
+  // (28-dic-2026, el usuario: «parece que solo mueve las piernas y tiene la espalda tiesa»): los brazos se balancean al
+  // revés que su pierna, los hombros van al revés que la cadera (la cadera sigue a la pierna que apoya) y el tronco va algo
+  // echado hacia delante
+  const cadera = Math.round(Math.sin(f * Math.PI * 2) * 1.2), hombros = -cadera;
+  const C: V = [cadera, -22 + hunde];
   const y = hunde, yc = Math.round(hunde / 2);
-  return P("Andar", "Paso largo y medido: se hunde un poco en cada apoyo y la cabeza casi no se mueve. La mano sigue a la espalda y la daga, escondida, va y viene con el paso.", {
-    C, W: [empuja, -31 + y], N: [1 + empuja, -42 + y], cab: [2 + empuja, -48 + yc], inc: 4,
-    bD: ALaEspalda([2 + empuja, -40 + y]), bL: Escondida([empuja, -40 + y], [4 - Math.round(s * 2.5), -24 + y + Math.round(Math.abs(s))]),
+  const bD0: V = [2 + empuja + hombros, -40 + y], bL0: V = [empuja + hombros, -40 + y];
+  // el brazo cercano va al revés que la pierna cercana (pD, que está delante cuando s > 0) y el lejano, al revés que la suya
+  const brazoD: V = [bD0[0] - Math.round(s * 6), -27 + y + Math.round(Math.abs(s) * 2)];
+  const brazoL: V = [bL0[0] + 3 + Math.round(s * 5), -26 + y + Math.round(Math.abs(s) * 2)];
+  return P("Andar", "Paso largo y medido, con el tronco algo echado adelante: los brazos se balancean al revés que las piernas (la daga, escondida contra el brazo), los hombros contrarrestan a la cadera y se hunde un poco en cada apoyo.", {
+    C, W: [1 + empuja, -31 + y], N: [2 + empuja + hombros, -42 + y], cab: [3 + empuja + hombros, -48 + yc], inc: 4,
+    bD: Bz(bD0, brazoD, "abierta"), bL: Escondida(bL0, brazoL),
     pD: pz(C, tD, [tD[0] + 5, tD[1] + 1]), pL: pz(C, tL, [tL[0] + 5, tL[1] + 1]),
     abrigo: [-1 - Math.round(Math.sin(f * Math.PI * 2 - 0.9) * 1.5), 0], melena: [-1 + Math.round(Math.sin(f * Math.PI * 4 - 1.3)), 0],
   });
@@ -334,6 +344,11 @@ const FA_DESLIZA = P("Desliza", "Se desliza de lado por el suelo, la pierna de d
   efectos: (g) => { polvo(g, q(-4, 0), -1, 4); rayasDe(-12, -6, -26, -6)(g); },
 });
 const FA_LEVANTA = con(AGACHADO, { nombre: "Desliza: se levanta", texto: "Se levanta de un brinco al final del resbalón." });
+const FA_PARA = P("Desliza: para", "El resbalón se acaba: recoge la pierna y se incorpora sobre una rodilla.", {
+  C: [-1, -12], W: [-1, -20], N: [0, -30], cab: [2, -36], inc: 8,
+  bD: Bz([0, -28], [-6, -14], "abierta"), bL: Escondida([-2, -28], [4, -18]),
+  pD: pz([0, -12], [9, -1], [14, 0]), pL: pz([-2, -12], [-9, -1], [-13, 0], -1), abrigo: [3, 0], melena: [3, 1],
+});
 /* Ligero arriba: cuchillada hacia arriba */
 const LAR_ARMA = P("Cuchillada arriba: arma", "Dobla las rodillas, la daga todavía escondida.", { bL: Escondida([-1, -42], [3, -27]), C: [-2, -23] });
 const LAR_DA = P("Cuchillada arriba", "Saca la daga hacia arriba por delante de la cara, estirándose sobre las puntas.", {
@@ -380,6 +395,11 @@ const ZAN_BARRE = P("Zancadilla", "Pegado al suelo sobre la mano, barre el tobil
   bD: Bz([4, -22], [10, -2], "abierta"), bL: Escondida([2, -22], [-2, -13]),
   pD: pz([-1, -8], [10, -4], [22, -2]), pL: pz([-3, -8], [-11, -2], [-15, 0], -1), abrigo: [-4, 1], melena: [-6, 2],
   efectos: (g) => { rayasDe(12, -3, 26, -3)(g); polvo(g, q(22, 0), 1, 3); },
+});
+const ZAN_RODILLA = P("Zancadilla: se levanta", "Desde el suelo se apoya en una rodilla y se levanta, la mano libre todavía abajo.", {
+  C: [-1, -15], W: [0, -24], N: [2, -34], cab: [4, -40], inc: 10,
+  bD: Bz([2, -32], [7, -19], "abierta"), bL: Escondida([0, -32], [5, -21]),
+  pD: pz([0, -15], [8, -1], [13, 0]), pL: pz([-2, -15], [-9, -1], [-13, 0], -1), abrigo: [-2, 1], melena: [-2, 1],
 });
 /* Fuerte corriendo, la estocada en picado: desenvaina hacia atrás, salta corto con el estoque en alto y al caer lo clava en
    diagonal hacia abajo, delante, con una rodilla casi en el suelo. Baja; la estocada a fondo va horizontal y de pie */
@@ -550,10 +570,22 @@ const CUBRE_GOLPE = tronco(CUBRE, -2, 1);
 const ROTA_A = P("Guardia rota", "Mareado, tambaleándose, con la daga colgando.", { C: [-2, -25], N: [-4, -45], cab: [-3, -51], inc: -10, cara: { ojo: "cerrado", boca: "o" }, bL: Dg([-4, -43], [0, -30], 120), bD: Bz([-2, -43], [-6, -30]) });
 const ROTA_B = con(ROTA_A, { nombre: "Guardia rota B", N: [1, -45], cab: [3, -51], inc: 14 });
 const AGAZAPA = con(AGACHADO, { nombre: "Esquiva", texto: "Se agacha de golpe y se aparta." });
-const RUEDA = P("Rueda", "Rueda por el suelo hecho un ovillo, envuelto en el abrigo.", {
-  C: [0, -14], W: [1, -20], N: [2, -27], cab: [4, -31], inc: 30, bD: Bz([3, -26], [7, -18]), bL: Dg([1, -26], [5, -16], -90),
-  pD: pz([1, -14], [7, -6], [2, -2]), pL: pz([-1, -14], [5, -5], [0, -1], -1), abrigo: [2, -2], melena: [2, -2],
+const RUEDA = P("Rueda", "Rueda por el suelo hecho un ovillo apretado, la cabeza metida y envuelto en el abrigo.", {
+  C: [-2, -12], W: [0, -18], N: [3, -24], cab: [6, -26], inc: 40, bD: Bz([4, -23], [8, -14]), bL: Escondida([2, -23], [6, -13]),
+  pD: pz([-1, -12], [7, -10], [4, -3]), pL: pz([-3, -12], [5, -7], [1, -2], -1), abrigo: [2, -2], melena: [-3, -3],
 });
+/* El centro del ovillo, alrededor del que gira la rueda (y la voltereta del doble salto, el suyo) */
+const CENTRO_RUEDA: V = [1, -15], CENTRO_VOLTERETA: V = [1, -32];
+/* Una curva de giro que arranca despacio, va rápida en medio y frena al final */
+const giroSuave = (u: number) => { const k = Math.max(0, Math.min(1, u)); return (k * k * (3 - 2 * k)) * Math.PI * 2; };
+/* Voltereta del doble salto: se recoge (rodillas al pecho), da la vuelta y se estira para caer */
+const OVILLO_AIRE = con(CUMBRE, { nombre: "Voltereta", texto: "Recogido del todo, las rodillas al pecho y la cabeza metida, da la vuelta en el aire.",
+  C: [-1, -28], W: [0, -35], N: [2, -43], cab: [4, -47], inc: 30, pD: pz([0, -28], [8, -36], [5, -28]), pL: pz([-2, -28], [5, -33], [2, -26], -1), bD: Bz([2, -41], [7, -33]), melena: [-2, -2] });
+function voltereta(t: number): DibujoL {
+  const u = t / 14;
+  const pose = u < 0.2 ? mezclaL(CUMBRE, OVILLO_AIRE, u / 0.2) : u < 0.72 ? OVILLO_AIRE : mezclaL(OVILLO_AIRE, CAE, (u - 0.72) / 0.28);
+  return { ...F(pose), rueda: { ang: giroSuave(u), c: CENTRO_VOLTERETA } };
+}
 const rueda = (t: number): PoseL => ({ ...RUEDA, melena: [Math.round(Math.cos(t * 0.35) * 4), Math.round(Math.sin(t * 0.35) * 4)], abrigo: [Math.round(Math.cos(t * 0.35 + 1) * 3), Math.round(Math.sin(t * 0.35 + 1) * 2)] });
 const GOLPEADO = P("Golpeado", "El golpe lo echa atrás: la cabeza se le va, el pelo por delante de la cara.", {
   C: [-2, -25], W: [-4, -34], N: [-7, -44], cab: [-7, -50], inc: -18, cara: { ojo: "cerrado", boca: "dientes" },
@@ -666,13 +698,14 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   medio: [[0, MED_ARMA], [6, MED_DA1], [8, MED_RECOGE], [10, MED_DA2], [16, ma(MED_DA2, GUARDIA)], [21, GUARDIA]],
   ligero_abajo: [[0, LA_ARMA], [4, LA_DA], [9, ma(LA_DA, AGACHADO)], [12, AGACHADO]],
   medio_abajo: [[0, MA_ARMA], [8, MA_DA], [14, ma(MA_DA, AGACHADO)], [20, AGACHADO]],
-  fuerte_abajo: [[0, FA_ARMA], [6, FA_DESLIZA], [20, FA_LEVANTA], [30, GUARDIA]],
+  fuerte_abajo: [[0, FA_ARMA], [6, FA_DESLIZA], [16, FA_PARA], [22, FA_LEVANTA], [29, GUARDIA]],
   ligero_arriba: [[0, LAR_ARMA], [4, LAR_DA], [9, ma(LAR_DA, GUARDIA)], [13, GUARDIA]],
   medio_arriba: [[0, MAR_ARMA], [8, MAR_DA], [12, MAR_SIGUE], [19, ma(MAR_SIGUE, GUARDIA)], [23, GUARDIA]],
   antiaereo: [[0, AA_ECHA], [11, AA_SACA], [14, AA_ARRIBA], [24, AA_ENVAINA], [28, envainando(AA_ENVAINA, 0.5)], [31, envainando(AA_ENVAINA, 0.12)], [34, GUARDIA]],
   carrera: [[0, CA_SALE], [5, CA_TAJO], [16, ma(CA_TAJO, GUARDIA)], [24, GUARDIA]],
-  medio_carrera: [[0, ZAN_BAJA], [5, ZAN_BARRE], [13, recupera(ZAN_BARRE, "Zancadilla: se recoge")], [20, AGACHADO], [29, GUARDIA]],
-  fuerte_carrera: [[0, EP_SACA], [6, EP_SALTA], [13, EP_CLAVA], [23, EP_ARRANCA], [31, ENVAINA], [35, envainando(ENVAINA, 0.5)], [38, envainando(ENVAINA, 0.12)], [42, GUARDIA]],
+  // (28-dic-2026) los dibujos llegan hasta el final del golpe: antes se quedaba parado en la guardia los últimos fotogramas
+  medio_carrera: [[0, ZAN_BAJA], [5, ZAN_BARRE], [13, ZAN_RODILLA], [22, ma(ZAN_RODILLA, GUARDIA, 0.6)], [28, GUARDIA]],
+  fuerte_carrera: [[0, EP_SACA], [6, EP_SALTA], [13, EP_CLAVA], [22, EP_ARRANCA], [28, ENVAINA], [32, envainando(ENVAINA, 0.5)], [35, envainando(ENVAINA, 0.12)], [39, GUARDIA]],
   burla: [[0, GUARDIA], [6, BUR_LANZA], [34, BUR_COGE], [52, GUARDIA]],
   levantarse: [[0, SENTADO], [6, LEV_BARRE], [16, RODILLA], [22, INCORPORA]],
   // aéreos de Medio
@@ -819,9 +852,11 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     case "aire": {
       if (l.pared !== 0 && l.t < 12) return F(SALTO_PARED);
       // el doble salto: una voltereta hacia delante
-      if (l.saltosUsados > 0 && l.t < 14) return F(CUMBRE, undefined, (l.t / 14) * Math.PI * 2);
+      if (l.saltosUsados > 0 && l.t < 14) return voltereta(l.t);
       if (l.caidaRapida) return F(CAE_RAPIDA);
-      return F(poseAire(vy));
+      // en el aire el abrigo ondea con el viento (la melena ya ondea con su onda)
+      const pa = poseAire(vy), ab = pa.abrigo ?? [0, 0];
+      return F({ ...pa, abrigo: [ab[0] + Math.round(Math.sin(l.t * 0.45) * 1.2), ab[1] + Math.round(Math.cos(l.t * 0.45) * 1.2)] });
     }
     case "esquivaAire": return F(ESQUIVA_AIRE);
     case "borde": return F(l.t < 3 ? mover(COLGADO_A, 0, 2) : ciclo([[0, COLGADO_A], [14, COLGADO_B]], 28, l.t));
@@ -832,7 +867,14 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     // se agacha de golpe y vuelve, con la melena que sigue al cuerpo (no una pose quieta)
     case "esquiva": return F(l.t < 3 ? mezclaL(GUARDIA, AGAZAPA, (l.t + 1) / 3) : { ...AGAZAPA, melena: [Math.round(Math.sin(l.t * 0.6) * 2), 2 - Math.min(2, l.t >> 2)] });
     // rueda: el sprite gira entero; dentro, la melena y el abrigo dan vueltas con retraso (no una pose fija que gira)
-    case "rodar": return F(rueda(l.t), undefined, (Math.sign(l.vx) === l.dir || l.vx === 0 ? 1 : -1) * (Math.min(l.t, 18) / 18) * Math.PI * 2);
+    case "rodar": {
+      // se agacha, se enrolla y rueda (su propio giro, alrededor del ovillo apoyado en el suelo, con la cabeza en el borde)
+      // y se despliega; hacia atrás, al revés
+      const sentido = Math.sign(l.vx) === l.dir || l.vx === 0 ? 1 : -1, t = l.t;
+      if (t < 3) return F(mezclaL(AGACHADO, rueda(t), (t + 1) / 3));
+      if (t < 16) return { ...F(rueda(t)), rueda: { ang: sentido * giroSuave((t - 3) / 13), c: CENTRO_RUEDA } };
+      return F(mezclaL(rueda(t), AGACHADO, Math.min(1, (t - 15) / 4)));
+    }
     case "aturdido": {
       const { atras, leve } = golpeRecibido(l);
       // un golpe fuerte le hace perder la cara un instante: asoma su forma verdadera
@@ -843,7 +885,7 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     }
     case "tumbado": return F(TUMBADO, undefined, 0, (empujes.get(l) ?? -1) > 0);
     case "levantar": return F(l.t < 4 ? SENTADO : l.t < 12 ? RODILLA : INCORPORA);
-    case "tech": return F(l.t < 8 ? rueda(l.t * 2) : mezclaL(RUEDA, INCORPORA, Math.min(1, (l.t - 7) / 4)), undefined, l.t < 8 ? (l.t / 8) * Math.PI * 2 : 0);
+    case "tech": return l.t < 8 ? { ...F(rueda(l.t * 2)), rueda: { ang: giroSuave(l.t / 8), c: CENTRO_RUEDA } } : F(mezclaL(RUEDA, INCORPORA, Math.min(1, (l.t - 7) / 4)));
     case "rebote": return F(TRASTABILLA);
     case "agarrado": return F(ciclo([[0, AGARRADO_A], [8, AGARRADO_B], [16, AGARRADO_A], [22, AGARRADO_C], [30, AGARRADO_A]], 34, l.t));
     case "paralizado": return F(PARADO);
@@ -856,20 +898,24 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
 /* La inercia (28-dic-2026, como en Darian): la melena y el abrigo siguen al cuerpo con retraso en el mundo, así que al
    arrancar se quedan atrás y al frenar se le van por delante y vuelven; y al cambiar de estado (empezar o acabar un golpe,
    agacharse, aterrizar) el primer fotograma sale de la pose de antes. En los giros y volteretas no (va girado) */
-interface InerciaL { reloj: number; melena: number; abrigo: number; clave: string; prev: PoseL | null; libre: boolean }
+interface InerciaL { reloj: number; melena: number; abrigo: number; clave: string; prev: PoseL | null; libre: boolean; onda: number }
 const inercias = new WeakMap<Luchador, InerciaL>();
 const SIN_PASO = new Set(["tumbado", "rodar", "tech", "girar", "ko", "reaparicion", "aturdido", "guardia", "guardiaRota", "esquiva", "esquivaAire"]);
 export function conInercia(l: Luchador, d: DibujoL, reloj: number): DibujoL {
-  const p = d.f.pose, libre = !d.giro && !d.espejo;
+  const p = d.f.pose, libre = !d.giro && !d.espejo && !d.rueda;
   let s = inercias.get(l);
   const melM = (p.melena?.[0] ?? 0) * l.dir - l.vx / 140, abrM = (p.abrigo?.[0] ?? 0) * l.dir - l.vx / 170;
-  if (!s) { s = { reloj, melena: melM, abrigo: abrM, clave: "", prev: null, libre }; inercias.set(l, s); }
+  if (!s) { s = { reloj, melena: melM, abrigo: abrM, clave: "", prev: null, libre, onda: 0 }; inercias.set(l, s); }
   let out = p;
   if (s.reloj !== reloj) {
     if (libre && s.libre) { s.melena += (melM - s.melena) * 0.3; s.abrigo += (abrM - s.abrigo) * 0.24; }
     else { s.melena = melM; s.abrigo = abrM; }
+    // la onda de la melena corre más deprisa cuanto más deprisa va: despacio en reposo, viva corriendo y en el aire
+    const v = Math.hypot(l.vx, l.vy) / 100;
+    s.onda += 0.06 + Math.min(0.3, v * 0.07);
     s.reloj = reloj;
   }
+  out = { ...out, ondula: s.onda };
   if (libre) {
     const lim = (v: number, n: number) => Math.max(-n, Math.min(n, v));
     out = { ...out, melena: [lim(Math.round(s.melena * l.dir), 16), p.melena?.[1] ?? 0], abrigo: [lim(Math.round(s.abrigo * l.dir), 10), p.abrigo?.[1] ?? 0] };

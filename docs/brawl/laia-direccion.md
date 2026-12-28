@@ -144,3 +144,18 @@ Qué cambió:
 - **Tiempo del dibujo con decimales:** los golpes a ritmo lento redondeaban y repetían un fotograma de cada tres.
 - **Aéreos:** acabadas sus claves, pasan poco a poco a la pose de vuelo según cómo sube o cae, y esa pose es continua en vez de tres escalones.
 - **Rueda, recuperación técnica y esquiva:** ya no son una pose quieta.
+
+## Andar, finales, burla y volteretas (28-dic-2026)
+
+Lo que pidió el usuario:
+- **Andar:** dijo que «parece que solo mueve las piernas y tiene la espalda tiesa». Ahora los brazos se balancean al revés que su pierna, con la daga escondida contra el brazo. Los hombros contrarrestan a la cadera y el tronco va algo echado hacia delante. La mano ya no va a la espalda al andar.
+- **Medio y Fuerte corriendo, y Fuerte abajo:** se quedaban parados al final. La zancadilla además «rebotaba», porque se recuperaba con una pose de aire. Ahora:
+  - se levanta desde una rodilla;
+  - los dibujos llegan hasta el final del golpe;
+  - el golpe dura algo menos: Medio corriendo de 34 a 30 ticks, Fuerte corriendo de 46 a 41 y Fuerte abajo de 36 a 30.
+- **Burla con una forma ajena:** le devuelve la suya, con la transformación de vuelta, y después hace su propia burla.
+- **Volteretas:** el juego gira el sprite alrededor de media altura (30 px), justo donde estaba la cabeza en la rueda, que por eso quedaba clavada en el centro. Ahora Laia gira su propio dibujo alrededor del centro del ovillo (`rueda` en `DibujoL`), con una curva que arranca y frena:
+  - **la rueda:** se agacha, se enrolla, gira y se despliega;
+  - **la voltereta del doble salto:** se recoge, gira y se estira para caer;
+  - **la recuperación técnica:** usa la misma rueda.
+- **Melena:** tiene una onda que baja por ella con el tiempo, más rápida cuanto más rápido va. En el aire, el abrigo ondea.

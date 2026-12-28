@@ -238,14 +238,17 @@ export function cabezaLaia(g: CanvasRenderingContext2D, piv: V, inc: number, car
    no es la idea»: antes salía de un punto de la nuca como un tubo estrecho). cab: centro de la cabeza; inc: su
    inclinación (radianes); vuelo: la inercia (se va atrás al correr, se pasa de largo al frenar). Va por detrás del
    cuerpo; la cabeza se dibuja encima. */
-export function melenaLaia(g: CanvasRenderingContext2D, cab: V, inc: number, largo = 30, vuelo: V = [0, 0]): void {
+export function melenaLaia(g: CanvasRenderingContext2D, cab: V, inc: number, largo = 30, vuelo: V = [0, 0], ondula = 0): void {
   const d: V = [Math.cos(inc), Math.sin(inc)], u: V = [d[1], -d[0]];
   const H = (a: number, b: number): V => sum(sum(cab, por(d, a)), por(u, b));
   // (25-dic-2026, «algo raro en su pelo»: era un bloque liso de borde recto, que se ve tieso. Ahora son mechones sueltos,
   // cada uno con su onda y su ancho, que se juntan en la cinta y se abren en la punta)
   // el eje: arranca en medio de la parte de atrás de la cabeza y cae, algo hacia atrás, con la inercia
   const ini = H(-4.6, 1);
-  const eje = (k: number): V => [ini[0] - 3.4 * k + vuelo[0] * k * k * 1.2, ini[1] + largo * k + vuelo[1] * k * k * 1.2];
+  // ondula (28-dic-2026, para que tenga vida como la capa de Darian): una onda que baja por la melena con el tiempo, nada en
+  // la raíz y más en la punta
+  const onda = (k: number) => Math.sin(ondula - k * 3.2) * 1.7 * k * k;
+  const eje = (k: number): V => [ini[0] - 3.4 * k + vuelo[0] * k * k * 1.2 + onda(k), ini[1] + largo * k + vuelo[1] * k * k * 1.2 + onda(k) * 0.3];
   const nor = (k: number): V => { const a = eje(Math.max(0, k - 0.04)), b = eje(Math.min(1, k + 0.04)), dd = uni(res(b, a)); return [-dd[1], dd[0]]; };
   // ancha como la cabeza arriba, se estrecha hasta la cinta y se abre en la punta
   const anchoEn = (k: number) => (k < 0.82 ? 5.6 - k * 3 : k < 0.88 ? 2 : 2 + (k - 0.88) * 14);
@@ -269,7 +272,7 @@ export function melenaLaia(g: CanvasRenderingContext2D, cab: V, inc: number, lar
       const k = K(i) * m.fin, n = nor(k), w = anchoEn(k);
       // junto a la cinta los mechones se juntan en el centro; en la punta se vuelven a separar
       const junta = k > 0.78 && k < 0.92 ? 0.15 : 1;
-      const c = sum(eje(k), por(n, m.o * w * 0.55 * junta + Math.sin(k * 7 + m.fase) * 0.6));
+      const c = sum(eje(k), por(n, m.o * w * 0.55 * junta + Math.sin(k * 7 + m.fase + ondula * 0.8) * 0.6));
       const ancho = Math.max(0.5, w * m.w * (k > 0.9 ? 0.7 : 1) * (m.color === LAI.peloL ? 0.55 : 1));
       a.push(sum(c, por(n, ancho))); b.push(sum(c, por(n, -ancho)));
     }

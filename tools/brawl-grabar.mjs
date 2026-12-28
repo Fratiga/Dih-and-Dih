@@ -579,6 +579,8 @@ for (const [id, idx, nombre] of [["torvrena", 0, "Torvrena"], ["cassius", 3, "Ca
       paso(`medio con la forma de ${nombre}`, B.MED, 1, 50),
       paso("anda con su forma", B.DER, 40, 0), paso("", 0, 1, 10),
       paso("salta", B.SAL, 1, 10), paso(`aéreo con la forma de ${nombre}`, B.MED, 1, 50),
+      paso("burla con su forma: se la quita", B.BUR, 1, 70),
+      paso("agarre otra vez", B.AGA, 1, 20, COLOCAR(285, 309)), paso("", B.LIG | B.MED, 1, 60),
       paso("ballesta de mano (su propio truco, con su aspecto)", B.ABA, 1, 0), paso("", B.ABA | B.DER, 1, 0), paso("", B.DER | B.LIG, 1, 40),
       paso("", 0, 1, 500),
       paso(`burla (imita a ${nombre})`, B.BUR, 1, 66, COLOCAR(220, 330)),

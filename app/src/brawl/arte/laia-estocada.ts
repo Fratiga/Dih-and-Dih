@@ -33,7 +33,8 @@ export interface PoseL {
   melena?: V;                                             // vuelo de la melena
   vaina?: "llena" | "vacia";                              // la vaina del estoque en la cadera (llena: el estoque dentro)
   verdadera?: boolean;
-  cabezaAtras?: boolean;                                  // la cabeza mira hacia atrás (el giro, mirar por encima del hombro)                                    // su forma de cambiante: otra cabeza, sin melena, piel marfil
+  cabezaAtras?: boolean;
+  ondula?: number;                                        // la fase de la onda que baja por la melena (la pone la inercia)                                  // la cabeza mira hacia atrás (el giro, mirar por encima del hombro)                                    // su forma de cambiante: otra cabeza, sin melena, piel marfil
   efectos?: (g: CanvasRenderingContext2D, m: MarcasL) => void;
   fondo?: (g: CanvasRenderingContext2D, m: MarcasL) => void;
 }
@@ -107,7 +108,7 @@ function pintarPoseBase(g: CanvasRenderingContext2D, p0: PoseL, m: MarcasL): voi
   const espacio = q(0, suelo)[1] - cab[1] - 14 - Math.max(0, vm[1]) * 1.2;
   const largoM = Math.max(4, Math.min(32, espacio));
   const vueloM: [number, number] = espacio < 16 ? [vm[0] - (16 - largoM) * 0.9, Math.min(0, vm[1])] : vm;
-  if (!p.verdadera) melenaLaia(g, cab, inc, largoM, vueloM);   // en su forma verdadera tiene el pelo corto
+  if (!p.verdadera) melenaLaia(g, cab, inc, largoM, vueloM, p.ondula ?? 0);   // en su forma verdadera tiene el pelo corto
   piernaLaia(g, Pq(p.pL[0]), Pq(p.pL[1]), Pq(p.pL[2]), Pq(p.pL[3]), false);
   piernaLaia(g, Pq(p.pD[0]), Pq(p.pD[1]), Pq(p.pD[2]), Pq(p.pD[3]), true);
   torsoLaia(g, N, W, C);
