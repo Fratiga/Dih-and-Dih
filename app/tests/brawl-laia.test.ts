@@ -7,6 +7,7 @@ import type { DefPersonaje, Luchador } from "../src/brawl/sim/tipos.ts";
 import { U } from "../src/brawl/sim/cfg.ts";
 import { MANIQUI_LIGERO, PERSONAJES, PERSONAJES_PRUEBA } from "../src/brawl/datos/maniquies.ts";
 import { FORMAS_LAIA, LAIA } from "../src/brawl/datos/personajes/laia.ts";
+import { marcoComun } from "../src/brawl/arte/marco-comun.ts";
 import { TORVRENA } from "../src/brawl/datos/personajes/torvrena.ts";
 import { DUEL_PRUEBA } from "../src/brawl/datos/escenarios.ts";
 import { IABasica } from "../src/brawl/ia/basica.ts";
@@ -177,6 +178,15 @@ function danoAl(p: Partida, r: Luchador, n = 40): number { const a = r.porcentaj
   const e = corre(FUE);
   afirma(e.g === "fuerte_carrera", `Fuerte corriendo: la estocada en picado (${e.g})`);
   afirma(danoAl(e.p, e.r, 40) > 0, "la estocada en picado le alcanza");
+}
+// 8e. El marco común (28-dic-2026: con la forma de Darian se descuadraba y se metía bajo el suelo, porque su lienzo es
+// mayor y tiene los pies en otro punto). El lienzo de Laia abarca el de todos y cada forma se coloca por los pies
+{
+  const laia = { ANCHO: 128, ALTO: 112, OX: 64, OY: 104 }, darian = { ANCHO: 184, ALTO: 168, OX: 92, OY: 132 }, raro = { ANCHO: 90, ALTO: 200, OX: 20, OY: 180 };
+  const M = marcoComun([laia, darian, raro]);
+  const cabe = (m: typeof laia) => M.OX - m.OX >= 0 && M.OY - m.OY >= 0 && M.OX - m.OX + m.ANCHO <= M.ANCHO && M.OY - m.OY + m.ALTO <= M.ALTO;
+  afirma(cabe(laia) && cabe(darian) && cabe(raro), `el marco común contiene todos los lienzos (${M.ANCHO}×${M.ALTO}, pies en ${M.OX},${M.OY})`);
+  afirma(marcoComun([laia]).ANCHO === 128 && marcoComun([laia]).OY === 104, "con un solo lienzo, el marco es ese lienzo");
 }
 // 9. Esquiva asombrosa: el primer golpe le hace la mitad; el siguiente, entero
 {

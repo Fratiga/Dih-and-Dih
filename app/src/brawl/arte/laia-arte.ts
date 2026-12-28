@@ -7,6 +7,8 @@ import { CONTORNO } from "./torvrena-fuerte.ts";
 import { contornear, crearLienzos } from "./pixel.ts";
 import { anotarEstadoL, conceptoDeFotogramaL, dibujoAtrapadoL, dibujoCambioL, dibujoDerrotaL, dibujoEntradaL, dibujoLaia, dibujoVictoriaL } from "./laia-repertorio.ts";
 import { ARTE } from "./indice.ts";
+import { marcoComun } from "./marco-comun.ts";
+import type { Marco } from "./marco-comun.ts";
 import type { ArtePersonaje } from "./indice.ts";
 import { FORMAS_LAIA } from "../datos/personajes/laia.ts";
 import type { DibujoL } from "./laia-repertorio.ts";
@@ -155,7 +157,7 @@ const OJOS_COLORES: Record<string, string[]> = {
   ryn: ["#fbf5ea", "#e69a2e", "#4a2a10"],    // RYN.blanco, ojo y ojoS de arte/ryn-piezas.ts
 };
 function ojosDeColores(g: CanvasRenderingContext2D, colores: string[]): void {
-  const W = 128, H = 112, img = g.getImageData(0, 0, W, H), d = img.data;
+  const W = g.canvas.width, H = g.canvas.height, img = g.getImageData(0, 0, W, H), d = img.data;
   const rgb = colores.map((c) => parseInt(c.slice(1), 16));
   let arriba = H;
   for (let i = 0; i < W * H && arriba === H; i++) if (d[i * 4 + 3] > 0) arriba = (i / W) | 0;
@@ -176,7 +178,7 @@ function ojosDeCambiante(g: CanvasRenderingContext2D, pj: string): void {
   if (OJOS_COLORES[pj]) { ojosDeColores(g, OJOS_COLORES[pj]); return; }
   const o = OJOS_AJENOS[pj];
   if (!o) return;
-  const W = 128, H = 112, img = g.getImageData(0, 0, W, H), d = img.data;
+  const W = g.canvas.width, H = g.canvas.height, img = g.getImageData(0, 0, W, H), d = img.data;
   const ojo = new Uint8Array(W * H);
   let hay = false;
   for (let i = 0; i < W * H; i++) {
@@ -226,22 +228,20 @@ function ojosDeCambiante(g: CanvasRenderingContext2D, pj: string): void {
 /* La transformación pintada: su forma verdadera (la mano en la cara) y el rival en lienzos aparte; cada fila sale de uno
    u otro según por dónde va la mezcla (de la cabeza a los pies), estirada a una caja que pasa de la proporción del uno a
    la del otro, con un temblor de carne que es más fuerte a medio camino */
-let lienzosMorph: [CanvasRenderingContext2D, CanvasRenderingContext2D] | null = null;
 function caja(d: Uint8ClampedArray, W: number, H: number): [number, number, number, number] {
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   return x1 < 0 ? [W / 2, H - 1, W / 2, H - 1] : [x0, y0, x1, y1];
 }
 function pintarMorph(g: CanvasRenderingContext2D, m: Morph, tick: number, paleta: number): void {
-  const W = 128, H = 112;
-  if (!lienzosMorph) {
-    const n = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c.getContext("2d", { willReadFrequently: true })!; };
-    lienzosMorph = [n(), n()];
-  }
-  const [A, B] = lienzosMorph;
-  A.clearRect(0, 0, W, H); B.clearRect(0, 0, W, H);
-  cambioC().cuerpo(A);
-  m.arte.dibujar(B, m.x, null, tick, paleta);
+  const M = elMarco(), W = M.ANCHO, H = M.ALTO;
+  // los dos en el marco común, con los pies en el mismo sitio: él (su forma verdadera) y el rival, pintado en un lienzo de
+  // su tamaño y colocado por los pies
+  const A = lienzo("morphA", W, H), B = lienzo("morphB", W, H);
+  A.save(); A.translate(M.OX - PROPIO.OX, M.OY - PROPIO.OY); cambioC().cuerpo(A); A.restore();
+  const r = lienzo("morphR", m.arte.ANCHO, m.arte.ALTO);
+  m.arte.dibujar(r, m.x, null, tick, paleta);
+  B.drawImage(r.canvas, M.OX - m.arte.OX, M.OY - m.arte.OY);
   const a = A.getImageData(0, 0, W, H).data, b = B.getImageData(0, 0, W, H).data;
   const ca = caja(a, W, H), cb = caja(b, W, H);
   const k = m.morph, cl = (v: number) => Math.max(0, Math.min(1, v));
@@ -267,33 +267,69 @@ function pintarMorph(g: CanvasRenderingContext2D, m: Morph, tick: number, paleta
   g.putImageData(out, 0, 0);
 }
 
+/* El marco común (28-dic-2026, el usuario: «cuando Laia clona a Darian se descuadra un montón, se mete bajo el piso»):
+   cada personaje dibuja en un lienzo de su tamaño, con los pies en su propio punto (Darian, con 28 px de margen alrededor
+   para los rastros de la espada). El lienzo de Laia abarca el de todos los personajes del juego (ARTE), calculado la
+   primera vez que se pide, así que uno nuevo entra solo; lo suyo se pinta desplazado a ese marco y cada forma ajena en
+   un lienzo de su tamaño, colocado por los pies. */
+const PROPIO: Marco = { ANCHO: 128, ALTO: 112, OX: 64, OY: 104 };
+let marco: Marco | null = null;
+const elMarco = (): Marco => (marco ??= marcoComun([PROPIO, ...Object.entries(ARTE).filter(([id]) => id !== "laia").map(([, a]) => a)]));
+const lienzos = new Map<string, CanvasRenderingContext2D>();
+function lienzo(clave: string, w: number, h: number): CanvasRenderingContext2D {
+  let c = lienzos.get(clave);
+  if (!c) { const cv = document.createElement("canvas"); c = cv.getContext("2d", { willReadFrequently: true })!; lienzos.set(clave, c); }
+  if (c.canvas.width !== w || c.canvas.height !== h) { c.canvas.width = w; c.canvas.height = h; }
+  c.clearRect(0, 0, w, h);
+  c.imageSmoothingEnabled = false;
+  return c;
+}
+/* lo suyo, desplazado al marco común */
+function propio(g: CanvasRenderingContext2D, pintar: (g: CanvasRenderingContext2D) => void): void {
+  const M = elMarco();
+  g.save(); g.translate(M.OX - PROPIO.OX, M.OY - PROPIO.OY); pintar(g); g.restore();
+}
+/* lo de otro personaje: en un lienzo de su tamaño y colocado por los pies */
+function ajenoEn(g: CanvasRenderingContext2D, arte: ArtePersonaje, pintar: (c: CanvasRenderingContext2D) => void): void {
+  const M = elMarco(), c = lienzo("ajeno", arte.ANCHO, arte.ALTO);
+  pintar(c);
+  g.drawImage(c.canvas, M.OX - arte.OX, M.OY - arte.OY);
+}
+
 export const laiaArte = {
-  ANCHO: 128, ALTO: 112, OX: 64, OY: 104,
+  get ANCHO(): number { return elMarco().ANCHO; },
+  get ALTO(): number { return elMarco().ALTO; },
+  get OX(): number { return elMarco().OX; },
+  get OY(): number { return elMarco().OY; },
   dibujar(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number, paleta = 0): void {
     tickActual = tick;
     anotarEstadoL(l);
     const a = ajenoDe(l, tick);
     if (esMorph(a)) { pintarMorph(g, a, tick, paleta); return; }
     if (a) {
-      a.arte.dibujar(g, a.x, a.golpe, tick, paleta);
-      // con Forma ajena le delatan los ojos (en la burla no: es una imitación a la vista de todos)
-      if (!(l.estado === "ataque" && l.golpe === "burla")) ojosDeCambiante(g, a.x.pj);
+      ajenoEn(g, a.arte, (c) => {
+        a.arte.dibujar(c, a.x, a.golpe, tick, paleta);
+        // con Forma ajena le delatan los ojos (en la burla no: es una imitación a la vista de todos)
+        if (!(l.estado === "ataque" && l.golpe === "burla")) ojosDeCambiante(c, a.x.pj);
+      });
       return;
     }
     const d = dibujoDe(l, golpe, tick);
-    if (d) d.c.cuerpo(g);
+    if (d) propio(g, d.c.cuerpo);
   },
   detras(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number, paleta = 0): void {
     const a = ajenoDe(l, tick);
     if (esMorph(a)) return;
-    if (a) { a.arte.detras?.(g, a.x, a.golpe, tick, paleta); return; }
-    dibujoDe(l, golpe, tick)?.c.fondo?.(g);
+    if (a) { if (a.arte.detras) ajenoEn(g, a.arte, (c) => a.arte.detras!(c, a.x, a.golpe, tick, paleta)); return; }
+    const f = dibujoDe(l, golpe, tick)?.c.fondo;
+    if (f) propio(g, f);
   },
   encima(g: CanvasRenderingContext2D, l: Luchador, golpe: Golpe | null, tick: number, paleta = 0): void {
     const a = ajenoDe(l, tick);
     if (esMorph(a)) return;
-    if (a) { a.arte.encima?.(g, a.x, a.golpe, tick, paleta); return; }
-    dibujoDe(l, golpe, tick)?.c.efectos?.(g);
+    if (a) { if (a.arte.encima) ajenoEn(g, a.arte, (c) => a.arte.encima!(c, a.x, a.golpe, tick, paleta)); return; }
+    const e = dibujoDe(l, golpe, tick)?.c.efectos;
+    if (e) propio(g, e);
   },
   retrato(g: CanvasRenderingContext2D): void {
     const lz = crearLienzos(32, 32);
