@@ -93,13 +93,13 @@ if os.path.exists(ATLAS_PNG):
     # Quién es
     p, d = pagina_nueva("Quién es Eledar", "Eledar · semielfo · Cartomante con Afinidad de Bastos · alto y delgado (1,82 m)")
     indice.append(("Quién es Eledar", len(paginas) + 1))
-    for k, n in enumerate(["Guardia", "1. Saca", "3. Lanza", "4. Remate"]):
+    for k, n in enumerate(["Guardia", "1b. Enseña la carta", "3. Lanza", "4. Remate"]):
         p.paste(pose(n, 3), (M + (k % 2) * 320, M + 80 + (k // 2) * 345))
         d.text((M + (k % 2) * 320, M + 80 + (k // 2) * 345 + 308), n, font=F_E, fill=GRIS)
     QUIEN = [
         ("Su historia", "Semielfo, hijo bastardo de un elfo y una humana. Sus padres lo vieron como una vergüenza y lo dejaron. Lo adoptó de niño una tarotista, que lo crió y le enseñó a leer las cartas. Al hacerse adulto se fue a buscar su destino y su lugar en el mundo, con lo único que tenía: lo que ella le enseñó. Le guía La Estrella. Este es el Eledar del Side B, el que sigue vivo. En el Side A murió en un callejón de Brurland, de un arponazo."),
         ("Su aspecto", "Alto y delgado, de piel pálida. Tiene el pelo castaño oscuro peinado hacia un lado, con un mechón que le cae por la frente, orejas de elfo largas y en punta, y ojos gris azulados. Sonríe ancho y se le ve un colmillo. Lleva la camisa blanca abierta, con un medallón de oro redondo colgado de una cadena corta. Encima, un abrigo largo azul con estrellas y lunas blancas, cuello alto y la capucha caída, forrado de gris lavanda. Cinturón de cuero con hebilla, una faja de rayas azules y blancas y guantes de cuero. Las cartas tienen el dorso azul con un marco blanco."),
-        ("Su carácter", "Es un tarotista que trabaja para el público, y pelea como un mago de salón. Cada golpe termina con un pequeño gesto de lucimiento: un giro de muñeca, la carta entre dos dedos, un guiño. No sabe qué carta le va a salir y no le importa, porque sabe jugar la que le toca. De normal lleva la boca seria. La sonrisa ancha con los dientes la guarda para cuando se luce."),
+        ("Su carácter", "Es un tarotista que trabaja para el público, y pelea como un mago de salón. Cada golpe termina con un pequeño gesto de lucimiento: un giro de muñeca, la carta entre dos dedos, un guiño. No sabe qué carta le va a salir y no le importa, porque sabe jugar la que le toca. En guardia lleva la boca seria. Cuando prepara un truco asoma una media sonrisa pícara y alza la ceja, frunce el ceño cuando aprieta y la sonrisa ancha con los dientes, o un guiño, la guarda para cuando se luce."),
         ("Cómo se mueve", "Ligero y elegante, sobre las puntas. Es rápido de manos y tranquilo de cuerpo. La anticipación está en la muñeca, que se arma hacia atrás, y el golpe sale de un latigazo del brazo. El mazo va siempre en la mano lejana, pegado al pecho. Con la cercana saca, lanza y corta con las cartas."),
         ("Lo que nunca se para", "Los faldones del abrigo van con retraso y se abren al girar. En el reposo respira, baraja como un crupier y mira de reojo la carta de arriba. En el marcador se ve su mano de cinco cartas, cada una con el color de su palo."),
         ("Sus números", "Ficha: Cartomante de nivel 7 con Afinidad de Bastos. Carisma 22, Destreza 16, Constitución 16, Sabiduría 14, Fuerza 12 e Inteligencia 10. 49 PV y CA 14. En el juego es medio-ligero: sale despedido algo más lejos que la media, anda y corre rápido y tiene una guardia normal."),
@@ -116,7 +116,7 @@ if os.path.exists(ATLAS_PNG):
          "Es el corazón de su clase: el Cartomante roba cartas hasta formar su tirada y cada carta sirve para lanzar un conjuro. A nivel 7 la tirada es de cinco cartas.",
          "Tiene cinco cartas de los Arcanos Menores en la mano. Cada especial de cartas gasta la de arriba y la carta vuelve a la mano a los 4 segundos, por el fondo. Con la mano vacía sale una carta en blanco, que casi no hace nada. Las figuras (Sota, Caballo, Reina y Rey) pegan un 40 % más.",
          "Se ve en el marcador: cinco cartas azules con un punto del color de su palo, y las figuras con un filete dorado. También se ven el zorro, si está, y los puntos de suerte.",
-         ["Baraja", "Mira la carta de arriba", "Mulligan: la mano nueva", "Guardia"]),
+         ["Baraja: corta", "Baraja: deja caer", "Mira la carta: la lee", "Mulligan: la mano nueva"]),
         ("Los cuatro palos", "El palo de la carta de arriba",
          "En su ficha, sus conjuros están ordenados por palo. Bastos son los de fuego (Bola de fuego, Manos ardientes). Copas, los de agua y hielo (Rayo de escarcha, Pico de hielo). Oros, los de vida y muerte (Toque vampírico, Transferencia de vida). Espadas, los de rayo y trueno (Thunderwave, Relámpago).",
          "El especial decide la forma y el palo decide el efecto. Bastos quema (1 % cada medio segundo, tres veces) y trae al zorro. Copas frena un segundo, y con figura lo deja clavado medio segundo. Oros le baja a Eledar la mitad del daño que hace. Espadas empuja más lejos, y con figura atraviesa a todos los que pilla. Bastos hace daño de calor y Copas de agua: contra Hooey pegan un 25 % más.",
@@ -131,17 +131,17 @@ if os.path.exists(ATLAS_PNG):
          "Es un truco de su ficha: el ataque se guía por un destello de intuición y hace daño radiante.",
          "Una estocada con la carta cargada de luz. Es su golpe más fuerte de pie y se carga manteniendo el botón.",
          "Saca una carta y la sostiene en alto con dos dedos mientras empieza a brillar. La echa atrás junto a la cabeza, enroscado, y se lanza a fondo con la carta por delante, de perfil y con la pierna de atrás estirada. Después se yergue y la hace girar entre los dedos.",
-         ["Golpe certero: saca", "Golpe certero: carga", "Golpe certero", "Golpe certero: remate"]),
+         ["Golpe certero: saca", "Golpe certero: carga", "Golpe certero", "Golpe certero: sigue"]),
         ("Lanzar carta", "↓↘→ + Ligero · la animación de referencia",
          "Es la Carta azul de las notas de su ficha: un ataque asegurado a 60 pies.",
          "Lanza la carta de arriba, recta y rápida, con el efecto de su palo. Hace 5 de daño (7 con figura).",
-         "La saca del mazo de cara al público y la enseña junto al hombro, entre dos dedos. Se enrosca con el pecho de frente y la muñeca armada. Suelta el brazo entero de un latigazo y la carta sale con la estela de su palo. Remata vuelto hacia el público, con la mano en alto, un guiño y la sonrisa ancha.",
-         ["1. Saca", "2. Arma", "3. Lanza", "4. Remate"]),
+         "La saca del mazo de cara al público y la alza junto a la cara: enseña el anverso con su palo mientras un destello recorre la esquina, con la barbilla alta, la ceja alzada y media sonrisa. Luego la gira para esconderla y se enrosca con el pecho de frente y la muñeca armada. Suelta el brazo entero de un latigazo y la carta sale con la estela de su palo. Remata vuelto hacia el público, con la mano en alto, un guiño y la sonrisa ancha.",
+         ["1b. Enseña la carta", "2. Arma", "3. Lanza", "4. Remate"]),
         ("Carta roja", "←↙↓↘→ + Ligero",
          "Es la Carta roja de las notas de su ficha: elige un punto a 18 metros y estalla en un radio de 9 pies con daño de fuerza.",
          "Lanza la carta en arco por lo bajo. Cae a media distancia, late un momento en el suelo y estalla en un círculo (9 de daño, más con figura). Solo una a la vez. Sirve para preparar el terreno.",
          "Echa la mano atrás y abajo con la carta, mirando el sitio donde va a caer. La suelta por lo bajo con un movimiento amplio. En el suelo la carta queda tumbada, latiendo en rojo cada vez más deprisa, y estalla.",
-         ["Carta roja: arma", "Carta roja", "Guardia"]),
+         ["Carta roja: arma", "Carta roja", "Carta roja: la mira caer"]),
         ("Zorro de los destinos y Fuego fatuo", "Al gastar Bastos · ←↙↓↘→ + Ligero con el zorro",
          "Vienen de su subclase, la Afinidad de Bastos: el zorro de los destinos aparece a nivel 1 y el Fuego fatuo a nivel 6.",
          "Al gastar una carta de Bastos aparece un zorro espectral a su lado, y solo puede haber uno. El siguiente golpe que reciba hace la mitad de daño y el zorro se va. Con el zorro, la media luna saca el Fuego fatuo en lugar de la Carta roja: el zorro corre hacia el rival y estalla en llamas. Hace 4 de daño más 2 por cada carta de Bastos que tenga en la mano, y no gasta carta.",
@@ -176,12 +176,12 @@ if os.path.exists(ATLAS_PNG):
          "Con Fuerza 12 no levanta a nadie con facilidad, así que empuja, gira y usa las cartas.",
          "Lanzar adelante, atrás, arriba y abajo, y un corte con una carta mientras sujeta.",
          "Le sujeta por el cuello de la ropa con el mazo listo en la otra mano y le da un corte rápido con una carta sin soltarle. Le empuja de un golpe de palma, gira con él y le suelta atrás con el abrigo abierto, se agacha bajo él para lanzarlo hacia arriba o le estampa contra el suelo.",
-         ["Sujeta", "Agarrado: corte", "Lanzar adelante", "Lanzar atrás"]),
+         ["Agarre: falla", "Sujeta", "Agarrado: corte", "Lanzar adelante"]),
         ("Afortunado", "Burla · tres veces por vida",
          "Es el rasgo Afortunado de su ficha, con 3 puntos de suerte. También su carta de Triunfos, que mira las de arriba y elige.",
          "Manda la carta de arriba al fondo de la mano, para que suba la siguiente. Puede hacerlo tres veces por vida. Mientras tanto está un segundo quieto y vulnerable.",
          "Hace rodar la carta por encima de los nudillos sin mirarla, primero de plano y luego de canto. Al final la mete al fondo del mazo y guiña un ojo con la sonrisa ancha.",
-         ["Afortunado", "Afortunado B", "Afortunado: guiño"]),
+         ["Afortunado", "Afortunado: la mira", "Afortunado: al fondo", "Afortunado: guiño"]),
         ("La Estrella", "Definitiva: ↓↘→ + Medio + Fuerte con la barra llena",
          "Le guía La Estrella. Sale también de la Gran cartomancia de su clase, que roba una carta de los Arcanos Mayores.",
          "Una estrella cae sobre cada rival, esté donde esté (14 de daño). Después rehace la mano con cinco figuras. Es invulnerable mientras saca el arcano.",
@@ -205,8 +205,8 @@ if os.path.exists(ATLAS_PNG):
         ("Entrada, victoria y derrota", "Momentos de la partida",
          "Es un tarotista que actúa para el público.",
          "Solo aspecto.",
-         "Entra lanzando cartas al aire, que vuelven solas al mazo, y hace una reverencia de mago con el mazo contra el pecho. Al ganar alza el abanico, sonríe y guiña un ojo. Al perder se sienta en el suelo entre las cartas esparcidas y mira una con cara de no creérselo.",
-         ["Entrada: reparte", "Entrada: reverencia", "Victoria", "Derrota"]),
+         "Entra repartiendo cartas al público con un barrido del brazo, que vuelven solas al mazo. Hace una reverencia de mago que baja, florea la mano en el aire y sube, y mira la carta de arriba antes de ponerse en guardia. Al ganar alza el abanico y sonríe, cambia el peso haciéndolo girar y termina con una pequeña reverencia. Al perder se queda sentado entre las cartas esparcidas, derrumbado, y suspira mirando una sin creérselo.",
+         ["Entrada: reparte", "Entrada: floritura", "Victoria", "Derrota"]),
     ]
     TH_W = 300; ALTO_B = 322; F_SYM = fuente("seguisym.ttf", 22)
     p, d = pagina_nueva("Sus habilidades: por qué las tiene, qué hacen y cómo las hace", "De dónde sale cada una (su ficha, su raza, su clase, su historia), qué hace en la partida y con qué y cómo la hace. Las poses son dibujos del juego.")

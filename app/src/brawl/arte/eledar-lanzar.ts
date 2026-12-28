@@ -7,8 +7,8 @@
    brazo cercano (y su carta). */
 import { lerp, q } from "./torvrena-fuerte.ts";
 import type { Concepto, V } from "./torvrena-fuerte.ts";
-import { ik } from "./pixel.ts";
-import { brazoEledar, cabezaEledar, cartaEledar, destellos, estelaCarta, faldonAtras, faldonDelante, piernaEledar, torsoEledar } from "./eledar-piezas.ts";
+import { ik, rect } from "./pixel.ts";
+import { brazoEledar, cabezaEledar, cartaAnverso, cartaEledar, destellos, estelaCarta, faldonAtras, faldonDelante, piernaEledar, torsoEledar } from "./eledar-piezas.ts";
 import type { CaraEledar, ManoEledar, Palo } from "./eledar-piezas.ts";
 
 const gr = (x: number) => (x * Math.PI) / 180;
@@ -98,7 +98,7 @@ export const SACA: PoseE = {
   nombre: "1. Saca",
   texto: "De tres cuartos, de cara al público, con el mazo pegado al pecho en la mano lejana, saca una carta con la cercana y la enseña junto al hombro, entre dos dedos, con un giro de muñeca. El truco empieza. Silueta alta y estrecha.",
   C: [0, -27], W: [0, -37.5], N: [1, -47.5], cab: [2, -56], inc: 0, vista: 0.85,
-  cara: { boca: "seria" },
+  cara: { boca: "picara", ceja: "alzada" },
   bL: { h: [6, -46], c: [8, -40], m: [3, -39], tipo: "mazo", ang: -80 },
   bD: { h: [-5, -46], c: [3, -40], m: [12, -45], tipo: "carta", ang: -95 },
   // las rodillas algo dobladas y el peso en la pierna de atrás, la de delante un poco abierta
@@ -114,7 +114,7 @@ export const ARMA: PoseE = {
   nombre: "2. Arma",
   texto: "Se enrosca con el pecho de frente: cruza el brazo de lanzar por delante del cuerpo con la muñeca armada y la carta hacia atrás, por fuera del hombro de atrás. El peso cae en la pierna de atrás, la de delante solo apoya la punta y el mazo queda recogido contra el pecho. Silueta compacta y enroscada.",
   C: [-2, -27], W: [-3, -37], N: [-4, -47], cab: [-3, -55.5], inc: -4, vista: 1,
-  cara: { boca: "seria" },
+  cara: { boca: "picara" },
   bL: { h: [2, -45], c: [4, -39], m: [-1, -40], tipo: "mazo", ang: -70 },
   bD: { h: [-10, -45], c: [-2, -41], m: [-13, -48], tipo: "carta", ang: 200 },
   pL: pz([1, -27], [8, -3], [12, 0]), pD: pz([-5, -27], [-9, -1], [-4, 0]),
@@ -128,7 +128,7 @@ export const LANZA: PoseE = {
   nombre: "3. Lanza",
   texto: "Latigazo: el brazo se suelta entero, la muñeca rompe y la carta sale con la estela de su palo. El cuerpo, casi de perfil, se vuelca detrás del brazo, con la pierna de atrás estirada y los faldones al viento; el mazo se va atrás, de contrapeso. Silueta larga hacia delante.",
   C: [2, -25], W: [5, -35], N: [8, -45], cab: [11, -54], inc: 6, vista: 0.3,
-  cara: { boca: "seria" },
+  cara: { boca: "picara", ceja: "fruncida" },
   bL: { h: [9, -44], c: [2, -40], m: [-4, -36], tipo: "mazo", ang: -120 },
   bD: { h: [6, -44], c: [16, -46], m: [26, -47], tipo: "abierta" },
   // la pierna de atrás casi estirada, en diagonal, y las dos rodillas hacia delante (con la de atrás doblada hacia
@@ -158,6 +158,17 @@ export const REMATE: PoseE = {
 
 /* La guardia: de tres cuartos, el mazo pegado al pecho y la otra mano suelta junto a la cadera, sonriendo. De ella sale
    el golpe y a ella vuelve */
+/* 1b. Enseña: la carta en alto junto a la cara, de frente al público, la barbilla alta y la ceja alzada */
+export const ENSENA: PoseE = {
+  nombre: "1b. Enseña la carta",
+  texto: "Alza la carta junto a la cara, de frente al público, y enseña el anverso con su palo, con la barbilla alta, la ceja alzada y media sonrisa. Un destello recorre la esquina de la carta.",
+  C: [0, -27], W: [0, -37.5], N: [1, -48], cab: [2, -56.5], inc: -6, vista: 0.95,
+  cara: { boca: "picara", ceja: "alzada" },
+  bL: { h: [6, -46], c: [8, -40], m: [3, -39], tipo: "mazo", ang: -80 },
+  bD: { h: [-5, -46], c: [4, -49], m: [11, -54], tipo: "carta", ang: -90 },
+  pL: pz([3, -27], [7, -1], [12, 0]), pD: pz([-3, -27], [-5, -1], [0, 0]),
+  bLDelante: true,
+};
 export const GUARDIA: PoseE = {
   nombre: "Guardia",
   texto: "De tres cuartos, con el mazo pegado al pecho y la otra mano suelta junto a la cadera.",
@@ -189,11 +200,19 @@ export function fotogramaLanzar(t: number, palo: Palo = "bastos", enJuego = fals
   if (t <= 0) return { pose: con(GUARDIA), fase: "guardia" };
   if (t <= 1) return { pose: con(mezclaE(GUARDIA, SACA, 0.4, "Saca (paso)")), fase: "saca" };
   if (t <= 2) return { pose: con(mezclaE(GUARDIA, SACA, 0.8, "Saca (paso)")), fase: "saca" };
-  if (t <= 8) {
-    // la carta gira entre los dedos: cambia de ángulo cada dos fotogramas
-    const ang = [-95, -78, -95, -112][(t >> 1) & 3];
-    return { pose: con({ ...SACA, bD: { ...SACA.bD, ang } }), fase: "saca", efectos: (g, m) => destellos(g, [m.mano[0], m.mano[1] - 6], palo) };
+  // la carta, protagonista (28-dic-2026, evaluación y el usuario): la alza junto a la cara, de frente al público, y enseña
+  // el anverso con su palo; un destello recorre la esquina. Luego la gira para esconderla y se arma (sin cambiar cuándo sale)
+  if (t <= 3) return { pose: con(mezclaE(SACA, ENSENA, 0.55, "Enseña (paso)")), fase: "saca", efectos: (g, m) => destellos(g, [m.mano[0], m.mano[1] - 6], palo) };
+  if (t <= 7) {
+    const k = t - 4;
+    return { pose: con(desplaza(ENSENA, 0, k >= 2 ? -1 : 0)), fase: "saca", efectos: (g, m) => {
+      const c: V = [m.mano[0] + 1, m.mano[1] - 7];
+      cartaAnverso(g, c, palo, 1);
+      const e: V = [[c[0] - 4, c[1] - 5], [c[0] + 4, c[1] - 5], [c[0] + 4, c[1] + 5], [c[0] - 4, c[1] + 5]][k] as V;
+      rect(g, e[0] - 2, e[1], 5, 1, "#ffffff"); rect(g, e[0], e[1] - 2, 1, 5, "#ffffff");
+    } };
   }
+  if (t <= 8) return { pose: con({ ...mezclaE(ENSENA, SACA, 0.6, "Saca"), bD: { ...SACA.bD, ang: -78 } }), fase: "saca", efectos: (g, m) => destellos(g, [m.mano[0], m.mano[1] - 6], palo) };
   if (t <= 9) return { pose: con(mezclaE(SACA, ARMA, 0.4, "Arma (paso)")), fase: "arma" };
   if (t <= 10) return { pose: con(mezclaE(SACA, ARMA, 0.8, "Arma (paso)")), fase: "arma" };
   if (t <= 13) return { pose: con(desplaza(ARMA, -(t - 11), 0)), fase: "arma" };            // se enrosca como un muelle

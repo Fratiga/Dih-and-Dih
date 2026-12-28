@@ -37,8 +37,11 @@ export const COLOR_PALO: Record<Palo, string> = { bastos: "#ff8a3d", copas: "#8f
    vista, salía deforme (24-dic-2026, el usuario: «se ve re deforme»): ancha y plana, con los ojos pegados sobre un perfil.
    piv: centro de la cara. inc: inclinación (radianes, + mira abajo). vista: 0 de perfil, 1 de tres cuartos. */
 export interface CaraEledar {
-  boca?: "sonrisa" | "abierta" | "seria";   // seria: la de siempre (25-dic-2026, el usuario); la sonrisa ancha, solo para lucirse
+  // seria: la del reposo (25-dic-2026, el usuario); la sonrisa ancha, para lucirse. Pícara: la boca cerrada con una
+  // comisura arriba, de quien tiene un as en la manga. «o»: sorpresa o esfuerzo (28-dic-2026: «cara de póker en todas»)
+  boca?: "sonrisa" | "abierta" | "seria" | "picara" | "o";
   ojo?: "abierto" | "guino" | "cerrado";
+  ceja?: "normal" | "alzada" | "fruncida";   // alzada: la de delante bien arriba, chulesca; fruncida: concentrado o dolido
 }
 /* El pelo, fila a fila: [y, tramos [x desde, x hasta, color]], con o el pelo, s su sombra y l su luz. Coordenadas desde
    el centro de la cara, mirando a la derecha. Copiado de la silueta de las referencias del usuario reducidas al tamaño
@@ -103,6 +106,8 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
   const boca = (x: number) => {
     if (cara.boca === "abierta") { R(x, 4, 5, 3, ELE.boca); R(x, 4, 5, 1, ELE.dientes); return; }
     if (cara.boca === "seria") { R(x + 1, 5, 3, 1, ELE.pielSS); return; }
+    if (cara.boca === "picara") { R(x, 5, 4, 1, ELE.pielSS); R(x + 4, 4, 1, 1, ELE.pielSS); R(x + 5, 3, 1, 1, ELE.pielS); return; }
+    if (cara.boca === "o") { R(x + 1, 4, 2, 2, ELE.boca); return; }
     R(x - 1, 3, 1, 1, ELE.boca); R(x + 5, 3, 1, 1, ELE.boca);    // las comisuras, hacia arriba
     R(x, 4, 5, 2, ELE.boca); R(x, 4, 5, 1, ELE.dientes); R(x + 3, 5, 1, 1, ELE.dientes);
   };
@@ -114,7 +119,10 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
     R(4, 2, 2, 1, ELE.pielS);                                    // la sombra bajo la nariz
     R(-3, 2, 1, 1, ELE.pielL);
     ojoAbierto(-2, 0); ojoAbierto(3, 1);
-    R(-3, -4, 3, 1, ELE.pelo); R(3, -4, 3, 1, ELE.pelo); R(5, -5, 1, 1, ELE.pelo);   // cejas, la de delante levantada
+    // cejas: la de delante levantada; alzada, más arriba y arqueada; fruncida, bajas y hacia el centro
+    if (cara.ceja === "alzada") { R(-3, -4, 3, 1, ELE.pelo); R(3, -5, 2, 1, ELE.pelo); R(5, -6, 1, 1, ELE.pelo); }
+    else if (cara.ceja === "fruncida") { R(-3, -4, 2, 1, ELE.pelo); R(-1, -3, 1, 1, ELE.pelo); R(3, -3, 1, 1, ELE.pelo); R(4, -4, 2, 1, ELE.pelo); }
+    else { R(-3, -4, 3, 1, ELE.pelo); R(3, -4, 3, 1, ELE.pelo); R(5, -5, 1, 1, ELE.pelo); }
     boca(0);
     // el pelo, de las referencias del usuario (24-dic-2026): ondulado y con volumen, el mechón grande que sale de la raya,
     // cruza la frente y se curva en gancho por delante, un mechón sobre la sien y la nuca corta con puntas
@@ -129,7 +137,9 @@ export function cabezaEledar(g: CanvasRenderingContext2D, piv: V, inc: number, c
     R(-2, -3, 1, 8, ELE.pielS); R(1, 6, 1, 1, ELE.pielS);
     R(6, 2, 1, 1, ELE.pielS);
     ojoAbierto(3, 0);
-    R(2, -4, 3, 1, ELE.pelo);
+    if (cara.ceja === "alzada") { R(2, -5, 2, 1, ELE.pelo); R(4, -6, 1, 1, ELE.pelo); }
+    else if (cara.ceja === "fruncida") { R(2, -4, 2, 1, ELE.pelo); R(4, -3, 1, 1, ELE.pelo); }
+    else R(2, -4, 3, 1, ELE.pelo);
     boca(3);
     pelo(PELO_PERFIL);
     poligono(h, [[X - 3, Y - 2], [X - 3, Y + 2], [X - 6, Y + 1], [X - 12, Y - 7], [X - 7, Y - 3]], ELE.piel);
@@ -298,6 +308,16 @@ export function cartaEledar(g: CanvasRenderingContext2D, c: V, ang: number, palo
   poligono(g, [K(-3.2, -2), K(3.2, -2), K(3.2, 2), K(-3.2, 2)], ELE.cartaM);
   poligono(g, [K(-2.4, -1.2), K(2.4, -1.2), K(2.4, 1.2), K(-2.4, 1.2)], ELE.carta);
   if (palo) { const s = K(0, 0); rect(g, Math.round(s[0]), Math.round(s[1]), 1, 1, COLOR_PALO[palo]); }
+}
+/* El anverso de una carta, enseñada al público: blanca, con el filete azul y el palo grande en el centro */
+export function cartaAnverso(g: CanvasRenderingContext2D, c: V, palo: Palo, brillo = 1): void {
+  const x = Math.round(c[0]), y = Math.round(c[1]);
+  if (brillo > 0) { g.save(); g.globalAlpha = 0.3 * brillo; rect(g, x - 5, y - 6, 11, 13, COLOR_PALO[palo]); g.restore(); }
+  rect(g, x - 4, y - 5, 9, 11, ELE.abrigoS);
+  rect(g, x - 3, y - 4, 7, 9, ELE.cartaM);
+  rect(g, x - 2, y - 3, 5, 7, "#ffffff");
+  rect(g, x - 1, y - 1, 3, 3, COLOR_PALO[palo]); rect(g, x, y - 2, 1, 5, COLOR_PALO[palo]);
+  rect(g, x - 2, y - 3, 1, 1, COLOR_PALO[palo]); rect(g, x + 2, y + 3, 1, 1, COLOR_PALO[palo]);
 }
 /* La estela de una carta lanzada: tres rayas del color de su palo que se apagan hacia atrás */
 export function estelaCarta(g: CanvasRenderingContext2D, desde: V, hasta: V, palo: Palo): void {

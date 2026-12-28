@@ -149,5 +149,53 @@ distancia que recorre»):
   y gira una vez hasta quedar con las piernas arriba, antes alternaba cada 5), el indefenso (14, antes 6) y la guardia
   (ya no tiembla un píxel cada 4 fotogramas).
 
+## 5. Correcciones de la primera evaluación (28-dic-2026)
+
+La evaluación del PDF pedía más actuación del cuerpo, transiciones con inercia y variedad entre ataques.
+
+- **Transiciones** (`enSecuencia`, con la clave del golpe en `IMPACTO`): hasta el golpe, cada pose se sostiene
+  tensándose un poco hacia la siguiente y salta a ella; desde el golpe, la pose aguanta unos fotogramas y el cuerpo
+  sigue con inercia, frenando, hasta la guardia. Antes se quedaba quieto y volvía a la guardia de golpe.
+- **Reposo:** barajar es una acción con las manos (junta, corta, deja caer las cartas de canto alternando las mitades,
+  hace el puente y cuadra el mazo con dos golpecitos) y mirar la carta tiene pausa, un leve asentir y una reacción
+  (barbilla alta y guiño).
+- **Aéreos:** el ligero se queda corto (80 % del recorrido) y el fuerte se compromete más (125 %); al terminar no se
+  quedan en la cumbre, pasan a la pose del salto según cómo cae. Al conectar, el cuerpo se adelanta un píxel.
+- **Golpes:** el Golpe certero tiene seguimiento (la estocada termina volcada hacia delante antes del lucimiento); el
+  antiaéreo baja los talones y los brazos en vez de usar una pose de salto; el agarre fallido se pasa de largo.
+- **Especiales:** la niebla del Paso brumoso se junta donde va a salir y luego recupera el equilibrio; las cartas del
+  Mulligan vuelan de una mano a la otra; la escarcha se junta en los dedos antes del rayo; la llama de Crear fogata
+  crece en la palma y cae al sitio de la hoguera; Afortunado tiene manipulación, espera, carta al fondo y guiño; tras la
+  Carta roja mira dónde cae.
+- **Desplazamiento:** al andar, los hombros giran a contrapeso y el mazo bota con el paso; al correr, el mazo también
+  bracea; el giro y la esquiva aérea tienen entrada y salida.
+- Lanzar carta no se ha tocado: es la secuencia de referencia que aprobó el usuario.
+
+Después, dos peticiones del usuario (28-dic-2026):
+- **«Tiene la cara muy de póker en todas las animaciones»:** caras nuevas en las piezas (media sonrisa pícara con una
+  comisura arriba, boca en «o», ceja alzada y ceja fruncida) y una cara para cada pose (`CARAS` en el repertorio). La
+  guardia sigue seria; al prepararse y en los trucos, pícaro y chulesco; al golpear con esfuerzo, el ceño fruncido o la
+  boca abierta; al lucirse, la sonrisa ancha o un guiño; al recibir, sorpresa y dolor.
+- **Más protagonismo para la carta en Lanzar carta:** entre los fotogramas 3 y 8 la alza junto a la cara («1b. Enseña la
+  carta») y enseña el anverso con su palo al público, con un destello que recorre la esquina. La carta sigue saliendo en
+  el fotograma 14.
+
+Segunda parte de la evaluación (reacciones, estados y momentos; 28-dic-2026):
+- **Aterrizajes** según el último aéreo (`ATERRIZAJES`, se apunta en `anotarEstadoE`): adelante sigue proyectándose,
+  atrás da un paso atrás para no caerse, desde arriba llega casi recto bajando los brazos y desde abajo cae a plomo con
+  la mano en el suelo. Después se funde poco a poco con el agachado, sin quedarse quieto.
+- **Cubrirse** con el cuerpo (rodillas dobladas, pies abiertos, hombros cerrados) y, al encajar, el tronco cede y el pie
+  de atrás aguanta. **Guardia rota:** primero revienta el escudo (brazos despedidos, cartas volando) y luego el mareo.
+- **Tumbado** con vida: rebota al caer, se asienta, respira y alza la cabeza para buscar una carta. **Levantarse** funde
+  cada fase con la siguiente.
+- **Agarrado:** tiran de él (el tronco se va hacia delante, el pie resbala) y él tira hacia atrás afirmando el pie.
+  **Rebote:** el choque le dobla hacia atrás desde la cintura antes de trastabillar.
+- **Indefenso:** brazos arriba por la caída, la cabeza colgando y las piernas desparejas, con los ojos cerrados; ya no
+  parece una pose de espectáculo.
+- **Paso brumoso:** la niebla se le deshace encima al salir y recupera el equilibrio con los brazos antes del aire.
+- **Entrada:** reparte cartas al público con un barrido del brazo (dos veces), la reverencia baja, florea la mano y
+  sube, y mira la carta de arriba antes de la guardia. **Victoria:** abre el abanico, cambia el peso girándolo y termina
+  con una pequeña reverencia. **Derrota:** derrumbado, con los hombros caídos, y suspira.
+
 Pendiente de tu evaluación con el PDF.
 
