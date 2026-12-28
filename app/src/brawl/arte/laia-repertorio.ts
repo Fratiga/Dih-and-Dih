@@ -6,7 +6,7 @@
    Coordenadas en píxeles desde los pies, mirando a la derecha. D: brazo y pierna cercanos; L: lejanos (la daga).
    Medidas: cadera a 25 px del suelo, cuello a 45, cabeza a 51; muslo 13,5 y pierna 13; brazo y antebrazo 9. */
 import type { Golpe, IdGolpe, Luchador } from "../sim/tipos.ts";
-import { tiempoDibujo } from "../datos/ritmo.ts";
+import { GOLPES_LENTOS, RITMO_LENTO } from "../datos/ritmo.ts";
 import { ik } from "./pixel.ts";
 import { arco, polvo, q, rayas } from "./torvrena-fuerte.ts";
 import type { Concepto, V } from "./torvrena-fuerte.ts";
@@ -73,28 +73,28 @@ function ciclo(claves: [number, PoseL][], periodo: number, t: number): PoseL {
   return x === fin - 1 && A !== B ? mezclaL(A, B, 0.5) : A;
 }
 type Clave = [number, PoseL];
-/* Antes de cada clave, dibujos de paso hacia ella. Hacia un golpe (una pose con efectos: la estela o las rayas), dos y
-   muy cerca del destino, para que salga seco. Hacia lo demás (recuperar, preparar, envainar), hasta cuatro con
-   aceleración y frenada, para que no salte (27-dic-2026, el usuario: «que no haya tanto salto entre fotogramas») */
+/* Entre dos claves el cuerpo no se queda quieto para luego saltar: el camino se reparte por todo el hueco, con una curva
+   que empieza y acaba despacio en los huecos largos (28-dic-2026, comparado con Darian: sus golpes y aéreos pasaban la
+   mitad de los fotogramas congelados y luego saltaban). Lo suyo se conserva: después de un golpe (una pose con efectos:
+   la estela, las rayas) la pose para en seco y aguanta el primer tercio del hueco, con su estela, y luego recupera sin
+   saltos */
+const suaveK = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const PARA_EN_SECO = 0.35;
 function enSecuencia(claves: Clave[], t: number): PoseL {
   let i = 0;
   for (let k = 0; k < claves.length; k++) if (t >= claves[k][0]) i = k;
   const [a, A] = claves[i];
   if (i + 1 < claves.length) {
-    const [b, B] = claves[i + 1];
-    const hueco = b - a, falta = b - t;
-    if (B.efectos) {
-      if (hueco >= 6 && falta === 2) return mezclaL(A, B, 0.35);
-      if (hueco >= 3 && falta === 1) return mezclaL(A, B, 0.7);
-    } else {
-      // después de un golpe, el golpe aguanta (se lee, con su estela) y solo al final recupera; si no, hasta cuatro de paso
-      const n = A.efectos ? Math.min(2, hueco - 3) : Math.min(4, hueco - 1);
-      if (n > 0 && falta <= n) {
-        const x = (n - falta + 1) / (n + 1), suave = x * x * (3 - 2 * x);
-        const p = mezclaL(A, B, suave);
-        return A.efectos && suave < 0.4 ? { ...p, efectos: A.efectos } : p;
-      }
+    if (claves[i + 1][1] === A) return A;
+    const [b, B] = claves[i + 1], u = (t - a) / (b - a);
+    if (A.efectos) {
+      if (u < PARA_EN_SECO) return A;
+      const v = (u - PARA_EN_SECO) / (1 - PARA_EN_SECO), p = mezclaL(A, B, suaveK(v));
+      return v < 0.25 ? { ...p, efectos: A.efectos } : p;
     }
+    const w = Math.max(0, Math.min(1, (b - a - 4) / 8)), k = u + (suaveK(u) - u) * w;
+    if (k <= 0.01) return A;
+    return mezclaL(A, B, k);
   }
   return A;
 }
@@ -149,7 +149,10 @@ function reposo(t: number): PoseL {
   }
   // el pelo y el abrigo se mecen solos, despacio y a destiempo
   const mel = p.melena ?? [0, 0], abr = p.abrigo ?? [0, 0];
-  p = { ...p, melena: [mel[0] + Math.round(Math.sin(t / 37) * 1.2), mel[1]], abrigo: [abr[0] + Math.round(Math.sin(t / 53 + 1) * 1.1), abr[1]] };
+  p = { ...p, melena: [mel[0] + Math.round(Math.sin(t / 29) * 1.6), mel[1] + Math.round(Math.sin(t / 41 + 2) * 0.8)], abrigo: [abr[0] + Math.round(Math.sin(t / 43 + 1) * 1.6), abr[1]] };
+  // su tic de ladrón: sin mirarla, hace girar unos grados la daga escondida entre los dedos, muy despacio (no en el filo,
+  // que ya la tiene en alto)
+  if (!filo) p = { ...p, bL: { ...p.bL, ang: (p.bL.ang ?? 0) + Math.round(Math.sin(t / 15) * 9), m: [p.bL.m[0], p.bL.m[1] + Math.round(Math.sin(t / 31))] } };
   // parpadea cada tanto (no en el gesto del filo, que mira con los ojos abiertos)
   if (!filo && t % 173 < 4) p = { ...p, cara: { ...p.cara, ojo: "cerrado" } };
   // respira: los hombros y el pecho suben dos píxeles; la cabeza, uno
@@ -551,6 +554,7 @@ const RUEDA = P("Rueda", "Rueda por el suelo hecho un ovillo, envuelto en el abr
   C: [0, -14], W: [1, -20], N: [2, -27], cab: [4, -31], inc: 30, bD: Bz([3, -26], [7, -18]), bL: Dg([1, -26], [5, -16], -90),
   pD: pz([1, -14], [7, -6], [2, -2]), pL: pz([-1, -14], [5, -5], [0, -1], -1), abrigo: [2, -2], melena: [2, -2],
 });
+const rueda = (t: number): PoseL => ({ ...RUEDA, melena: [Math.round(Math.cos(t * 0.35) * 4), Math.round(Math.sin(t * 0.35) * 4)], abrigo: [Math.round(Math.cos(t * 0.35 + 1) * 3), Math.round(Math.sin(t * 0.35 + 1) * 2)] });
 const GOLPEADO = P("Golpeado", "El golpe lo echa atrás: la cabeza se le va, el pelo por delante de la cara.", {
   C: [-2, -25], W: [-4, -34], N: [-7, -44], cab: [-7, -50], inc: -18, cara: { ojo: "cerrado", boca: "dientes" },
   bL: Dg([-6, -42], [0, -36], -90), bD: Bz([-5, -42], [4, -45], "abierta"),
@@ -739,7 +743,11 @@ function golpeRecibido(l: Luchador): { atras: boolean; leve: boolean } {
   return { atras: (empujes.get(l) ?? -1) > 0, leve: l.aturdido < 16 };
 }
 /* La pose libre del salto según la velocidad vertical */
-const poseAire = (vy: number): PoseL => (vy < -2.2 ? SUBE : vy < -0.9 ? ma(SUBE, CUMBRE) : vy <= 0.9 ? CUMBRE : vy <= 2.2 ? ma(CUMBRE, CAE) : CAE);
+/* (28-dic-2026) continua con la velocidad: de subir a la cumbre y de la cumbre a caer, en vez de tres escalones */
+const poseAire = (vy: number): PoseL => {
+  const k = Math.round(Math.max(0, Math.min(1, Math.abs(vy) / 3)) * 8) / 8;
+  return k === 0 ? CUMBRE : mezclaL(CUMBRE, vy < 0 ? SUBE : CAE, k, vy < 0 ? "Sube" : "Cae");
+};
 
 /* ---------- Qué dibujo toca ---------- */
 export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: number) => number): DibujoL | null {
@@ -767,8 +775,10 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     }
     // aéreos de Ligero y Fuerte: los suyos propios; si faltara alguno, el de Medio a su tiempo
     const aereo = /^aire_(\w+?)_(l|f)$/.exec(id);
-    let claves = GOLPES[id as IdGolpe], tt = tiempoDibujo(l.golpe, t);
-    if (!claves && aereo && AEREOS.has(aereo[1])) { claves = GOLPES[`aire_${aereo[1]}` as IdGolpe]; tt = Math.floor(t / (aereo[2] === "l" ? 0.75 : 1.35)); }
+    // el tiempo del dibujo con decimales: los golpes a su ritmo lento (datos/ritmo.ts) redondeado hacia abajo repetían un
+    // fotograma de cada tres (28-dic-2026); así cada fotograma avanza un poco
+    let claves = GOLPES[id as IdGolpe], tt = l.golpe && GOLPES_LENTOS.has(l.golpe) ? t / RITMO_LENTO : t;
+    if (!claves && aereo && AEREOS.has(aereo[1])) { claves = GOLPES[`aire_${aereo[1]}` as IdGolpe]; tt = t / (aereo[2] === "l" ? 0.75 : 1.35); }
     else if (copia) tt = t;
     if (!claves) return F(GUARDIA);
     let pose = enSecuencia(claves, tt);
@@ -776,6 +786,10 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     if (tt < 3 && !copia) pose = mezclaL(l.suelo >= 0 ? GUARDIA : poseAire(vy), pose, (tt + 1) / 3.5, pose.nombre);
     // el giro aéreo da una vuelta entera mientras corta
     if (id === "aire_neutro" && tt >= 6 && tt < 13) return F(pose, pose.efectos, ((tt - 6) / 7) * Math.PI * 2);
+    // acabadas sus claves, un aéreo no se queda clavado en la última: pasa poco a poco a la pose de vuelo que toca por cómo
+    // sube o cae (si no, quedaban 15-20 fotogramas idénticos hasta aterrizar)
+    const ultima = claves[claves.length - 1][0];
+    if (l.suelo < 0 && tt > ultima) return F(mezclaL(pose, poseAire(vy), Math.min(1, Math.round(((tt - ultima) / 8) * 8) / 8), pose.nombre));
     return F(pose);
   }
   switch (l.estado) {
@@ -815,8 +829,10 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     case "agarrando": return F(SUJETA);
     case "guardia": return F(l.aturdido > 0 ? CUBRE_GOLPE : tronco(CUBRE, (l.t >> 2) & 1 ? 1 : 0, 0));
     case "guardiaRota": return F(Math.floor(l.t / 14) % 2 ? ROTA_B : ROTA_A);
-    case "esquiva": return F(AGAZAPA);
-    case "rodar": return F(RUEDA, undefined, (Math.sign(l.vx) === l.dir || l.vx === 0 ? 1 : -1) * (Math.min(l.t, 18) / 18) * Math.PI * 2);
+    // se agacha de golpe y vuelve, con la melena que sigue al cuerpo (no una pose quieta)
+    case "esquiva": return F(l.t < 3 ? mezclaL(GUARDIA, AGAZAPA, (l.t + 1) / 3) : { ...AGAZAPA, melena: [Math.round(Math.sin(l.t * 0.6) * 2), 2 - Math.min(2, l.t >> 2)] });
+    // rueda: el sprite gira entero; dentro, la melena y el abrigo dan vueltas con retraso (no una pose fija que gira)
+    case "rodar": return F(rueda(l.t), undefined, (Math.sign(l.vx) === l.dir || l.vx === 0 ? 1 : -1) * (Math.min(l.t, 18) / 18) * Math.PI * 2);
     case "aturdido": {
       const { atras, leve } = golpeRecibido(l);
       // un golpe fuerte le hace perder la cara un instante: asoma su forma verdadera
@@ -827,7 +843,7 @@ export function dibujoLaia(l: Luchador, _golpe: Golpe | null, fase: (ciclo: numb
     }
     case "tumbado": return F(TUMBADO, undefined, 0, (empujes.get(l) ?? -1) > 0);
     case "levantar": return F(l.t < 4 ? SENTADO : l.t < 12 ? RODILLA : INCORPORA);
-    case "tech": return F(l.t < 8 ? RUEDA : INCORPORA, undefined, l.t < 8 ? (l.t / 8) * Math.PI * 2 : 0);
+    case "tech": return F(l.t < 8 ? rueda(l.t * 2) : mezclaL(RUEDA, INCORPORA, Math.min(1, (l.t - 7) / 4)), undefined, l.t < 8 ? (l.t / 8) * Math.PI * 2 : 0);
     case "rebote": return F(TRASTABILLA);
     case "agarrado": return F(ciclo([[0, AGARRADO_A], [8, AGARRADO_B], [16, AGARRADO_A], [22, AGARRADO_C], [30, AGARRADO_A]], 34, l.t));
     case "paralizado": return F(PARADO);

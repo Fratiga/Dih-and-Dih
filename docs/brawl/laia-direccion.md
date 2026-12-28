@@ -110,3 +110,37 @@ El usuario vio que no podía copiar a Darian: ni el agarre especial ni la burla 
 - **La lista vive en un solo sitio:** `FORMAS_LAIA` en `datos/personajes/laia.ts`. El kit la recibe de ahí, en vez de tener su propia copia.
 - **Una prueba lo vigila** (`tests/brawl-laia.test.ts`, 8c): falla si un personaje de `PERSONAJES` no está en la lista. También comprueba que el agarre especial da la forma y la burla imita a cada uno.
 - **Ojos:** Eledar, Darian y Ryn tienen el ojo entero negro con su forma.
+
+## Fluidez comparada con Darian (28-dic-2026)
+
+El usuario pidió comparar a Laia con Darian en cómo camina, la velocidad de la animación, la postura, la fluidez y lo naturales que se sienten, y subirla a ese nivel. Para medirlo se usa `tools/brawl-medir-movimiento.py` sobre grabaciones hechas con `BRAWL_SPRITE=1`, que guardan el sprite solo, sin fondo. La herramienta da, por estado y por golpe:
+- el cambio medio por fotograma;
+- los tirones;
+- los fotogramas congelados;
+- el cabeceo.
+
+| | Darian | Laia antes | Laia ahora |
+|---|---|---|---|
+| Andar: cambio por fotograma / cabeceo | 1,01 / 2 px | 0,21 / 0 px | 0,55 / 4 px |
+| Correr: cambio / cabeceo | 1,88 / 6 px | 0,57 / 1 px | 0,83 / 3 px |
+| Aéreos de Medio: congelados de 39 | 0-1 | ~22 | 11-15 |
+| Aéreos de Fuerte: congelados | 0 | 14-16 | 3-6 |
+| Golpes de suelo: tirones (Fuerte abajo) | 11 | 11 | 1 |
+
+Qué cambió:
+- **Reposo:**
+  - respira continuo;
+  - parpadea;
+  - el pelo y el abrigo se mecen;
+  - hace girar unos grados la daga escondida;
+  - los gestos entran y salen suaves.
+- **Andar:**
+  - se hunde en cada apoyo y el tronco empuja;
+  - la daga va y viene;
+  - el primer paso sale de la guardia, al parar el peso se asienta y hacia atrás tiene su propio ciclo.
+- **Correr:** con bote, y el puño y la melena ondean.
+- **Inercia:** la melena y el abrigo siguen al cuerpo con retraso, y al cambiar de estado se parte de la pose anterior (`conInercia`).
+- **Dibujos de paso entre claves (`enSecuencia`):** el camino se reparte por todo el hueco, con una curva suave, en lugar de quedarse quieto y saltar. Después de un golpe, la pose para en seco y aguanta el primer tercio con su estela; eso es lo suyo.
+- **Tiempo del dibujo con decimales:** los golpes a ritmo lento redondeaban y repetían un fotograma de cada tres.
+- **Aéreos:** acabadas sus claves, pasan poco a poco a la pose de vuelo según cómo sube o cae, y esa pose es continua en vez de tres escalones.
+- **Rueda, recuperación técnica y esquiva:** ya no son una pose quieta.

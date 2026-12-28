@@ -8,6 +8,7 @@ compara con la del fotograma anterior. Por estado (quieto, caminar, correr, gira
   - p95 y máximo: los saltos; un máximo muy por encima de la media es un tirón;
   - tirones: fotogramas con más de 3 veces la mediana del estado (y por encima de un mínimo);
   - congelados: fotogramas idénticos al anterior (el dibujo no cambia aunque el personaje se mueva);
+  - los golpes salen cada uno aparte («ataque:<golpe>»);
   - cabeceo: cuánto sube y baja lo más alto de la silueta (px; solo con los sprites de BRAWL_SPRITE=1).
 """
 import json, os, sys
@@ -38,17 +39,19 @@ def medir(carpeta):
             r = Image.new("RGB", im.size, (40, 40, 60)); r.paste(im, (0, 0), im)
         else:
             r = recorte(Image.open(os.path.join(carpeta, "f", f["archivo"])), e, L)
-        if prev is not None and prevE == e["estado"] and prev.size == r.size:
+        # los golpes, cada uno aparte (ataque:ligero, ataque:aire_neutro...)
+        clave = f"ataque:{e.get('golpe')}" if e["estado"] == "ataque" and e.get("golpe") else e["estado"]
+        if prev is not None and prevE == clave and prev.size == r.size:
             d = ImageStat.Stat(ImageChops.difference(r, prev).convert("L")).mean[0]
-            porestado.setdefault(e["estado"], []).append(d)
-        prev, prevE = r, e["estado"]
+            porestado.setdefault(clave, []).append(d)
+        prev, prevE = r, clave
     return porestado, alturas
 
 
 def resumen(nombre, medida):
     porestado, alturas = medida
     print(f"== {nombre}")
-    print(f"   {'estado':12} {'fot':>4} {'medio':>6} {'p95':>6} {'máx':>6} {'tirones':>7} {'congel.':>7}")
+    print(f"   {'estado':24} {'fot':>4} {'medio':>6} {'p95':>6} {'máx':>6} {'tirones':>7} {'congel.':>7}")
     for est, ds in sorted(porestado.items(), key=lambda kv: -len(kv[1])):
         if len(ds) < 8:
             continue
@@ -59,7 +62,7 @@ def resumen(nombre, medida):
         cong = sum(1 for d in ds if d < 0.05)
         al = alturas.get(est, [])
         cab = f"{max(al) - min(al):3d} px" if al else "  -"
-        print(f"   {est:12} {len(ds):4} {sum(ds)/len(ds):6.2f} {p95:6.2f} {max(ds):6.2f} {tir:7} {cong:7}   cabeceo {cab}")
+        print(f"   {est:24} {len(ds):4} {sum(ds)/len(ds):6.2f} {p95:6.2f} {max(ds):6.2f} {tir:7} {cong:7}   cabeceo {cab}")
 
 
 if __name__ == "__main__":
