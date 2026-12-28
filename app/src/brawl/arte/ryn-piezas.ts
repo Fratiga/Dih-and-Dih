@@ -97,7 +97,9 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
      puntas hacia atrás y la melena se alargaba como una sábana). Cada mechón se dobla un poco distinto (tira) */
   const giroPelo = Math.max(-0.9, Math.min(1.15, -vuelo[0] * 0.075 + Math.max(0, -vuelo[1]) * 0.04 - Math.max(0, vuelo[1]) * 0.03));
   // el arranque, detrás de la cabeza: une las raíces para que no queden huecos arriba
-  poligono(g, curvaSuave([H(-1, 10), H(-7, 9.4), H(-10.6, 6), H(-12.4, 0), H(-12, -5), H(-2, -6), H(2.5, -2), H(2.5, 3.5)], 3), RYN.peloS);
+  // (28-dic-2026, «redúcele un poco el volumen del pelo, sobre todo en la cabeza, pero no le toques las ondas»: la raíz
+  // y la coronilla, más ceñidas al cráneo; la melena, un pelín más fina)
+  poligono(g, curvaSuave([H(-1, 9), H(-6.2, 8.4), H(-9, 5.4), H(-10.4, 0), H(-10.2, -5), H(-2, -6), H(2, -2), H(2, 3.5)], 3), RYN.peloS);
   /* Ondas como en sus dibujos (28-dic-2026): dos eses y media a lo largo de la melena, casi en fase entre mechones para
      que se lean como ondas de todo el pelo; la melena se abre hacia abajo (abre) y el borde de fuera queda en lóbulos.
      Para que no parezcan algas (la misma onda en todos, como cintas): cada mechón con su amplitud y su largo de onda
@@ -117,7 +119,7 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
       const t = k / n;
       if (k > 0) {
         const phi = (giroPelo * tira + mece) * Math.pow(t, 1.3) + Math.sin(tiempoPelo * 0.4 + fase * 1.7 + t * 6) * viento * 0.07 * t;
-        pa += -Math.sin(phi) * ds + (abre * (2 * t - 1 / n)) / n;   // abre: la melena se abre hacia abajo
+        pa += -Math.sin(phi) * ds + (abre * 0.85 * (2 * t - 1 / n)) / n;   // abre: la melena se abre hacia abajo
         pb += -Math.cos(phi) * ds;
       }
       const f = t * kOnda - tiempoPelo * corre - fase * 0.55;
@@ -130,7 +132,7 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
     for (let k = 0; k <= n; k++) {
       const a = centro[Math.max(0, k - 1)], b = centro[Math.min(n, k + 1)];
       // anchos y solapados (una melena con volumen); se estrechan solo al final, en una punta redonda
-      const t = k / n, d = uni(res(b, a)), nn: V = [-d[1], d[0]], w = (ancho + 1.6) * (t < 0.7 ? 1 : 1 - ((t - 0.7) / 0.3) * 0.7) / 2;
+      const t = k / n, d = uni(res(b, a)), nn: V = [-d[1], d[0]], w = (ancho * 0.92 + 1.4) * (t < 0.7 ? 1 : 1 - ((t - 0.7) / 0.3) * 0.7) / 2;
       izq.push(sum(centro[k], por(nn, w))); der.push(sum(centro[k], por(nn, -w)));
     }
     poligono(g, curvaSuave([...izq, ...der.reverse()], 2), color);
@@ -235,14 +237,14 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   const vf: V = [Math.max(0, vp[0]), vp[1]];   // el mechón del otro lado nunca se mete en la cara
   // la coronilla: grande y redonda, con el flequillo que baja en picos hasta las cejas (la raya, del lado de allá)
   // (con menos volumen que la primera versión, que la hacía cabezona)
-  poligono(g, curvaSuave([H(-8, 0), H(-8.4, 5.5), H(-6, 9.8), H(-0.5, 11.2), H(5, 10), H(7.8, 6.4), H(7.6, 3), H(7, 3.8), H(6, 2.9), H(5, 3.9), H(3.8, 2.9), H(2.6, 3.9), H(1.2, 3), H(0, 3.9), H(-1.4, 3.2), H(-3.4, 3.6), H(-5, 1.6)], 3), RYN.pelo);
-  linea(g, ...H(-5.6, 8.4), ...H(-1.4, 10.2), RYN.peloL, 1);
-  linea(g, ...H(-7.2, 5), ...H(-5.4, 8.8), RYN.peloL, 1);
-  linea(g, ...H(5.8, 7.8), ...H(3.8, 5.6), RYN.peloS, 1);
+  poligono(g, curvaSuave([H(-7, 0), H(-7.3, 5.2), H(-5.4, 9), H(-0.5, 10.1), H(4.5, 9.1), H(6.9, 6.1), H(7, 3), H(7, 3.8), H(6, 2.9), H(5, 3.9), H(3.8, 2.9), H(2.6, 3.9), H(1.2, 3), H(0, 3.9), H(-1.4, 3.2), H(-3.4, 3.6), H(-5, 1.6)], 3), RYN.pelo);
+  linea(g, ...H(-5.2, 7.9), ...H(-1.4, 9.4), RYN.peloL, 1);
+  linea(g, ...H(-6.6, 4.9), ...H(-5, 8.3), RYN.peloL, 1);
+  linea(g, ...H(5.4, 7.4), ...H(3.6, 5.4), RYN.peloS, 1);
   // la mecha crema: nace en la raya y baja barriendo la frente hacia este lado
-  const mecha = curvaSuave([H(3.6, 10.4), H(1.4, 9.2), H(-1.2, 7.4), H(-3.2, 5)], 3);
+  const mecha = curvaSuave([H(3.4, 9.7), H(1.4, 8.7), H(-1.2, 7), H(-3.2, 4.8)], 3);
   for (let k = 0; k + 1 < mecha.length; k++) linea(g, ...mecha[k], ...mecha[k + 1], RYN.mecha, 2);
-  linea(g, ...H(3, 9.6), ...H(-2.6, 4.8), RYN.mechaS, 1);
+  linea(g, ...H(2.8, 9), ...H(-2.6, 4.6), RYN.mechaS, 1);
   /* Los dos mechones que enmarcan la cara (28-dic-2026, con sus dibujos): caen ondulados por delante de los hombros
      hasta el pecho, en eses como el resto de la melena, y se afilan en una punta; el de este lado lleva la mecha crema
      arriba y se aclara a ceniza hacia la punta, como el de la izquierda del dibujo de su ropa */

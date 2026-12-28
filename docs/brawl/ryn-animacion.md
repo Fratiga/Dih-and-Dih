@@ -267,3 +267,5 @@ Dolor al recibir golpes y con la guardia rota; sorpresa al trastabillar, al qued
 - la luz va a trazos en la cresta de cada onda, con una sombra en el hueco: se leen como rizos y no como cintas;
 - la inercia dobla cada mechón como una cuerda desde la raíz, más hacia la punta, sin estirarlo, y conserva sus ondas; cada mechón se dobla un poco distinto;
 - va con un muelle (`ryn-arte.ts`): al arrancar se queda atrás, al frenar sigue de largo y vuelve.
+
+**Menos volumen en la cabeza** («redúcele un poco el volumen del pelo, sobre todo en la cabeza, pero no le toques las ondas»). La coronilla y la masa de pelo de detrás de la cabeza quedan más ceñidas al cráneo, con la mecha crema y los brillos recolocados dentro. Los mechones de la melena son un pelín más finos y se abren algo menos hacia abajo. Las ondas no cambian.
