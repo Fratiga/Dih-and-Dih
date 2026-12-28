@@ -187,3 +187,35 @@ Tras el primer PDF, el usuario pidió una corrección de dirección artística (
 - **Cabeza cuando el sombrero sale despedido.** Antes, en las reacciones, el sombrero se separaba y dejaba la sombra de los ojos flotando. Ahora se dibuja la cabeza entera con el flequillo sobre los ojos.
 - **Boca abierta.** Ahora es ancha y baja, con una sola fila de dientes, y el cigarro cuelga del labio. La de antes, alta y con mucho blanco, se leía como un ojo con la cabeza inclinada.
 
+
+## Efectos de ataque (27-dic-2026)
+
+El usuario: «todos sus ataques deben tener efectos», legibles y propios de Cassius, con la regla de Darian (la caja de golpe, un poco más grande que el efecto). El vocabulario es el de alguien que no sabe pelear: polvo del camino, astillas de la ballesta, el fieltro del sombrero y estrellitas de tebeo. Nada de sangre ni de brillos de espadachín. Código en `arte/cassius-efectos.ts`.
+
+- **Golpes con caja.** Se ve el rastro de lo que golpea (la tabla `GOLPEA`: mano, bota, punta de la ballesta, sombrero o cuerpo) solo mientras la caja está activa. Está recortado a las cajas activas metidas 2 px, así que nunca es mayor que la zona que hace daño. Detrás de lo que golpea van unas rayas de velocidad en la dirección de donde viene. Según el tipo:
+  - mano: «¡plas!» de rayas;
+  - bota: nubecillas de polvo;
+  - culata: estela de madera y astillas;
+  - sombrero: estela del color del sombrero de cada jugador;
+  - tierra: terrones;
+  - cuerpo: estrellita con polvo.
+
+  Los arcos blancos genéricos que traían las poses se quitaron en estos golpes.
+- **Disparos** (de frente, alto, al vuelo, antiaéreo, a quemarropa): chasquido de la cuerda y fogonazo de serrín en la punta de la ballesta.
+- **Lanzamientos y la marca:** el rastro de los brazos al soltar.
+- **Céfiro:** rayas de viento detrás.
+- **«Sin Perdón»:** el destello del ojo, fogonazos dorados y virotes con estela dorada (`render/pelea.ts`).
+- **Al acertar** (`render/efectos-px.ts`):
+  - `pafCassius`: un «¡paf!» de tebeo con polvo, cuerpo a cuerpo;
+  - `astillasCassius`: astillas y una pluma, con un virote;
+  - `oroCassius`: dorado con punto de mira, con «Sin Perdón».
+
+**Cajas ajustadas al dibujo.** A Cassius se le dibuja con proporciones largas (`alargar`), y las cajas estaban hechas con la pose sin alargar. Por eso la mano de la bofetada se veía 10 px por encima de su caja. Ahora cada caja envuelve el recorrido de lo que golpea, desde un tick antes de pegar, con 5 px de margen y un tamaño mínimo de 12×10 (`tools/brawl-cajas-cassius.ts`). Cambia dónde pega:
+- la bofetada y el manotazo, más arriba;
+- el culatazo, todo el arco de la ballesta;
+- las patadas, en la bota;
+- el culatazo aéreo atrás, 19 px más arriba.
+
+El empujón y el tropezón conservan su caja unida con la nueva, porque golpean con todo el cuerpo. El arranque (barre a los dos lados) y el agarre se quedaron como estaban.
+
+**Revisión:** `BRAWL_CAJAS=1 node tools/brawl-grabar.mjs cassius-golpes <dir>` graba con las cajas a la vista. `python tools/brawl-efectos-activos.py <datos .ts> <salida.png> <grabaciones...>` monta solo los fotogramas en que pega cada golpe, ampliados.

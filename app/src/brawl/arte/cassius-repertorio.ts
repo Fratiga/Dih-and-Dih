@@ -11,6 +11,7 @@ import type { V } from "./torvrena-fuerte.ts";
 import { CARGA, DESENFUNDA, DISPARO, ECHA_MANO, POSTURA, PRESUME, bocanadaSobre, fotogramaCarga, fotogramaDesenfundar, fotogramaDisparo, mezclaC } from "./cassius-disparo.ts";
 import type { BrazoC, Fotograma, Marcas, PoseC } from "./cassius-disparo.ts";
 import { brilloCarga, humoCigarro } from "./cassius-piezas.ts";
+import { efectosAtaqueC } from "./cassius-efectos.ts";
 import type { CaraCassius } from "./cassius-piezas.ts";
 
 /* ---------- Herramientas ---------- */
@@ -1151,7 +1152,22 @@ function reposo(l: Luchador, t: number): DibujoC {
   return F(p, ef);
 }
 
+/* Con los efectos de ataque (arte/cassius-efectos.ts): las estelas detrás del cuerpo y lo que salta, delante */
 export function dibujoCassius(l: Luchador, golpe: Golpe | null, fase: (ciclo: number) => number): DibujoC | null {
+  let d = dibujoCassiusBase(l, golpe, fase);
+  if (!d) return d;
+  const e = efectosAtaqueC(l, golpe, d.f.pose);
+  // en los golpes con caja, los arcos y rayas que traían las poses (blancos, genéricos, a veces más grandes que la caja)
+  // se sustituyen por los suyos: de esos dibujos solo queda el humo del cigarro
+  const conCaja = l.estado === "ataque" && !!golpe && golpe.cajas.some((k) => k.dano > 0 || l.golpe === "agarre");
+  if (conCaja && d.f.efectos) d = { ...d, f: { ...d.f, efectos: humo } };
+  if (!e.fondo && !e.delante) return d;
+  const antes = d.f.pose.fondo, ef = d.f.efectos ?? humo;
+  const pose = e.fondo ? { ...d.f.pose, fondo: (g: CanvasRenderingContext2D, m: Marcas) => { antes?.(g, m); e.fondo!(g, m); } } : d.f.pose;
+  const efectos = e.delante ? (g: CanvasRenderingContext2D, m: Marcas) => { ef(g, m); e.delante!(g, m); } : d.f.efectos;
+  return { ...d, f: { ...d.f, pose, efectos } };
+}
+function dibujoCassiusBase(l: Luchador, golpe: Golpe | null, fase: (ciclo: number) => number): DibujoC | null {
   const U = 100, vy = l.vy / U, R = l.recursos;
   if (l.estado === "ataque" && l.golpe) {
     const t = l.golpeT;

@@ -336,5 +336,6 @@ export function conceptoDeFotograma(f: Fotograma): Concepto {
   const m: Marcas = { cig: [0, 0], virote: [0, 0], boca: [0, 0] };
   // el humo del cigarro no se corta entre dibujos: si el fotograma no dice otra cosa, sigue saliendo
   const ef = f.efectos ?? ((g: CanvasRenderingContext2D, mm: Marcas) => humoCigarro(g, mm.cig));
-  return { nombre: f.pose.nombre, texto: f.fase, cuerpo: (g) => pintarPoseC(g, f.pose, m), efectos: (g) => ef(g, m) };
+  // el fondo (detrás del cuerpo): las estelas de los golpes (arte/cassius-efectos.ts)
+  return { nombre: f.pose.nombre, texto: f.fase, cuerpo: (g) => pintarPoseC(g, f.pose, m), fondo: f.pose.fondo && ((g) => f.pose.fondo!(g, m)), efectos: (g) => ef(g, m) };
 }

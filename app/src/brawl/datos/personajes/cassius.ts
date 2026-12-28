@@ -34,33 +34,36 @@ export const CASSIUS_BASE: DefPersonaje = {
     { pasos: "2,3,6", golpe: "definitiva" },                       // ↓↘→ solo para «Sin Perdón» (con Medio y Fuerte): el tropezón es Fuerte corriendo
   ],
   golpes: {
+    // las cajas se ajustaron el 27-dic-2026 a lo que se dibuja (las proporciones largas): cada una envuelve el recorrido
+    // de lo que golpea, desde un tick antes de pegar, con 5 px de margen (tools/brawl-cajas-cassius.ts); el efecto de
+    // cada golpe (arte/cassius-efectos.ts) sigue ese recorrido y se recorta a la caja, así que siempre es algo menor
     // ---- sin la ballesta: los de alguien que no sabe pelear ----
-    ligero: { total: 17, cajas: [c(6, -48, 14, 10, 6, 7, 2, 50, 3.5, 0.15)] },                       // bofetada apartando la cara
-    medio: { total: 24, cajas: [c(6, -14, 18, 10, 8, 10, 4, 30, 4.5, 0.3)] },                        // patadita a la espinilla
-    fuerte: { total: 42, cajas: [c(8, -46, 22, 16, 15, 18, 8, 40, 7, 0.75)] },                       // culatazo que se pasa de largo
-    ligero_abajo: { total: 16, cajas: [c(6, -6, 16, 8, 5, 7, 2, 20, 3, 0.15)] },                     // pisotón
-    medio_abajo: { total: 28, cajas: [c(6, -12, 24, 12, 9, 12, 3, 20, 3.5, 0.2)] },                   // patada de tierra (ciega)
-    fuerte_abajo: { total: 38, cajas: [c(2, -8, 30, 10, 13, 16, 7, 25, 6.5, 0.6)] },                  // barrido que lo deja sentado
-    ligero_arriba: { total: 16, cajas: [c(-2, -70, 18, 18, 5, 7, 2, 85, 4, 0.2)] },                   // manotazo al aire
-    medio_arriba: { total: 26, cajas: [c(-8, -78, 28, 20, 9, 12, 4, 88, 5, 0.35)] },                  // sombrerazo
+    ligero: { total: 17, cajas: [c(13, -66, 14, 14, 6, 7, 2, 50, 3.5, 0.15)] },                       // bofetada apartando la cara
+    medio: { total: 24, cajas: [c(10, -20, 16, 11, 8, 10, 4, 30, 4.5, 0.3)] },                        // patadita a la espinilla
+    fuerte: { total: 42, cajas: [c(15, -60, 19, 48, 15, 18, 8, 40, 7, 0.75)] },                       // culatazo que se pasa de largo
+    ligero_abajo: { total: 16, cajas: [c(11, -13, 12, 16, 5, 7, 2, 20, 3, 0.15)] },                     // pisotón
+    medio_abajo: { total: 28, cajas: [c(12, -13, 14, 13, 9, 12, 3, 20, 3.5, 0.2)] },                   // patada de tierra (ciega)
+    fuerte_abajo: { total: 38, cajas: [c(17, -9, 16, 12, 13, 16, 7, 25, 6.5, 0.6)] },                  // barrido que lo deja sentado
+    ligero_arriba: { total: 16, cajas: [c(2, -77, 12, 17, 5, 7, 2, 85, 4, 0.2)] },                   // manotazo al aire
+    medio_arriba: { total: 26, cajas: [c(-5, -80, 19, 14, 9, 12, 4, 88, 5, 0.35)] },                  // sombrerazo
     antiaereo: { total: 34, cajas: [] },                                                             // disparo hacia arriba (t 9)
-    carrera: { total: 32, sinFriccion: true, impulsos: [{ t: 1, vx: 4.2 }, { t: 14, vx: 1 }], cajas: [c(6, -46, 20, 30, 7, 12, 5, 35, 5.5, 0.4)] },   // empujón con los ojos cerrados
+    carrera: { total: 32, sinFriccion: true, impulsos: [{ t: 1, vx: 4.2 }, { t: 14, vx: 1 }], cajas: [c(2, -54, 28, 38, 7, 12, 5, 35, 5.5, 0.4)] },   // empujón con los ojos cerrados
     // aéreos: pataleo, patadas torpes, pisotón con las dos botas y un culatazo en picado
-    aire_neutro: { total: 28, aereo: true, aterrizaje: 8, cajas: [c(-12, -40, 30, 24, 6, 15, 4, 50, 4.5, 0.35)] },
-    aire_adelante: { total: 28, aereo: true, aterrizaje: 9, cajas: [c(6, -30, 22, 16, 8, 11, 6, 40, 5.5, 0.5)] },
-    aire_atras: { total: 26, aereo: true, aterrizaje: 8, cajas: [c(-28, -32, 20, 16, 7, 10, 6, 140, 6, 0.5)] },
-    aire_arriba: { total: 26, aereo: true, aterrizaje: 7, cajas: [c(-8, -80, 26, 22, 7, 10, 5, 88, 5, 0.4)] },
-    aire_abajo: { total: 32, aereo: true, aterrizaje: 12, cajas: [c(-8, -6, 20, 14, 10, 15, 7, 270, 5, 0.5)] },
-    aire_neutro_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-4, -36, 20, 18, 4, 8, 3, 55, 4, 0.25)] },
-    aire_adelante_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(6, -26, 18, 14, 4, 7, 4, 35, 4.5, 0.3)] },
-    aire_atras_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-24, -30, 18, 14, 4, 7, 4, 145, 4.5, 0.3)] },
-    aire_arriba_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-4, -76, 18, 18, 4, 7, 3, 90, 4.5, 0.3)] },
-    aire_abajo_l: { total: 22, aereo: true, aterrizaje: 6, cajas: [c(-6, -8, 16, 12, 5, 9, 4, 80, 4, 0.25)] },
-    aire_neutro_f: { total: 36, aereo: true, aterrizaje: 12, cajas: [c(-14, -46, 32, 30, 9, 16, 7, 45, 6, 0.6)] },
-    aire_adelante_f: { total: 38, aereo: true, aterrizaje: 13, cajas: [c(6, -46, 24, 22, 12, 15, 9, 35, 7, 0.75)] },   // culatazo de frente
-    aire_atras_f: { total: 34, aereo: true, aterrizaje: 12, cajas: [c(-30, -36, 22, 20, 10, 13, 9, 145, 7, 0.75)] },
-    aire_arriba_f: { total: 34, aereo: true, aterrizaje: 11, cajas: [c(-8, -88, 26, 26, 10, 14, 8, 88, 6.5, 0.7)] },
-    aire_abajo_f: { total: 40, aereo: true, aterrizaje: 16, cajas: [c(-8, -10, 22, 22, 13, 17, 10, 270, 6, 0.7)] },   // culatazo en picado
+    aire_neutro: { total: 28, aereo: true, aterrizaje: 8, cajas: [c(10, -37, 15, 26, 6, 15, 4, 50, 4.5, 0.35)] },
+    aire_adelante: { total: 28, aereo: true, aterrizaje: 9, cajas: [c(13, -41, 15, 22, 8, 11, 6, 40, 5.5, 0.5)] },
+    aire_atras: { total: 26, aereo: true, aterrizaje: 8, cajas: [c(-26, -31, 26, 22, 7, 10, 6, 140, 6, 0.5)] },
+    aire_arriba: { total: 26, aereo: true, aterrizaje: 7, cajas: [c(-10, -80, 22, 32, 7, 10, 5, 88, 5, 0.4)] },
+    aire_abajo: { total: 32, aereo: true, aterrizaje: 12, cajas: [c(-2, -13, 14, 16, 10, 15, 7, 270, 5, 0.5)] },
+    aire_neutro_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(3, -35, 24, 17, 4, 8, 3, 55, 4, 0.25)] },
+    aire_adelante_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(3, -33, 23, 15, 4, 7, 4, 35, 4.5, 0.3)] },
+    aire_atras_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-24, -31, 29, 21, 4, 7, 4, 145, 4.5, 0.3)] },
+    aire_arriba_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-14, -79, 27, 32, 4, 7, 3, 90, 4.5, 0.3)] },
+    aire_abajo_l: { total: 22, aereo: true, aterrizaje: 6, cajas: [c(-1, -12, 12, 17, 5, 9, 4, 80, 4, 0.25)] },
+    aire_neutro_f: { total: 36, aereo: true, aterrizaje: 12, cajas: [c(0, -63, 42, 51, 9, 16, 7, 45, 6, 0.6)] },
+    aire_adelante_f: { total: 38, aereo: true, aterrizaje: 13, cajas: [c(13, -53, 19, 44, 12, 15, 9, 35, 7, 0.75)] },   // culatazo de frente
+    aire_atras_f: { total: 34, aereo: true, aterrizaje: 12, cajas: [c(-37, -55, 20, 12, 10, 13, 9, 145, 7, 0.75)] },
+    aire_arriba_f: { total: 34, aereo: true, aterrizaje: 11, cajas: [c(-5, -93, 12, 25, 10, 14, 8, 88, 6.5, 0.7)] },
+    aire_abajo_f: { total: 40, aereo: true, aterrizaje: 16, cajas: [c(-6, -41, 22, 32, 13, 17, 10, 270, 6, 0.7)] },   // culatazo en picado
     // ---- especiales (reglas en sim/kits.ts) ----
     esp_lado: { total: 14, cajas: [] },                                                              // desenfundar (t 5: postura)
     esp_lado_aire: { total: 24, aereo: true, aterrizaje: 8, cajas: [] },                             // disparo al vuelo (t 6)
@@ -71,8 +74,8 @@ export const CASSIUS_BASE: DefPersonaje = {
     esp_abajo: { total: 30, impulsos: [{ t: 3, vx: -3 }], cajas: [] },                               // «¡Cúbreme!» (en la postura)
     esp_k_recarga: { total: 162, cajas: [] },                                                        // recargar: un virote cada 30 ticks desde el 8; termina con el cargador lleno o al pulsar otra cosa
     // corriendo (27-dic-2026, el usuario): Medio es el resbalón y Fuerte el tropezón, que antes era ↓↘→ (sim/kits.ts, CASSIUS.normal)
-    esp_k_resbalon: { total: 40, sinFriccion: true, impulsos: [{ t: 1, vx: 4.6 }, { t: 6, vx: 5.4 }, { t: 15, vx: 1.4 }, { t: 21, vx: 0 }], cajas: [c(6, -14, 26, 14, 7, 14, 7, 70, 6, 0.45)] },   // en plancha con la bota por delante, a ras de suelo
-    esp_k_tropezon: { total: 54, sinFriccion: true, impulsos: [{ t: 20, vx: 0 }], cajas: [c(0, -30, 30, 28, 12, 17, 8, 30, 6.5, 0.5)] },
+    esp_k_resbalon: { total: 40, sinFriccion: true, impulsos: [{ t: 1, vx: 4.6 }, { t: 6, vx: 5.4 }, { t: 15, vx: 1.4 }, { t: 21, vx: 0 }], cajas: [c(21, -16, 14, 14, 7, 14, 7, 70, 6, 0.45)] },   // en plancha con la bota por delante, a ras de suelo
+    esp_k_tropezon: { total: 54, sinFriccion: true, impulsos: [{ t: 20, vx: 0 }], cajas: [c(0, -36, 34, 34, 12, 17, 8, 30, 6.5, 0.5)] },
     esp_k_cefiro: { total: 30, sinFriccion: true, invulnerable: [3, 13], impulsos: [{ t: 3, vx: 9 }, { t: 13, vx: 0.5 }], cajas: [] },
     // la postura de tiro
     // en la postura (usuario, 10-dic-2026): Ligero recarga, Medio dispara de frente y Fuerte en diagonal hacia arriba;

@@ -278,7 +278,10 @@ export class EscenaPelea extends Phaser.Scene {
         const f = e.fuerza ?? 0;
         this.inicioGolpe[e.idx] = this.p.tick;
         this.chispas.explode(Math.round(6 + f * 2), x, y);
-        this.fx(f >= 7 ? "impactoFuerte" : "impacto", x, y);
+        const autor = e.otro !== undefined ? this.p.luchadores[e.otro] : null;
+        // Cassius: su propio impacto (render/efectos-px.ts): «¡paf!» cuerpo a cuerpo, astillas con un virote, dorado con «Sin Perdón»
+        if (autor?.pj === "cassius") this.fx(impactoCassius(autor, this.p.golpeDe(autor)), x, y, autor.dir);
+        else this.fx(f >= 7 ? "impactoFuerte" : "impacto", x, y);
         sonidoGolpe(f);
         const a = e.otro !== undefined ? this.p.luchadores[e.otro] : null;
         if (a && a.pj === "torvrena" && a.estado === "ataque" && a.golpe && !/^esp|^lanzar|^agarre/.test(a.golpe) && a.golpe !== "aire_neutro_l") SON.tajo();
@@ -633,6 +636,9 @@ export class EscenaPelea extends Phaser.Scene {
       if (pr.virote) {
         // virote de ballesta: asta clara, punta de metal y plumas, con una estela corta
         const x = pr.x / U, y = pr.y / U, vl = Math.hypot(pr.vx, pr.vy) || 1, ux = pr.vx / vl, uy = pr.vy / vl;
+        // los de «Sin Perdón», con una estela dorada larga
+        const due = this.p.luchadores[pr.dueno], oro = due?.estado === "ataque" && due.golpe === "definitiva";
+        if (oro) { g.lineStyle(3, 0xf2c94c, 0.45).lineBetween(x - ux * 34, y - uy * 34, x - ux * 8, y - uy * 8); g.lineStyle(1, 0xfff1b8, 0.9).lineBetween(x - ux * 26, y - uy * 26, x - ux * 8, y - uy * 8); }
         g.lineStyle(1, 0xfff1b8, pr.perfora ? 0.7 : 0.35).lineBetween(x - ux * 22, y - uy * 22, x - ux * 8, y - uy * 8);
         g.lineStyle(2, OSCURO, 1).lineBetween(x - ux * 9, y - uy * 9, x + ux * 2, y + uy * 2);
         g.lineStyle(1, 0xc9a46a, 1).lineBetween(x - ux * 8, y - uy * 8, x + ux * 1, y + uy * 1);
@@ -773,4 +779,13 @@ function paletaDe(ls: { pj: string }[], i: number): number {
   let n = 0;
   for (let k = 0; k < i; k++) if (ls[k].pj === ls[i].pj) n++;
   return n;
+}
+
+/* El impacto de Cassius (27-dic-2026): con «Sin Perdón», dorado; si está pegando con una caja activa, el «¡paf!»; si no,
+   le ha dado un virote (astillas) */
+function impactoCassius(a: { estado: string; golpe: string | null; golpeT: number }, g: { cajas: { ini: number; fin: number }[] } | null): string {
+  if (a.estado === "ataque" && a.golpe === "definitiva") return "oroCassius";
+  if (a.estado === "ataque" && g && g.cajas.some((k) => a.golpeT >= k.ini && a.golpeT <= k.fin)) return "pafCassius";
+  if (a.estado === "ataque" && a.golpe?.startsWith("lanzar_")) return "pafCassius";
+  return "astillasCassius";
 }

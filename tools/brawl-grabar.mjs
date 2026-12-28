@@ -646,7 +646,7 @@ try {
   await esperar(800);
   const menu = {
     ranuras: [0, 1, 2, 3].map((i) => ({ fuente: G.fuentes[i] ?? "nadie", pj: G.luchadores[i] ?? 0, equipo: i % 2 })),
-    escenario: 0, reglas: 5, equipos: false, fuegoAmigo: false, cajas: false, ...(G.menu ?? {}),
+    escenario: 0, reglas: 5, equipos: false, fuegoAmigo: false, cajas: false, ...(G.menu ?? {}), ...(process.env.BRAWL_CAJAS ? { cajas: true } : {}),
   };
   await evaluar(`localStorage.setItem("compendioAdmin","1"); localStorage.setItem("brawlMenu", ${JSON.stringify(JSON.stringify(menu))}); true`);
   await cdp("Page.navigate", { url });

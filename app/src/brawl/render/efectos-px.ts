@@ -134,6 +134,34 @@ export const EFECTOS: Record<string, DefEfecto> = {
     const cx = w / 2, cy = h / 2;
     estrella(g, cx, cy, 4, [3, 7, 5, 3][f], 1, f * 0.3, f < 2 ? BLANCO : CREMA);
   } },
+  // Cassius acierta un golpe cuerpo a cuerpo (27-dic-2026): el «¡paf!» de tebeo de quien no sabe pelear, una estrella
+  // de puntas desiguales y una nube de polvo del camino que se abre
+  pafCassius: { w: 36, h: 36, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    if (f === 0) { estrella(g, cx, cy, 5, 9, 3, 0.3, CREMA); disco(g, cx, cy, 2, BLANCO); }
+    if (f === 1) { estrella(g, cx, cy, 5, 12, 4, 0.1, CREMA); estrella(g, cx, cy, 5, 7, 3, 0.5, BLANCO); }
+    if (f === 2) { estrella(g, cx, cy, 5, 10, 4, 0.4, AMARILLO); for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.2; disco(g, cx + Math.cos(a) * 11, cy + Math.sin(a) * 11, 2, POLVO); } }
+    if (f === 3) { for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; disco(g, cx + Math.cos(a) * 13, cy + Math.sin(a) * 13, 2.4, i % 2 ? POLVO : POLVO_O); } rect(g, cx, cy, 1, 1, CREMA); }
+    if (f === 4) { for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.5; disco(g, cx + Math.cos(a) * 15, cy + Math.sin(a) * 15, 1.6, POLVO_O); } }
+    if (f === 5) { for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.6; rect(g, cx + Math.cos(a) * 16, cy + Math.sin(a) * 16, 1, 1, POLVO_O); } }
+  } },
+  // le acierta un virote de Cassius: astillas del asta que saltan y una pluma que cae dando vueltas
+  astillasCassius: { w: 36, h: 36, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    if (f <= 1) { estrella(g, cx, cy, 4, 6 + f * 2, 2, f * 0.4, f ? CREMA : BLANCO); }
+    if (f >= 1) for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, r = 3 + f * 3; rect(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r + (f > 3 ? f - 3 : 0), i % 2 ? 1 : 2, 1, i % 2 ? "#e0b070" : "#9a6a3a"); }
+    if (f >= 2) { const x = cx + 4 + (f % 2), y = cy - 2 + f * 2; linea(g, x - 2, y - 1, x + 1, y + 1, BLANCO, 1); rect(g, x - 2, y, 1, 1, "#c9b890"); }
+  } },
+  // «Sin Perdón» acierta: estallido dorado con el punto de mira encima
+  oroCassius: { w: 48, h: 48, n: 7, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2, mira = (r: number, c: string) => { for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) linea(g, cx + dx * (r - 4), cy + dy * (r - 4), cx + dx * (r + 3), cy + dy * (r + 3), c, 1); };
+    if (f === 0) { estrella(g, cx, cy, 8, 13, 5, 0.2, ORO); disco(g, cx, cy, 3, BLANCO); }
+    if (f === 1) { estrella(g, cx, cy, 8, 16, 6, 0.4, CREMA); estrella(g, cx, cy, 8, 10, 4, 0.2, ORO); mira(14, BLANCO); }
+    if (f === 2) { anillo(g, cx, cy, 14, ORO, 0, 2); mira(17, ORO); disco(g, cx, cy, 2, CREMA); }
+    if (f === 3) { anillo(g, cx, cy, 17, ORO, 3); mira(19, ORO_O); }
+    if (f === 4) { anillo(g, cx, cy, 19, ORO_O, 2); }
+    if (f >= 5) for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2; rect(g, cx + Math.cos(a) * (19 + f), cy + Math.sin(a) * (19 + f), 1, 1, f === 5 ? ORO : ORO_O); }
+  } },
 };
 
 /* Crea las texturas de todos los efectos (una vez por juego) */
