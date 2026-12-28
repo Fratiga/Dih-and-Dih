@@ -152,6 +152,34 @@ export const EFECTOS: Record<string, DefEfecto> = {
     if (f >= 1) for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3, r = 3 + f * 3; rect(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r + (f > 3 ? f - 3 : 0), i % 2 ? 1 : 2, 1, i % 2 ? "#e0b070" : "#9a6a3a"); }
     if (f >= 2) { const x = cx + 4 + (f % 2), y = cy - 2 + f * 2; linea(g, x - 2, y - 1, x + 1, y + 1, BLANCO, 1); rect(g, x - 2, y, 1, 1, "#c9b890"); }
   } },
+  // Ryn acierta con la daga (28-dic-2026): un destello fino y alargado como el brillo de una hoja, blanco y luego
+  // rosado del Glamour, con chispitas que se apartan. Pequeño: es una puñalada, no un golpe pesado
+  brilloRyn: { w: 30, h: 30, n: 5, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2, R = ["#ffffff", "#fff6fb", "#ffd6ec", "#ffd6ec", "#f4cf6a"][f], l = [7, 10, 9, 6, 3][f];
+    if (f < 4) { linea(g, cx - l, cy, cx + l, cy, R, 1); linea(g, cx, cy - (l >> 1), cx, cy + (l >> 1), f < 2 ? "#ffd6ec" : "#f4cf6a", 1); }
+    if (f < 2) disco(g, cx, cy, 1.2 + f * 0.4, "#ffffff");
+    if (f >= 1) for (let i = 0; i < 4; i++) { const a = 0.6 + i * 1.57, r = 3 + f * 2.5; rect(g, Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1, ["#ffd6ec", "#f5ae55", "#ffd6ec", "#b8783b"][i]); }
+  } },
+  // Ryn acierta con un acorde del laúd: anillos de sonido rosados y dorados que se abren y dos corcheas que saltan
+  acordeRyn: { w: 40, h: 40, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    // las corcheas con su sombra café (28-dic-2026: «naranjas con café»)
+    const corchea = (x: number, y: number, c: string) => { x = Math.round(x); y = Math.round(y); rect(g, x + 1, y + 4, 2, 2, "#7c4e22"); rect(g, x + 2, y + 1, 1, 4, "#7c4e22"); rect(g, x, y + 3, 2, 2, c); rect(g, x + 1, y, 1, 4, c); rect(g, x + 2, y, 1, 1, c); };
+    if (f === 0) { disco(g, cx, cy, 3, "#ffffff"); anillo(g, cx, cy, 5, "#ffd6ec"); }
+    if (f >= 1 && f <= 4) { anillo(g, cx, cy, 4 + f * 3, f < 2 ? "#ffd6ec" : f < 4 ? "#f5ae55" : "#b8783b", 2); if (f <= 3) anillo(g, cx, cy, 1 + f * 2, "#fff6fb", 3); }
+    if (f >= 1) { corchea(cx - 8 - f, cy - 6 - f * 2, "#f5ae55"); corchea(cx + 6 + f, cy - 3 - f * 2, "#fff6fb"); }
+  } },
+  // Ryn acierta con la falda o el tacón: una estrellita dorada y pétalos rosados que se abren y caen
+  hojasRyn: { w: 34, h: 34, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    if (f <= 1) { estrella(g, cx, cy, 5, 6 + f * 2, 2.5, 0.3, f ? "#f4cf6a" : "#ffffff"); disco(g, cx, cy, 1.2, "#ffffff"); }
+    if (f >= 1) for (let i = 0; i < 6; i++) {
+      const a = i * 1.05 + 0.2, r = 3 + f * 2.6, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r + (f > 2 ? f - 2 : 0));
+      // pétalos rosados y hojitas naranjas con su borde café
+      if (i % 3 === 2) { rect(g, x, y, 2, 1, "#f5ae55"); rect(g, x + 1, y + 1, 1, 1, "#7c4e22"); }
+      else { rect(g, x, y, 2, 1, i % 2 ? "#ffb3cf" : "#ff86ad"); rect(g, x + (i % 2), y + 1, 1, 1, "#fff0f6"); }
+    }
+  } },
   // «Sin Perdón» acierta: estallido dorado con el punto de mira encima
   oroCassius: { w: 48, h: 48, n: 7, ritmo: 2, pintar: (g, f, _n, w, h) => {
     const cx = w / 2, cy = h / 2, mira = (r: number, c: string) => { for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) linea(g, cx + dx * (r - 4), cy + dy * (r - 4), cx + dx * (r + 3), cy + dy * (r + 3), c, 1); };

@@ -281,6 +281,8 @@ export class EscenaPelea extends Phaser.Scene {
         const autor = e.otro !== undefined ? this.p.luchadores[e.otro] : null;
         // Cassius: su propio impacto (render/efectos-px.ts): «¡paf!» cuerpo a cuerpo, astillas con un virote, dorado con «Sin Perdón»
         if (autor?.pj === "cassius") this.fx(impactoCassius(autor, this.p.golpeDe(autor)), x, y, autor.dir);
+        // Ryn: el suyo (render/efectos-px.ts): destello de la daga, acorde del laúd, o estrellita con pétalos
+        else if (autor?.pj === "ryn") this.fx(impactoRyn(autor, this.p.golpeDe(autor)), x, y, autor.dir);
         else this.fx(f >= 7 ? "impactoFuerte" : "impacto", x, y);
         sonidoGolpe(f);
         const a = e.otro !== undefined ? this.p.luchadores[e.otro] : null;
@@ -788,4 +790,14 @@ function impactoCassius(a: { estado: string; golpe: string | null; golpeT: numbe
   if (a.estado === "ataque" && g && g.cajas.some((k) => a.golpeT >= k.ini && a.golpeT <= k.fin)) return "pafCassius";
   if (a.estado === "ataque" && a.golpe?.startsWith("lanzar_")) return "pafCassius";
   return "astillasCassius";
+}
+
+/* El impacto de Ryn (28-dic-2026): según lo que golpea; si no está pegando con una caja (el virote, el insulto), el
+   destello */
+function impactoRyn(a: { estado: string; golpe: string | null; golpeT: number }, g: { cajas: { ini: number; fin: number }[] } | null): string {
+  const id = (a.golpe ?? "").replace(/_(l|f)$/, "");
+  if (a.estado !== "ataque" || !g || !g.cajas.some((k) => a.golpeT >= k.ini && a.golpeT <= k.fin)) return "brilloRyn";
+  if (["fuerte", "fuerte_abajo", "antiaereo", "aire_abajo"].includes(id)) return "acordeRyn";
+  if (["medio_abajo", "aire_neutro", "aire_atras", "levantarse"].includes(id)) return "hojasRyn";
+  return "brilloRyn";
 }

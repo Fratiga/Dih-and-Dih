@@ -15,6 +15,7 @@ import { APLOMO, GESTO, ORDEN, REMATE, conceptoR, marcasR, mezclaR, pintarPoseR,
 import type { BrazoR, MarcasR, Pierna, PoseR } from "./ryn-orden.ts";
 import { RYN, chispasGlamour, corazon, nota, ondaAcorde, ondaOrden, particulasEstacion } from "./ryn-piezas.ts";
 import { rect } from "./pixel.ts";
+import { efectosAtaqueR } from "./ryn-efectos-ataque.ts";
 import { RYN_CFG } from "../sim/kit-ryn.ts";
 
 /* ---------- Herramientas ---------- */
@@ -829,7 +830,7 @@ const poseAire = (vy: number): PoseR => (vy <= -3.2 ? SUBE : vy < 0 ? mezclaR(SU
 const notas = (t: number): Ef => (g, m) => {
   for (let i = 0; i < 3; i++) {
     const k = ((t + i * 14) % 42) / 42;
-    nota(g, [m.pecho[0] + 6 + i * 4 + Math.sin(k * 6 + i) * 2, m.pecho[1] - 4 - k * 22], i === 1 ? RYN.oro : RYN.glamourL);
+    nota(g, [m.pecho[0] + 6 + i * 4 + Math.sin(k * 6 + i) * 2, m.pecho[1] - 4 - k * 22], i === 1 ? RYN.corpino : i === 2 ? RYN.oro : RYN.glamourL);
   }
 };
 /* La onda del acorde: desde el laúd (centro de la caja, ya encogido) */
@@ -896,6 +897,14 @@ export function dibujoRyn(l: Luchador, golpe: Golpe | null, fase: (ciclo: number
         if (id === "fuerte_abajo") ondaAcorde(g, d, Math.PI, k, onda[2], onda[3]);
       };
     }
+    /* los efectos de ataque (arte/ryn-efectos-ataque.ts, 28-dic-2026): en los golpes con caja, los arcos y rayas
+       genéricos de la pose (y la onda suelta del acorde) se sustituyen por los suyos, que siguen lo que golpea y no
+       salen de la caja; la carga del acorde conserva sus chispas */
+    const ex = efectosAtaqueR(l, golpe, pose);
+    const cargando = !!golpe?.carga && t === golpe.carga.t && l.carga > 0;
+    if (ex.reemplaza && !cargando) efectos = undefined;
+    if (ex.fondo) { const antes = pose.fondo, f = ex.fondo; pose = { ...pose, fondo: (g, mm) => { antes?.(g, mm); f(g, mm); } }; }
+    if (ex.delante) { const antes = efectos, f = ex.delante; efectos = (g, mm) => { antes?.(g, mm); f(g, mm); }; }
     return F(pose, efectos);
   }
   switch (l.estado) {

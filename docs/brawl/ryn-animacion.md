@@ -225,3 +225,24 @@ Los dos mechones que enmarcan la cara caen ondulados por delante de los hombros 
 **Las alitas.** Son dos mechones que se levantan encima de cada oreja, en media luna: anchos en la raíz, acabados en punta y del color del pelo, con filo oscuro y una luz por dentro de la curva. La punta se mece un poco. Antes probé otras formas que no eran: un rizo que colgaba bajo la oreja («flácidas») y una nubecita de rizos en la raíz.
 
 Todo está en las piezas (`ryn-piezas.ts`), así que vale para las 151 poses del repertorio. Sin cambios en tiempos, cajas ni ventanas de combate. Las grabaciones y el PDF son anteriores a este cambio.
+
+## 6. Efectos de ataque (28-dic-2026)
+
+Con la regla de todos (Darian y Cassius): cada ataque lleva un efecto obvio que sigue lo que golpea, solo mientras la caja está activa y recortado a las cajas activas metidas 2 px por cada lado. Nunca es más grande que la zona que hace daño. En los golpes con caja se quitaron los arcos y rayas blancos genéricos que traían las poses. Código en `arte/ryn-efectos-ataque.ts`.
+
+Es el vocabulario de una barda del Glamour: plata, rosado, dorado, notas y las hojas de su estación, con toques naranjas y cafés (el usuario: «un par de efectos naranjas con café, en sus notas musicales»). Nada de sangre ni de polvo de pelea bruta.
+
+- **Daga** (ligeros, medios, carrera, aéreos adelante y arriba): una estocada recta de plata con borde rosado a lo largo de la hoja, que acaba un poco más allá de la punta, y un destello de cuatro puntas. Las cajas de la daga son pequeñas: un hilo que solo seguía la punta casi no se veía.
+- **Zancadilla:** la estela clara de la falda tras el pie que barre y hojas de su estación.
+- **Vuelta en el aire:** un remolino claro que gira con la falda. La mitad de atrás va detrás del cuerpo y la de delante encima; detrás entera la tapaba la falda.
+- **Barrido al levantarse:** la falda a ras de suelo a los dos lados.
+- **Taconazo:** la estela en el tono cálido del corpiño y un «¡tac!» de estrellita dorada.
+- **Acordes** (Fuerte, grave, antiaéreo y aéreo abajo): la onda de sonido con sus notas, recortada a la caja. El anillo de fuera es naranja y las notas llevan sombra café.
+- **Agarre:** chispitas en la mano.
+- **Sin caja:** el chasquido de la cuerda con hojas al disparar la ballesta, el «clic» sin virotes, el rastro de las manos al lanzar y un destello al clavar la daga en el suelo.
+- **Al acertar** (`render/efectos-px.ts`, elegido en `render/pelea.ts`):
+  - `brilloRyn`, con la daga o un virote: un destello fino, blanco y rosado, con chispitas naranjas y cafés;
+  - `acordeRyn`, con el laúd: anillos de rosa a naranja y café, y dos corcheas;
+  - `hojasRyn`, con la falda o el tacón: una estrellita, pétalos rosados y hojitas naranjas con borde café.
+
+Sin cambios en cajas, tiempos ni daño. **Revisión:** `BRAWL_CAJAS=1 node tools/brawl-grabar.mjs ryn-golpes <dir>` (y `ryn-aereos-contacto`, `ryn-kit`), y después `python tools/brawl-efectos-activos.py app/src/brawl/datos/personajes/ryn.ts <salida.png> <grabaciones...>`.

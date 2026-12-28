@@ -527,24 +527,26 @@ export function ondaAcorde(g: CanvasRenderingContext2D, desde: V, ang: number, k
     const r = 4 + kk * largo;
     for (let a = -abre; a <= abre + 0.01; a += 0.12) {
       const p: V = [Math.round(desde[0] + Math.cos(ang + a) * r), Math.round(desde[1] + Math.sin(ang + a) * r)];
-      rect(g, p[0], p[1], 1, 1, i === 0 ? RYN.glamourL : i === 1 ? RYN.glamour : RYN.oro);
+      rect(g, p[0], p[1], 1, 1, i === 0 ? RYN.glamourL : i === 1 ? RYN.corpinoL : RYN.corpino);
     }
   }
   if (k > 0.15 && k < 1.1) {
     for (const [s, dk] of [[-0.5, 0.1], [0.45, 0.25]] as V[]) {
       const r = 6 + Math.min(1, k + dk) * largo * 0.8;
-      nota(g, [desde[0] + Math.cos(ang + s * abre) * r, desde[1] + Math.sin(ang + s * abre) * r - 2], s > 0 ? RYN.oro : RYN.glamourL);
+      nota(g, [desde[0] + Math.cos(ang + s * abre) * r, desde[1] + Math.sin(ang + s * abre) * r - 2], s > 0 ? RYN.corpino : RYN.glamourL);
     }
   }
 }
 /* Una corchea de tres por cinco píxeles */
 export function nota(g: CanvasRenderingContext2D, p: V, col: string): void {
   const x = Math.round(p[0]), y = Math.round(p[1]);
+  // con su sombra café debajo y a la derecha (28-dic-2026, el usuario: «efectos naranjas con café en sus notas»)
+  rect(g, x + 1, y + 4, 2, 2, RYN.maderaS); rect(g, x + 2, y + 1, 1, 4, RYN.maderaS); rect(g, x + 3, y + 1, 1, 1, RYN.maderaS);
   rect(g, x, y + 3, 2, 2, col); rect(g, x + 1, y, 1, 4, col); rect(g, x + 2, y, 1, 1, col);
 }
 /* Las partículas de su estación (el Paso feérico): hojas secas en otoño, copos en invierno, pétalos en primavera y
    chispas en verano. c: el centro; k: 0-1 (se abren y caen); n: cuántas */
-const COL_ESTACION = [["#d9822b", "#a8501c", "#f0b44a"], ["#ffffff", "#bfe3ff", "#8fc4ef"], ["#ffb3cf", "#ff86ad", "#fff0f6"], ["#ffd23a", "#ff7a2a", "#fff1b8"]];
+export const COL_ESTACION = [["#d9822b", "#a8501c", "#f0b44a"], ["#ffffff", "#bfe3ff", "#8fc4ef"], ["#ffb3cf", "#ff86ad", "#fff0f6"], ["#ffd23a", "#ff7a2a", "#fff1b8"]];
 export function particulasEstacion(g: CanvasRenderingContext2D, c: V, k: number, estacion: number, n = 8, r = 14): void {
   const cols = COL_ESTACION[((estacion % 4) + 4) % 4];
   for (let i = 0; i < n; i++) {
