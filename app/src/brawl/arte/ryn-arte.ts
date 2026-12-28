@@ -5,12 +5,12 @@
    - La melena y la falda reciben además la inercia de la velocidad: al correr se van atrás y al caer suben.
    - El Manto de majestad la hace resplandecer mientras dura. */
 import type { Golpe, Luchador } from "../sim/tipos.ts";
-import type { Concepto } from "./torvrena-fuerte.ts";
+import type { Concepto, V } from "./torvrena-fuerte.ts";
 import { CONTORNO } from "./torvrena-fuerte.ts";
 import { contornear, crearLienzos } from "./pixel.ts";
 import { anotarEstadoR, conceptoDeFotogramaR, dibujoAtrapadoR, dibujoDerrotaR, dibujoEntradaR, dibujoRyn, dibujoVictoriaR } from "./ryn-repertorio.ts";
 import type { DibujoR } from "./ryn-repertorio.ts";
-import { cabezaRyn, chispasGlamour, peloAtras, usarPaletaR, usarTiempoR } from "./ryn-piezas.ts";
+import { cabezaRyn, chispasGlamour, peloAtras, usarPaletaR, usarTiempoR, usarVientoR } from "./ryn-piezas.ts";
 import { mezclaR } from "./ryn-orden.ts";
 import type { PoseR } from "./ryn-orden.ts";
 
@@ -34,16 +34,29 @@ function recorrido(l: Luchador, tick: number): number {
 }
 
 const lim = (v: number, a: number) => Math.max(-a, Math.min(a, v));
-/* La inercia de la velocidad, que se suma a la de la pose: hacia atrás al avanzar y hacia arriba al caer */
-function conInercia(d: DibujoR, l: Luchador): DibujoR {
+/* La inercia de la velocidad, que se suma a la de la pose: hacia atrás al avanzar y hacia arriba al caer. La de la
+   melena va con un muelle (28-dic-2026, el usuario: «muy tieso al moverse y correr»): al arrancar se queda atrás, al
+   frenar sigue de largo y vuelve, y se balancea un poco antes de asentarse. El viento (lo rápido que va y lo que se
+   mueve el muelle) hace que las ondas viajen y las puntas aleteen (ryn-piezas.ts) */
+const muelles = new WeakMap<Luchador, { p: V; v: V; tick: number; viento: number }>();
+function conInercia(d: DibujoR, l: Luchador, tick: number): DibujoR {
   const p = d.f.pose;
   if (p.oculto) return d;
   const vx = (l.vx * l.dir) / 100, vy = l.vy / 100;
   const ix = lim(-vx * 1.1, 5), iy = lim(-vy * 0.9, 5);
-  if (Math.abs(ix) < 0.4 && Math.abs(iy) < 0.4) return d;
+  let m = muelles.get(l);
+  if (!m) { m = { p: [ix, iy], v: [0, 0], tick: tick - 1, viento: 0 }; muelles.set(l, m); }
+  if (m.tick !== tick) {
+    for (const k of [0, 1] as const) { const obj = k ? iy : ix; m.v[k] = (m.v[k] + (obj - m.p[k]) * 0.16) * 0.78; m.p[k] += m.v[k]; }
+    m.viento = Math.min(1.4, Math.hypot(vx, vy) / 4 + Math.hypot(m.v[0], m.v[1]) * 0.35);
+    m.tick = tick;
+  }
+  const [hx, hy] = m.p;
   const pelo = p.pelo ?? [0, 0], vu = p.falda?.vuelo ?? [0, 0];
-  return { ...d, f: { ...d.f, pose: { ...p, pelo: [pelo[0] + ix, pelo[1] + iy], falda: { ...p.falda, vuelo: [vu[0] + ix * 0.6, vu[1] + (l.suelo >= 0 ? 0 : iy * 0.6)] } } } };
+  if (Math.abs(hx) < 0.2 && Math.abs(hy) < 0.2 && Math.abs(ix) < 0.4 && Math.abs(iy) < 0.4) return d;
+  return { ...d, f: { ...d.f, pose: { ...p, pelo: [pelo[0] + hx, pelo[1] + hy], falda: { ...p.falda, vuelo: [vu[0] + ix * 0.6, vu[1] + (l.suelo >= 0 ? 0 : iy * 0.6)] } } } };
 }
+const vientoDe = (l: Luchador) => muelles.get(l)?.viento ?? 0;
 
 /* Al cambiar de estado, la pose nueva sale de la que se estaba viendo, en unos fotogramas, en lugar de empezar en seco
    (27-dic-2026, revisión: «termina un ataque y vuelve a guardia como si el cuerpo se reiniciara»). Al recibir un golpe,
@@ -92,7 +105,7 @@ export function elegirDibujoRyn(l: Luchador, golpe: Golpe | null, tick: number):
     else d = dibujoRyn(l, golpe, (ciclo) => (dist / ciclo) % 1, tick);
   }
   if (!d) return null;
-  d = conInercia(d, l);
+  d = conInercia(d, l, tick);
   d = conTransicion(d, l, tick);
   // el Manto de majestad: chispas del Glamour a su alrededor mientras dura
   const manto = l.recursos.manto ?? 0;
@@ -120,6 +133,7 @@ let tickActual = 0;
 function preparar(l: Luchador, tick: number): void {
   usarPaletaR(l.recursos.estacion ?? 0);
   usarTiempoR(tick + l.idx * 41);
+  usarVientoR(vientoDe(l));
 }
 
 export const rynArte = {

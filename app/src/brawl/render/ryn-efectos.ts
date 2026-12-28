@@ -85,20 +85,30 @@ export function dibujarMundoRyn(g: G, p: Partida): void {
   }
 }
 
-/* La cúpula de la pequeña cabaña: brota en 6 fotogramas, brilla con un reflejo que la recorre y parpadea al acabarse */
+/* La cúpula de la pequeña cabaña: brota en 6 fotogramas, brilla con un reflejo que la recorre y parpadea al acabarse.
+   Del tamaño de la zona que protege (sim/kit-ryn.ts: el radio a cada lado y el doble hacia arriba), así que cubre a
+   Ryn entera (28-dic-2026, el usuario: «la cúpula es muy pequeña, tendría que mínimo cubrir a Ryn»; era media
+   circunferencia del radio, más baja que ella) */
 function cabana(g: G, x: number, y: number, queda: number, est: number, tick: number): void {
   const total = RYN_CFG.cabana, r0 = RYN_CFG.cabanaRadio;
   const k = Math.min(1, (total - queda + 1) / 6);
   if (queda < 24 && (tick >> 1) & 1) return;
-  const r = Math.round(r0 * (0.4 + 0.6 * k)), col = LUZ[est];
+  const rx = Math.round(r0 * (0.4 + 0.6 * k)), ry = Math.round(r0 * 1.9 * (0.4 + 0.6 * k)), col = LUZ[est];
   x = Math.round(x); y = Math.round(y);
-  g.fillStyle(col, 0.16).slice(x, y, r, Math.PI, Math.PI * 2, false).fillPath();
-  g.lineStyle(2, col, 0.55).beginPath().arc(x, y, r, Math.PI, Math.PI * 2, false).strokePath();
-  g.lineStyle(1, 0xffffff, 0.6).beginPath().arc(x, y, r - 3, Math.PI * 1.15, Math.PI * 1.4, false).strokePath();
+  // media elipse: el arco de la cúpula, de un lado del suelo al otro
+  const arco = (dx: number, dy: number, a0 = Math.PI, a1 = Math.PI * 2) => {
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i <= 32; i++) { const a = a0 + ((a1 - a0) * i) / 32; pts.push({ x: x + Math.cos(a) * (rx - dx), y: y + Math.sin(a) * (ry - dy) }); }
+    return pts as Phaser.Math.Vector2[];
+  };
+  g.fillStyle(col, 0.16).fillPoints(arco(0, 0), true);
+  g.lineStyle(2, col, 0.55).strokePoints(arco(0, 0), false);
+  // el brillo de cristal arriba a la izquierda
+  g.lineStyle(1, 0xffffff, 0.6).strokePoints(arco(3, 4, Math.PI * 1.15, Math.PI * 1.4), false);
   // el reflejo que la recorre y una franja en el suelo
   const a = Math.PI + ((tick % 60) / 60) * Math.PI;
-  g.fillStyle(0xffffff, 0.8).fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2);
-  g.fillStyle(LUZ_F[est], 0.5).fillRect(x - r, y - 1, r * 2, 1);
+  g.fillStyle(0xffffff, 0.8).fillRect(Math.round(x + Math.cos(a) * rx), Math.round(y + Math.sin(a) * ry), 2, 2);
+  g.fillStyle(LUZ_F[est], 0.5).fillRect(x - rx, y - 1, rx * 2, 1);
 }
 
 /* El símbolo de cada orden, en luz de su estación: ¡Ven! (flecha hacia ella), ¡Fuera! (flecha hacia fuera), ¡Al suelo!

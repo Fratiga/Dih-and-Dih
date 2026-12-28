@@ -246,3 +246,24 @@ Es el vocabulario de una barda del Glamour: plata, rosado, dorado, notas y las h
   - `hojasRyn`, con la falda o el tacón: una estrellita, pétalos rosados y hojitas naranjas con borde café.
 
 Sin cambios en cajas, tiempos ni daño. **Revisión:** `BRAWL_CAJAS=1 node tools/brawl-grabar.mjs ryn-golpes <dir>` (y `ryn-aereos-contacto`, `ryn-kit`), y después `python tools/brawl-efectos-activos.py app/src/brawl/datos/personajes/ryn.ts <salida.png> <grabaciones...>`.
+
+## 7. Ritmo al moverse, caras, cabaña y melena al viento (28-dic-2026)
+
+**«Van DEMASIADO rápidas las animaciones para la velocidad que se mueve».** El largo de cada ciclo de pasos sale ahora de la zancada: el pie apoyado retrocede la zancada (encogida con la estatura) en la parte del ciclo que está en el suelo, así no patina. Andando el ciclo pasa de 30 a 38 px. Corriendo pasa de 22 a 65 px, con poco apoyo y mucho vuelo para que corra ligera, de puntillas; antes los pies iban a más del doble de lo que avanzaba. La velocidad del juego no cambia. Los saltos de más de 6 px de la auditoría bajan de 312 a unos 250.
+
+**Caras según la situación.** La plantilla de la cara tiene cinco expresiones nuevas, revisables con `node tools/brawl-caras-ryn.ts > caras.json` y `python tools/brawl-caras-ryn.py caras.json caras.png`:
+- dolor: los ojos apretados en «> <» y las cejas que suben por dentro;
+- sorpresa: el ojo entero, sin párpado, con blanco a los lados del iris;
+- esfuerzo: los dientes apretados;
+- concentración: el párpado fino en vez del grueso;
+- fastidio: las comisuras abajo.
+
+Dolor al recibir golpes y con la guardia rota; sorpresa al trastabillar, al quedarse sin virotes, al caer indefensa y al esquivar; dientes al forcejear cuando la agarran o la atrapan, al lanzar y al trepar; concentrada al correr, saltar y aterrizar; fastidio al perder. Andando, en guardia y al lucirse conserva su cara altanera.
+
+**La cúpula de la pequeña cabaña** se dibuja con el tamaño de la zona que protege (el radio a cada lado y el doble hacia arriba) y cubre a Ryn entera. Antes era media circunferencia del radio, más baja que ella. La regla no cambia.
+
+**La melena al moverse** («parece algas, muy tieso al moverse y correr»; y después «no le estires el pelo»):
+- cada mechón tiene su propia amplitud y su propio largo de onda, y quieta la melena solo se mece entera, despacio;
+- la luz va a trazos en la cresta de cada onda, con una sombra en el hueco: se leen como rizos y no como cintas;
+- la inercia dobla cada mechón como una cuerda desde la raíz, más hacia la punta, sin estirarlo, y conserva sus ondas; cada mechón se dobla un poco distinto;
+- va con un muelle (`ryn-arte.ts`): al arrancar se queda atrás, al frenar sigue de largo y vuelve.

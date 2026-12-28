@@ -62,9 +62,12 @@ export function usarPaletaR(i: number): void { Object.assign(RYN, OTONO, ESTACIO
    Cabeza de perfil o tres cuartos mirando hacia delante (+x). piv: centro de la cara. inc: inclinación (radianes, +
    mira abajo). pelo: hacia dónde se va la melena (inercia, en el marco de la cabeza). */
 export interface CaraRyn {
-  ojos?: "abiertos" | "entornados" | "cerrados";
+  // apretados: de dolor, como dos «> <»; sorpresa: sin párpado, con blanco a los lados del iris; atentos: abiertos y con
+  // el párpado fino, la mirada de quien se concentra (los abiertos llevan pestaña gruesa y se ven altaneros)
+  ojos?: "abiertos" | "entornados" | "cerrados" | "apretados" | "sorpresa" | "atentos";
   ceno?: boolean;                                         // el ceño del retrato de elegirla
-  boca?: "seria" | "sonrisa" | "orden" | "o";             // orden: la boca abierta al soltar la palabra
+  boca?: "seria" | "sonrisa" | "orden" | "o" | "mueca" | "dientes";   // orden: abierta al soltar la palabra; mueca: comisuras
+                                                                       // abajo; dientes: apretados, del esfuerzo
   rubor?: boolean;
 }
 /* La cabeza un poco más grande que el resto (24-dic-2026): Ryn mide 1,49 m y el cuerpo se encoge (ryn-orden.ts,
@@ -77,8 +80,11 @@ const marco = (piv: V, inc: number) => {
 };
 /* La melena de atrás: una masa larga y ondulada desde la coronilla hasta media espalda, por detrás del cuerpo. Las
    ondas del borde se mueven con el tiempo y la inercia la arrastra. */
-let tiempoPelo = 0;
+let tiempoPelo = 0, vientoPelo = 0;
 export function usarTiempoR(t: number): void { tiempoPelo = t; }
+/* cuánto viento le da a la melena (0 quieta, 1 o más corriendo o recibiendo un golpe): lo calcula ryn-arte.ts con la
+   velocidad y el muelle de la inercia */
+export function usarVientoR(v: number): void { vientoPelo = v; }
 export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuelo: V = [0, 0], largo = 1): void {
   const { H } = marco(piv, inc);
   /* La melena son mechones sueltos, no un bloque (25-dic-2026: «extremadamente tieso»; ondular el borde de una sola
@@ -86,19 +92,40 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
      y su fase, que se estrechan hacia la punta y acaban en un rizo; abajo quedan huecos entre ellos. La inercia crece
      hacia la punta y cada mechón se mece a su ritmo con el tiempo. */
   const L = largo;
-  const arrastre = (t: number): V => [vuelo[0] * Math.pow(t, 1.4) * 2, vuelo[1] * Math.pow(t, 1.4) * 1.4];
+  /* La inercia dobla cada mechón como una cuerda desde la raíz, más hacia la punta, sin estirarlo: conserva su largo y
+     sus ondas (28-dic-2026, el usuario: «no le estires el pelo, se ve incluso más tieso»; antes se arrastraban las
+     puntas hacia atrás y la melena se alargaba como una sábana). Cada mechón se dobla un poco distinto (tira) */
+  const giroPelo = Math.max(-0.9, Math.min(1.15, -vuelo[0] * 0.075 + Math.max(0, -vuelo[1]) * 0.04 - Math.max(0, vuelo[1]) * 0.03));
   // el arranque, detrás de la cabeza: une las raíces para que no queden huecos arriba
   poligono(g, curvaSuave([H(-1, 10), H(-7, 9.4), H(-10.6, 6), H(-12.4, 0), H(-12, -5), H(-2, -6), H(2.5, -2), H(2.5, 3.5)], 3), RYN.peloS);
-  /* Ondas como en sus dibujos (28-dic-2026, «más parecido a las imágenes de referencia»): dos eses y media bien
-     marcadas a lo largo de la melena, en fase entre mechones para que se lean como ondas de todo el pelo y no como
-     hilos sueltos; la melena se abre hacia abajo (abre) y el borde de fuera queda en lóbulos. Con una sola media onda
-     se veía como una lámina recta en diagonal. */
-  const mechon = (x: number, largoM: number, ancho: number, fase: number, abre: number, color: string, luz: string | null) => {
-    const n = 18, izq: V[] = [], der: V[] = [], centro: V[] = [];
+  /* Ondas como en sus dibujos (28-dic-2026): dos eses y media a lo largo de la melena, casi en fase entre mechones para
+     que se lean como ondas de todo el pelo; la melena se abre hacia abajo (abre) y el borde de fuera queda en lóbulos.
+     Para que no parezcan algas (la misma onda en todos, como cintas): cada mechón con su amplitud y su largo de onda
+     (vari), y quieta casi no se mueve, solo se mece entera. Con viento las ondas viajan de la raíz a la punta, se
+     estiran y aplanan, y las puntas aletean. */
+  const viento = Math.min(1.2, vientoPelo);
+  const mechon = (x: number, largoM: number, ancho: number, fase: number, abre: number, color: string, luz: string | null, vari: number) => {
+    const n = 18, izq: V[] = [], der: V[] = [], centro: V[] = [], fases: number[] = [];
+    // las ondas no se aplanan con el viento: el mechón solo se dobla, y las ondas corren un poco hacia la punta
+    const amp = 2.3 * (0.8 + vari * 0.4), kOnda = 15 * (0.88 + vari * 0.24);
+    const corre = 0.012 + viento * 0.08, tira = 0.85 + vari * 0.3;
+    const mece = Math.sin(tiempoPelo / 46 + fase * 1.3) * 0.06;
+    const ds = (largoM * L) / n;
+    // la cuerda: cada tramo baja girado un poco más que el anterior, hacia atrás (−a) con la inercia
+    let pa = x, pb = 4;
     for (let k = 0; k <= n; k++) {
-      const t = k / n, y = 4 - t * largoM * L;
-      const onda = Math.sin(t * 15 - fase * 0.25 + tiempoPelo / (13 + fase)) * 2.3 * Math.min(1, t * 2.2);
-      centro.push(sum(H(x + onda + abre * t * t, y), arrastre(t)));
+      const t = k / n;
+      if (k > 0) {
+        const phi = (giroPelo * tira + mece) * Math.pow(t, 1.3) + Math.sin(tiempoPelo * 0.4 + fase * 1.7 + t * 6) * viento * 0.07 * t;
+        pa += -Math.sin(phi) * ds + (abre * (2 * t - 1 / n)) / n;   // abre: la melena se abre hacia abajo
+        pb += -Math.cos(phi) * ds;
+      }
+      const f = t * kOnda - tiempoPelo * corre - fase * 0.55;
+      const onda = Math.sin(f) * amp * Math.min(1, t * 2.2);
+      // la onda, de lado respecto a la dirección del mechón
+      const phiAqui = (giroPelo * tira + mece) * Math.pow(t, 1.3);
+      centro.push(H(pa + Math.cos(phiAqui) * onda, pb - Math.sin(phiAqui) * onda));
+      fases.push(f);
     }
     for (let k = 0; k <= n; k++) {
       const a = centro[Math.max(0, k - 1)], b = centro[Math.min(n, k + 1)];
@@ -107,24 +134,26 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
       izq.push(sum(centro[k], por(nn, w))); der.push(sum(centro[k], por(nn, -w)));
     }
     poligono(g, curvaSuave([...izq, ...der.reverse()], 2), color);
-    // la luz cae en la cara de fuera de cada onda, en el tono ceniza de las puntas
-    if (luz) {
-      const c = curvaSuave(centro.slice(3, n), 2);
-      for (let k = 0; k + 1 < c.length; k++) linea(g, ...c[k], ...c[k + 1], k > c.length * 0.45 ? RYN.peloC : luz, 1);
+    // el brillo solo en la cresta de cada onda, a trazos (de punta a punta parecía la raya de una cinta)
+    // y una sombra en el hueco de la onda: así se leen como rizos con volumen y no como cintas planas
+    if (luz) for (let k = 3; k < n; k++) {
+      const c0 = Math.cos(fases[k]), c1 = Math.cos(fases[k + 1]);
+      if (c0 > 0.25 && c1 > 0.25) linea(g, ...centro[k], ...centro[k + 1], k > n * 0.55 ? RYN.peloC : luz, 1);
+      else if (c0 < -0.55 && c1 < -0.55) linea(g, ...centro[k], ...centro[k + 1], RYN.peloS, 1);
     }
   };
   // capa de atrás (oscura): la más ancha, llega por detrás de todo el cuerpo hasta casi las rodillas; el primero cae
   // por detrás del hombro de delante y asoma por ese lado, como en sus dibujos, donde el pelo enmarca todo el cuerpo
-  mechon(5.6, 26, 3.4, 4.4, 1.4, RYN.peloS, null);
-  mechon(1.4, 34, 3.8, 3.4, 0, RYN.peloS, null);
-  mechon(-2.4, 37, 4, 2.6, -1, RYN.peloS, null);
-  mechon(-6, 35, 4, 1.8, -2, RYN.peloS, null);
-  mechon(-9.4, 38, 4.2, 1, -3, RYN.peloS, null);
-  mechon(-12, 34, 3.8, 0, -4, RYN.peloS, null);
+  mechon(5.6, 26, 3.4, 4.4, 1.4, RYN.peloS, null, 0.3);
+  mechon(1.4, 34, 3.8, 3.4, 0, RYN.peloS, null, 0.8);
+  mechon(-2.4, 37, 4, 2.6, -1, RYN.peloS, null, 0.1);
+  mechon(-6, 35, 4, 1.8, -2, RYN.peloS, null, 0.6);
+  mechon(-9.4, 38, 4.2, 1, -3, RYN.peloS, null, 0.95);
+  mechon(-12, 34, 3.8, 0, -4, RYN.peloS, null, 0.4);
   // capa de delante (tono medio, con luz y puntas ceniza)
-  mechon(-11, 32, 3.4, 0.5, -3.4, RYN.pelo, RYN.peloL);
-  mechon(-8.2, 35, 3.6, 1.4, -2, RYN.pelo, RYN.peloL);
-  mechon(-5, 29, 3.2, 2.2, -1, RYN.pelo, RYN.peloL);
+  mechon(-11, 32, 3.4, 0.5, -3.4, RYN.pelo, RYN.peloL, 0.7);
+  mechon(-8.2, 35, 3.6, 1.4, -2, RYN.pelo, RYN.peloL, 0.2);
+  mechon(-5, 29, 3.2, 2.2, -1, RYN.pelo, RYN.peloL, 0.5);
 }
 /* La cara de Ryn, de tres cuartos mirando a la derecha: once columnas (de x -4 a 6 desde el centro de la cabeza) y
    doce filas (de y -5 a 6). s piel, d piel en sombra, w blanco del ojo, a iris ámbar, p pupila, l pestaña, b ceja, m
@@ -157,7 +186,24 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   const filas = CARA_BASE.map((f) => f.split(""));
   const pon = (x: number, y: number, c: string) => { const f = filas[y + 5]; if (f && x + 4 >= 0 && x + 4 < f.length) f[x + 4] = c; };
   const ojos = cara.ojos ?? "abiertos";
-  if (ojos !== "abiertos") {
+  /* las caras según la situación (28-dic-2026, el usuario: «aunque tiene su encanto esa cara tan altanera, le daría una
+     cara más acorde a la situación en algunos momentos»): dolor, sorpresa, esfuerzo, concentración y fastidio */
+  if (ojos === "apretados") {
+    for (const x of [-2, -1, 0, 3, 4, 5]) { pon(x, -1, "s"); pon(x, 0, "s"); pon(x, 1, "s"); }
+    pon(-2, -1, "l"); pon(-1, 0, "l"); pon(0, 0, "l"); pon(-2, 1, "l");    // «>»
+    pon(5, -1, "l"); pon(4, 0, "l"); pon(3, 0, "l"); pon(5, 1, "l");       // «<»
+    // las cejas suben por dentro (de pena o de dolor)
+    pon(-2, -3, "s"); pon(-2, -2, "b"); pon(5, -3, "s"); pon(5, -2, "b");
+  } else if (ojos === "sorpresa") {
+    // sin párpado: el ojo entero, con blanco a los dos lados del iris; la ceja queda lejos
+    for (const x of [-2, -1, 0, 3, 4, 5]) pon(x, -1, "s");
+    pon(-2, -1, "l"); pon(5, -1, "l");
+    pon(-2, 0, "w"); pon(-1, 0, "a"); pon(0, 0, "w"); pon(-2, 1, "w"); pon(-1, 1, "p"); pon(0, 1, "w");
+    pon(3, 0, "w"); pon(4, 0, "a"); pon(5, 0, "w"); pon(3, 1, "w"); pon(4, 1, "p"); pon(5, 1, "w");
+  } else if (ojos === "atentos") {
+    // el párpado fino: solo la pestaña de fuera
+    pon(0, -1, "s"); pon(3, -1, "s"); pon(-1, -1, "s"); pon(4, -1, "s");
+  } else if (ojos !== "abiertos") {
     // los párpados bajan: la pestaña pasa a la fila del ojo y queda una fila de iris (entornados) o ninguna (cerrados)
     for (const x of [-2, -1, 0, 3, 4, 5]) { pon(x, -1, "s"); pon(x, 0, "l"); pon(x, 1, ojos === "cerrados" ? "s" : "s"); }
     if (ojos === "entornados") { pon(-2, 1, "w"); pon(-1, 1, "a"); pon(0, 1, "p"); pon(3, 1, "w"); pon(4, 1, "a"); pon(5, 1, "p"); }
@@ -172,6 +218,8 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
   // la boca abierta: oscura con la lengua abajo (con un píxel blanco arriba parecía tener un solo diente)
   else if (boca === "orden") { for (const x of [1, 2, 3]) { pon(x, 3, "o"); pon(x, 4, "o"); } pon(2, 4, "m"); }
   else if (boca === "o") { pon(1, 4, "o"); pon(2, 4, "o"); pon(1, 3, "o"); pon(2, 3, "o"); }
+  else if (boca === "mueca") { pon(1, 4, "m"); pon(2, 4, "m"); pon(0, 5, "m"); pon(3, 5, "m"); }
+  else if (boca === "dientes") { pon(0, 4, "m"); pon(1, 4, "w"); pon(2, 4, "w"); pon(3, 4, "m"); }
   if (cara.rubor === false) { pon(-2, 3, "s"); pon(4, 3, "s"); }
   const COLOR: Record<string, string> = {
     s: RYN.piel, d: RYN.pielS, w: RYN.blanco, a: RYN.ojo, p: RYN.ojoS, l: RYN.ceja, b: RYN.pelo, m: RYN.labio,
