@@ -50,6 +50,10 @@
     m("paso_viento", "Paso del viento", "fluffy-wing", { anim: true, solo: "enzo", desc: "Gasta 1 ki: corre o se retira como acción adicional y su salto llega el doble de lejos este turno." }),
     m("oculto", "Oculto", "ninja-mask", { anim: true, solo: "edge|mattei", desc: "Se ha escondido con la Acción astuta." }),
     m("pies_ligeros", "Pies ligeros", "tread", { anim: true, da: "mattei", desc: "Mattei le atacó cuerpo a cuerpo: este turno no puede hacerle ataques de oportunidad." }),
+    // Lo que dejan las pruebas del circo; los pone el navegador del DJ
+    m("circo_desventaja", "Desventaja", "broken-shield", { anim: true, solo: "circo", desc: "Perdió una prueba del circo: tiene desventaja en lo que diga el chat." }),
+    m("circo_ventaja", "Ventaja", "bolt-shield", { anim: true, solo: "circo", desc: "Ganó la prueba: tiene ventaja en su próximo ataque." }),
+    m("circo_dano", "Golpeado en la prueba", "pummeled", { anim: true, solo: "circo" }),
     // El Elemental menor de oscuridad, jefe de la Grieta: en qué fase está y qué está usando
     m("jefe_fase1", "Elemental: fase 1", "death-zone", { anim: true, solo: "elemental", desc: "De 650 a 431 PV. Tantea al grupo con Garra, Sombras y Paso. Puede usar Aislar una vez." }),
     m("jefe_fase2", "Elemental: fase 2", "edge-crack", { anim: true, solo: "elemental", desc: "De 430 a 216 PV. Suma Grieta en la cuenta 20 de iniciativa, Cambio y Colapso." }),

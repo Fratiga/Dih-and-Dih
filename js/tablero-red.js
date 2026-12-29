@@ -22,7 +22,7 @@
   const MESA_VACIA = () => ({ escena: null, iniciativa: { lista: [], turno: 0, ronda: 1, visible: false }, musica: {}, pausa: false });
   const DE_MESA = { escena_jugadores: "escena", iniciativa: "iniciativa", musica: "musica", pausa: "pausa" };
   const unirMesa = (comun, mesa) => { const m = Object.assign(MESA_VACIA(), mesa || {}); return Object.assign({}, comun, { escena_jugadores: m.escena || null, iniciativa: m.iniciativa, musica: m.musica || {}, pausa: !!m.pausa }); };
-  const BROADCAST = ["mov", "quitar", "ping", "regla", "fx", "fxFin", "fxMov", "camara", "cursor", "sonido", "explorado", "ficha", "grieta"];
+  const BROADCAST = ["mov", "quitar", "ping", "regla", "fx", "fxFin", "fxMov", "camara", "cursor", "sonido", "explorado", "ficha", "grieta", "circo"];
 
   /* ============================================================ Supabase */
   function redSupabase() {

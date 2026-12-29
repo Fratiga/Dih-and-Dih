@@ -201,7 +201,7 @@
     function bloqueaMovimiento() { const L = opcLuz(), b = L.bloquear || "luz"; return !!window.TBLuz && (b === "siempre" || (b === "luz" && !!L.activa)); }
     let luzPendiente = false;
     const ANIMADOS = { casteo_notas: 1, casteo_cartas: 1, fumando: 1, raudo: 1, furia_salvaje: 1, marca_cazador: 1, inspiracion_bardica: 1, heroismo: 1, manto_inspiracion: 1, magia_reforzante: 1, defensa_paciente: 1, paso_viento: 1, oculto: 1, pies_ligeros: 1, zorro: 1, zorro_defensa: 1, zorro_ataque: 1, zorro_inmolar: 1,
-      jefe_fase1: 1, jefe_fase2: 1, jefe_fase3: 1, forma_intangible: 1, forma_densa: 1, forma_extensa: 1, jefe_carga: 1, jefe_expuesto: 1 };
+      jefe_fase1: 1, jefe_fase2: 1, jefe_fase3: 1, forma_intangible: 1, forma_densa: 1, forma_extensa: 1, jefe_carga: 1, jefe_expuesto: 1, circo_desventaja: 1, circo_ventaja: 1, circo_dano: 1 };
     // Los que se dibujan detrás de la ficha y de sus barras
     const FONDO = { jefe_fase1: 1, jefe_fase2: 1, jefe_fase3: 1, forma_extensa: 1 };
     // El remolino de la fase 3 del Elemental: su propia imagen, girando detrás de la ficha
@@ -657,6 +657,39 @@
           const delante = Math.sin(ang) > 0;
           c.globalAlpha = Math.sin(f * Math.PI) * (delante ? 0.75 : 0.35); c.strokeStyle = delante ? "#e6fff6" : "#b5e6d6"; c.lineWidth = R * 0.05;
           c.beginPath(); c.ellipse(x, py, rx, R * 0.22, 0, ang - 0.55, ang); c.stroke();
+        }
+      } else if (id === "circo_desventaja") {
+        // Desventaja: aro morado y flechas que caen alrededor de la ficha
+        const halo = c.createRadialGradient(x, y, R * 0.8, x, y, R * 1.5);
+        halo.addColorStop(0, "rgba(130,50,190,0)"); halo.addColorStop(0.45, `rgba(130,50,190,${0.4 + 0.15 * Math.sin(t * 4)})`); halo.addColorStop(1, "rgba(130,50,190,0)");
+        c.fillStyle = halo; c.beginPath(); c.arc(x, y, R * 1.5, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "#b46be8"; c.lineWidth = R * 0.07; c.setLineDash([R * 0.3, R * 0.2]); c.lineDashOffset = t * R * 0.8;
+        c.beginPath(); c.arc(x, y, R * 1.12, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+        for (let i = 0; i < 6; i++) {
+          const f = (t * 0.9 + i * 0.37) % 1, px = x + (i < 3 ? -1 : 1) * R * (1.05 + 0.18 * (i % 3)), py = y - R * 0.8 + f * R * 1.6, a = R * 0.16;
+          c.globalAlpha = Math.sin(f * Math.PI); c.fillStyle = "#d9a8ff"; c.strokeStyle = "#3b1557"; c.lineWidth = R * 0.03;
+          c.beginPath(); c.moveTo(px - a * 0.45, py - a); c.lineTo(px + a * 0.45, py - a); c.lineTo(px + a * 0.45, py); c.lineTo(px + a, py); c.lineTo(px, py + a); c.lineTo(px - a, py); c.lineTo(px - a * 0.45, py); c.closePath(); c.fill(); c.stroke();
+        }
+      } else if (id === "circo_ventaja") {
+        // Ventaja: aro verde y flechas que suben
+        const halo = c.createRadialGradient(x, y, R * 0.8, x, y, R * 1.45);
+        halo.addColorStop(0, "rgba(70,180,100,0)"); halo.addColorStop(0.45, `rgba(70,180,100,${0.35 + 0.12 * Math.sin(t * 3)})`); halo.addColorStop(1, "rgba(70,180,100,0)");
+        c.fillStyle = halo; c.beginPath(); c.arc(x, y, R * 1.45, 0, Math.PI * 2); c.fill();
+        for (let i = 0; i < 6; i++) {
+          const f = (t * 0.8 + i * 0.37) % 1, px = x + (i < 3 ? -1 : 1) * R * (1.05 + 0.18 * (i % 3)), py = y + R * 0.8 - f * R * 1.6, a = R * 0.15;
+          c.globalAlpha = Math.sin(f * Math.PI); c.fillStyle = "#bdf5c9"; c.strokeStyle = "#14502a"; c.lineWidth = R * 0.03;
+          c.beginPath(); c.moveTo(px - a * 0.45, py + a); c.lineTo(px + a * 0.45, py + a); c.lineTo(px + a * 0.45, py); c.lineTo(px + a, py); c.lineTo(px, py - a); c.lineTo(px - a, py); c.lineTo(px - a * 0.45, py); c.closePath(); c.fill(); c.stroke();
+        }
+      } else if (id === "circo_dano") {
+        // Golpeado: la ficha late en rojo y le dan vueltas estrellas
+        const lat = Math.abs(Math.sin(t * 6));
+        c.fillStyle = `rgba(215,40,40,${0.12 + 0.28 * lat})`; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "#e2453c"; c.lineWidth = R * (0.08 + 0.05 * lat); c.beginPath(); c.arc(x, y, R * (1.05 + 0.08 * lat), 0, Math.PI * 2); c.stroke();
+        for (let i = 0; i < 4; i++) {
+          const a = t * 3.5 + i * Math.PI / 2, px = x + Math.cos(a) * R * 0.95, py = y - R * 0.55 + Math.sin(a) * R * 0.2, r = R * 0.16;
+          c.fillStyle = "#ffe27a"; c.strokeStyle = "#6b1a14"; c.lineWidth = R * 0.03; c.beginPath();
+          for (let k = 0; k < 10; k++) { const g = k * Math.PI / 5 - Math.PI / 2, q = k % 2 ? r * 0.45 : r; c.lineTo(px + Math.cos(g) * q, py + Math.sin(g) * q); }
+          c.closePath(); c.fill(); c.stroke();
         }
       } else if (id === "oculto") {
         // Oculto: humo oscuro que envuelve el borde de la ficha y se mueve despacio

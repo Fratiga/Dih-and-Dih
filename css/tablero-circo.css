@@ -1,0 +1,38 @@
+/* Panel del DJ: sigue el aspecto del tablero */
+.circo-panel { position: fixed; z-index: 360; left: calc(var(--tb-barra) + calc(16px * var(--tb-k))); top: calc(80px * var(--tb-k)); width: calc(430px * var(--tb-k)); max-height: calc(100vh - calc(120px * var(--tb-k))); display: flex; flex-direction: column; background: var(--tb-panel); border-radius: calc(10px * var(--tb-k)); box-shadow: 0 calc(4px * var(--tb-k)) calc(22px * var(--tb-k)) rgba(0,0,0,.28); font-size: calc(14.5px * var(--tb-k)); }
+.circo-panel .circo-cab { display: flex; justify-content: space-between; align-items: center; padding: calc(10px * var(--tb-k)) calc(14px * var(--tb-k)); border-bottom: 1px solid var(--tb-borde); }
+.circo-panel .circo-cuerpo { overflow-y: auto; padding: calc(12px * var(--tb-k)) calc(14px * var(--tb-k)); display: flex; flex-direction: column; gap: calc(10px * var(--tb-k)); }
+.circo-panel .circo-x { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1em; }
+.circo-grupo, .circo-difs { display: flex; flex-wrap: wrap; gap: calc(6px * var(--tb-k)); }
+.circo-op { border: 1px solid var(--tb-borde); background: var(--tb-campo); color: inherit; border-radius: calc(5px * var(--tb-k)); padding: calc(6px * var(--tb-k)) calc(10px * var(--tb-k)); cursor: pointer; font: inherit; }
+.circo-op.activo { background: var(--tb-acento); border-color: var(--tb-acento); color: #fff; }
+.circo-fila { display: flex; align-items: center; gap: calc(8px * var(--tb-k)); }
+.circo-fila.fuera select, .circo-fila.fuera .circo-vs { opacity: .35; }
+.circo-quien { display: flex; align-items: center; gap: calc(8px * var(--tb-k)); width: calc(140px * var(--tb-k)); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; padding: 0; opacity: .45; }
+.circo-quien.activo { opacity: 1; }
+.circo-quien img { width: calc(34px * var(--tb-k)); height: calc(34px * var(--tb-k)); border-radius: 50%; }
+.circo-fila select { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--tb-campo); border: 1px solid var(--tb-borde); border-radius: calc(5px * var(--tb-k)); padding: calc(5px * var(--tb-k)); }
+.circo-estado { flex: 1; }
+.circo-titulo { margin: 0; font-weight: 700; }
+.circo-ir { align-self: stretch; padding: calc(9px * var(--tb-k)); }
+.circo-ir:disabled { opacity: .45; cursor: default; }
+
+/* Pantalla del jugador */
+.circo-velo { position: fixed; inset: 0; z-index: 780; background: rgba(9,7,13,.94); display: flex; align-items: center; justify-content: center; padding: 10px; font-family: Georgia, "Book Antiqua", serif; color: #efe4c8; }
+.circo-velo.circo-oculto { display: none; }
+.circo-escena { width: min(1100px, 100%, calc((100vh - 150px) * 1.7778)); min-width: 280px; }
+.circo-barra { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 16px; }
+.circo-barra .circo-x { border: 1px solid #4a4254; border-radius: 4px; background: none; color: #b9b0c2; cursor: pointer; padding: 2px 9px; }
+.circo-lienzo { position: relative; }
+.circo-lienzo canvas { display: block; width: 100%; height: auto; border: 1px solid #4a4254; border-radius: 8px; touch-action: none; cursor: none; }
+.circo-previo { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; background: rgba(14,10,20,.92); border: 1px solid #efe4c8; border-radius: 10px; padding: 14px 22px; }
+.circo-previo[hidden] { display: none; }
+.circo-previo p { margin: 0; }
+.circo-teclas { display: flex; gap: 8px; }
+.circo-teclas kbd { border: 1px solid #b9b0c2; border-radius: 5px; padding: 4px 10px; font: inherit; }
+.circo-listo { font: inherit; font-size: 24px; background: #efe4c8; color: #2a2018; border: 0; border-radius: 6px; padding: 10px 40px; cursor: pointer; }
+.circo-listo:disabled { opacity: .7; font-size: 17px; cursor: default; }
+.circo-previo .circo-op { background: none; border-color: #4a4254; color: #b9b0c2; font-size: 13px; }
+.circo-mandos { display: flex; gap: 8px; margin-top: 8px; }
+.circo-mandos button { flex: 1; font-size: 26px; padding: 10px 0; background: transparent; color: #efe4c8; border: 1px solid #4a4254; border-radius: 6px; user-select: none; touch-action: none; cursor: pointer; }
+.circo-mandos button.activo { background: #efe4c8; color: #2a2018; }
