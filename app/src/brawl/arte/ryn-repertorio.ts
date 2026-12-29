@@ -153,7 +153,7 @@ function reposo(t: number): PoseR {
    (encogida con la estatura) en la parte del ciclo que está en el suelo, así no patina (28-dic-2026, el usuario: «van
    DEMASIADO rápidas las animaciones para la velocidad que se mueve»; correr daba un ciclo cada 22 px, menos de la
    mitad de lo que tocaba). Al correr, poco apoyo y mucho vuelo: zancadas ligeras, de puntillas */
-const ZANCADA_ANDAR = 22, APOYO_ANDAR = 0.5, ZANCADA_CORRER = 24, APOYO_CORRER = 0.32;
+const ZANCADA_ANDAR = 22, APOYO_ANDAR = 0.5, ZANCADA_CORRER = 24, APOYO_CORRER = 0.29;   // correr: 0,32 → 0,29 (29-dic-2026)
 export const CICLO_ANDAR = Math.round((ZANCADA_ANDAR * 0.86) / APOYO_ANDAR), CICLO_CORRER = Math.round((ZANCADA_CORRER * 0.86) / APOYO_CORRER);
 function pie(f: number, zancada: number, alza: number, apoyo: number): [V, V] {
   // el pie apoyado se queda en el suelo y retrocede; el que vuela avanza en arco
@@ -482,6 +482,48 @@ const CA_ESTOCADA = P("Estocada a la carrera", "Se lanza a fondo con la daga por
 
 /* ---------- Aéreos ---------- */
 
+// A la carrera con Medio: el batazo (29-dic-2026, el usuario: «¿no tendría más sentido que tomara el laúd desde el
+// mango para pegar como si fuese un bate?»). Agarra el laúd por el mástil con las dos manos, lo echa atrás por encima
+// del hombro y lo pasa de lado a la altura del pecho, con la caja por delante; el laúd sigue de largo hasta la espalda.
+// El laúd se dibuja desde la caja con el mástil hacia ang: las manos van en la punta del mástil
+const BT_ARMA = P("Batazo: arma", "Sin dejar de correr, agarra el laúd por el mástil con las dos manos y lo echa atrás por encima del hombro, como un bate.", GUARDIA, {
+  C: [0.5, -22.5], W: [0, -29.5], N: [-0.5, -38.5], cab: [1, -45], inc: -6, frente: 0.85, cara: { ojos: "atentos", ceno: true, boca: "seria" },
+  laud: { p: [-14, -52], ang: 47 }, daga: undefined,
+  bL: br([2, -38], [1, -33], [-1, -38], "agarre"), bD: br([-3, -38], [-4, -33], [-2, -37], "agarre"),
+  pL: pz([2.5, -22.5], [10, -1], [14, 0]), pD: pz([-1.5, -22.5], [-9, -2], [-5, 0], -1), falda: { vuelo: [-5, -2], abre: 2 }, pelo: [-10, -3],
+});
+const BT_GOLPE = P("Batazo", "Pasa el laúd de lado a la altura del pecho con todo el cuerpo detrás, la caja por delante.", GUARDIA, {
+  C: [2, -21.5], W: [4, -28], N: [7, -36.5], cab: [9, -42.5], inc: 2, frente: 0.45, cara: { ojos: "abiertos", ceno: true, boca: "dientes" },
+  laud: { p: [28, -33], ang: 180 }, daga: undefined,
+  bL: br([8, -35.5], [11, -31], [9, -33], "agarre"), bD: br([5, -35.5], [8, -31], [8, -33], "agarre"),
+  pL: pz([4, -21.5], [13, -1], [17, 0]), pD: pz([0, -21.5], [-11, -2], [-7, 0], -1), falda: { vuelo: [-7, -2], abre: 3 }, pelo: [-12, -3],
+});
+const BT_SIGUE = P("Batazo: sigue", "El laúd sigue de largo por encima del otro hombro y ella frena, satisfecha.", GUARDIA, {
+  C: [1.5, -22], W: [2.5, -29], N: [4, -38], cab: [5.5, -44.5], inc: -8, frente: 0.7, cara: { ojos: "entornados", boca: "sonrisa" },
+  laud: { p: [-6, -50], ang: 42 }, daga: undefined,
+  bL: br([5.5, -37.5], [8, -33], [6, -38], "agarre"), bD: br([2.5, -37.5], [4, -33], [5, -38], "agarre"),
+  pL: pz([3.5, -22], [11, -1], [15, 0]), pD: pz([-0.5, -22], [-8, -1], [-4, 0]), falda: { vuelo: [3, -1], abre: 2 }, pelo: [-4, 1],
+});
+// A la carrera con Fuerte: el mazazo. Levanta el laúd por el mástil por encima de la cabeza y lo estampa contra el suelo
+// delante, sin dejar de correr; al dar, suena un acorde que corre a ras del suelo
+const LZ_ARMA = P("Mazazo: arma", "Sin dejar de correr, levanta el laúd por encima de la cabeza, agarrado del mástil con las dos manos.", GUARDIA, {
+  C: [0.5, -23], W: [0, -30], N: [-0.5, -39], cab: [0.5, -45.5], inc: -14, frente: 0.85, cara: { ojos: "abiertos", ceno: true, boca: "dientes" },
+  laud: { p: [-12, -57], ang: 25 }, daga: undefined,
+  bL: br([2, -38.5], [4, -45], [1, -51], "agarre"), bD: br([-3, -38.5], [-2, -45], [0, -50], "agarre"),
+  pL: pz([2.5, -23], [10, -1], [14, 0]), pD: pz([-1.5, -23], [-9, -2], [-5, 0], -1), falda: { vuelo: [-5, -2], abre: 2 }, pelo: [-10, -2],
+});
+const LZ_GOLPE = P("Mazazo", "Estampa el laúd contra el suelo delante, doblada sobre él: suena el acorde y la onda corre por el suelo.", GUARDIA, {
+  C: [2, -19], W: [5, -25], N: [9, -32.5], cab: [11.5, -38], inc: 14, frente: 0.45, cara: { ojos: "abiertos", ceno: true, boca: "orden" },
+  laud: { p: [26, -6], ang: -128 }, daga: undefined,
+  bL: br([10, -31], [14, -27], [12, -24], "agarre"), bD: br([7, -31], [10, -26], [11, -23], "agarre"),
+  pL: pz([4, -19], [13, -1], [17, 0]), pD: pz([0, -19], [-11, -2], [-7, 0], -1), falda: { vuelo: [-6, -2], abre: 3 }, pelo: [-8, 1],
+});
+const LZ_SIGUE = P("Mazazo: sigue", "Deja el laúd apoyado en el suelo un instante y se yergue sobre él, sonriendo.", GUARDIA, {
+  C: [1.5, -21], W: [3.5, -27.5], N: [6, -36], cab: [8, -42], inc: 6, frente: 0.55, cara: { ojos: "entornados", boca: "sonrisa" },
+  laud: { p: [25, -4], ang: -128 }, daga: undefined,
+  bL: br([7, -35], [11, -29], [11, -22], "agarre"), bD: br([4, -35], [8, -29], [10, -22], "agarre"),
+  pL: pz([3.5, -21], [11, -1], [15, 0]), pD: pz([-0.5, -21], [-8, -1], [-4, 0]), falda: { vuelo: [2, -1], abre: 2 }, pelo: [-4, 1],
+});
 const AN_ARMA = P("Vuelta: arma", "Recoge las piernas y los brazos antes de girar.", CUMBRE, { bD: br([-3.5, -42], [-1, -38], [2, -40], "abierta"), bL: br([3.5, -42], [5, -37], [3, -36], "agarre"), daga: L(180) });
 const AN_A = P("Vuelta con la falda", "Gira en el aire con la falda abierta del todo, como una peonza, y la daga por fuera.", CUMBRE, {
   frente: 1.25, bD: br([-3.5, -42], [-10, -43], [-15, -41], "abierta"), bL: br([3.5, -42], [10, -42], [16, -41], "agarre"), daga: L(0),
@@ -789,6 +831,8 @@ const GOLPES: Partial<Record<IdGolpe, Clave[]>> = {
   medio_arriba: [[0, MU_ARMA], [7, MU_ARCO], [13, GUARDIA]],
   antiaereo: [[0, AA_ARMA], [12, AA_ACORDE], [24, F_SIGUE], [36, GUARDIA]],
   carrera: [[0, ARRANCA], [6, CA_ESTOCADA], [16, mezclaR(CA_ESTOCADA, GUARDIA, 0.5)], [24, GUARDIA]],
+  medio_carrera: [[0, ARRANCA], [4, BT_ARMA], [7, BT_ARMA], [8, BT_GOLPE], [12, BT_SIGUE], [20, BT_SIGUE], [28, GUARDIA]],
+  fuerte_carrera: [[0, ARRANCA], [5, LZ_ARMA], [11, LZ_ARMA], [12, LZ_GOLPE], [18, LZ_SIGUE], [28, LZ_SIGUE], [38, GUARDIA]],
   aire_neutro: [[0, AN_ARMA], [6, AN_A], [8, AN_B], [10, AN_A], [12, AN_B], [18, CUMBRE]],
   aire_adelante: [[0, AD_ARMA], [7, AD_PUNAL], [14, CUMBRE]],
   aire_atras: [[0, AT_MIRA], [6, AT_TACON], [12, CUMBRE]],
@@ -1013,7 +1057,7 @@ export const POSES_RYN: Record<string, PoseR[]> = {
   "Bordes": [COLGADO_A, COLGADO_B, TREPA, RODILLA, INCORPORA],
   "Defensa y reacciones": [CUBRE, CUBRE_GOLPE, ROTA_A, ROTA_B, AGAZAPA, RUEDA, IMPACTO, GOLPEADO, RECOMPONE, GOLPEADO_LEVE, GOLPEADO_ESPALDA, DESPEDIDO_A, DESPEDIDO_B, DESPEDIDO_ESPALDA, TUMBADO, SENTADO, TRASTABILLA, AGARRADO_A, AGARRADO_B, ATRAPADO_A, ATRAPADO_B, PARADO],
   "La daga": [L_ARMA, L_PUNAL, L_RECOGE, M_ARMA, M_TAJO, M_SIGUE, LA_ARMA, LA_PUNAL, MA_ARMA, MA_BARRE, LU_PUNAL, MU_ARMA, MU_ARCO, CA_ESTOCADA],
-  "El laúd": [F_DESCUELGA, F_CARGA, F_CARGA_B, F_ACORDE, F_SIGUE, FA_ARMA, FA_GOLPE, AA_ARMA, AA_ACORDE, TOCA_A, TOCA_B],
+  "El laúd": [F_DESCUELGA, F_CARGA, F_CARGA_B, F_ACORDE, F_SIGUE, BT_ARMA, BT_GOLPE, BT_SIGUE, LZ_ARMA, LZ_GOLPE, LZ_SIGUE, FA_ARMA, FA_GOLPE, AA_ARMA, AA_ACORDE, TOCA_A, TOCA_B],
   "Aéreos": [AN_ARMA, AN_A, AN_B, AD_ARMA, AD_PUNAL, AT_MIRA, AT_TACON, AU_ARMA, AU_PUNAL, AB_ARMA, AB_ACORDE],
   "La orden": [APLOMO, GESTO, ORDEN, ORDEN_VEN, ORDEN_SUELO, ORDEN_ALTO, REMATE, REMATE_VEN, REMATE_SUELO, REMATE_ALTO],
   "Especiales": [BC_ARMA, BC_SUELTA, BC_REMATE, BC_RIE, PASO_GIRA, PASO_SALE, CAB_ALZA, CAB_TOCA, BAL_SACA, BAL_APUNTA, BAL_DISPARA, BAL_CLIC],

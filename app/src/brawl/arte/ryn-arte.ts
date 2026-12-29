@@ -44,17 +44,25 @@ function conInercia(d: DibujoR, l: Luchador, tick: number): DibujoR {
   if (p.oculto) return d;
   const vx = (l.vx * l.dir) / 100, vy = l.vy / 100;
   const ix = lim(-vx * 1.1, 5), iy = lim(-vy * 0.9, 5);
+  /* El muelle sigue la melena entera: la de la pose más la inercia. Amortiguado casi del todo y con la velocidad
+     limitada (29-dic-2026, el usuario: «al saltar y sobre todo al terminar de caer se sacude un montón, al terminar de
+     correr también»): al aterrizar la velocidad pasa de golpe a cero y el muelle rebotaba; y cada pose trae su propia
+     melena, que antes saltaba sin suavizar */
+  const pelo = p.pelo ?? [0, 0];
+  const obj: V = [pelo[0] + ix, pelo[1] + iy];
   let m = muelles.get(l);
-  if (!m) { m = { p: [ix, iy], v: [0, 0], tick: tick - 1, viento: 0 }; muelles.set(l, m); }
+  if (!m) { m = { p: [...obj] as V, v: [0, 0], tick: tick - 1, viento: 0 }; muelles.set(l, m); }
   if (m.tick !== tick) {
-    for (const k of [0, 1] as const) { const obj = k ? iy : ix; m.v[k] = (m.v[k] + (obj - m.p[k]) * 0.16) * 0.78; m.p[k] += m.v[k]; }
-    m.viento = Math.min(1.4, Math.hypot(vx, vy) / 4 + Math.hypot(m.v[0], m.v[1]) * 0.35);
+    for (const k of [0, 1] as const) {
+      m.v[k] = (m.v[k] + (obj[k] - m.p[k]) * 0.1) * 0.62;
+      m.v[k] = lim(m.v[k], 1.2);
+      m.p[k] += m.v[k];
+    }
+    m.viento = Math.min(1, Math.hypot(vx, vy) / 5 + Math.hypot(m.v[0], m.v[1]) * 0.15);
     m.tick = tick;
   }
-  const [hx, hy] = m.p;
-  const pelo = p.pelo ?? [0, 0], vu = p.falda?.vuelo ?? [0, 0];
-  if (Math.abs(hx) < 0.2 && Math.abs(hy) < 0.2 && Math.abs(ix) < 0.4 && Math.abs(iy) < 0.4) return d;
-  return { ...d, f: { ...d.f, pose: { ...p, pelo: [pelo[0] + hx, pelo[1] + hy], falda: { ...p.falda, vuelo: [vu[0] + ix * 0.6, vu[1] + (l.suelo >= 0 ? 0 : iy * 0.6)] } } } };
+  const vu = p.falda?.vuelo ?? [0, 0];
+  return { ...d, f: { ...d.f, pose: { ...p, pelo: [m.p[0], m.p[1]], falda: { ...p.falda, vuelo: [vu[0] + ix * 0.6, vu[1] + (l.suelo >= 0 ? 0 : iy * 0.6)] } } } };
 }
 const vientoDe = (l: Luchador) => muelles.get(l)?.viento ?? 0;
 

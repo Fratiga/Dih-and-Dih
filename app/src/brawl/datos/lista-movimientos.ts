@@ -297,6 +297,8 @@ export const LISTAS: Record<string, SeccionMov[]> = {
     {
       titulo: "Siempre",
       filas: [
+        { nombre: "Batazo", entrada: "Medio corriendo", texto: "Agarra el laúd por el mástil y pega de lado como con un bate." },
+        { nombre: "Mazazo", entrada: "Fuerte corriendo", texto: "Levanta el laúd por encima de la cabeza y lo estampa contra el suelo; el acorde corre a ras del suelo." },
         { nombre: "Persona encantadora", entrada: "Ligero + Medio agarrando", texto: "Lo encanta cuatro segundos: su siguiente golpe contra Ryn no sale." },
         { nombre: "El laúd", entrada: "Burla", texto: "Toca un segundo entero sin que la interrumpan y gana una Inspiración." },
       ],

@@ -23,7 +23,9 @@ const virote: DefProyectil = { w: 10, h: 4, vx: 9, vida: 60, x: 14, y: -34, dano
 export const RYN_BASE: DefPersonaje = {
   id: "ryn", nombre: "Ryn",
   ancho: 22, alto: 50, mRetroceso: 1.15,                          // la más bajita del elenco; ligera (Fuerza 10, 49 PV)
-  caminar: 1.6, correr: 4.1, accSuelo: 0.48, friccion: 0.55,     // rápida (Destreza 15, eladrin)
+  // rápida (Destreza 15, eladrin); 1,6 y 4,1 → 1,3 y 3,5 el 29-dic-2026 (el usuario: «aún es muy rápida la animación, no
+  // pasa nada si se mueve más lento para que cuadre con la animación»)
+  caminar: 1.3, correr: 3.5, accSuelo: 0.48, friccion: 0.55,
   accAire: 0.3, velAire: 3.0, friccionAire: 0.07,
   gravedad: 0.45, caidaMax: 6.9, caidaRapida: 10.2,
   salto: 9.4, saltoCorto: 6.2, saltoAire: 8.6, saltosAire: 1,
@@ -60,6 +62,10 @@ export const RYN_BASE: DefPersonaje = {
     medio_arriba: { total: 24, tipo: "perforante", cajas: [c(4, -54, 18, 22, 7, 8, 6, 92, 5.5, 0.45), c(-10, -70, 24, 20, 8, 10, 6, 92, 5.5, 0.45)] },
     antiaereo: { total: 40, carga: { t: 10, max: 60 }, cajas: [c(-6, -86, 36, 46, 13, 17, 8, 88, 9, 1.0, 1, 2)] },      // acorde hacia arriba
     carrera: { total: 28, tipo: "perforante", sinFriccion: true, impulsos: [{ t: 1, vx: 4.4 }, { t: 12, vx: 0.5 }], cajas: [c(6, -32, 20, 18, 6, 11, 6, 35, 5.5, 0.4)] },
+    // corriendo con Medio: el batazo, el laúd agarrado del mástil como un bate, de lado a la altura del pecho (29-dic-2026)
+    medio_carrera: { total: 30, sinFriccion: true, impulsos: [{ t: 1, vx: 4 }, { t: 10, vx: 0.8 }, { t: 16, vx: 0 }], cajas: [c(10, -44, 26, 22, 8, 12, 7, 40, 5.5, 0.45)] },
+    // corriendo con Fuerte: el mazazo, el laúd por encima de la cabeza y contra el suelo, con un acorde a ras del suelo
+    fuerte_carrera: { total: 40, sinFriccion: true, impulsos: [{ t: 1, vx: 4 }, { t: 12, vx: 1 }, { t: 18, vx: 0 }], cajas: [c(8, -34, 30, 34, 12, 16, 9, 45, 7, 0.6)] },
     // ---- aéreos de Medio (los de Ligero y Fuerte salen de estos: sim/aereos.ts) ----
     aire_neutro: { total: 26, aereo: true, aterrizaje: 7, cajas: [c(-18, -42, 38, 32, 6, 12, 6, 50, 5.5, 0.45)] },                  // vuelta con la falda
     aire_adelante: { total: 26, aereo: true, aterrizaje: 8, tipo: "perforante", cajas: [c(8, -38, 22, 16, 7, 10, 8, 40, 6, 0.55)] },

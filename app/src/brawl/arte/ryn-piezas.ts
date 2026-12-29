@@ -95,7 +95,7 @@ export function peloAtras(g: CanvasRenderingContext2D, piv: V, inc: number, vuel
   /* La inercia dobla cada mechón como una cuerda desde la raíz, más hacia la punta, sin estirarlo: conserva su largo y
      sus ondas (28-dic-2026, el usuario: «no le estires el pelo, se ve incluso más tieso»; antes se arrastraban las
      puntas hacia atrás y la melena se alargaba como una sábana). Cada mechón se dobla un poco distinto (tira) */
-  const giroPelo = Math.max(-0.9, Math.min(1.15, -vuelo[0] * 0.075 + Math.max(0, -vuelo[1]) * 0.04 - Math.max(0, vuelo[1]) * 0.03));
+  const giroPelo = Math.max(-0.6, Math.min(0.95, -vuelo[0] * 0.075 + Math.max(0, -vuelo[1]) * 0.04 - Math.max(0, vuelo[1]) * 0.03));
   // el arranque, detrás de la cabeza: une las raíces para que no queden huecos arriba
   // (28-dic-2026, «redúcele un poco el volumen del pelo, sobre todo en la cabeza, pero no le toques las ondas»: la raíz
   // y la coronilla, más ceñidas al cráneo; la melena, un pelín más fina)
@@ -293,18 +293,23 @@ export function cabezaRyn(g: CanvasRenderingContext2D, piv: V, inc: number, cara
     for (let k = 1; k + 2 < c.length; k++) linea(g, ...c[k], ...c[k + 1], RYN.peloL, 1);
   };
   // (28-dic-2026: «un pelín más pequeñas y delgadas»)
-  ala([-7.4, 5.4], [-10.6, 9.8], [-10.4, 6.4], 1.15);   // la de este lado: sube por detrás, encima de la oreja larga
-  ala([7.4, 4.4], [10, 8.9], [10, 5.2], 1);    // la del otro lado, encima de la otra oreja
   // la oreja del otro lado apunta hacia el fondo: se ve corta, en escorzo, una punta ancha que asoma por detrás del pelo
   // (larga y fina parecía una antena)
   // (asoma por fuera del volumen del pelo, como en sus referencias)
   // horizontal, a la altura de los ojos (en diagonal hacia arriba parecía un cuerno)
-  poligono(g, [H(6, 3.4), H(12.6, 3.6), H(12.2, 2.6), H(6.4, 1.2)], RYN.piel);
-  linea(g, ...H(7, 2.6), ...H(11.8, 3), RYN.pielS, 1);
+  // (29-dic-2026, el usuario: «achícale un poco las orejas, parecen cachos más que orejas»: más cortas y finas; y después
+  // «están muy arriba, parecen cuernos»: bajan a la altura de los ojos y casi horizontales)
+  // y «se siente que salen de su frente»: nacen por fuera del borde de la cara, a la altura de los ojos y la nariz
+  poligono(g, [H(6.2, 0), H(10.6, 0.2), H(10.2, -0.6), H(6.4, -1.8)], RYN.piel);
+  linea(g, ...H(7, -0.6), ...H(9.8, -0.2), RYN.pielS, 1);
   // la oreja de este lado: larga y horizontal, atravesando el pelo, con la fila de aritos del borde
-  poligono(g, [H(-1.6, 2.4), H(-3, 3.6), H(-12.5, 5.2), H(-11.8, 4.2), H(-3.8, -0.2), H(-2, 0)], RYN.piel);
-  linea(g, ...H(-3.2, 1.6), ...H(-10.6, 4.2), RYN.pielS, 1);
-  for (const p of [H(-4.6, 0.6), H(-6.6, 1.6), H(-8.6, 2.4)]) px(p, RYN.plata);
+  poligono(g, [H(-4, -0.4), H(-4.8, 0.6), H(-11, 1.2), H(-10.5, 0.4), H(-5.2, -2.4), H(-4, -2.4)], RYN.piel);
+  linea(g, ...H(-5, -0.8), ...H(-9.8, 0.5), RYN.pielS, 1);
+  for (const p of [H(-5.8, -1.4), H(-7.3, -0.8), H(-8.8, -0.3)]) px(p, RYN.plata);
+  // las alitas, apoyadas en la oreja (29-dic-2026, el usuario: «se supone que se apoyan en su oreja para tener esa
+  // forma»): nacen justo encima de la raíz de la oreja, se dibujan después de ella y se curvan hacia arriba desde ahí
+  ala([-5.6, 0.6], [-9.6, 4.8], [-9.6, 1.4], 1.1);   // la de este lado, sobre la oreja larga
+  ala([7, 0.4], [9.8, 4.2], [10, 0.8], 0.95);        // la del otro lado, sobre la otra oreja
   // el mechón de la frente (sus retratos y las referencias): sale del flequillo y baja entre los dos ojos hasta la
   // nariz, curvado; dibujado a mano sobre la plantilla de la cara, sin tapar los ojos
   const MECHON: [number, number, string][] = [

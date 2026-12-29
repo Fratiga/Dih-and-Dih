@@ -24,7 +24,7 @@ import type { MarcasR, PoseR } from "./ryn-orden.ts";
 import { COL_ESTACION, RYN, nota, ondaAcorde } from "./ryn-piezas.ts";
 
 type Ef = (g: CanvasRenderingContext2D, m: MarcasR) => void;
-type Tipo = "daga" | "falda" | "vuelta" | "barrido" | "tacon" | "acorde" | "mano";
+type Tipo = "daga" | "falda" | "vuelta" | "barrido" | "tacon" | "acorde" | "mano" | "bate";
 type Punto = "punta" | "manoD" | "manoL" | "pieD" | "pieL" | "laud" | "cadera";
 
 /* Qué golpea en cada golpe (los aéreos de Ligero y Fuerte, como el de Medio) */
@@ -34,10 +34,11 @@ const GOLPEA: Record<string, [Tipo, Punto | null]> = {
   medio_abajo: ["falda", null], aire_neutro: ["vuelta", "cadera"], levantarse: ["barrido", "cadera"],
   aire_atras: ["tacon", null],
   fuerte: ["acorde", "laud"], fuerte_abajo: ["acorde", "laud"], antiaereo: ["acorde", "laud"], aire_abajo: ["acorde", "laud"],
+  medio_carrera: ["bate", "laud"], fuerte_carrera: ["acorde", "laud"],
   agarre: ["mano", "manoD"],
 };
 /* Hacia dónde sale la onda de cada acorde: ángulo, medio abanico y largo (como la del repertorio) */
-const ONDA: Record<string, [number, number, number]> = { fuerte: [0, 0.75, 34], fuerte_abajo: [0, 0.3, 30], antiaereo: [-Math.PI / 2, 0.6, 30], aire_abajo: [Math.PI / 2, 0.6, 18] };
+const ONDA: Record<string, [number, number, number]> = { fuerte_carrera: [0, 0.35, 24], fuerte: [0, 0.75, 34], fuerte_abajo: [0, 0.3, 30], antiaereo: [-Math.PI / 2, 0.6, 30], aire_abajo: [Math.PI / 2, 0.6, 18] };
 /* La ballesta: en qué tick suelta la cuerda */
 const DISPARO = 12;
 
@@ -234,6 +235,16 @@ function dibujos(tipo: Tipo, pts: V[], p: number, activas: CajaGolpe[], dir: V, 
         }),
       };
     }
+    case "bate":
+      // el batazo: la estela de madera de la caja del laúd, rayas de velocidad y una nota que salta al dar
+      return {
+        fondo: recortado(activas, (g) => estela(g, pts, 3.4, RYN.madera, RYN.maderaL, RYN.maderaS)),
+        delante: recortado(activas, (g) => {
+          velocidad(g, T, ux, uy, RYN.maderaL, 8);
+          if (p > 0.3) nota(g, [T[0] + ux * 4 - 1, T[1] - 7 - p * 3], RYN.corpino);
+          for (let i = 0; i < 3; i++) rect(g, Math.round(T[0] + ux * (3 + i * 2) - uy * (i - 1) * 2), Math.round(T[1] + uy * (3 + i * 2) + ux * (i - 1) * 2), 1, 1, i === 1 ? "#ffffff" : RYN.glamourL);
+        }),
+      };
     case "mano":
       // el agarre: chispitas del Glamour en la mano que agarra
       return {

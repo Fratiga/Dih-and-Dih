@@ -281,6 +281,28 @@ function orden(p: Partida, c: Luchador, mantener: number, boton = LIG, rival = 0
   afirma(e.r.porcentaje > 0, "el encantado obedece aunque se cubra");
 }
 
+
+// A la carrera con Medio y Fuerte (29-dic-2026): el batazo y el mazazo alcanzan
+{
+  const corre = (golpe: number) => {
+    const t = partida(160, 280);
+    esperar(t.p, 22, DER | B.COR);
+    const g = meter(t.p, t.c, [DER | B.COR | golpe], 0);
+    return { ...t, g };
+  };
+  afirma(corre(LIG).g === "carrera", "Ligero corriendo: la estocada");
+  const z = corre(MED);
+  afirma(z.g === "medio_carrera", `Medio corriendo: el batazo (${z.g})`);
+  const z0 = z.r.porcentaje;
+  for (let i = 0; i < 30; i++) z.p.paso([0, 0]);
+  afirma(z.r.porcentaje > z0, `el batazo le alcanza (${z.r.porcentaje} %)`);
+  const e = corre(FUE);
+  afirma(e.g === "fuerte_carrera", `Fuerte corriendo: el mazazo (${e.g})`);
+  const d0 = e.r.porcentaje;
+  for (let i = 0; i < 30; i++) e.p.paso([0, 0]);
+  afirma(e.r.porcentaje > d0, `el mazazo le alcanza (${e.r.porcentaje} %)`);
+}
+
 console.log(`${ok} bien, ${fallos} mal`);
 if (fallos) process.exit(1);
 void CFG;

@@ -797,7 +797,8 @@ function impactoCassius(a: { estado: string; golpe: string | null; golpeT: numbe
 function impactoRyn(a: { estado: string; golpe: string | null; golpeT: number }, g: { cajas: { ini: number; fin: number }[] } | null): string {
   const id = (a.golpe ?? "").replace(/_(l|f)$/, "");
   if (a.estado !== "ataque" || !g || !g.cajas.some((k) => a.golpeT >= k.ini && a.golpeT <= k.fin)) return "brilloRyn";
-  if (["fuerte", "fuerte_abajo", "antiaereo", "aire_abajo"].includes(id)) return "acordeRyn";
+  if (["fuerte", "fuerte_abajo", "antiaereo", "aire_abajo", "fuerte_carrera"].includes(id)) return "acordeRyn";
   if (["medio_abajo", "aire_neutro", "aire_atras", "levantarse"].includes(id)) return "hojasRyn";
+  if (id === "medio_carrera") return "acordeRyn";
   return "brilloRyn";
 }

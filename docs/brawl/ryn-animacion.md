@@ -269,3 +269,19 @@ Dolor al recibir golpes y con la guardia rota; sorpresa al trastabillar, al qued
 - va con un muelle (`ryn-arte.ts`): al arrancar se queda atrás, al frenar sigue de largo y vuelve.
 
 **Menos volumen en la cabeza** («redúcele un poco el volumen del pelo, sobre todo en la cabeza, pero no le toques las ondas»). La coronilla y la masa de pelo de detrás de la cabeza quedan más ceñidas al cráneo, con la mecha crema y los brillos recolocados dentro. Los mechones de la melena son un pelín más finos y se abren algo menos hacia abajo. Las ondas no cambian.
+
+## 8. Más lenta, golpes a la carrera con el laúd, melena sin sacudidas y orejas (29-dic-2026)
+
+**«Aún es muy rápida la animación, no pasa nada si haces que se mueva más lento ingame»** («bájale dos rayas, de una forma u otra, o ambas»). Las dos cosas: en el juego anda a 1,3 (antes 1,6) y corre a 3,5 (antes 4,1), y el ciclo de correr lleva algo más de vuelo (apoyo 0,29), así que da los pasos más espaciados.
+
+**Golpes a la carrera con Medio y Fuerte** («no tiene ataque corriendo con medio y fuerte»; y después «¿no tendría más sentido que tomara el laúd desde el mango para pegar como si fuese un bate?»):
+- **Batazo** (Medio corriendo): agarra el laúd por el mástil con las dos manos, lo echa atrás por encima del hombro y lo pasa de lado a la altura del pecho con la caja por delante; sigue de largo por encima del otro hombro. 7 de daño. Efecto: estela de madera con una nota naranja.
+- **Mazazo** (Fuerte corriendo): levanta el laúd por encima de la cabeza y lo estampa contra el suelo delante; el acorde corre a ras del suelo. 9 de daño. Se queda un instante sobre el laúd apoyado.
+
+El laúd se dibuja desde la caja con el mástil hacia `ang`: en los dos, las manos van en la punta del mástil. Los dos están en la lista de movimientos y en las pruebas.
+
+**La melena ya no se sacude** al aterrizar ni al frenar. El muelle de la inercia sigue la melena entera (la de la pose más la inercia), casi sin rebote y con la velocidad limitada. Antes, al aterrizar la velocidad pasaba de golpe a cero y el muelle rebotaba, y la melena de cada pose saltaba sin suavizar.
+
+**Orejas** («parecen cachos», «están muy arriba, parecen cuernos», «se siente que salen de su frente»): más cortas y finas, casi horizontales, y nacen al costado de la cabeza, por fuera del borde de la cara, a la altura de los ojos y la nariz.
+
+**Las alitas, apoyadas en la oreja** («se supone que se apoyan en su oreja para tener esa forma»): nacen justo encima de la raíz de cada oreja, se dibujan después de ella y se curvan hacia arriba desde ahí; antes salían sueltas de lo alto de la cabeza.

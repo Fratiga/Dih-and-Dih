@@ -536,6 +536,8 @@ GUIONES["ryn-golpes"] = {
     paso("tajo arriba", B.ARR | B.MED, 1, 44, COLOCAR(250, 480)),
     paso("acorde arriba (antiaéreo)", B.ARR | B.FUE, 1, 60, COLOCAR(250, 480)),
     paso("estocada (ligero corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 480)), paso("", B.DER | 2048 | B.LIG, 1, 50),
+    paso("batazo (medio corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 300)), paso("", B.DER | 2048 | B.MED, 1, 50),
+    paso("mazazo (fuerte corriendo)", B.DER | 2048, 18, 0, COLOCAR(180, 300)), paso("", B.DER | 2048 | B.FUE, 1, 60),
   ],
 };
 /* la orden: la dirección que se mantiene al soltar la palabra (tick 16) elige */
