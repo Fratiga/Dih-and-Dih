@@ -197,6 +197,18 @@ function mirar(u: number): PoseE {
   if (u < 34) return MIRA_SATISFECHO;
   return mezclaE(MIRA_SATISFECHO, GUARDIA_B, (u - 33) / 7);
 }
+/* Juega con una carta en la mano suelta: la sube a la cintura y la hace girar con la muñeca (de plano, de canto, de
+   plano); la cabeza la sigue un poco. Sale a ratos irregulares dentro de la guardia (evaluación: «que tenga las manos
+   ocupadas porque es su manera natural de estar», sin periodicidad mecánica) */
+const JUEGA_CARTA = P("Guardia: juega con una carta", "Sube una carta a la cintura y la hace girar entre los dedos con la muñeca, sin dejar de mirar al frente.", GUARDIA, {
+  inc: 6, bD: br([-4, -46], [-5, -39], [0, -36], "carta", -60), cara: { boca: "picara" },
+});
+function juegaCarta(u: number, largo: number): PoseE {
+  if (u < 5) return mezclaE(GUARDIA, JUEGA_CARTA, (u + 1) / 5);
+  if (u >= largo - 5) return mezclaE(JUEGA_CARTA, GUARDIA, (u - largo + 6) / 5);
+  const ang = [-60, -20, 20, -20, -60, -100][Math.floor((u - 5) / 3) % 6];   // la muñeca la hace girar
+  return { ...JUEGA_CARTA, inc: 6 + (ang > -40 ? 2 : 0), bD: { ...JUEGA_CARTA.bD, ang } };
+}
 /* El bucle del reposo (360 fotogramas): cambia el peso, baraja, mira la carta de arriba; respira en escalones de un píxel */
 const BUCLE_REPOSO: [number, PoseE][] = [[0, GUARDIA], [80, GUARDIA_B], [150, BARAJA], [200, GUARDIA], [260, MIRA_CARTA], [300, GUARDIA_B], [340, GUARDIA]];
 function reposo(t: number): PoseE {
@@ -208,8 +220,12 @@ function reposo(t: number): PoseE {
   let p: PoseE, ef: Ef | undefined;
   if (A === BARAJA) { const r = barajar(x - 150); p = r.pose; ef = r.efectos; }
   else if (A === MIRA_CARTA) p = mirar(x - 260);
+  else if (x >= 22 && x < 58) p = juegaCarta(x - 22, 36);          // dos ratos de juego con la carta, de largos distintos
+  else if (x >= 214 && x < 238) p = juegaCarta(x - 214, 24);
   else p = fin - x <= 1 ? mezclaE(A, B, 0.75) : fin - x <= 3 ? mezclaE(A, B, 0.4) : A;
-  return { ...tronco(p, 0, respiro(t, 110)), vuelo: [Math.round(Math.sin((t / 90) * Math.PI * 2)), 0], efectos: ef ?? p.efectos };
+  // el abrigo responde al peso: al pasar la cadera a un lado, los faldones se quedan un poco atrás
+  const vuelo: V = [Math.round(-(p.C[0] - GUARDIA.C[0]) * 2 + Math.sin((t / 90) * Math.PI * 2)), 0];
+  return { ...tronco(p, 0, respiro(t, 110)), vuelo, efectos: ef ?? p.efectos };
 }
 
 /* ---------- Desplazamiento ---------- */
@@ -217,7 +233,10 @@ function reposo(t: number): PoseE {
 /* Andar: paso tranquilo y elegante, casi de perfil, con el mazo pegado al pecho y la mano suelta meciéndose. f: fase 0-1 */
 /* El ciclo sale de la zancada: el pie apoyado retrocede justo lo que avanza el cuerpo y no patina (como Laia). Antes
    era 34 y 26, y al correr las piernas iban casi tres veces más deprisa que el cuerpo (el usuario lo vio, 26-dic-2026). */
-const ZANCADA_ANDAR = 22, APOYO_ANDAR = 0.55, ZANCADA_CORRER = 30, APOYO_CORRER = 0.4;
+/* Andar (29-dic-2026, el usuario: «camina muy rápido para lo poco que se mueve»): con la cadera alta la pierna solo daba
+   zancadas de 22 px y, a su velocidad, casi 5 pasos por segundo. Ahora anda con las rodillas algo dobladas y la cadera más
+   baja, deslizándose: zancada de 26 px, unos 3,7 pasos por segundo, como Laia. */
+const ZANCADA_ANDAR = 26, APOYO_ANDAR = 0.5, ZANCADA_CORRER = 30, APOYO_CORRER = 0.4;
 export const CICLO_ANDAR = Math.round(ZANCADA_ANDAR / APOYO_ANDAR), CICLO_CORRER = Math.round(ZANCADA_CORRER / APOYO_CORRER);
 function pie(f: number, zancada: number, alza: number, apoyo: number): [V, V] {
   // el pie apoyado se queda en el suelo y retrocede; el que vuela avanza en arco
@@ -228,7 +247,7 @@ function pie(f: number, zancada: number, alza: number, apoyo: number): [V, V] {
 function andar(f: number): PoseE {
   const [tL, pL] = pie(f, ZANCADA_ANDAR, 5, APOYO_ANDAR), [tD, pD] = pie((f + 0.5) % 1, ZANCADA_ANDAR, 5, APOYO_ANDAR);
   const baja = Math.abs(Math.cos(f * Math.PI * 2));
-  const C: V = [1, -27 + baja * 0.8];
+  const C: V = [1, -25.5 + baja * 0.8];
   const mece = Math.sin(f * Math.PI * 2);
   return P("Andar", "Paso tranquilo y elegante, el mazo pegado al pecho y la mano suelta meciéndose.", PERFIL, {
     // los hombros giran a contrapeso de la cadera y la cabeza va un poco por delante; el mazo bota con el paso
@@ -236,7 +255,7 @@ function andar(f: number): PoseE {
     bD: br([C[0] - 1 + mece * 0.6, C[1] - 19], [C[0] - 1 + mece * 4, C[1] - 11], [C[0] + mece * 7, C[1] - 4], "puno"),
     bL: br([C[0] + 3 + mece * 0.6, C[1] - 19], [C[0] + 6, C[1] - 12 + baja * 0.6], [C[0] + 4, C[1] - 12 + baja], "mazo", -80), bLDelante: true,
     pL: pz([C[0] + 2, C[1]], [tL[0] + 2, tL[1]], [pL[0] + 2, pL[1]]), pD: pz([C[0] - 2, C[1]], tD, pD),
-    vuelo: [-1.5, 0],
+    vuelo: [-1.5 - mece * 1.5, -baja * 0.8],   // los faldones se mecen con el paso
   });
 }
 /* Correr: inclinado hacia delante, los faldones al viento, el mazo apretado y la mano suelta a contrapeso */
@@ -412,7 +431,7 @@ const TUMBADO_REBOTA = P("Tumbado: rebota", "Acaba de caer: los brazos y las pie
   bD: br([-15, -8], [-9, -9], [-3, -7], "abierta"), pL: pz([2, -5], [16, -6], [23, -10]), cara: { boca: "o", ojo: "cerrado" },
 });
 const TUMBADO_ALCANZA = P("Tumbado: busca la carta", "Alza un poco la cabeza y estira la mano hacia una de las cartas esparcidas.", TUMBADO, {
-  cab: [-23, -11], inc: -70, cara: { boca: "seria", ceja: "fruncida" }, bD: br([-15, -8], [-6, -6], [2, -3], "abierta"),
+  cab: [-22, -13], inc: -55, N: [-16, -9], cara: { boca: "seria", ceja: "fruncida" }, bD: br([-15, -9], [-5, -8], [4, -4], "abierta"),
 });
 /* Tumbado (35 fotogramas o más): rebota al caer, se asienta, respira y, si sigue en el suelo, alza la cabeza y busca una carta */
 function tumbado(t: number): PoseE {
@@ -437,13 +456,20 @@ const AGARRADO_A = P("Agarrado", "Le sujetan y tiran de él: el tronco se le va 
   bD: br([1, -44], [7, -42], [12, -45], "abierta"),
   pL: pz([3, -27], [10, -1], [14, 0]), pD: pz([-1, -27], [-6, -3], [-3, -1]),
 });
+const AGARRADO_RETUERCE = P("Agarrado: se retuerce", "Gira el tronco para zafarse por debajo, con el hombro metido y la mano suelta apoyada en el brazo que le sujeta.", GUARDIA, {
+  C: [0, -26], W: [1, -35], N: [2, -44], cab: [3, -52], inc: 18, vista: 1,
+  bD: br([-1, -42], [5, -40], [10, -40], "abierta"), pL: pz([2, -26], [9, -1], [13, 0]), pD: pz([-2, -26], [-8, -2], [-4, 0]), vuelo: [-3, -1],
+});
 const AGARRADO_B = P("Agarrado: tira", "Tira hacia atrás para soltarse: afirma el pie de atrás, echa el peso atrás y empuja el brazo que le sujeta.", AGARRADO_A, {
   C: [-2, -27], W: [-3, -37], N: [-4, -46], cab: [-4, -54.5], inc: -8,
   bD: br([-3, -44], [4, -41], [11, -42], "abierta"), pL: pz([1, -27], [7, -1], [11, 0]), pD: pz([-3, -27], [-10, -1], [-6, 0]),
 });
 const ATRAPADO_A = P("Atrapado", "El pie atrapado: tira de la pierna con las dos manos.", AGACHADO, { C: [-2, -20], bD: br([-2, -38], [2, -30], [4, -20], "puno"), cara: { boca: "seria" } });
 const ATRAPADO_B = P("Atrapado: tirón", "Otro tirón, echado atrás.", ATRAPADO_A, { C: [-4, -21], N: [-2, -40], cab: [0, -48] });
-const PARADO = P("Parado", "Paralizado tras la parada del rival: rígido, con la carta en el aire.", GUARDIA, { bD: br([-4, -46], [2, -46], [8, -48], "carta", 0), cara: { boca: "abierta" } });
+const PARADO = P("Parado", "La parada del rival le ha echado atrás: el brazo de la carta rebotado hacia arriba, el tronco echado atrás y los ojos muy abiertos, temblando sin poder moverse.", GUARDIA, {
+  C: [-1, -27], W: [-2, -37], N: [-4, -46], cab: [-5, -54], inc: -14, cara: { boca: "o", ceja: "alzada" },
+  bD: br([-6, -45], [-9, -53], [-7, -60], "carta", -120), pD: pz([-3, -27], [-8, -1], [-4, 0]), vuelo: [4, -2],
+});
 
 /* ---------- Golpes de suelo ---------- */
 
@@ -851,6 +877,14 @@ export function dibujoEledar(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
       const p = enSecuencia(GOLPES.esp_k_escarcha!, t, 1);
       return F(p, (g, m) => { for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 0.3, rr = 11 * (1 - t / 8) + 1; g.fillStyle = i % 2 ? "#ffffff" : "#8fdcff"; g.fillRect(Math.round(m.mano[0] + 2 + Math.cos(a) * rr), Math.round(m.mano[1] - 1 + Math.sin(a) * rr), 1, 1); } if (t > 4) destellos(g, [m.mano[0] + 2, m.mano[1] - 1], "copas"); });
     }
+    // Fuego fatuo: el chasquido suelta una chispa que baja de los dedos hasta el zorro y lo enciende
+    if (id === "esp_k_fuego" && t < 10) {
+      const p = enSecuencia(GOLPES.esp_k_fuego!, t, 1);
+      return F(p, (g, m) => {
+        if (t >= 2 && t < 5) destellos(g, [m.mano[0], m.mano[1] - 2], "bastos");
+        if (t >= 4) { const v = Math.min(1, (t - 4) / 5), z = q(-16, -6); llamita(g, [m.mano[0] + (z[0] - m.mano[0]) * v, m.mano[1] + (z[1] - m.mano[1]) * v], t); }
+      });
+    }
     // Crear fogata: la llamita crece en la palma y luego cae de la mano al sitio de la hoguera
     if (id === "esp_k_fogata" && t < 13) {
       const p = enSecuencia(GOLPES.esp_k_fogata!, t, 1);
@@ -894,7 +928,7 @@ export function dibujoEledar(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
     case "presalto": return F(IMPULSO);
     case "aterrizaje": {
       const llega = ATERRIZAJES[previos.get(l)?.aereo ?? ""] ?? ATERRIZA;
-      return F(l.t < 3 ? llega : mezclaE(llega, AGACHADO, 1 - Math.pow(0.82, l.t - 2)), l.t < 4 ? llega.efectos : undefined);
+      return F(l.t < 3 ? llega : mezclaE(llega, AGACHADO, Math.min(0.65, 1 - Math.pow(0.85, l.t - 2))), l.t < 4 ? llega.efectos : undefined);
     }
     case "aire": {
       if (l.pared !== 0 && l.t < 12) return F(SALTO_PARED);
@@ -907,7 +941,7 @@ export function dibujoEledar(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
     case "borde": return F(l.t < 3 ? mover(COLGADO_A, 0, 2) : ciclo([[0, COLGADO_A], [12, COLGADO_B]], 24, l.t));
     case "subirBorde": return F(l.t < 8 ? TREPA : l.t < 13 ? RODILLA : INCORPORA);
     case "agarrando": return F(SUJETA);
-    case "guardia": return F(l.aturdido > 0 ? CUBRE_GOLPE : CUBRE);
+    case "guardia": return F(l.aturdido > 0 ? CUBRE_GOLPE : tronco(CUBRE, 0, respiro(l.t, 26)));   // aguanta y respira con tensión
     case "guardiaRota":
       if (l.t < 4) return F(ROTA_SALTA, cartasQueVuelan(l.t));
       if (l.t < 12) return F(mezclaE(ROTA_SALTA, ROTA_A, (l.t - 3) / 9), cartasQueVuelan(l.t));
@@ -928,8 +962,8 @@ export function dibujoEledar(l: Luchador, golpe: Golpe | null, fase: (ciclo: num
     }
     case "tech": return F(l.t < 8 ? RUEDA : INCORPORA, undefined, l.t < 8 ? (l.t / 8) * Math.PI * 2 : 0);
     case "rebote": return F(l.t < 4 ? REBOTE_GOLPE : mezclaE(REBOTE_GOLPE, TRASTABILLA, Math.min(1, (l.t - 3) / 8)));
-    case "agarrado": return F(ciclo([[0, AGARRADO_A], [10, AGARRADO_B]], 20, l.t));
-    case "paralizado": return F(PARADO);
+    case "agarrado": return F(ciclo([[0, AGARRADO_A], [9, AGARRADO_B], [17, AGARRADO_RETUERCE]], 27, l.t));
+    case "paralizado": return F(tronco(PARADO, (l.t >> 2) & 1 ? 1 : 0, 0));   // tiembla, sin poder moverse
     case "reaparicion": return F(GUARDIA);
     case "ko": return F(despedido(l.t));
     case "indefenso": return F(ciclo([[0, INDEFENSO_A], [14, INDEFENSO_B]], 28, l.t));
@@ -960,7 +994,7 @@ export function dibujoVictoriaE(t: number): DibujoE {
   const brilla: Ef = (g, m) => destellos(g, [m.mano[0] + ((t >> 3) % 3) - 1, m.mano[1]], "oros");
   if (t < 34) return F(tronco(VIC_ABANICO, 0, respiro(t, 40)), brilla);
   if (t < 44) return F(mezclaE(VIC_ABANICO, VIC_CAMBIA, (t - 33) / 10), brilla);
-  if (t < 62) return F(VIC_CAMBIA, brilla);
+  if (t < 62) return F(VIC_CAMBIA, (g, m) => { brilla(g, m); cascada(t, VIC_CAMBIA)(g, m); });   // las cartas saltan de una mano a la otra
   if (t < 72) return F(mezclaE(VIC_CAMBIA, VIC_REVERENCIA, (t - 61) / 10));
   return F(tronco(VIC_REVERENCIA, 0, respiro(t, 40)));
 }
@@ -980,10 +1014,10 @@ export { estelaCarta, COLOR_PALO };
 
 /* Todas las poses clave, por grupos, para la hoja de revisión */
 export const POSES_ELEDAR: Record<string, PoseE[]> = {
-  "Reposo y desplazamiento": [GUARDIA, GUARDIA_B, BARAJA_JUNTA, BARAJA_CORTA, BARAJA_RIFLE, BARAJA_PUENTE, BARAJA_ASIENTA, MIRA_CARTA, MIRA_LEE, MIRA_SATISFECHO, andar(0), andar(0.25), andar(0.5), andar(0.75), correr(0), correr(0.25), correr(0.5), correr(0.75), ARRANCA, DERRAPE, PIVOTE, ASIENTA],
+  "Reposo y desplazamiento": [GUARDIA, GUARDIA_B, JUEGA_CARTA, BARAJA_JUNTA, BARAJA_CORTA, BARAJA_RIFLE, BARAJA_PUENTE, BARAJA_ASIENTA, MIRA_CARTA, MIRA_LEE, MIRA_SATISFECHO, andar(0), andar(0.25), andar(0.5), andar(0.75), correr(0), correr(0.25), correr(0.5), correr(0.75), ARRANCA, DERRAPE, PIVOTE, ASIENTA],
   "Aire": [AGACHADO, IMPULSO, SUBE, CUMBRE, CAE, CAE_RAPIDA, ATERRIZA, ATERRIZA_ADELANTE, ATERRIZA_ATRAS, ATERRIZA_ARRIBA, ATERRIZA_ABAJO, PIRUETA_A, PIRUETA_B, ESQUIVA_AIRE, INDEFENSO_A, INDEFENSO_B, SALTO_PARED],
   "Bordes": [COLGADO_A, COLGADO_B, TREPA, RODILLA, INCORPORA],
-  "Defensa y reacciones": [CUBRE, CUBRE_GOLPE, ROTA_SALTA, ROTA_A, ROTA_B, AGAZAPA, RUEDA, GOLPEADO, GOLPEADO_LEVE, GOLPEADO_ESPALDA, DESPEDIDO_A, DESPEDIDO_B, DESPEDIDO_ESPALDA, TUMBADO, TUMBADO_REBOTA, TUMBADO_ALCANZA, DESPEGA, SENTADO, REBOTE_GOLPE, TRASTABILLA, AGARRADO_A, AGARRADO_B, ATRAPADO_A, ATRAPADO_B, PARADO],
+  "Defensa y reacciones": [CUBRE, CUBRE_GOLPE, ROTA_SALTA, ROTA_A, ROTA_B, AGAZAPA, RUEDA, GOLPEADO, GOLPEADO_LEVE, GOLPEADO_ESPALDA, DESPEDIDO_A, DESPEDIDO_B, DESPEDIDO_ESPALDA, TUMBADO, TUMBADO_REBOTA, TUMBADO_ALCANZA, DESPEGA, SENTADO, REBOTE_GOLPE, TRASTABILLA, AGARRADO_A, AGARRADO_B, AGARRADO_RETUERCE, ATRAPADO_A, ATRAPADO_B, PARADO],
   "Golpes de suelo": [L_ARMA, L_CORTE, L_RECOGE, M_ARMA, M_ABANICO, M_SIGUE, F_SACA, F_CARGA, F_ESTOCADA, F_SIGUE_A, F_SIGUE, AA_BAJA, LA_ARMA, LA_CORTE, MA_ARMA, MA_BARRE, FA_ARMA, FA_GOLPE, LU_DA, MU_ARMA, MU_ARCO, AA_ARMA, AA_ESPIRAL, CA_DESLIZA],
   "Aéreos": [AN_ARMA, AN_A, AN_B, AD_ARMA, AD_TAJO, AT_MIRA, AT_COZ, AU_ARMA, AU_ABANICO, AB_ARMA, AB_LLUVIA],
   "Especiales": [SACA, ARMA, LANZA, REMATE, ROJA_ARMA, ROJA_LANZA, ROJA_MIRA, FUEGO_LLAMA, FUEGO_ORDENA, ESCARCHA_ARMA, ESCARCHA, FOGATA_ARMA, FOGATA, BRUMA_ENCOGE, BRUMA_SALE, BRUMA_EQUILIBRIO, MULL_A, MULL_B, MULL_FIN],

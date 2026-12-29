@@ -197,5 +197,20 @@ Segunda parte de la evaluación (reacciones, estados y momentos; 28-dic-2026):
   sube, y mira la carta de arriba antes de la guardia. **Victoria:** abre el abanico, cambia el peso girándolo y termina
   con una pequeña reverencia. **Derrota:** derrumbado, con los hombros caídos, y suspira.
 
+Tercera ronda (29-dic-2026, evaluación del PDF corregido y el usuario):
+- **Andar:** «camina muy rápido para lo poco que se mueve». Con la cadera alta la pierna solo llegaba a zancadas de
+  22 px y daba casi 5 pasos por segundo. Ahora anda con las rodillas algo dobladas y la cadera 1,5 px más baja: zancada
+  de 26 px, unos 3,7 pasos por segundo (como Laia), sin tocar la velocidad del juego. Los faldones se mecen con el paso.
+- **Reposo:** juega con una carta en la mano suelta (la gira con la muñeca, la cabeza la sigue) en dos ratos de largos
+  distintos, para que no parezca periódico; el abrigo se queda atrás cuando cambia el peso.
+- **Guardia:** respira con tensión mientras aguanta. **Parado:** la parada le echa atrás (el brazo rebotado hacia arriba,
+  los ojos muy abiertos) y tiembla sin poder moverse. **Agarrado:** forcejea en tres tiempos (le arrastran, tira hacia
+  atrás, se retuerce para zafarse por debajo). **Tumbado:** alza más la cabeza y estira más la mano hacia la carta.
+- **Aterrizajes:** la pose de la dirección se mantiene en parte hasta el final, en vez de acabar todos en el mismo agachado.
+- **Fuego fatuo:** la chispa del chasquido baja de los dedos hasta el zorro y lo enciende. **Victoria:** al cambiar el
+  peso, las cartas saltan de una mano a la otra.
+- En la hoja de evaluación, los fotogramas negros del final de «salir despedida» son el personaje fuera del recorte de
+  la cámara del grabador (vuela fuera de la zona grabada); no es un fallo del dibujo.
+
 Pendiente de tu evaluación con el PDF.
 
