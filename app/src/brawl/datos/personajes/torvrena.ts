@@ -27,13 +27,17 @@ export const TORVRENA_BASE: DefPersonaje = {
   disjunto: 12,   // la hoja de la hachuela: lo que el golpe alcanza más allá de su brazo
   kit: "torvrena",
   recursos: { arpones: 3, trampas: 2, aguantar: 2 },
+  // 28-dic-2026: donde la hoja (o la bota) dibujada se salía de la caja, la caja se amplió para envolver su recorrido
+  // activo con 5 px de margen, sin encoger ninguna (tools/brawl-cajas-torvrena.ts): ligero, medio (solo hacia arriba), medio abajo, aire
+  // neutro, aire adelante, aire atrás ligero, aire arriba ligero, aire neutro fuerte y aire atrás fuerte. El efecto de
+  // cada golpe (arte/torvrena-efectos.ts) sigue ese recorrido y se recorta a la caja
   golpes: {
     // hachuela de carnicero
-    ligero: { total: 15, cajas: [c(8, -44, 22, 12, 4, 6, 4, 45, 4.5, 0.25)] },
-    medio: { total: 24, cajas: [c(10, -40, 30, 14, 7, 10, 8, 38, 6.5, 0.55)] },
+    ligero: { total: 15, cajas: [c(8, -44, 36, 17, 4, 6, 4, 45, 4.5, 0.25)] },
+    medio: { total: 24, cajas: [c(10, -48, 30, 22, 7, 10, 8, 38, 6.5, 0.55)] },
     fuerte: { total: 44, carga: { t: 9, max: 60 }, cajas: [c(12, -48, 36, 22, 15, 19, 15, 40, 8.5, 1.05, 1, 2)] },
     ligero_abajo: { total: 13, cajas: [c(8, -14, 22, 10, 4, 6, 4, 20, 4, 0.2)] },
-    medio_abajo: { total: 22, cajas: [c(6, -12, 34, 10, 7, 9, 7, 15, 6, 0.4)] },
+    medio_abajo: { total: 22, cajas: [c(6, -12, 38, 13, 7, 9, 7, 15, 6, 0.4)] },
     fuerte_abajo: { total: 42, carga: { t: 9, max: 60 }, cajas: [c(8, -16, 40, 16, 15, 18, 13, 30, 8, 0.95, 1, 2)] },
     // antiaéreo: un batazo a dos manos que sale por delante y sube; lanza hacia arriba lo que pilla delante
     // (cajas a lo largo de la trayectoria: delante, en diagonal al subir y encima; docs/combat-design-reference.md)
@@ -45,21 +49,21 @@ export const TORVRENA_BASE: DefPersonaje = {
     medio_arriba: { total: 24, cajas: [c(6, -62, 28, 34, 7, 8, 8, 92, 6.5, 0.5), c(-12, -86, 36, 30, 7, 9, 8, 92, 6.5, 0.5), c(-28, -82, 30, 28, 10, 11, 8, 92, 6.5, 0.5)] },
     carrera: { total: 34, sinFriccion: true, impulsos: [{ t: 1, vx: 4 }, { t: 16, vx: 1 }], cajas: [c(8, -46, 30, 32, 7, 13, 9, 42, 7, 0.55)] },
     // aéreos de Medio; los de Ligero y Fuerte salen de estos (sim/aereos.ts)
-    aire_neutro: { total: 28, aereo: true, aterrizaje: 8, cajas: [c(-22, -52, 46, 34, 6, 13, 8, 50, 6.5, 0.5)] },
-    aire_adelante: { total: 30, aereo: true, aterrizaje: 9, cajas: [c(8, -54, 28, 30, 8, 12, 10, 40, 7, 0.65)] },
+    aire_neutro: { total: 28, aereo: true, aterrizaje: 8, cajas: [c(-22, -67, 51, 49, 6, 13, 8, 50, 6.5, 0.5)] },
+    aire_adelante: { total: 30, aereo: true, aterrizaje: 9, cajas: [c(8, -54, 28, 35, 8, 12, 10, 40, 7, 0.65)] },
     aire_atras: { total: 26, aereo: true, aterrizaje: 8, cajas: [c(-38, -36, 26, 16, 6, 10, 11, 140, 7.5, 0.7)] },
     aire_arriba: { total: 26, aereo: true, aterrizaje: 7, cajas: [c(4, -68, 26, 26, 6, 7, 8, 85, 6.5, 0.55), c(-16, -84, 36, 28, 6, 12, 8, 85, 6.5, 0.55)] },
     aire_abajo: { total: 34, aereo: true, aterrizaje: 12, cajas: [c(-12, -8, 26, 16, 10, 14, 11, 270, 5.5, 0.55)] },
     // Ligero: rápidos y cortos, con el cuerpo más que con la hachuela
     aire_neutro_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(6, -66, 18, 18, 3, 7, 5, 60, 5, 0.3)] },        // cabezazo
     aire_adelante_l: { total: 22, aereo: true, aterrizaje: 5, cajas: [c(6, -38, 22, 18, 4, 8, 6, 35, 5.5, 0.35)] },     // patada frontal (hasta la bota, no más allá)
-    aire_atras_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-28, -48, 20, 16, 4, 7, 6, 145, 6, 0.4)] },        // revés con el puño
-    aire_arriba_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(2, -68, 18, 20, 4, 4, 5, 90, 5.5, 0.35), c(-4, -86, 20, 28, 4, 8, 5, 90, 5.5, 0.35)] },      // estocada hacia arriba (nace delante del pecho)
+    aire_atras_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-30, -52, 22, 20, 4, 7, 6, 145, 6, 0.4)] },        // revés con el puño
+    aire_arriba_l: { total: 20, aereo: true, aterrizaje: 5, cajas: [c(-6, -68, 26, 20, 4, 4, 5, 90, 5.5, 0.35), c(-6, -86, 24, 36, 4, 8, 5, 90, 5.5, 0.35)] },      // estocada hacia arriba (nace delante del pecho)
     aire_abajo_l: { total: 24, aereo: true, aterrizaje: 6, cajas: [c(-6, -26, 22, 22, 5, 9, 6, 75, 5, 0.3)] },          // pomo hacia abajo (levanta): donde está el puño, no por debajo
     // Fuerte: lentos y grandes
-    aire_neutro_f: { total: 38, aereo: true, aterrizaje: 12, cajas: [c(-32, -60, 64, 46, 9, 20, 13, 45, 8, 0.8)] },    // doble giro con hachuela y arpón
+    aire_neutro_f: { total: 38, aereo: true, aterrizaje: 12, cajas: [c(-32, -67, 64, 53, 9, 20, 13, 45, 8, 0.8)] },    // doble giro con hachuela y arpón
     aire_adelante_f: { total: 40, aereo: true, aterrizaje: 13, cajas: [c(6, -62, 36, 50, 12, 16, 15, 35, 8.5, 0.95, 1, 2)] }, // hendidura a dos manos
-    aire_atras_f: { total: 36, aereo: true, aterrizaje: 12, cajas: [c(-46, -52, 34, 28, 11, 15, 15, 145, 8.5, 0.95, 1, 2)] }, // revés con la hachuela
+    aire_atras_f: { total: 36, aereo: true, aterrizaje: 12, cajas: [c(-47, -58, 35, 34, 11, 15, 15, 145, 8.5, 0.95, 1, 2)] }, // revés con la hachuela
     aire_arriba_f: { total: 36, aereo: true, aterrizaje: 11, cajas: [c(2, -72, 22, 26, 10, 10, 13, 88, 8, 0.9), c(-10, -106, 26, 48, 10, 15, 13, 88, 8, 0.9)] },  // hachuela arriba a dos manos (sube desde delante de las rodillas)
     aire_abajo_f: { total: 44, aereo: true, aterrizaje: 16, cajas: [c(-10, -14, 30, 28, 14, 18, 15, 270, 6.5, 0.8, 1, 2)] }, // hachazo en picado
     // especiales (las reglas de cada uno están en sim/kits.ts)

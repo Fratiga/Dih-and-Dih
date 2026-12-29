@@ -10,6 +10,8 @@ import {
   muslosFalda, pieCarrera, pierna, piernaIK, polvo, q, rayas, sum, torso, usarPaleta,
 } from "./torvrena-fuerte.ts";
 import type { Cara, Concepto, Muslo, TipoMano, V, Vista, VistaCabeza } from "./torvrena-fuerte.ts";
+import { efectosAtaqueT } from "./torvrena-efectos.ts";
+import type { PuntosT } from "./torvrena-efectos.ts";
 
 /* ---------- La pose ---------- */
 
@@ -1672,10 +1674,49 @@ function saltoDePared(l: Luchador): boolean {
 
 /* ---------- Qué dibujo toca ---------- */
 
-export interface Dibujo { c: Concepto; giro?: number; espejo?: boolean }
-const D = (p: Pose, giro?: number, espejo = false): Dibujo => ({ c: concepto(p), giro, espejo });
+export interface Dibujo { c: Concepto; giro?: number; espejo?: boolean; pose?: Pose }
+const D = (p: Pose, giro?: number, espejo = false): Dibujo => ({ c: concepto(p), giro, espejo, pose: p });
 
-export function dibujoRepertorio(l: Luchador, _golpe: Golpe | null): Dibujo | null {
+/* Los puntos que pueden golpear en una pose (arte/torvrena-efectos.ts): el filo de la hachuela (el mismo de la estela),
+   el pomo, las manos, las botas, la cabeza, el hombro de delante y la punta del arpón en la mano. En coordenadas del
+   luchador, como las cajas: con el desplazamiento del dibujo (dx) */
+export function puntosT(p: Pose): PuntosT {
+  const P = puntosPose(p), dx = p.dx ?? 0;
+  const r: PuntosT = {};
+  for (const [k, v] of Object.entries(P)) r[k as keyof PuntosT] = v ? [v[0] + dx, v[1]] : null;
+  return r;
+}
+function puntosPose(p: Pose): PuntosT {
+  const h = p.hacha === false ? null : p.hacha ?? { ang: p.bD.ang ?? -120 };
+  let pomo: V | null = null, punta: V | null = null, hoja: V | null = null;
+  if (h) {
+    const m = h.m ?? p.bD.m, a = (h.ang * Math.PI) / 180, lg = h.largo ?? 15, c = Math.cos(a), s = Math.sin(a);
+    pomo = [m[0] - c * 5.6, m[1] - s * 5.6]; punta = [m[0] + c * (lg + 1), m[1] + s * (lg + 1)];
+    hoja = [m[0] + c * lg * 0.6 - s * 4.5, m[1] + s * lg * 0.6 + c * 4.5];   // el centro de la hoja
+  }
+  let arpon: V | null = null;
+  if (p.arpon) { const m = p.arpon.m ?? ((p.arpon.mano ?? "L") === "L" ? p.bL.m : p.bD.m), a = (p.arpon.ang * Math.PI) / 180; arpon = [m[0] + Math.cos(a) * 12, m[1] + Math.sin(a) * 12]; }
+  return {
+    filo: filo(p), hoja, punta, pomo, manoD: p.bD.m, manoL: p.bL.m, botaD: p.pD.punta ?? p.pD.tob, botaL: p.pL.punta ?? p.pL.tob,
+    cabeza: [p.cab[0] + 5, p.cab[1] - 2], hombro: [p.N[0] + 7, p.N[1] + 5], arpon, hombroD: p.bD.h,
+  };
+}
+/* Con los efectos de ataque (arte/torvrena-efectos.ts): en los golpes con caja, las estelas genéricas de las poses se
+   sustituyen por las suyas (detrás del cuerpo) y lo que salta va delante */
+export function dibujoRepertorio(l: Luchador, golpe: Golpe | null): Dibujo | null {
+  const d = dibujoRepertorioBase(l, golpe);
+  if (!d || !d.pose || l.estado !== "ataque" || !golpe) return d;
+  const e = efectosAtaqueT(l, golpe, puntosT(d.pose));
+  const conCaja = golpe.cajas.some((k) => k.dano > 0 || l.golpe === "agarre");
+  if (!e.fondo && !e.delante && !conCaja) return d;
+  // los efectos van en coordenadas del luchador (las de las cajas): se deshace el desplazamiento del dibujo
+  const dx = d.c.dx ?? 0, sinDx = (f?: (g: CanvasRenderingContext2D) => void) => f && ((g: CanvasRenderingContext2D) => { g.save(); g.translate(-dx, 0); f(g); g.restore(); });
+  const eF = sinDx(e.fondo), eD = sinDx(e.delante);
+  const fondo = conCaja ? eF : eF ? (g: CanvasRenderingContext2D) => { d.c.fondo?.(g); eF(g); } : d.c.fondo;
+  const efectos = conCaja ? eD : eD ? (g: CanvasRenderingContext2D) => { d.c.efectos?.(g); eD(g); } : d.c.efectos;
+  return { ...d, c: { ...d.c, fondo, efectos } };
+}
+function dibujoRepertorioBase(l: Luchador, _golpe: Golpe | null): Dibujo | null {
   const U = 100, vy = l.vy / U;
   if (l.estado === "ataque" && l.golpe) {
     const claves = GOLPES[l.golpe];

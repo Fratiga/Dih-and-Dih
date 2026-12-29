@@ -120,3 +120,26 @@ El usuario aprobó el PDF de la tercera pasada. Se añadieron:
 - **el KO**, en el estilo nuevo (vueltas de despedida).
 
 **Torvrena queda cerrada** como mínimo de calidad para el resto del elenco. Lo aprendido está en la [guía de animación](guia-de-animacion.md).
+
+## Efectos de ataque (28-dic-2026)
+
+El usuario: «dale efectos a Torvrena igual» que a Cassius. Son todos sus ataques, legibles y propios de ella, con la regla de Darian: la caja de golpe, un poco más grande que el efecto. El vocabulario es el de la cazadora de la hachuela de carnicero, los arpones con cadena y las trampas de mandíbula: hierro con el filo blanco, chispas de metal, eslabones y grava del suelo. Nada de sangre (Darian), plata (Ryn) ni polvo de tebeo (Cassius). Código en `arte/torvrena-efectos.ts`.
+
+- **Golpes con caja.** Se ve el rastro de lo que golpea (tabla `GOLPEA`) solo mientras pega, recortado a las cajas del golpe metidas 2 px. Las cajas de Torvrena van a lo largo de la trayectoria, así que el efecto sigue el golpe entero sin salirse de la zona que hace daño.
+  - **Tajos de la hachuela:** media luna de acero azulado alrededor del hombro, con el filo blanco. Del gris de la hoja no se distinguía. Acaba antes de la hoja, para no taparla, y lleva rayas de velocidad, chispas y grava si toca el suelo.
+  - **Estocadas hacia arriba:** la punta.
+  - **Pomo, puño y revés:** cruz de rayas y chispas.
+  - **Patadas, coz y pisotón:** grava.
+  - **Embestida y cabezazo:** dos arcos de golpe sordo.
+- **Arpones** (lanzar, tirar de la cadena, escalada, arpón de caza, a quemarropa y los tres de la Cacería): eslabones que salen de la mano y un chasquido de chispas.
+- **Trampa:** el hierro golpea el suelo.
+- **Lanzamientos:** el rastro de los brazos.
+- **El fuerte** (`torvrena-fuerte.ts`): la historia del filo sale de su propia secuencia (`hojas`). Del Tirón al Seguimiento, los arcos blancos genéricos del fondo se sustituyen por el suyo; el dibujo del cuerpo no cambia.
+- **Al acertar** (`render/efectos-px.ts`; sustituyen al impacto genérico y al «corte» blanco que llevaba):
+  - `tajoTorvrena` y `tajoTorvrenaFuerte`: tajo de hierro con chispas;
+  - `golpeTorvrena`: golpe sordo con grava;
+  - `garfioTorvrena`: eslabones y chispas, cuando acierta un arpón.
+
+**Qué golpea de verdad.** Los nombres de las poses activas lo dicen: el ligero abajo es una patada y el aéreo abajo un pisotón, aunque los datos los cuenten como cortantes.
+
+**Cajas ampliadas al dibujo** (`tools/brawl-cajas-torvrena.ts`). Donde la hoja o la bota dibujada se salía de la caja, la caja se amplió para envolver su recorrido activo con 5 px de margen, sin encoger ninguna. Pasó en el ligero, el medio abajo, aire neutro, aire adelante, aire atrás ligero, aire neutro fuerte y aire atrás fuerte. Al medio solo se le subió la caja: su alcance horizontal se queda, por la prueba de fallo y castigo de `tests/brawl-combate.test.ts`, y su efecto sigue el centro de la hoja. A la estocada aérea hacia arriba se le bajó la segunda caja. El antiaéreo y el arco hacia arriba fallan un solo tick y se quedaron.

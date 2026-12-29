@@ -283,11 +283,12 @@ export class EscenaPelea extends Phaser.Scene {
         if (autor?.pj === "cassius") this.fx(impactoCassius(autor, this.p.golpeDe(autor)), x, y, autor.dir);
         // Ryn: el suyo (render/efectos-px.ts): destello de la daga, acorde del laúd, o estrellita con pétalos
         else if (autor?.pj === "ryn") this.fx(impactoRyn(autor, this.p.golpeDe(autor)), x, y, autor.dir);
+        // Torvrena: el suyo (render/efectos-px.ts): tajo de hierro con chispas, golpe sordo con grava, o eslabones del arpón
+        else if (autor?.pj === "torvrena") this.fx(impactoTorvrena(autor, this.p.golpeDe(autor), f), x, y, autor.dir, autor.golpe?.includes("abajo") ? 0.6 * autor.dir : autor.golpe?.includes("arriba") || autor.golpe === "antiaereo" ? -0.6 * autor.dir : 0);
         else this.fx(f >= 7 ? "impactoFuerte" : "impacto", x, y);
         sonidoGolpe(f);
         const a = e.otro !== undefined ? this.p.luchadores[e.otro] : null;
         if (a && a.pj === "torvrena" && a.estado === "ataque" && a.golpe && !/^esp|^lanzar|^agarre/.test(a.golpe) && a.golpe !== "aire_neutro_l") SON.tajo();
-        if (a && a.pj === "torvrena" && a.estado === "ataque" && a.golpe && !/^esp|^lanzar|^agarre/.test(a.golpe)) this.fx("corte", x, y, a.dir, (a.golpe.includes("abajo") ? 0.7 : a.golpe.includes("arriba") || a.golpe === "antiaereo" ? -0.7 : 0) * a.dir);
         if (f > 5) cam.shake(60 + f * 8, Math.min(0.012, 0.0015 * f));
         break;
       }
@@ -801,4 +802,13 @@ function impactoRyn(a: { estado: string; golpe: string | null; golpeT: number },
   if (["medio_abajo", "aire_neutro", "aire_atras", "levantarse"].includes(id)) return "hojasRyn";
   if (id === "medio_carrera") return "acordeRyn";
   return "brilloRyn";
+}
+
+/* El impacto de Torvrena (28-dic-2026): con la hoja de la hachuela, el tajo de hierro (más grande si pega fuerte); con
+   el pomo, la bota, el cuerpo o al lanzar, el golpe sordo; si no está pegando con una caja, le ha dado un arpón */
+function impactoTorvrena(a: { estado: string; golpe: string | null; golpeT: number }, g: { tipo?: string; cajas: { ini: number; fin: number }[] } | null, fuerza: number): string {
+  const pegando = a.estado === "ataque" && !!g && g.cajas.some((k) => a.golpeT >= k.ini && a.golpeT <= k.fin);
+  if (pegando && g!.tipo === "cortante") return fuerza >= 7 ? "tajoTorvrenaFuerte" : "tajoTorvrena";
+  if (pegando || (a.estado === "ataque" && a.golpe?.startsWith("lanzar_"))) return "golpeTorvrena";
+  return "garfioTorvrena";
 }

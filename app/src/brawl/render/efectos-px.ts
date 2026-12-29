@@ -190,7 +190,36 @@ export const EFECTOS: Record<string, DefEfecto> = {
     if (f === 4) { anillo(g, cx, cy, 19, ORO_O, 2); }
     if (f >= 5) for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2; rect(g, cx + Math.cos(a) * (19 + f), cy + Math.sin(a) * (19 + f), 1, 1, f === 5 ? ORO : ORO_O); }
   } },
+  // Torvrena acierta con la hoja de la hachuela de carnicero (28-dic-2026): un tajo de hierro en diagonal, con el filo
+  // claro, que se abre y suelta chispas de metal
+  tajoTorvrena: { w: 52, h: 52, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => tajoHierro(g, f, w, h, 1) },
+  tajoTorvrenaFuerte: { w: 72, h: 72, n: 7, ritmo: 2, pintar: (g, f, _n, w, h) => tajoHierro(g, f, w, h, 1.4) },
+  // con el pomo, la bota, el cuerpo o al lanzar: un golpe sordo, una estrella gris de puntas romas y grava
+  golpeTorvrena: { w: 40, h: 40, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2, GR = "#8a8f99", GRO = "#5c616b";
+    if (f === 0) { estrella(g, cx, cy, 6, 9, 5, 0.2, "#d8dde4"); disco(g, cx, cy, 3, BLANCO); }
+    if (f === 1) { estrella(g, cx, cy, 6, 12, 6, 0.4, "#aeb6c2"); estrella(g, cx, cy, 6, 7, 4, 0.1, BLANCO); }
+    if (f === 2) { anillo(g, cx, cy, 11, "#aeb6c2", 0, 2); }
+    if (f >= 2) for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.5, r = 8 + f * 3; rect(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r + (f - 2), i % 2 ? 1 : 2, i % 2 ? 1 : 2, i % 2 ? GRO : GR); }
+    if (f === 3) anillo(g, cx, cy, 14, GR, 3);
+  } },
+  // le acierta un arpón: un chasquido de chispas y los eslabones de la cadena que se tensan
+  garfioTorvrena: { w: 40, h: 40, n: 6, ritmo: 2, pintar: (g, f, _n, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    if (f <= 1) { estrella(g, cx, cy, 4, 7 + f * 3, 2, f * 0.4, f ? CREMA : BLANCO); }
+    for (let i = 1; i <= Math.min(5, 2 + f); i++) { const x = cx - i * 4, c = i % 2 ? METAL : METAL_O; if (i % 2) { rect(g, x - 1, cy - 1, 3, 1, c); rect(g, x - 1, cy + 1, 3, 1, c); } else { rect(g, x - 1, cy - 1, 1, 3, c); rect(g, x + 1, cy - 1, 1, 3, c); } }
+    if (f >= 1 && f <= 4) for (let i = 0; i < 5; i++) { const a = i * 1.26 + f * 0.3, r = 4 + f * 3; rect(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1, 1, i % 2 ? "#ffb347" : "#ffe39a"); }
+  } },
 };
+/* El tajo de hierro de Torvrena: una barra en diagonal (hierro oscuro, el filo claro) que se alarga y se apaga, y chispas */
+function tajoHierro(g: CanvasRenderingContext2D, f: number, w: number, h: number, k: number): void {
+  const cx = w / 2, cy = h / 2, a = -0.55, dx = Math.cos(a), dy = Math.sin(a);
+  const largo = [12, 20, 23, 22, 18, 12, 8][f] * k, grosor = [3, 5, 4, 3, 2, 1, 1][f] * k;
+  const cuerpo = ["#f2f5f8", "#aeb6c2", "#8a929e", "#6b7380", "#4e5560", "#3e4450", "#3e4450"][f];
+  poligono(g, [[cx - dx * largo, cy - dy * largo], [cx - dy * grosor, cy + dx * grosor], [cx + dx * largo, cy + dy * largo], [cx + dy * grosor, cy - dx * grosor]], cuerpo);
+  if (f >= 1 && f <= 4) linea(g, cx - dx * (largo - 3) - dy * grosor * 0.6, cy - dy * (largo - 3) + dx * grosor * 0.6, cx + dx * (largo - 3) - dy * grosor * 0.6, cy + dy * (largo - 3) + dx * grosor * 0.6, "#f2f5f8", 1);
+  if (f >= 1) for (let i = 0; i < 6; i++) { const b = i * 1.05 + f * 0.4, r = (5 + f * 3) * k; rect(g, cx + Math.cos(b) * r, cy + Math.sin(b) * r + (f > 3 ? f - 3 : 0), 1, 1, i % 2 ? "#ffb347" : "#ffe39a"); }
+}
 
 /* Crea las texturas de todos los efectos (una vez por juego) */
 export function crearTexturasEfectos(escena: Phaser.Scene): void {

@@ -12,6 +12,9 @@ import {
   PELO, PELO_L, PIEL, PIEL_S, PURO, hachuela,
 } from "./torvrena.ts";
 import { aclarar, miembro } from "../cuerpo/dibujo.ts";
+import { TORVRENA } from "../datos/personajes/torvrena.ts";
+import { efectosDeSecuencia } from "./torvrena-efectos.ts";
+import type { PuntosT } from "./torvrena-efectos.ts";
 
 export type V = [number, number];
 const PIEL_L = "#c99470";
@@ -1132,7 +1135,34 @@ export function manoCaza(f: number): V {
 /* El cuerpo (al lienzo que luego se contornea), la estela por detrás y los efectos por encima, sin contorno */
 function pintarCuerpo(g: CanvasRenderingContext2D, c: Concepto, paleta: number): void {
   usarPaleta(paleta);
+  marcas.hoja = undefined;
   g.save(); g.translate(c.dx ?? 0, 0); c.cuerpo(g); g.restore();
+  // dónde quedó el filo en este dibujo, en coordenadas de la pose (para los efectos de golpe, arte/torvrena-efectos.ts)
+  if (marcas.hoja && !hojas.has(c.nombre)) hojas.set(c.nombre, [marcas.hoja[0] - OX + (c.dx ?? 0), marcas.hoja[1] - OY]);
+}
+const hojas = new Map<string, V>();
+/* Los efectos del fuerte y del arpón de caza (28-dic-2026): la historia de lo que golpea sale de la propia secuencia,
+   que dibuja siempre lo mismo en cada fotograma. En el fuerte, del Tirón al Seguimiento, la estela genérica del dibujo
+   se sustituye por la suya (recortada a la caja) */
+function puntosSecuencia(id: "fuerte" | "esp_neutral_cadena", f: number): PuntosT {
+  const c = id === "fuerte" ? dibujoFuerte(f) : dibujoCaza(f);
+  // en coordenadas del luchador (las de las cajas): con el desplazamiento del dibujo
+  const m = c.mano ?? MANO_FUERTE[c.nombre] ?? [14, -43];
+  return { filo: hojas.get(c.nombre) ?? null, manoL: [m[0] + (c.dx ?? 0), m[1]] };
+}
+function efectosSecuencia(id: "fuerte" | "esp_neutral_cadena", f: number) {
+  const golpe = TORVRENA.golpes[id];
+  if (!golpe) return {};
+  const hist = [];
+  for (let t = Math.max(0, f - 8); t <= f; t++) hist.push({ t, P: puntosSecuencia(id, t) });
+  return efectosDeSecuencia(id, golpe, f, hist);
+}
+function capaConEfectos(g: CanvasRenderingContext2D, c: Concepto, capa: "fondo" | "efectos", paleta: number, id: "fuerte" | "esp_neutral_cadena", f: number): void {
+  const e = efectosSecuencia(id, f);
+  const sustituye = capa === "fondo" && id === "fuerte" && f >= 13 && f <= 24;
+  if (!sustituye) pintarCapa(g, c, capa, paleta);
+  const extra = capa === "fondo" ? e.fondo : e.delante;
+  if (extra) { usarPaleta(paleta); extra(g); }
 }
 function pintarCapa(g: CanvasRenderingContext2D, c: Concepto, capa: "fondo" | "efectos", paleta: number): void {
   usarPaleta(paleta);
@@ -1141,11 +1171,11 @@ function pintarCapa(g: CanvasRenderingContext2D, c: Concepto, capa: "fondo" | "e
   g.save(); g.translate(c.dx ?? 0, 0); f(g); g.restore();
 }
 export const fuerteCuerpo = (g: CanvasRenderingContext2D, f: number, paleta: number) => pintarCuerpo(g, dibujoFuerte(f), paleta);
-export const fuerteDetras = (g: CanvasRenderingContext2D, f: number, paleta: number) => pintarCapa(g, dibujoFuerte(f), "fondo", paleta);
-export const fuerteEncima = (g: CanvasRenderingContext2D, f: number, paleta: number) => pintarCapa(g, dibujoFuerte(f), "efectos", paleta);
+export const fuerteDetras = (g: CanvasRenderingContext2D, f: number, paleta: number) => capaConEfectos(g, dibujoFuerte(f), "fondo", paleta, "fuerte", f);
+export const fuerteEncima = (g: CanvasRenderingContext2D, f: number, paleta: number) => capaConEfectos(g, dibujoFuerte(f), "efectos", paleta, "fuerte", f);
 export const cazaCuerpo = (g: CanvasRenderingContext2D, f: number, paleta: number) => pintarCuerpo(g, dibujoCaza(f), paleta);
-export const cazaDetras = (g: CanvasRenderingContext2D, f: number, paleta: number) => pintarCapa(g, dibujoCaza(f), "fondo", paleta);
-export const cazaEncima = (g: CanvasRenderingContext2D, f: number, paleta: number) => pintarCapa(g, dibujoCaza(f), "efectos", paleta);
+export const cazaDetras = (g: CanvasRenderingContext2D, f: number, paleta: number) => capaConEfectos(g, dibujoCaza(f), "fondo", paleta, "esp_neutral_cadena", f);
+export const cazaEncima = (g: CanvasRenderingContext2D, f: number, paleta: number) => capaConEfectos(g, dibujoCaza(f), "efectos", paleta, "esp_neutral_cadena", f);
 
 /* ---------- Reposo (2-dic-2026, docs/brawl/torvrena-animacion.md, etapa 2) ----------
    La guardia del fuerte, viva: respira con el pecho y los hombros (la hachuela sube y baja con el hombro que la
