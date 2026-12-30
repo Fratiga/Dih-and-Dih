@@ -3,6 +3,7 @@
    enemigo distinto, y el navegador del DJ aplica lo que salga: aviso en el chat, efecto en las fichas y daño.
    Los navegadores se hablan por el broadcast «circo»:
      DJ → abrir, ya, ack, cancelar      jugador → hola, listo, fin
+   Pabellón de las bestias (circo-pabellon.js): DJ → pab, pabfin      jugador → pabhacer
 ============================================================================= */
 (function () {
   const C = window.CircoJuegos;
@@ -20,7 +21,13 @@
   let ronda = null;          // la que dirige el DJ
   let mia = null;            // la que está jugando este navegador
   let cola = Promise.resolve();
-  const eleccion = { juego: null, dif: 3, restarPV: true, filas: new Map() };
+  const eleccion = { pestaña: null, juego: null, dif: 3, restarPV: true, filas: new Map() };
+  const Pab = window.CircoPabellon;
+  const guardado = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const guardar = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } };
+  let pab = guardado("circo-pabellon");
+  let mesa = null;           // la pantalla del pabellón abierta en este navegador
+  if (pab && (!pab.estado || pab.estado.v !== 4)) pab = null;    // una partida guardada con otro plano no sirve
 
   const el = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const esc = s => TBUI.esc(String(s == null ? "" : s));
@@ -74,14 +81,14 @@
       boton.addEventListener("click", () => (panel ? cerrarPanel() : abrirPanel()));
       barra.insertBefore(boton, barra.querySelector(".tb-barra-pie") || null);
     }
-    boton.hidden = !(dentro || /circo/i.test((TB.escena() || {}).nombre || "")) && !ronda;
+    boton.hidden = !(dentro || /circo/i.test((TB.escena() || {}).nombre || "")) && !ronda && !pab;
   }
   function cerrarPanel() { if (panel) panel.remove(); panel = null; }
   function abrirPanel() {
     cerrarPanel();
     panel = el(`<div class="circo-panel" role="dialog" aria-label="Pruebas del circo"></div>`);
     document.body.appendChild(panel);
-    eleccion.juego = null; eleccion.filas.clear();
+    eleccion.juego = null; eleccion.pestaña = null; eleccion.filas.clear();
     pintarPanel();
   }
   const marca = (texto, activo, datos) => `<button type="button" class="circo-op${activo ? " activo" : ""}" ${datos}>${texto}</button>`;
@@ -91,7 +98,12 @@
     panel.appendChild(el(`<div class="circo-cab"><strong>Pruebas del circo</strong><button type="button" class="circo-x" data-cerrar title="Cerrar">✕</button></div>`));
     const c = el(`<div class="circo-cuerpo"></div>`);
     panel.appendChild(c);
-    if (ronda) pintarRonda(c); else pintarAjustes(c);
+    if (!eleccion.pestaña) eleccion.pestaña = /animal|jaula/i.test((TB.escena() || {}).nombre || "") ? "pabellon" : "prueba";
+    const tabs = el(`<div class="circo-tabs">${[["prueba", "Prueba"], ["pabellon", "Pabellón"]].map(([k, v]) => marca(v, eleccion.pestaña === k, `data-tab="${k}"`)).join("")}</div>`);
+    tabs.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { eleccion.pestaña = b.dataset.tab; pintarPanel(); }; });
+    panel.insertBefore(tabs, c);
+    if (eleccion.pestaña === "pabellon") pintarPabellon(c);
+    else if (ronda) pintarRonda(c); else pintarAjustes(c);
     panel.querySelector("[data-cerrar]").onclick = cerrarPanel;
   }
   function pintarAjustes(c) {
@@ -227,11 +239,9 @@
     if (b && b.valor !== "" && b.valor != null && Number.isFinite(Number(b.valor))) { await TB.cambiarBarra(id, 0, Math.max(0, Number(b.valor) - n)); return true; }
     return false;
   }
-  async function aplicar(j, res) {
-    if (!ronda || ronda.dif === 0) return;
-    const restar = ronda.restarPV;
-    if (TB.escenaId !== ronda.escena) aviso(`Cambiaste de página: los efectos y los PV de ${j.nombre} van a mano.`, true);
-    for (const s of consecuencias(j, res)) {
+  // Escribe en el chat, marca las fichas y resta los PV de una lista de consecuencias
+  async function contar(cosas, restar) {
+    for (const s of cosas) {
       for (const f of s.efectos) {
         if (f.dano) {
           if (restar && TB.L.objeto(f.o) && !(await herir(f.o, f.dano))) aviso(`No pude restar los PV de ${s.de ? s.de.nombre : "una ficha"}; hazlo a mano.`, true);
@@ -242,6 +252,12 @@
       const como = s.de && s.de.repr && (TB.diario.get(s.de.repr) || {}).tipo === "personaje" ? s.de.repr : null;
       await TB.red.decir(s.texto, "todos", null, como).catch(() => TB.red.decir(s.texto, "todos", null, null));
     }
+  }
+  const encolar = f => { cola = cola.then(f).catch(e => aviso(TBUI.mensajeError(e), true)); };
+  async function aplicar(j, res) {
+    if (!ronda || ronda.dif === 0) return;
+    if (TB.escenaId !== ronda.escena) aviso(`Cambiaste de página: los efectos y los PV de ${j.nombre} van a mano.`, true);
+    await contar(consecuencias(j, res), ronda.restarPV);
   }
   function recibirFin(d) {
     if (!ronda || d.ronda !== ronda.id) return;
@@ -254,6 +270,137 @@
     cola = cola.then(() => aplicar(j, d)).catch(e => aviso(TBUI.mensajeError(e), true));
     pintarPanel();
   }
+  /* ------------------------------------------------------------ el pabellón de las bestias */
+  const ORDEN_PUESTOS = ["vigilante", "cuidador", "seguridad", "combatiente"];
+  function pintarPabellon(c) {
+    const quienes = participantes();
+    if (!pab) {
+      c.appendChild(el(`<div class="circo-difs">${C.DIFICULTADES.map((v, i) => marca(v, eleccion.dif === i, `data-dif="${i}"`)).join("")}</div>`));
+      c.querySelectorAll("[data-dif]").forEach(b => { b.onclick = () => { eleccion.dif = Number(b.dataset.dif); pintarPanel(); }; });
+      if (!/animal/i.test((TB.escena() || {}).nombre || "")) c.appendChild(el(`<p class="tb-nota">Ábrelo en la página Circo · Animales, que es la pista.</p>`));
+      if (!quienes.length) c.appendChild(el(`<p class="tb-nota">Pon en la página las fichas de los jugadores.</p>`));
+      let turno = 0;
+      quienes.forEach(({ o, va }) => {
+        let f = eleccion.filas.get("p" + o.id);
+        if (!f) { f = { puesto: va ? ORDEN_PUESTOS[turno % 4] : "" }; eleccion.filas.set("p" + o.id, f); }
+        if (va) turno++;
+        const fila = el(`<div class="circo-fila"><span class="circo-quien activo"><img src="${esc(o.datos.src)}" alt=""><span>${esc(nombre(o))}</span></span>
+          <select aria-label="Puesto de ${esc(nombre(o))}">${["", ...ORDEN_PUESTOS].map(k => `<option value="${k}"${k === f.puesto ? " selected" : ""}>${k ? Pab.PUESTOS[k] : "No juega"}</option>`).join("")}</select></div>`);
+        fila.querySelector("select").onchange = ev => { f.puesto = ev.target.value; };
+        c.appendChild(fila);
+      });
+      const ir = el(`<button type="button" class="tb-btn tb-btn-acento circo-ir">Abrir el pabellón</button>`);
+      ir.onclick = () => {
+        const puestos = quienes.map(({ o }) => ({ o: o.id, uids: deJugador(o), todos: !!o.controlan_todos, nombre: corto(o), repr: o.datos.representa || null, puesto: (eleccion.filas.get("p" + o.id) || {}).puesto || "" }));
+        pab = { estado: Pab.nuevo(eleccion.dif, puestos.filter(q => q.puesto).map(q => q.nombre)), puestos, escena: TB.escenaId, previo: null };
+        difundirPab(); abrirMesaDJ(); pintarPanel();
+      };
+      c.appendChild(ir);
+      return;
+    }
+    c.appendChild(el(`<p class="circo-titulo">Ronda ${pab.estado.ronda} · ${esc(C.DIFICULTADES[pab.estado.dif])}</p>`));
+    pab.puestos.forEach(q => {
+      const fila = el(`<div class="circo-fila"><span class="circo-estado">${esc(q.nombre)}</span>
+        <select aria-label="Puesto de ${esc(q.nombre)}">${["", ...ORDEN_PUESTOS].map(k => `<option value="${k}"${k === q.puesto ? " selected" : ""}>${k ? Pab.PUESTOS[k] : "No juega"}</option>`).join("")}</select></div>`);
+      fila.querySelector("select").onchange = ev => { q.puesto = ev.target.value; difundirPab(); };
+      c.appendChild(fila);
+    });
+    const g = el(`<div class="circo-grupo"><button type="button" class="tb-btn tb-btn-acento" data-ver>Ver la mesa</button><button type="button" class="circo-op" data-atras>Deshacer la ronda</button><button type="button" class="circo-op" data-fin>Cerrar el pabellón</button></div>`);
+    g.querySelector("[data-ver]").onclick = abrirMesaDJ;
+    g.querySelector("[data-atras]").disabled = !pab.previo;
+    g.querySelector("[data-atras]").onclick = () => { pab.estado = JSON.parse(pab.previo); pab.previo = null; difundirPab(); pintarPanel(); };
+    g.querySelector("[data-fin]").onclick = () => { TB.red.emitir(ID, { t: "pabfin", escena: TB.escenaId }); pab = null; guardar("circo-pabellon", null); cerrarMesa(); pintarPanel(); };
+    c.appendChild(g);
+  }
+  function difundirPab() {
+    if (!pab) return;
+    guardar("circo-pabellon", pab);
+    TB.red.emitir(ID, { t: "pab", escena: TB.escenaId, vista: Pab.vista(pab.estado), puestos: pab.puestos.map(q => ({ o: q.o, uids: q.uids, todos: q.todos, nombre: q.nombre, puesto: q.puesto })) });
+    if (mesa && mesa.dj) mesa.ui.pintar(pab.estado);
+    sincronizarPista();
+  }
+  // En el tablero solo existen las bestias que han llegado a la pista. Casillas de cada entrada del mapa
+  const ENTRADAS = { escalera: [6, 15], foso: [22, 15], jovita: [17, 18] };
+  function sincronizarPista() {
+    if (!pab || !TB.esGM() || TB.escenaId !== pab.escena) return;
+    const dentro = new Map(Pab.enPista(pab.estado).map(q => [q.id, q.por]));
+    pab.puestas = pab.puestas || {};
+    for (const id of Object.keys(Pab.BESTIAS)) {
+      const va = dentro.has(id);
+      if (!!pab.puestas[id] === va) continue;     // solo al entrar o salir: en la pelea la mueve el DJ
+      pab.puestas[id] = va;
+      const por = id === "jovita" ? "jovita" : dentro.get(id), antes = [...dentro].filter(([k, v]) => k !== "jovita" && v === por).findIndex(([k]) => k === id);
+      encolar(() => (va ? sacarFicha(id, por, Math.max(0, antes)) : esconderFicha(id)));
+    }
+    guardar("circo-pabellon", pab);
+  }
+  const fichaDe = id => fichas().find(o => min(nombre(o)) === min(Pab.BESTIAS[id].n));
+  async function sacarFicha(id, por, turno) {
+    const B = Pab.BESTIAS[id], tam = Number(((TB.escena() || {}).cuadricula || {}).tam) || 70, [cx, cy] = ENTRADAS[por];
+    const lado = B.lado * tam, medio = B.lado % 2 ? tam / 2 : 0;
+    const x = cx * tam + medio, y = cy * tam + medio + (turno % 2 ? -1 : 1) * Math.ceil(turno / 2) * 2 * tam;
+    const o = fichaDe(id);
+    if (o) { await TB.cambiarObjeto(o.id, { x, y, capa: "fichas" }, { sinDeshacer: true }); return; }
+    const barra = v => ({ valor: v, max: v, ver: false, editar: false, texto: "editores" });
+    await TB.crearObjetos([{ tipo: "imagen", capa: "fichas", x, y, ancho: lado, alto: lado,
+      datos: { src: `assets/enemigos/circo-${id}.png`, nombre: B.n, verNombre: false, barras: [barra(B.pv), barra(""), barra(B.ca)] } }], { sinDeshacer: true });
+  }
+  async function esconderFicha(id) {
+    const o = fichaDe(id);
+    if (o) await TB.cambiarObjeto(o.id, { capa: "gm" }, { sinDeshacer: true });
+  }
+  function hacerPab(puesto, acc, libre) {
+    if (!pab || !Pab.hacer(pab.estado, puesto, acc, libre)) return false;
+    const avisos = (pab.estado.avisos || []).map(a => ({ texto: a.texto, efectos: [] }));
+    if (avisos.length) encolar(() => contar(avisos, false));
+    difundirPab();
+    return true;
+  }
+  function moverPab() {
+    if (!pab) return;
+    pab.previo = JSON.stringify(pab.estado);
+    const dicho = Pab.mover(pab.estado), lista = [];
+    for (const d of dicho) {
+      // Los eventos se anuncian también en Práctica, sin tocar fichas
+      const q = d.de && pab.puestos.find(x => x.nombre === d.de), efectos = [];
+      if (q && pab.estado.dif !== 0) efectos.push({ o: q.o, dano: d.dano }, ...(d.derribado ? [{ o: q.o, estado: "derribado" }] : []));
+      if (pab.estado.dif !== 0 || d.evento) lista.push({ texto: d.texto, efectos, de: q ? { nombre: q.nombre } : null });
+      if (!d.incidente) continue;
+      pab.puestos.filter(q => q.puesto === "seguridad").forEach(q => {
+        const n = dado(1, 6);
+        if (pab.estado.dif !== 0) lista.push({ texto: `${q.nombre} recibe ${n} de daño psíquico por los gritos.`, efectos: [{ o: q.o, dano: n }], de: q });
+      });
+    }
+    difundirPab(); pintarPanel();
+    if (lista.length) encolar(() => contar(lista, eleccion.restarPV));
+  }
+  function cerrarMesa() {
+    if (!mesa) return;
+    mesa.ui.parar(); mesa.velo.remove(); mesa = null;
+    const b = document.querySelector(".circo-volver");
+    if (b) b.remove();
+  }
+  // La mesa de control va en su propia ventana encima del tablero y se puede apartar para seguir peleando
+  function abrirMesa(titulo, opc) {
+    cerrarMesa();
+    const velo = el(`<div class="circo-velo"><div class="circo-escena circo-ancha">
+      <div class="circo-barra"><span>${esc(titulo)}</span><button type="button" class="circo-x" title="Apartar">—</button></div><div></div></div></div>`);
+    document.body.appendChild(velo);
+    const ui = Pab.montar(velo.querySelector(".circo-escena > div:last-child"), opc);
+    mesa = { velo, ui, dj: !!opc.dj, puesto: opc.puesto };
+    velo.querySelector(".circo-x").onclick = () => {
+      velo.classList.add("circo-oculto");
+      const b = el(`<button type="button" class="circo-volver">Pabellón</button>`);
+      b.onclick = () => { velo.classList.remove("circo-oculto"); b.remove(); };
+      document.body.appendChild(b);
+    };
+  }
+  function abrirMesaDJ() {
+    if (!pab) return;
+    abrirMesa("Pabellón de las bestias", { dj: true, alHacer: acc => hacerPab(null, acc, true), alMover: moverPab });
+    mesa.ui.pintar(pab.estado);
+  }
+
   async function quitarEfectos() {
     for (const o of fichas()) for (const id of EFECTOS) if (((o.datos || {}).estados || []).some(e => e.id === id)) await ponerEstado(o.id, id, false);
     aviso("Efectos quitados.");
@@ -362,7 +509,8 @@
     if (!d || !d.t) return;
     if (TB.esGM()) {
       if (d.t === "fin") recibirFin(d);
-      else if (d.t === "hola") { if (ronda && ronda.jugadores.some(j => j.estado !== "fin")) enviar(Object.assign({ t: "abrir" }, datosRonda())); }
+      else if (d.t === "hola") { if (ronda && ronda.jugadores.some(j => j.estado !== "fin")) enviar(Object.assign({ t: "abrir" }, datosRonda())); difundirPab(); }
+      else if (d.t === "pabhacer") { const q = pab && pab.puestos.find(x => x.o === d.o); if (q) hacerPab(q.puesto, d.acc, false); }
       else if (d.t === "listo" && ronda && d.ronda === ronda.id) {
         const j = ronda.jugadores.find(x => x.o === d.o);
         if (!j || j.estado === "fin") return;
@@ -374,7 +522,14 @@
       }
       return;
     }
-    if (d.t === "abrir") {
+    if (d.t === "pab") {
+      const q = (d.puestos || []).find(x => x.todos || (x.uids || []).includes(TB.yo.uid));
+      if (!q) return;
+      if (!q.puesto || q.puesto === "combatiente") { cerrarMesa(); return; }    // el combatiente juega en el tablero
+      if (!mesa || mesa.puesto !== q.puesto) abrirMesa(`Pabellón · ${q.nombre}, ${Pab.PUESTOS[q.puesto].toLowerCase()}`, { puesto: q.puesto, alHacer: acc => TB.red.emitir(ID, { t: "pabhacer", escena: TB.escenaId, o: q.o, acc }) });
+      mesa.ui.pintar(d.vista);
+    } else if (d.t === "pabfin") cerrarMesa();
+    else if (d.t === "abrir") {
       const j = (d.jugadores || []).find(x => x.todos || (x.uids || []).includes(TB.yo.uid));
       if (j && !(mia && mia.ronda === d.ronda)) abrirJuego(d, j, false);
     } else if (mia && d.ronda === mia.ronda) {
@@ -387,15 +542,16 @@
   let iniciado = false;
   TBParticularidades.registrar(ID, {
     nombre: "Pruebas del circo",
-    descripcion: "Compás, Martillo y Cuerda: cada jugador en su pantalla contra un enemigo. Se lanzan desde su botón en la barra, que también sale solo en las páginas con «Circo» en el nombre.",
+    descripcion: "Compás, Martillo, Cuerda y el pabellón de las bestias. Se lanzan desde su botón en la barra, que también sale solo en las páginas con «Circo» en el nombre.",
     iniciar(tb) {
       TB = tb;
       if (iniciado) return;
       iniciado = true;
       TB.red.on(ID, recibir);
-      const alCambiar = () => setTimeout(() => { asegurarBoton(); if (panel && !ronda) { eleccion.juego = null; eleccion.filas.clear(); pintarPanel(); } }, 0);
+      const alCambiar = () => setTimeout(() => { asegurarBoton(); if (panel && !ronda) { eleccion.juego = null; eleccion.pestaña = null; eleccion.filas.clear(); pintarPanel(); } }, 0);
       TB.on("escena", alCambiar);
       TB.on("escenaActual", () => setTimeout(asegurarBoton, 0));
+      TB.on("escena", () => setTimeout(sincronizarPista, 600));
       // Un jugador que entra o recarga pregunta si hay una prueba en marcha
       [2500, 8000].forEach(ms => setTimeout(() => { if (!TB.esGM()) enviar({ t: "hola" }); }, ms));
     },
@@ -404,5 +560,5 @@
     salir() { dentro = false; asegurarBoton(); },
   });
 
-  window.TBCirco = { abrirPanel, _ronda: () => ronda, _mia: () => mia };
+  window.TBCirco = { abrirPanel, _ronda: () => ronda, _mia: () => mia, _pab: () => pab, _mesa: () => mesa };
 })();

@@ -756,5 +756,5 @@
     return J.resultado(p);
   }
 
-  window.CircoJuegos = { DIFICULTADES, JUEGOS, VIA_SIGNO, VIA_COLOR, crear, simular, calibrar };
+  window.CircoJuegos = { DIFICULTADES, JUEGOS, VIA_SIGNO, VIA_COLOR, crear, simular, calibrar, util: { elige, imagen, texto, circulo, caja, ficha } };
 })();
