@@ -100,7 +100,7 @@
       for (let i = 0; i < 4; i++) { const a = t * 5 + i * Math.PI / 2; estrella(x, Math.cos(a) * r * .8, -r * .95 + Math.sin(a) * r * .18, 11, "#efe4c8"); }
     }
     x.restore();
-    if ((burla > .2 && !p.final) || p.final === "Fallo") texto(x, "¡ja, ja!", px + r + 46, py - r * .55, 24, "#efe4c8", "italic bold");
+    if ((burla > .2 && !p.final) || p.final === "Fallo") texto(x, p.feria ? "¡Casi!" : "¡ja, ja!", px + r + 46, py - r * .55, 24, "#efe4c8", "italic bold");
   }
   function estrella(x, px, py, r, color) {
     x.fillStyle = color; x.beginPath();
@@ -125,6 +125,42 @@
     x.fillStyle = "#352c40"; x.fillRect(0, 0, 960, 7);
     x.fillStyle = "#efe4c8"; x.fillRect(0, 0, 960 * limita(f, 0, 1), 7);
     if (f > 0 && f < 1) circulo(x, 960 * f, 4, 6, "#e8a13c");
+  }
+
+  /* ------------------------------------------------------------ las manos del Director */
+  const HOJA_MANOS = "assets/circo/manos.webp";
+  // Hacia dónde apuntan los dedos de cada mano en su dibujo
+  const RUMBO = [-.12, -1.25, -1.45, -1.57, -1.57, .5, -1.57];
+  const ARRIBA = -Math.PI / 2;
+  function mano(x, i, px, py, alto, giro, alfa) {
+    const h = imagen(HOJA_MANOS);
+    if (!h || !h.complete || !h.naturalWidth) return;
+    x.save(); x.translate(px, py); x.rotate(giro || 0); x.globalAlpha = alfa == null ? 1 : alfa; x.imageSmoothingEnabled = false;
+    x.drawImage(h, i * 200, 0, 200, 200, -alto / 2, -alto / 2, alto, alto);
+    x.restore();
+  }
+  // Entran desde los bordes una detrás de otra, se quedan un momento tanteando y se van. No tapan ni reciben clics
+  function rondan(x, p, t, alfa) {
+    const cada = 1.25 - p.dif * .14;
+    if (!p.garras) { p.garras = []; p.proxima = t; }
+    if (t >= p.proxima && !p.final) {
+      p.proxima = t + cada * azar(.7, 1.3);
+      const lado = Math.floor(Math.random() * 4);
+      const de = lado === 0 ? [-110, azar(90, 480)] : lado === 1 ? [1070, azar(90, 480)] : lado === 2 ? [azar(100, 860), 660] : [azar(100, 860), -110];
+      let a = [azar(120, 840), azar(110, 460)];
+      // Cuanto más difícil, más van a por donde está el puntero
+      if (p.raton && Math.random() < p.dif * .07) a = [p.raton.x + azar(-90, 90), p.raton.y + azar(-70, 70)];
+      const medio = [de[0] + (a[0] - de[0]) * .72, de[1] + (a[1] - de[1]) * .72];
+      p.garras.push({ t, dura: azar(1.9, 2.8), i: Math.floor(Math.random() * 7), de, a: medio, alto: azar(125, 185), fase: azar(0, 6) });
+    }
+    p.garras = p.garras.filter(g => t - g.t < g.dura);
+    for (const g of p.garras) {
+      const u = (t - g.t) / g.dura, e = u < .34 ? 1 - Math.pow(1 - u / .34, 3) : u > .7 ? 1 - Math.pow((u - .7) / .3, 2) : 1;
+      const px = g.de[0] + (g.a[0] - g.de[0]) * e + Math.sin(t * 7 + g.fase) * 6, py = g.de[1] + (g.a[1] - g.de[1]) * e + Math.cos(t * 5 + g.fase) * 6;
+      const rumbo = Math.atan2(g.a[1] - g.de[1], g.a[0] - g.de[0]);
+      const tic = u > .4 && u < .66 ? Math.sin(t * 26) * .09 : 0;
+      mano(x, g.i, px, py, g.alto * (1 + tic * .5), rumbo - RUMBO[g.i] + tic, alfa || .93);
+    }
   }
 
   /* ============================================================ COMPÁS */
@@ -647,32 +683,99 @@
   };
 
   const MOTORES = { compas: Compas, martillo: Martillo, cuerda: Cuerda };
+  // Las pruebas de circo-juegos-2.js se apuntan aquí y usan los mismos dibujos
+  const util = { limita, azar, elige, mezcla, imagen, tono, ya, campana, golpeSordo, mazazo, texto, circulo, elipse, caja, ficha, carpa, enemigo, estrella, placa, retratoYo, mecha, mano, rondan, RUMBO, HOJA_MANOS };
+  function registrar(id, nombre, motor) { MOTORES[id] = motor; JUEGOS[id] = nombre; }
 
   /* ============================================================ una partida */
   function base(opc) {
-    return { juego: opc.juego, dif: limita(opc.dif | 0, 0, 6), yo: opc.yo, enemigo: opc.enemigo, amigos: opc.amigos || [],
+    return { juego: opc.juego, feria: !!opc.feria, dif: limita(opc.dif | 0, 0, 6), yo: opc.yo, enemigo: opc.enemigo, amigos: opc.amigos || [],
       reloj: 0, herido: -9, burla: -9, dolor: -9, final: null, finalT: 0, g: null };
   }
 
-  // opc: {juego, dif, yo:{nombre,src}, enemigo:{nombre,src}, amigos:[{id,nombre,src}], alTerminar(resultado)}
-  function crear(lienzo, opc) {
+  function preparar(lienzo, opc) {
     const p = base(opc), J = MOTORES[p.juego];
     p.img = { yo: imagen(p.yo.src), enemigo: imagen(p.enemigo.src), amigos: {}, payasos: {} };
     p.amigos.forEach(a => { p.img.amigos[a.id] = imagen(a.src); });
+    p.sujetos = opc.sujetos || [];
+    // En la pelea contra el Director sus manos rondan todas las pruebas; en la feria no hay ninguna
+    p.manos = p.feria ? false : opc.manos != null ? !!opc.manos : /director/i.test(p.enemigo.nombre || "");
+    imagen(HOJA_MANOS);
     if (p.juego === "martillo") PAYASOS.forEach(n => { p.img.payasos[n] = imagen(`assets/enemigos/circo-${n}.png`); });
-    p.g = J.nuevo(p);
     const k = Math.min(window.devicePixelRatio || 1, 1.25);
     lienzo.width = 960 * k; lienzo.height = 540 * k;
     const x = lienzo.getContext("2d"); x.setTransform(k, 0, 0, k, 0, 0);
+    return { p, J, x };
+  }
+  function cuentaAtras(x, t, cuenta) {
+    const n = limita(Math.ceil(-t / (cuenta / 3)), 1, 3);
+    circulo(x, 480, 270, 62, "rgba(14,10,20,.85)", "#efe4c8", 3);
+    texto(x, String(n), 480, 292, 66, "#efe4c8", "bold");
+  }
+  // Fotos de la partida para quien mira: solo lo que cambió desde la anterior, y entera cada tres segundos
+  function fotografo() {
+    const visto = {};
+    let entera = -9;
+    return (p, t) => {
+      const todo = t - entera >= 3, g = {};
+      if (todo) entera = t;
+      for (const k of Object.keys(p.g)) {
+        const s = JSON.stringify(p.g[k]);
+        if (s === undefined) continue;
+        if (todo || visto[k] !== s) { visto[k] = s; g[k] = JSON.parse(s); }
+      }
+      return { todo, t, g, herido: p.herido, burla: p.burla, dolor: p.dolor, final: p.final, finalT: p.finalT, raton: p.raton || null };
+    };
+  }
+  // La partida de otro, dibujada con sus fotos. opc como en «crear»
+  function mirar(lienzo, opc) {
+    const { p, J, x } = preparar(lienzo, opc);
+    let llego = 0, ultima = 0, cuadro = 0, parado = false;
+    p.g = null;
+    if (J.cargar) J.cargar(Object.assign({}, p, { g: {} }));
+    const paso = () => {
+      if (parado) return;
+      cuadro = requestAnimationFrame(paso);
+      if (!p.g) {
+        x.fillStyle = "#1a1430"; x.fillRect(0, 0, 960, 540);
+        ficha(x, p.img.yo, 480, 230, 70); texto(x, `${p.yo.nombre} está por empezar`, 480, 350, 30, "#efe4c8");
+        return;
+      }
+      // Entre foto y foto el reloj sigue solo
+      const t = ultima + Math.min(2.5, (performance.now() - llego) / 1000);
+      p.reloj = t;
+      J.dibujar(x, p, t);
+      if (J.encima) J.encima(x, p, t);
+      if (t < 0) cuentaAtras(x, t, p.g.cuenta);
+    };
+    cuadro = requestAnimationFrame(paso);
+    return {
+      recibir(f) {
+        if (!p.g) { if (!f.todo) return; p.g = {}; }
+        Object.assign(p.g, f.g);
+        for (const k of ["herido", "burla", "dolor", "final", "finalT", "raton"]) p[k] = f[k];
+        ultima = f.t; llego = performance.now();
+      },
+      parar() { parado = true; cancelAnimationFrame(cuadro); },
+    };
+  }
+
+  // opc: {juego, dif, feria, yo:{nombre,src}, enemigo:{nombre,src}, amigos:[{id,nombre,src}], sujetos:[{nombre,src}], manos, alTerminar(resultado), alFoto(foto)}
+  function crear(lienzo, opc) {
+    const { p, J, x } = preparar(lienzo, opc);
+    p.g = J.nuevo(p);
+    if (J.cargar) J.cargar(p);
+    const foto = opc.alFoto ? fotografo() : null;
+    let fotoEn = 0;
+    // Seis por segundo como mucho, para no saturar el canal
+    const retratar = (t, ya_) => { if (foto && (ya_ || performance.now() - fotoEn >= 170)) { fotoEn = performance.now(); opc.alFoto(foto(p, t)); } };
     let reloj = null, cuadro = 0, antes = null, acabado = null, parado = false;
 
     function pintar(t) {
       J.dibujar(x, p, t);
-      if (t < 0 && reloj) {
-        const n = limita(Math.ceil(-t / (p.g.cuenta / 3)), 1, 3);
-        circulo(x, 480, 270, 62, "rgba(14,10,20,.85)", "#efe4c8", 3);
-        texto(x, String(n), 480, 292, 66, "#efe4c8", "bold");
-      }
+      if (p.manos && !J.sinManos) rondan(x, p, t);
+      if (J.encima) J.encima(x, p, t);   // lo que las manos no pueden tapar
+      if (t < 0 && reloj) cuentaAtras(x, t, p.g.cuenta);
     }
     function paso() {
       if (parado) return;
@@ -694,7 +797,8 @@
         }
       }
       pintar(t);
-      if (acabado && t - p.finalT > 1.8) { parado = true; callar(); if (opc.alTerminar) opc.alTerminar(acabado); return; }
+      retratar(t, !!acabado && p.finalT === t);
+      if (acabado && t - p.finalT > 1.8) { retratar(t, true); parado = true; callar(); if (opc.alTerminar) opc.alTerminar(acabado); return; }
       cuadro = requestAnimationFrame(paso);
     }
     const t0 = () => { p.reloj = -p.g.cuenta; pintar(-p.g.cuenta); };
@@ -720,6 +824,7 @@
       // Teclas y botones. Devuelve true si la tecla era de la prueba
       tecla(codigo, abajo) {
         const t = reloj && !acabado ? reloj() : null;
+        if (J.tecla) return J.tecla(p, codigo, abajo, t);
         if (p.juego === "compas") {
           const v = TECLAS_VIA[codigo];
           if (v === undefined) return false;
@@ -736,9 +841,11 @@
         }
         return true;
       },
-      mover(px, py) { if (p.juego === "martillo") p.g.puntero = { x: px, y: py }; },
+      mover(px, py) { p.raton = { x: px, y: py }; if (p.juego === "martillo") p.g.puntero = { x: px, y: py }; },
       pulsar(px, py) {
-        if (p.juego !== "martillo" || !reloj || acabado) return;
+        if (!reloj || acabado) return;
+        if (J.pulsar) { J.pulsar(p, px, py, reloj()); return; }
+        if (p.juego !== "martillo") return;
         const i = p.g.hs.findIndex(h => Math.abs(px - h.x) < 70 && py > h.y - 115 && py < h.y + 28);
         if (i >= 0) Martillo.golpear(p, i, reloj());
       },
@@ -756,5 +863,5 @@
     return J.resultado(p);
   }
 
-  window.CircoJuegos = { DIFICULTADES, JUEGOS, VIA_SIGNO, VIA_COLOR, crear, simular, calibrar, util: { elige, imagen, texto, circulo, caja, ficha } };
+  window.CircoJuegos = { DIFICULTADES, JUEGOS, VIA_SIGNO, VIA_COLOR, crear, mirar, simular, calibrar, registrar, util };
 })();

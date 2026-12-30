@@ -3,7 +3,9 @@
    enemigo distinto, y el navegador del DJ aplica lo que salga: aviso en el chat, efecto en las fichas y daño.
    Los navegadores se hablan por el broadcast «circo»:
      DJ → abrir, ya, ack, cancelar      jugador → hola, listo, fin
+   Feria: uno juega un puesto y los demás lo ven en vivo (el que juega manda «ver» con fotos de su partida).
    Pabellón de las bestias (circo-pabellon.js): DJ → pab, pabfin      jugador → pabhacer
+   La función del Director (baraja, Fatiga y Aplauso) vive entera en el navegador del DJ.
 ============================================================================= */
 (function () {
   const C = window.CircoJuegos;
@@ -12,8 +14,13 @@
     compas: ["cornelio", "olegario", "anacleto", "ludovico", "heliodoro"],
     martillo: ["tiburcio", "casilda", "evaristo", "baldo", "colette", "pancracio", "dalila", "nicanor", "benicio"],
     cuerda: ["los péndulo", "dorian", "eladio", "madame zafra"],
+    gabinete: ["madame barbuda", "madame ojos", "el nudo", "teodoro"],
+    hilo: ["el director"], mascaras: ["el director"], dedal: ["el director"],
+    cierra: ["el director"], escena: ["el director"], canon: ["el director"], caida: ["el director"], medidas: ["el director"],
   };
-  const LIDER = { compas: "cornelio", martillo: "tiburcio", cuerda: "los péndulo" };
+  const LIDER = { compas: "cornelio", martillo: "tiburcio", cuerda: "los péndulo", gabinete: "madame barbuda" };
+  const TECLAS = { compas: C.VIA_SIGNO, cuerda: ["◀", "▶"], cierra: ["1", "2", "3"], escena: ["W", "A", "S", "D", "🖱"], medidas: ["Espacio", "🖱"] };
+  const FENOMENOS = ["barbuda", "ojos", "nudo", "teodoro"];
   const GRUPO = /(^|[^a-záéíóú])(ryn|eledar|cassius|hooey|laia|torvrena)([^a-záéíóú]|$)/i;
   const EFECTOS = ["circo_desventaja", "circo_ventaja", "circo_dano"];
 
@@ -21,13 +28,13 @@
   let ronda = null;          // la que dirige el DJ
   let mia = null;            // la que está jugando este navegador
   let cola = Promise.resolve();
-  const eleccion = { pestaña: null, juego: null, dif: 3, restarPV: true, filas: new Map() };
+  const eleccion = { pestaña: null, juego: null, dif: 3, restarPV: true, filas: new Map(), carta: null };
   const Pab = window.CircoPabellon;
   const guardado = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const guardar = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } };
-  let pab = guardado("circo-pabellon");
+  let funcion = guardado("circo-funcion"), pab = guardado("circo-pabellon");
   let mesa = null;           // la pantalla del pabellón abierta en este navegador
-  if (pab && (!pab.estado || pab.estado.v !== 4)) pab = null;    // una partida guardada con otro plano no sirve
+  if (pab && (!pab.estado || pab.estado.v !== 4)) pab = null;    // una partida guardada con el plano anterior no sirve
 
   const el = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const esc = s => TBUI.esc(String(s == null ? "" : s));
@@ -68,6 +75,8 @@
     const n = min((TB.escena() || {}).nombre);
     if (n.includes("payaso")) return "martillo";
     if (n.includes("acr")) return "cuerda";
+    if (n.includes("fen")) return "gabinete";
+    if (n.includes("director") || n.includes("función")) return "hilo";
     return "compas";
   }
 
@@ -88,7 +97,7 @@
     cerrarPanel();
     panel = el(`<div class="circo-panel" role="dialog" aria-label="Pruebas del circo"></div>`);
     document.body.appendChild(panel);
-    eleccion.juego = null; eleccion.pestaña = null; eleccion.filas.clear();
+    eleccion.juego = null; eleccion.pestaña = null; eleccion.carta = null; eleccion.filas.clear();
     pintarPanel();
   }
   const marca = (texto, activo, datos) => `<button type="button" class="circo-op${activo ? " activo" : ""}" ${datos}>${texto}</button>`;
@@ -98,16 +107,20 @@
     panel.appendChild(el(`<div class="circo-cab"><strong>Pruebas del circo</strong><button type="button" class="circo-x" data-cerrar title="Cerrar">✕</button></div>`));
     const c = el(`<div class="circo-cuerpo"></div>`);
     panel.appendChild(c);
-    if (!eleccion.pestaña) eleccion.pestaña = /animal|jaula/i.test((TB.escena() || {}).nombre || "") ? "pabellon" : "prueba";
-    const tabs = el(`<div class="circo-tabs">${[["prueba", "Prueba"], ["pabellon", "Pabellón"]].map(([k, v]) => marca(v, eleccion.pestaña === k, `data-tab="${k}"`)).join("")}</div>`);
+    if (!eleccion.pestaña) eleccion.pestaña = /animal|jaula/i.test((TB.escena() || {}).nombre || "") ? "pabellon" : /feria/i.test((TB.escena() || {}).nombre || "") ? "feria" : "prueba";
+    const tabs = el(`<div class="circo-tabs">${[["prueba", "Prueba"], ["feria", "Feria"], ["funcion", "Función"], ["pabellon", "Pabellón"]].map(([k, v]) => marca(v, eleccion.pestaña === k, `data-tab="${k}"`)).join("")}</div>`);
     tabs.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { eleccion.pestaña = b.dataset.tab; pintarPanel(); }; });
     panel.insertBefore(tabs, c);
-    if (eleccion.pestaña === "pabellon") pintarPabellon(c);
+    if (eleccion.pestaña === "funcion") pintarFuncion(c);
+    else if (eleccion.pestaña === "pabellon") pintarPabellon(c);
+    else if (eleccion.pestaña === "feria") { if (ronda && ronda.feria) pintarRonda(c); else pintarFeria(c); }
     else if (ronda) pintarRonda(c); else pintarAjustes(c);
     panel.querySelector("[data-cerrar]").onclick = cerrarPanel;
   }
   function pintarAjustes(c) {
     if (!eleccion.juego) eleccion.juego = juegoDeLaPagina();
+    const carta = funcion && eleccion.carta != null ? funcion.cartas[eleccion.carta] : null;
+    if (carta) c.appendChild(el(`<p class="circo-titulo">Función, acto ${carta.acto}. ${GRUPAL.includes(carta.juego) ? "De grupo" : "Un solo intérprete"}</p>`));
     c.appendChild(el(`<div class="circo-grupo">${Object.entries(C.JUEGOS).map(([k, v]) => marca(v, eleccion.juego === k, `data-juego="${k}"`)).join("")}</div>`));
     c.appendChild(el(`<div class="circo-difs">${C.DIFICULTADES.map((v, i) => marca(v, eleccion.dif === i, `data-dif="${i}"`)).join("")}</div>`));
     const quienes = participantes(), contra = enemigos(eleccion.juego);
@@ -116,7 +129,8 @@
     let turno = 0;
     quienes.forEach(({ o, va }) => {
       let f = eleccion.filas.get(o.id);
-      if (!f) { f = { va }; eleccion.filas.set(o.id, f); }
+      // En la función las pruebas de uno solo empiezan sin nadie marcado
+      if (!f) { f = { va: carta && !GRUPAL.includes(carta.juego) ? false : va }; eleccion.filas.set(o.id, f); }
       if (!contra.some(e => e.id === f.enemigo)) f.enemigo = contra.length ? contra[turno % contra.length].id : null;
       if (f.va) turno++;
       const fila = el(`<div class="circo-fila${f.va ? "" : " fuera"}">
@@ -132,14 +146,14 @@
     ir.disabled = !contra.length || !quienes.some(q => eleccion.filas.get(q.o.id).va);
     ir.onclick = empezarRonda;
     c.appendChild(ir);
-    c.querySelectorAll("[data-juego]").forEach(b => { b.onclick = () => { eleccion.juego = b.dataset.juego; eleccion.filas.forEach(f => { f.enemigo = null; }); pintarPanel(); }; });
+    c.querySelectorAll("[data-juego]").forEach(b => { b.onclick = () => { eleccion.juego = b.dataset.juego; eleccion.carta = null; eleccion.filas.forEach(f => { f.enemigo = null; }); pintarPanel(); }; });
     c.querySelectorAll("[data-dif]").forEach(b => { b.onclick = () => { eleccion.dif = Number(b.dataset.dif); pintarPanel(); }; });
     c.querySelector("[data-pv]").onclick = () => { eleccion.restarPV = !eleccion.restarPV; pintarPanel(); };
     c.querySelector("[data-limpiar]").onclick = quitarEfectos;
   }
   const ESTADOS_RONDA = { esperando: "sin responder", listo: "listo", jugando: "jugando", fin: "" };
   function pintarRonda(c) {
-    c.appendChild(el(`<p class="circo-titulo">${esc(C.JUEGOS[ronda.juego])} · ${esc(C.DIFICULTADES[ronda.dif])}</p>`));
+    c.appendChild(el(`<p class="circo-titulo">${esc(ronda.feria ? PUESTOS_FERIA[ronda.juego][0] : C.JUEGOS[ronda.juego])} · ${esc(C.DIFICULTADES[ronda.dif])}${ronda.feria ? ` · ${ronda.publico ? "con" : "sin"} público` : ""}</p>`));
     ronda.jugadores.forEach(j => {
       const fila = el(`<div class="circo-fila"><span class="circo-quien activo"><img src="${esc(j.src)}" alt=""><span>${esc(j.nombre)}</span></span>
         <span class="circo-estado">${j.estado === "fin" ? esc(j.r + " (" + j.resumen + ")") : ESTADOS_RONDA[j.estado]}</span></div>`);
@@ -153,16 +167,22 @@
     const pendientes = ronda.jugadores.some(j => j.estado !== "fin");
     c.appendChild(el(`<div class="circo-grupo">${pendientes && !ronda.ya ? '<button type="button" class="tb-btn tb-btn-acento" data-ya>¡Ya!</button>' : ""}
       ${pendientes ? '<button type="button" class="circo-op" data-reenviar>Reenviar</button>' : ""}
-      <button type="button" class="circo-op" data-terminar>${pendientes ? "Cancelar" : "Nueva prueba"}</button></div>`));
+      ${pendientes && ronda.feria ? '<button type="button" class="circo-op" data-mirar>Mirar</button>' : ""}
+      <button type="button" class="circo-op" data-terminar>${pendientes ? "Cancelar" : ronda.feria ? "Otro turno" : "Nueva prueba"}</button></div>`));
     const q = s => c.querySelector(s);
     if (q("[data-ya]")) q("[data-ya]").onclick = darSalida;
+    if (q("[data-mirar]")) q("[data-mirar]").onclick = () => { cerrados.delete(ronda.id); abrirMirador(datosRonda()); };
     if (q("[data-reenviar]")) q("[data-reenviar]").onclick = () => enviar(Object.assign({ t: "abrir" }, datosRonda()));
-    q("[data-terminar]").onclick = () => { enviar({ t: "cancelar", ronda: ronda.id }); if (mia && mia.ronda === ronda.id) cerrarJuego(); ronda = null; pintarPanel(); };
+    q("[data-terminar]").onclick = () => { enviar({ t: "cancelar", ronda: ronda.id }); if (mia && mia.ronda === ronda.id) cerrarJuego(); if (mirador && mirador.ronda === ronda.id) cerrarMirador(); ronda = null; pintarPanel(); };
   }
 
   const datosRonda = () => ({ ronda: ronda.id, juego: ronda.juego, dif: ronda.dif, ya: ronda.ya,
     jugadores: ronda.jugadores.filter(j => j.estado !== "fin").map(j => ({ o: j.o, uids: j.uids, todos: j.todos, nombre: j.nombre, src: j.src, e: j.e })),
-    grupo: ronda.grupo });
+    grupo: ronda.grupo, sujetos: ronda.sujetos, feria: !!ronda.feria, publico: !!ronda.publico, funcion: ronda.carta != null });
+  // Quién puede salir retratado en el Gabinete: el grupo y los fenómenos
+  const sujetos = grupo => [...grupo.map(({ o }) => ({ src: o.datos.src })),
+    ...fichas().filter(o => ZONAS.gabinete.includes(min(nombre(o)))).map(o => ({ src: o.datos.src })),
+    ...FENOMENOS.map(n => ({ src: `assets/enemigos/circo-${n}.png` }))];
 
   function empezarRonda() {
     const juego = eleccion.juego, dif = eleccion.dif;
@@ -174,7 +194,8 @@
         e: { o: e.id, nombre: nombre(e), src: e.datos.src }, estado: "esperando" };
     }).filter(Boolean);
     if (!jugadores.length) return;
-    ronda = { id: "r" + Date.now().toString(36), juego, dif, ya: false, escena: TB.escenaId, restarPV: eleccion.restarPV, jugadores,
+    const carta = funcion && eleccion.carta != null && funcion.cartas[eleccion.carta].juego === juego ? eleccion.carta : null;
+    ronda = { id: "r" + Date.now().toString(36), juego, dif, ya: false, escena: TB.escenaId, restarPV: eleccion.restarPV, jugadores, carta, sujetos: sujetos(grupo),
       grupo: grupo.map(({ o }) => ({ id: o.id, nombre: corto(o), src: o.datos.src })) };
     enviar(Object.assign({ t: "abrir" }, datosRonda()));
     pintarPanel();
@@ -208,6 +229,30 @@
         const n = dado(veces, 4);
         sale(`${P} le dio ${veces > 1 ? veces + " martillazos" : "un martillazo"} a ${amigo.nombre}. ${amigo.nombre} recibe ${n} de daño.`, [{ o: id, dano: n }]);
       });
+    } else if (ronda.juego === "gabinete") {
+      if (R === "Perfecto") sale(`${P} tiene ventaja en su primer ataque contra ${E}. Madame Barbuda pierde su reacción.`, [{ o: j.o, estado: "circo_ventaja" }, { o: j.e.o, estado: "circo_desventaja" }], j);
+      else if (R === "Con errores") sale(`${P} encuentra a ${E}. Se van sus dobles.`, [], j);
+      else sale(`${E} está humillado y ataca a ${P} con 1d6 de daño extra.`, [{ o: j.o, estado: "circo_desventaja" }]);
+    } else if (ronda.juego === "hilo") {
+      const parte = res.dato || "la parte pedida";
+      if (R !== "Fallo") sale(`${P} corta el hilo. ${parte.charAt(0).toUpperCase() + parte.slice(1)} del dragón queda inútil.`, [{ o: j.e.o, estado: "circo_desventaja" }], j);
+      else { const n = dado(1, 8); sale(`${P} no corta el hilo. El dragón le pega: ${n} de daño.`, [{ o: j.o, dano: n }], j); }
+    } else if (ronda.juego === "mascaras") {
+      if (R === "Perfecto") sale(`El Director pierde Cambio de vestuario.`, [{ o: j.e.o, estado: "circo_desventaja" }]);
+      else if (R === "Con errores") sale(`${P} aguanta la máscara, no pasa nada.`, [], j);
+      else { const n = dado(1, 6); sale(`A ${P} le aprieta la máscara: ${n} de daño psíquico.`, [{ o: j.o, dano: n }], j); }
+    } else if (ronda.juego === "dedal") {
+      if (R === "Perfecto") sale(`${P} encuentra el botón. El Director empieza el combate con una Resistencia legendaria menos.`, [{ o: j.e.o, estado: "circo_desventaja" }], j);
+      else sale(`${P} pierde de vista el botón.`, [], j);
+    } else if (ronda.juego === "cierra") {
+      if (R === "Perfecto") sale(`${P} no deja pasar ninguna bestia. Jovita está de su lado.`, [{ o: j.o, estado: "circo_ventaja" }], j);
+      else if (R === "Con errores") sale(`A ${P} se le escapa una bestia, no pasa nada.`, [], j);
+      else { const n = dado(1, 6); sale(`Las bestias llegan al público. ${P} recibe ${n} de daño psíquico.`, [{ o: j.o, dano: n }], j); }
+    } else if (PROPIAS[ronda.juego]) {
+      const x = PROPIAS[ronda.juego];
+      if (R === "Perfecto") sale(GANCHOS[ronda.juego](P), [{ o: j.o, estado: "circo_ventaja" }], j);
+      else if (R === "Con errores") sale(`${P} sale del paso, no pasa nada.`, [], j);
+      else { const n = dado(1, x[0]); sale(`${x[1](P)} ${n} de daño ${x[2]}.`, [{ o: j.o, dano: n }], j); }
     } else {
       if (R === "Perfecto") sale(`${P} puede caer donde quiera en el mapa y tiene ventaja en su próximo ataque. ${lider ? "Los Péndulo pierden Relevo." : `${E} tiene desventaja en su próximo ataque.`}`,
         [{ o: j.o, estado: "circo_ventaja" }, { o: j.e.o, estado: "circo_desventaja" }], j);
@@ -215,6 +260,51 @@
       else { const n = dado(2, 6); sale(`${P} cae 20 pies, recibe ${n} de daño y queda derribado.`, [{ o: j.o, dano: n }, { o: j.o, estado: "derribado" }], j); }
     }
     return lista;
+  }
+  // dado de daño, frase y tipo de las que solo salen en la función
+  const PROPIAS = {
+    escena: [6, P => `${P} queda fuera de su foco y recibe`, "radiante"],
+    canon: [6, P => `El cañón alcanza a ${P} y le hace`, "contundente"],
+    caida: [8, P => `Se le rompen las cosas a ${P} y recibe`, "cortante"],
+    medidas: [8, P => `${P} se clava un alfiler y recibe`, "perforante"],
+  };
+  // Lo que se gana para el combate con una prueba perfecta
+  const GANCHOS = {
+    gabinete: () => "El Director pierde Tres caras.",
+    cuerda: P => `El primer empujón o caída de ${P} en el combate no le afecta.`,
+    compas: () => "La orquesta empieza el combate callada una ronda.",
+    martillo: P => `${P} ve las trampillas del combate.`,
+    cierra: () => "Jovita queda de su lado.",
+    escena: () => "Las posiciones de ahora son las de salida del combate.",
+    hilo: (P, parte) => `${parte} del dragón queda inútil.`,
+    canon: P => `${P} tiene ventaja contra el cañón del escenario.`,
+    caida: () => "Un contrapeso de la tramoya queda atado y no puede usarse.",
+    mascaras: () => "El Director pierde Cambio de vestuario.",
+    medidas: P => `Toma de medidas no puede marcar a ${P}.`,
+    dedal: () => "El Director empieza el combate con una Resistencia legendaria menos.",
+  };
+  const GRUPAL = ["escena", "canon", "mascaras"];
+  // En la función manda una sola tabla, y se aplica cuando han terminado todos
+  function consecuenciasFuncion(r) {
+    const lista = [], peso = x => (x === "Fallo" ? 2 : x === "Con errores" ? 1 : 0);
+    const grupal = GRUPAL.includes(r.juego), errores = r.jugadores.reduce((a, j) => a + peso(j.r), 0);
+    const total = grupal ? (errores === 0 ? 0 : errores === 1 ? 1 : 2) : Math.max(...r.jugadores.map(j => peso(j.r)));
+    r.jugadores.forEach(j => {
+      const P = j.nombre, mio = peso(j.r), bien = grupal ? total < 2 : mio < 2;
+      const sale = (texto, efectos) => lista.push({ texto, efectos: efectos || [], de: j });
+      if (!mio && !grupal) {
+        sale(`¡Bravo! El Director ofrece Aplauso a ${P}.`, [{ o: j.o, estado: "circo_ventaja" }]);
+      }
+      if (!bien && mio) { const n = dado(1, grupal ? 6 : 8); sale(`${P} recibe ${n} de daño.`, [{ o: j.o, dano: n, suelo: true }]); }
+      else if (mio === 1 && !grupal) sale(`${P} supera la prueba por los pelos.`);
+      if (r.juego === "hilo" && bien && j.dato) sale(GANCHOS.hilo(P, j.dato.charAt(0).toUpperCase() + j.dato.slice(1)));
+      else if (!mio && !grupal && GANCHOS[r.juego] && r.juego !== "hilo") sale(GANCHOS[r.juego](P));
+    });
+    if (grupal) {
+      const j = r.jugadores[0], texto = total === 0 ? `¡Bravo! El Director ofrece Aplauso a todos. ${GANCHOS[r.juego](j.nombre)}` : total === 1 ? "El número sale por los pelos." : "El número sale mal.";
+      lista.unshift({ texto, efectos: total === 0 ? r.jugadores.map(q => ({ o: q.o, estado: "circo_ventaja" })) : [], de: null });
+    }
+    return { lista, total };
   }
   async function ponerEstado(id, estado, poner) {
     const o = TB.L.objeto(id);
@@ -224,19 +314,25 @@
     await TB.cambiarObjeto(id, { datos: Object.assign({}, o.datos, { estados: lista }) }, { sinDeshacer: true });
   }
   // Primero los PV temporales. Si la barra va enlazada a la hoja, el daño se apunta en la hoja
-  async function herir(id, n) {
+  // Con «suelo», la prueba nunca baja a nadie de la mitad de su vida máxima
+  async function herir(id, n, suelo) {
     const o = TB.L.objeto(id);
     if (!o) return false;
     const b = ((o.datos || {}).barras || [])[0];
     if (b && b.enlace) {
       const f = (await TB.red.fichas()).find(x => x.id === b.enlace), c = f && f.combate;
       if (!c) return false;
-      const temp = Math.max(0, Number(c.pvTemp) || 0), tapa = Math.min(temp, n);
-      await TB.red.fichaPV(b.enlace, { actual: Math.max(0, (Number(c.pvActual) || 0) - (n - tapa)), max: null, temp: temp - tapa });
+      const temp = Math.max(0, Number(c.pvTemp) || 0), tapa = Math.min(temp, n), ahora = Number(c.pvActual) || 0;
+      const piso = suelo ? Math.min(ahora, Math.ceil((Number(c.pvMax) || 0) / 2)) : 0;
+      await TB.red.fichaPV(b.enlace, { actual: Math.max(piso, ahora - (n - tapa)), max: null, temp: temp - tapa });
       await TB.refrescarPV();
       return true;
     }
-    if (b && b.valor !== "" && b.valor != null && Number.isFinite(Number(b.valor))) { await TB.cambiarBarra(id, 0, Math.max(0, Number(b.valor) - n)); return true; }
+    if (b && b.valor !== "" && b.valor != null && Number.isFinite(Number(b.valor))) {
+      const piso = suelo ? Math.min(Number(b.valor), Math.ceil((Number(b.max) || 0) / 2)) : 0;
+      await TB.cambiarBarra(id, 0, Math.max(piso, Number(b.valor) - n));
+      return true;
+    }
     return false;
   }
   // Escribe en el chat, marca las fichas y resta los PV de una lista de consecuencias
@@ -244,7 +340,7 @@
     for (const s of cosas) {
       for (const f of s.efectos) {
         if (f.dano) {
-          if (restar && TB.L.objeto(f.o) && !(await herir(f.o, f.dano))) aviso(`No pude restar los PV de ${s.de ? s.de.nombre : "una ficha"}; hazlo a mano.`, true);
+          if (restar && TB.L.objeto(f.o) && !(await herir(f.o, f.dano, f.suelo))) aviso(`No pude restar los PV de ${s.de ? s.de.nombre : "una ficha"}; hazlo a mano.`, true);
           await ponerEstado(f.o, "circo_dano", true);
           setTimeout(() => { cola = cola.then(() => ponerEstado(f.o, "circo_dano", false)).catch(() => {}); }, 12000);
         } else await ponerEstado(f.o, f.estado, true);
@@ -254,22 +350,178 @@
     }
   }
   const encolar = f => { cola = cola.then(f).catch(e => aviso(TBUI.mensajeError(e), true)); };
-  async function aplicar(j, res) {
-    if (!ronda || ronda.dif === 0) return;
-    if (TB.escenaId !== ronda.escena) aviso(`Cambiaste de página: los efectos y los PV de ${j.nombre} van a mano.`, true);
-    await contar(consecuencias(j, res), ronda.restarPV);
-  }
   function recibirFin(d) {
     if (!ronda || d.ronda !== ronda.id) return;
     const j = ronda.jugadores.find(x => x.o === d.o);
     if (!j) return;
     enviar({ t: "ack", ronda: ronda.id, o: j.o });
     if (j.estado === "fin") return;
-    j.estado = "fin"; j.r = d.r; j.resumen = d.resumen;
-    // De una en una: dos pruebas pueden tocar la misma ficha
-    cola = cola.then(() => aplicar(j, d)).catch(e => aviso(TBUI.mensajeError(e), true));
+    j.estado = "fin"; j.r = d.r; j.resumen = d.resumen; j.dato = d.dato; j.amigos = d.amigos;
+    const r = ronda;
+    if (r.feria && r.dif !== 0) {
+      const [grande, chico] = premio(r.juego), gana = d.r === "Perfecto" ? grande : d.r === "Con errores" ? chico : "", donde = PUESTOS_FERIA[r.juego][0];
+      encolar(() => contar([{ texto: gana ? `${j.nombre} gana ${gana} en ${donde}.` : `${j.nombre} se queda sin premio en ${donde}.`, efectos: [], de: j }], false));
+    } else if (r.dif !== 0) {
+      if (TB.escenaId !== r.escena) aviso(`Cambiaste de página: los efectos y los PV de ${j.nombre} van a mano.`, true);
+      if (r.carta == null) encolar(() => contar(consecuencias(j, d), r.restarPV));    // de una en una: dos pruebas pueden tocar la misma ficha
+      else if (r.jugadores.every(x => x.estado === "fin")) {
+        const { lista, total } = consecuenciasFuncion(r), carta = funcion && funcion.cartas[r.carta];
+        if (carta && !carta.hecho) {
+          carta.hecho = true; carta.r = ["Perfecto", "Con errores", "Fallo"][total];
+          funcion.fatiga += total;
+          if (total === 0) funcion.aplauso = [...new Set([...funcion.aplauso, ...r.jugadores.map(x => x.nombre)])];
+          guardar("circo-funcion", funcion);
+        }
+        encolar(() => contar(lista, r.restarPV));
+      }
+    }
     pintarPanel();
   }
+
+  /* ------------------------------------------------------------ la feria */
+  // Las pruebas que si no solo salen contra el Director, en versión amable y con premio
+  const PUESTOS_FERIA = {
+    escena: ["Los focos", "una corona de cartón", "un silbato"],
+    hilo: ["Las cuerdas", "un osito de peluche", "una piruleta"],
+    canon: ["El cañón de confeti", "un casco de hojalata", "una bolsa de confeti"],
+    caida: ["Los platos", "tres pelotas de malabar", "un molinete"],
+    mascaras: ["Las caretas", "una careta de zorro", "un antifaz de papel"],
+    medidas: ["La tira de números", "una armónica", "unas canicas"],
+    dedal: ["Los tres cubiletes", "un peluche enorme", ""],
+  };
+  let premios = guardado("circo-premios") || {};
+  const premio = juego => premios[juego] || PUESTOS_FERIA[juego].slice(1);
+  // Quien lleva los puestos
+  const ANFITRIONA = { o: null, nombre: "Pomni", src: "assets/circo/pomni.webp" };
+  const feria = { juego: "escena", quien: null, dif: 2, publico: true };
+  // Los jugadores salen de las fichas de la página y, si allí no están, de sus personajes del diario
+  function jugadoresFeria() {
+    const lista = participantes().filter(q => q.va || GRUPO.test(nombre(q.o))).map(({ o }) => ({ id: o.id, nombre: corto(o), src: o.datos.src, uids: deJugador(o), todos: !!o.controlan_todos, repr: o.datos.representa || null }));
+    const tengo = new Set(lista.flatMap(q => [q.repr, ...q.uids]).filter(Boolean)), nombres = new Set(lista.map(q => min(q.nombre)));
+    [...TB.diario.values()]
+      .filter(e => e.tipo === "personaje" && !e.archivado)
+      .map(e => ({ e, uids: (e.controladores || []).filter(u => u !== TB.yo.uid), src: ((e.token || {}).datos || {}).src || e.imagen }))
+      .filter(q => q.src && GRUPO.test(q.e.nombre || ""))
+      .forEach(({ e, uids, src }) => {
+        const corta = String(e.nombre || "").trim().split(/\s+/)[0];
+        if (tengo.has(e.id) || uids.some(u => tengo.has(u)) || nombres.has(min(corta))) return;
+        [e.id, ...uids].forEach(v => tengo.add(v)); nombres.add(min(corta));
+        lista.push({ id: "d:" + e.id, nombre: corta, src, uids, todos: false, repr: e.id });
+      });
+    return lista;
+  }
+  function pintarFeria(c) {
+    const quienes = jugadoresFeria();
+    if (!quienes.some(q => q.id === feria.quien)) feria.quien = quienes.length ? quienes[0].id : null;
+    c.appendChild(el(`<p class="circo-titulo">Puesto</p>`));
+    c.appendChild(el(`<div class="circo-grupo">${Object.entries(PUESTOS_FERIA).map(([k, v]) => marca(v[0], feria.juego === k, `data-puesto="${k}"`)).join("")}</div>`));
+    c.appendChild(el(`<p class="circo-titulo">Quién juega</p>`));
+    if (!quienes.length) c.appendChild(el(`<p class="tb-nota">No encuentro personajes de jugadores.</p>`));
+    else c.appendChild(el(`<div class="circo-grupo">${quienes.map(q => `<button type="button" class="circo-quien circo-turno${feria.quien === q.id ? " activo" : ""}" data-quien="${esc(q.id)}"><img src="${esc(q.src)}" alt=""><span>${esc(q.nombre)}</span></button>`).join("")}</div>`));
+    const elegido = quienes.find(q => q.id === feria.quien);
+    if (elegido && !elegido.uids.length && !elegido.todos) c.appendChild(el(`<p class="tb-nota">Sin jugador asignado. Ábrelo con «Jugar aquí».</p>`));
+    c.appendChild(el(`<div class="circo-difs">${C.DIFICULTADES.map((v, i) => marca(v, feria.dif === i, `data-dif="${i}"`)).join("")}</div>`));
+    c.appendChild(el(`<div class="circo-grupo">${marca("Con público", feria.publico, 'data-publico="1"')}${marca("Sin público", !feria.publico, 'data-publico="0"')}</div>`));
+    const [grande, chico] = premio(feria.juego);
+    const campo = (rotulo, valor, i) => {
+      const f = el(`<label class="circo-premio"><span>${rotulo}</span><input type="text" maxlength="60" value="${esc(valor)}"></label>`);
+      f.querySelector("input").oninput = ev => { const v = premio(feria.juego).slice(); v[i] = ev.target.value; premios[feria.juego] = v; guardar("circo-premios", premios); };
+      c.appendChild(f);
+    };
+    campo("Premio", grande, 0);
+    if (feria.juego !== "dedal") campo("Consolación", chico, 1);
+    const ir = el(`<button type="button" class="tb-btn tb-btn-acento circo-ir">Que juegue</button>`);
+    ir.disabled = !feria.quien;
+    ir.onclick = abrirPuesto;
+    c.appendChild(ir);
+    c.querySelectorAll("[data-puesto]").forEach(b => { b.onclick = () => { feria.juego = b.dataset.puesto; pintarPanel(); }; });
+    c.querySelectorAll("[data-quien]").forEach(b => { b.onclick = () => { feria.quien = b.dataset.quien; pintarPanel(); }; });
+    c.querySelectorAll("[data-dif]").forEach(b => { b.onclick = () => { feria.dif = Number(b.dataset.dif); pintarPanel(); }; });
+    c.querySelectorAll("[data-publico]").forEach(b => { b.onclick = () => { feria.publico = b.dataset.publico === "1"; pintarPanel(); }; });
+  }
+  function abrirPuesto() {
+    const grupo = jugadoresFeria(), q = grupo.find(x => x.id === feria.quien);
+    if (!q) return;
+    if (ronda && ronda.jugadores.some(j => j.estado !== "fin")) enviar({ t: "cancelar", ronda: ronda.id });
+    ronda = { id: "f" + Date.now().toString(36), juego: feria.juego, dif: feria.dif, ya: true, feria: true, publico: feria.publico, escena: TB.escenaId, restarPV: false, carta: null, sujetos: [],
+      grupo: grupo.map(x => ({ id: x.id, nombre: x.nombre, src: x.src })),
+      jugadores: [{ o: q.id, uids: q.uids, todos: q.todos, nombre: q.nombre, src: q.src, repr: q.repr, e: Object.assign({}, ANFITRIONA), estado: "esperando" }] };
+    enviar(Object.assign({ t: "abrir" }, datosRonda()));
+    abrirMirador(datosRonda());
+    pintarPanel();
+  }
+
+  /* ------------------------------------------------------------ quien mira */
+  let mirador = null;
+  const cerrados = new Set();
+  function cerrarMirador() {
+    if (!mirador) return;
+    clearTimeout(mirador.fin);
+    mirador.vista.parar(); mirador.velo.remove(); mirador = null;
+  }
+  function abrirMirador(d) {
+    const j = d.jugadores[0];
+    if (!j || cerrados.has(d.ronda) || (mirador && mirador.ronda === d.ronda)) return;
+    cerrarMirador();
+    const velo = el(`<div class="circo-velo"><div class="circo-escena">
+      <div class="circo-barra"><span>${esc(PUESTOS_FERIA[d.juego][0])} · juega ${esc(j.nombre)}</span><button type="button" class="circo-x" title="Dejar de mirar">✕</button></div>
+      <div class="circo-lienzo circo-mirando"><canvas></canvas></div></div></div>`);
+    document.body.appendChild(velo);
+    const vista = C.mirar(velo.querySelector("canvas"), { juego: d.juego, dif: d.dif, feria: true, yo: { nombre: j.nombre, src: j.src }, enemigo: j.e,
+      amigos: (d.grupo || []).filter(a => a.id !== j.o) });
+    mirador = { ronda: d.ronda, velo, vista, fin: 0 };
+    velo.querySelector(".circo-x").onclick = () => { cerrados.add(d.ronda); cerrarMirador(); };
+  }
+  function verFoto(d) {
+    if (!mirador || d.ronda !== mirador.ronda) return;
+    mirador.vista.recibir(d.f);
+    // Se queda un momento con el final a la vista y se cierra solo
+    if (d.f.final && !mirador.fin) mirador.fin = setTimeout(() => { cerrados.add(d.ronda); cerrarMirador(); }, 5000);
+  }
+
+  /* ------------------------------------------------------------ la función del Director */
+  const MONTON = { A: ["gabinete", "cuerda", "compas", "martillo", "cierra"], B: ["escena", "hilo", "canon", "caida", "mascaras", "medidas"] };
+  const TIPO = { gabinete: "Mirar", cuerda: "Pulso", compas: "Pulso", martillo: "Reflejos", cierra: "Espacio", escena: "Espacio", hilo: "Mirar", canon: "Reflejos", caida: "Reflejos", mascaras: "Memoria", medidas: "Pulso", dedal: "Mirar" };
+  const barajado = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  // Tres actos de tres. Sin el mismo tipo dos veces seguidas, con alguna de grupo en II y III, y El dedal al final
+  function barajar() {
+    let orden;
+    for (let k = 0; k < 500; k++) {
+      const a = barajado(MONTON.A), b = barajado(MONTON.B);
+      orden = [a[0], a[1], a[2], ...barajado([a[3], b[0], b[1]]), b[2], b[3], "dedal"];
+      if (orden.every((j, i) => !i || TIPO[j] !== TIPO[orden[i - 1]]) && orden.slice(3).some(j => GRUPAL.includes(j))) break;
+    }
+    return { fatiga: 0, aplauso: [], cartas: orden.map((juego, i) => ({ juego, acto: ["I", "II", "III"][Math.floor(i / 3)], dif: 2 + Math.floor(i / 3), hecho: false, r: null })) };
+  }
+  const efectoFatiga = f => (f <= 4 ? "El público está con ellos: cada jugador repite una tirada." : f <= 8 ? "Sin cambios en el combate." : f <= 12 ? "Cuatro acciones legendarias en la primera ronda." : "Cuatro acciones legendarias y una Resistencia legendaria más.");
+  function pintarFuncion(c) {
+    if (!funcion) {
+      const b = el(`<button type="button" class="tb-btn tb-btn-acento circo-ir">Barajar la función</button>`);
+      b.onclick = () => { funcion = barajar(); guardar("circo-funcion", funcion); pintarPanel(); };
+      c.appendChild(b);
+      return;
+    }
+    const cambia = n => { funcion.fatiga = Math.max(0, funcion.fatiga + n); guardar("circo-funcion", funcion); pintarPanel(); };
+    const cab = el(`<div class="circo-fila"><strong>Fatiga ${funcion.fatiga}</strong><button type="button" class="circo-op" data-menos>−</button><button type="button" class="circo-op" data-mas>+</button><button type="button" class="circo-op" data-pillado title="Reacción, CD 15">Pillarle</button></div>`);
+    cab.querySelector("[data-menos]").onclick = () => cambia(-1);
+    cab.querySelector("[data-mas]").onclick = () => cambia(1);
+    cab.querySelector("[data-pillado]").onclick = () => cambia(-1);
+    c.appendChild(cab);
+    c.appendChild(el(`<p class="tb-nota">${efectoFatiga(funcion.fatiga)}${funcion.aplauso.length ? " Con Aplauso: " + esc(funcion.aplauso.join(", ")) + "." : ""}</p>`));
+    funcion.cartas.forEach((q, i) => {
+      if (i % 3 === 0) c.appendChild(el(`<p class="circo-titulo">Acto ${q.acto} · ${esc(C.DIFICULTADES[q.dif])}</p>`));
+      const fila = el(`<div class="circo-fila circo-carta${q.hecho ? " hecha" : ""}"><span class="circo-estado">${esc(C.JUEGOS[q.juego])}${GRUPAL.includes(q.juego) ? " (grupo)" : ""}${q.r ? " · " + esc(q.r) : ""}</span></div>`);
+      const b = el(`<button type="button" class="circo-op">${q.hecho ? "Repetir" : "Preparar"}</button>`);
+      b.disabled = !!ronda && ronda.jugadores.some(j => j.estado !== "fin");
+      b.onclick = () => { q.hecho = false; ronda = null; Object.assign(eleccion, { pestaña: "prueba", juego: q.juego, dif: q.dif, carta: i }); eleccion.filas.clear(); pintarPanel(); };
+      fila.appendChild(b);
+      c.appendChild(fila);
+    });
+    const otra = el(`<button type="button" class="circo-op">Quitar la función</button>`);
+    otra.onclick = () => { funcion = null; eleccion.carta = null; guardar("circo-funcion", null); pintarPanel(); };
+    c.appendChild(otra);
+  }
+
   /* ------------------------------------------------------------ el pabellón de las bestias */
   const ORDEN_PUESTOS = ["vigilante", "cuidador", "seguridad", "combatiente"];
   function pintarPabellon(c) {
@@ -370,6 +622,7 @@
         const n = dado(1, 6);
         if (pab.estado.dif !== 0) lista.push({ texto: `${q.nombre} recibe ${n} de daño psíquico por los gritos.`, efectos: [{ o: q.o, dano: n }], de: q });
       });
+      if (funcion) { funcion.fatiga++; guardar("circo-funcion", funcion); }
     }
     difundirPab(); pintarPanel();
     if (lista.length) encolar(() => contar(lista, eleccion.restarPV));
@@ -421,20 +674,24 @@
   }
   function abrirJuego(d, j, aqui) {
     cerrarJuego();
+    cerrarMirador();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const velo = el(`<div class="circo-velo"><div class="circo-escena">
-      <div class="circo-barra"><span>${esc(C.JUEGOS[d.juego])} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)} contra ${esc(j.e.nombre)}</span><button type="button" class="circo-x" title="Salir">✕</button></div>
+      <div class="circo-barra"><span>${d.feria ? `${esc(PUESTOS_FERIA[d.juego][0])} · ${esc(j.nombre)}` : `${esc(C.JUEGOS[d.juego])} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)} contra ${esc(j.e.nombre)}`}</span><button type="button" class="circo-x" title="Salir">✕</button></div>
       <div class="circo-lienzo"><canvas></canvas><div class="circo-previo"></div></div>
       <div class="circo-mandos"></div></div></div>`);
     document.body.appendChild(velo);
     const lienzo = velo.querySelector("canvas"), previo = velo.querySelector(".circo-previo");
+    lienzo.dataset.juego = d.juego;
     const estado = { ronda: d.ronda, o: j.o, velo, ya: !!d.ya || aqui, listo: false, fin: false, reintento: null };
     const partida = C.crear(lienzo, {
       juego: d.juego, dif: d.dif, yo: { nombre: j.nombre, src: j.src }, enemigo: j.e,
-      amigos: (d.grupo || []).filter(a => a.id !== j.o),
+      amigos: (d.grupo || []).filter(a => a.id !== j.o), sujetos: d.sujetos,
+      feria: !!d.feria, manos: d.funcion ? true : undefined,
+      alFoto: d.feria ? f => TB.red.emitir(ID, { t: "ver", escena: TB.escenaId, ronda: d.ronda, o: j.o, f }) : null,
       alTerminar: res => {
         estado.fin = true;
-        const fin = { t: "fin", ronda: d.ronda, o: j.o, r: res.r, resumen: res.resumen, amigos: res.amigos };
+        const fin = { t: "fin", ronda: d.ronda, o: j.o, r: res.r, resumen: res.resumen, amigos: res.amigos, dato: res.dato };
         if (d.dif === 0) aviso(`Práctica: ${res.r} (${res.resumen}).`);
         if (aqui) { cerrarJuego(); recibirFin(fin); return; }
         enviar(fin);
@@ -449,7 +706,7 @@
     estado.salida = () => { estado.ya = true; if (estado.listo) arrancar(); };
 
     const pintarPrevio = () => {
-      const teclas = d.juego === "compas" ? C.VIA_SIGNO : d.juego === "cuerda" ? ["◀", "▶"] : ["🖱"];
+      const teclas = d.feria && d.juego === "dedal" ? ["1", "2", "3", "🖱"] : TECLAS[d.juego] || ["🖱"];
       previo.innerHTML = `<div class="circo-teclas">${teclas.map(t => `<kbd>${t}</kbd>`).join("")}</div>
         <button type="button" class="circo-listo">¡Listo!</button>
         ${d.juego === "compas" ? '<button type="button" class="circo-op circo-calibrar">Ajustar retraso</button>' : ""}`;
@@ -471,7 +728,8 @@
     pintarPrevio();
 
     const mandos = velo.querySelector(".circo-mandos");
-    const lista = d.juego === "compas" ? [["ArrowLeft", 0], ["ArrowDown", 1], ["ArrowUp", 2], ["ArrowRight", 3]] : d.juego === "cuerda" ? [["ArrowLeft", 0], ["ArrowRight", 3]] : [];
+    const cuatro = [["ArrowLeft", 0], ["ArrowDown", 1], ["ArrowUp", 2], ["ArrowRight", 3]];
+    const lista = d.juego === "compas" || d.juego === "escena" ? cuatro : d.juego === "cuerda" ? [cuatro[0], cuatro[3]] : [];
     lista.forEach(([codigo, v]) => {
       const b = el(`<button type="button">${C.VIA_SIGNO[v]}</button>`);
       if (d.juego === "compas") b.style.borderColor = C.VIA_COLOR[v];
@@ -510,6 +768,11 @@
     if (TB.esGM()) {
       if (d.t === "fin") recibirFin(d);
       else if (d.t === "hola") { if (ronda && ronda.jugadores.some(j => j.estado !== "fin")) enviar(Object.assign({ t: "abrir" }, datosRonda())); difundirPab(); }
+      else if (d.t === "ver") {
+        const j = ronda && d.ronda === ronda.id && ronda.jugadores.find(x => x.o === d.o);
+        if (j && j.estado === "esperando") { j.estado = "jugando"; pintarPanel(); }
+        verFoto(d);
+      }
       else if (d.t === "pabhacer") { const q = pab && pab.puestos.find(x => x.o === d.o); if (q) hacerPab(q.puesto, d.acc, false); }
       else if (d.t === "listo" && ronda && d.ronda === ronda.id) {
         const j = ronda.jugadores.find(x => x.o === d.o);
@@ -532,7 +795,10 @@
     else if (d.t === "abrir") {
       const j = (d.jugadores || []).find(x => x.todos || (x.uids || []).includes(TB.yo.uid));
       if (j && !(mia && mia.ronda === d.ronda)) abrirJuego(d, j, false);
-    } else if (mia && d.ronda === mia.ronda) {
+      else if (!j && d.feria && d.publico) abrirMirador(d);
+    } else if (d.t === "ver") verFoto(d);
+    else if (d.t === "cancelar" && mirador && mirador.ronda === d.ronda) cerrarMirador();
+    else if (mia && d.ronda === mia.ronda) {
       if (d.t === "ya") mia.salida();
       else if (d.t === "ack" && d.o === mia.o) cerrarJuego();
       else if (d.t === "cancelar") cerrarJuego();
@@ -542,13 +808,13 @@
   let iniciado = false;
   TBParticularidades.registrar(ID, {
     nombre: "Pruebas del circo",
-    descripcion: "Compás, Martillo, Cuerda y el pabellón de las bestias. Se lanzan desde su botón en la barra, que también sale solo en las páginas con «Circo» en el nombre.",
+    descripcion: "Las pruebas del circo, la función del Director y el pabellón de las bestias. Se lanzan desde su botón en la barra, que también sale solo en las páginas con «Circo» en el nombre.",
     iniciar(tb) {
       TB = tb;
       if (iniciado) return;
       iniciado = true;
       TB.red.on(ID, recibir);
-      const alCambiar = () => setTimeout(() => { asegurarBoton(); if (panel && !ronda) { eleccion.juego = null; eleccion.pestaña = null; eleccion.filas.clear(); pintarPanel(); } }, 0);
+      const alCambiar = () => setTimeout(() => { asegurarBoton(); if (panel && !ronda && eleccion.carta == null) { eleccion.juego = null; eleccion.pestaña = null; eleccion.filas.clear(); pintarPanel(); } }, 0);
       TB.on("escena", alCambiar);
       TB.on("escenaActual", () => setTimeout(asegurarBoton, 0));
       TB.on("escena", () => setTimeout(sincronizarPista, 600));
@@ -560,5 +826,5 @@
     salir() { dentro = false; asegurarBoton(); },
   });
 
-  window.TBCirco = { abrirPanel, _ronda: () => ronda, _mia: () => mia, _pab: () => pab, _mesa: () => mesa };
+  window.TBCirco = { abrirPanel, _ronda: () => ronda, _mia: () => mia, _pab: () => pab, _funcion: () => funcion, _mesa: () => mesa };
 })();
