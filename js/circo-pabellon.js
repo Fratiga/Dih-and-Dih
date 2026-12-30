@@ -56,20 +56,20 @@
     jovita: { n: "Jovita", entra: 3, salas: 0, pv: 35, ca: 15, lado: 1 },          // está en la pista desde el principio
     sinforoso: { n: "Sinforoso", cebo: "farol", entra: 3, salas: 1, salta: true, vuela: true, pv: 85, ca: 15, lado: 2 },
     otto: { n: "Otto", cebo: "farol", entra: 4, salas: 1, salta: true, vuela: true, pv: 95, ca: 15, lado: 2 },
-    clodoveo: { n: "Clodoveo", cebo: "carne", entra: 4, salas: 2, pv: 80, ca: 16, lado: 2 },
-    obdulio: { n: "Obdulio", cebo: "melaza", entra: 5, salas: 1, empuja: true, pv: 95, ca: 16, lado: 2 },
-    arsenio: { n: "Arsenio", cebo: "metal", entra: 5, salas: 2, alterna: true, salta: true, vuela: true, pv: 55, ca: 16, lado: 1 },
-    wenceslao: { n: "Wenceslao", cebo: "metal", entra: 6, salas: 1, pv: 85, ca: 17, lado: 2 },
-    nemesio: { n: "Nemesio", cebo: "melaza", entra: 6, salas: 1, escupe: true, pv: 90, ca: 15, lado: 2 },
+    clodoveo: { n: "Clodoveo", cebo: "carne", entra: 5, salas: 2, pv: 80, ca: 16, lado: 2 },
+    obdulio: { n: "Obdulio", cebo: "melaza", entra: 6, salas: 1, empuja: true, pv: 95, ca: 16, lado: 2 },
+    arsenio: { n: "Arsenio", cebo: "metal", entra: 7, salas: 2, alterna: true, salta: true, vuela: true, pv: 55, ca: 16, lado: 1 },
+    wenceslao: { n: "Wenceslao", cebo: "metal", entra: 8, salas: 1, pv: 85, ca: 17, lado: 2 },
+    nemesio: { n: "Nemesio", cebo: "melaza", entra: 9, salas: 1, escupe: true, pv: 90, ca: 15, lado: 2 },
   };
   const casa = id => (id === "jovita" ? "pista" : "j_" + id);
   const CEBOS = { carne: "Carne", grillos: "Grillos", farol: "Farol", melaza: "Melaza", metal: "Metal" };
   const PUESTOS = { vigilante: "Vigilante", cuidador: "Cuidador", seguridad: "Seguridad", combatiente: "Combatiente" };
   //              cámaras palancas aguante-contra-Obdulio sabotaje-desde-la-ronda rondas-en-que-Melquíades-llama cebos-por-ronda
-  const DIF = [[3, 4, 3, 99, [3, 6], 2], [3, 4, 3, 99, [3, 6], 2], [3, 4, 3, 6, [2, 4, 6], 2], [3, 3, 2, 5, [2, 4, 6], 2], [2, 3, 2, 4, [2, 4, 6], 2], [2, 2, 2, 3, [2, 4, 6, 7], 1], [2, 2, 1, 2, [2, 3, 4, 6, 7], 1]]
+  const DIF = [[3, 4, 3, 99, [3, 6], 2], [3, 4, 3, 99, [3, 6], 2], [3, 4, 3, 9, [2, 5, 8], 2], [3, 3, 2, 8, [2, 5, 8], 2], [2, 3, 2, 7, [2, 4, 6, 9], 2], [2, 2, 2, 5, [2, 4, 6, 9], 1], [2, 2, 1, 3, [2, 3, 5, 7, 9], 1]]
     .map(a => ({ camaras: a[0], palancas: a[1], aguanta: a[2], sabotea: a[3], llama: a[4], cebos: a[5] }));
   const LIMITE = 5;                                     // incidentes con los que se cancela la función
-  const ULTIMA = 8;                                     // al acabar esta ronda Melquíades baja el telón
+  const ULTIMA = 12;                                     // al acabar esta ronda Melquíades baja el telón
 
   const vecinos = n => PASOS.filter(p => p.de === n || p.a === n).map(p => ({ paso: p, a: p.de === n ? p.a : p.de }));
   // En una jaula solo entra su dueña
@@ -100,7 +100,7 @@
     Object.keys(BESTIAS).forEach(id => {
       e.bestias[id] = { en: casa(id), estado: id === "jovita" ? "suelta" : "jaula", herida: false, empuja: 0, salio: false, come: false, frenada: false, por: "foso" };
     });
-    Object.keys(CEBOS).forEach(k => { e.reserva[k] = 5; });
+    Object.keys(CEBOS).forEach(k => { e.reserva[k] = 7; });
     entran(e);
     renovar(e);
     return e;
@@ -431,6 +431,34 @@
   });
 
   /* ------------------------------------------------------------ dibujo */
+  // Un solo dibujo por cosa, el mismo en el plano y en los botones. Cada trazo es [camino, relleno] en una caja de 24
+  const ICONOS = {
+    carne: [["M14 3c4 0 7 3 7 7s-4 7-8 7c-2 0-3-1-4-2s-2-2-2-4c0-4 3-8 7-8z", 1], ["M9 15l-4 4"], ["M4 17a2 2 0 1 0 .1 0zM7 20a2 2 0 1 0 .1 0z", 1]],
+    grillos: [["M4 15c1-3 5-4 9-4 2 0 3 1 3 3s-2 3-6 3-6 0-6-2z", 1], ["M18 10a3 3 0 1 0 .1 0z", 1], ["M19 10c0-4 1-6 4-7M17 10c-2-4-4-6-7-7"], ["M11 13L6 5 2 20M12 17l-2 4M15 16l3 5h3"]],
+    farol: [["M9 5c0-4 6-4 6 0M7 6h10M8 8h8l1 11H7zM6 21h12"], ["M12 10c3 3 2 7 0 7s-3-4 0-7z", 1]],
+    melaza: [["M7 3h10v3H7z", 1], ["M6 8h12l1 3v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8z"], ["M8 8h8v4c0 2-3 2-3 0 0 5-4 5-4 0l-1-1z", 1]],
+    metal: [["M9 5h6l2 5H7zM4.5 14h5l2 5h-9zM14.5 14h5l2 5h-9z", 1]],
+    ojo: [["M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"], ["M12 8.500a3.5 3.5 0 1 0 .1 0z", 1]],
+    cerrado: [["M5 11h14v10H5z", 1], ["M8 11V7a4 4 0 0 1 8 0v4"]],
+    abierto: [["M3 11h13v10H3z", 1], ["M13 11V7a4 4 0 0 1 8 0v3"]],
+    roto: [["M6 6l12 12M18 6L6 18"]],
+    red: [["M3 6h18M3 12h18M3 18h18M6 3v18M12 3v18M18 3v18"]],
+    llave: [["M14 4a5 5 0 0 0-5 6.500L3 16.5 7.500 21l6-6A5 5 0 0 0 20 9l-3 3-3-1-1-3 3-3z"]],
+    mover: [["M3 12h16M13 6l6 6-6 6M3 7v10"]],
+    adivinar: [["M12 2a7 7 0 1 0 .1 0z"], ["M9 9c1-2 2-3 4-3"], ["M7 21h10l-2-5H9z", 1]],
+  };
+  const COMIDA = { carne: "#8f3b35", grillos: "#3f6b32", farol: "#8f6a16", melaza: "#6e4520", metal: "#4d5f70" };
+  const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n].map(([d, f]) => `<path d="${d}" fill="${f ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</svg>`;
+  const caminos = {};
+  function insignia(x, nombre, cx, cy, r, fondo, borde) {
+    circulo(x, cx, cy, r, fondo, borde || TINTA, r > 12 ? 2 : 1.5);
+    x.save(); x.translate(cx - r * .68, cy - r * .68); x.scale(r * 1.36 / 24, r * 1.36 / 24);
+    x.lineWidth = 2.2; x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = TINTA; x.fillStyle = TINTA;
+    for (const [d, f] of ICONOS[nombre]) { const p = caminos[d] || (caminos[d] = new Path2D(d)); if (f) x.fill(p); x.stroke(p); }
+    x.restore();
+  }
+  // Aro de puntos: «aquí se puede tocar»
+  function aro(x, cx, cy, r) { x.setLineDash([5, 5]); circulo(x, cx, cy, r, null, "#ffffff", 2.5); x.setLineDash([]); }
   const retrato = id => imagen(`assets/enemigos/circo-${id}.png`);
   const lista = img => img && img.complete && img.naturalWidth > 0;
   let nieve = null;
@@ -469,7 +497,12 @@
     if (estado === "rota") { x.strokeStyle = ROJO; x.lineWidth = 4; x.beginPath(); x.moveTo(cx - 9, cy - 9); x.lineTo(cx + 9, cy + 9); x.moveTo(cx + 9, cy - 9); x.lineTo(cx - 9, cy + 9); x.stroke(); }
     const r = alta ? 7 : 5;
     for (const k of [-1, 1]) caja(x, cx + (h ? k * m : 0) - r, cy + (h ? 0 : k * m) - r, r * 2, r * 2, 2, "#3a2c1c", "#0f0a08", 2);
-    chapa(x, id, cx + ox * S, cy + oy * S, vivo ? 13 : 11, color);
+    const px = cx + ox * S, py = cy + oy * S, rr = alta ? 17 : 14;
+    const [dibujo, fondo] = estado === "cerrada" ? ["cerrado", "#a3352e"] : estado === "dañada" ? ["cerrado", "#a8661f"] : estado === "rota" ? ["roto", "#4a1f1c"] : ["abierto", "#2f6a3d"];
+    insignia(x, dibujo, px, py, rr, fondo);
+    if (alta) circulo(x, px, py, rr + 3, null, LATON, 2);
+    if (vivo) aro(x, px, py, rr + 6);
+    texto(x, id, px, py + rr + (vivo ? 16 : 10), 10, TINTA, "bold");
   }
   function retratoEn(x, id, px, py, r, alfa, elegido, b) {
     x.globalAlpha = alfa; ficha(x, retrato(id), px, py, r); x.globalAlpha = 1;
@@ -479,6 +512,8 @@
       if (b.herida) circulo(x, px + r * .7, py - r * .7, 5, ROJO, TINTA, 1);
     }
     if (elegido) circulo(x, px, py, r + 4, null, TINTA, 3);
+    const come = BESTIAS[id].cebo;
+    if (come) { x.globalAlpha = alfa; insignia(x, come, px + r * .72, py + r * .72, Math.max(7, r * .46), COMIDA[come]); x.globalAlpha = 1; }
   }
   // Varias en el mismo sitio se reparten en filas, más pequeñas cuantas más son
   const reparto = (i, n) => {
@@ -526,7 +561,7 @@
     v.cebos.forEach(c => {
       const puestos = v.cebos.filter(q => q.en === c.en), i = puestos.indexOf(c), n = NODOS[c.en];
       const px = n.x * S + (i - (puestos.length - 1) / 2) * 40, py = n.y * S + 26;
-      chapa(x, CEBOS[c.tipo], px, py, 12, "#c4524b");
+      insignia(x, c.tipo, px, py, 15, COMIDA[c.tipo]);
     });
     if (v.red && NODOS[v.red]) {
       const n = NODOS[v.red]; x.strokeStyle = "rgba(235,228,210,.8)"; x.lineWidth = 1.5;
@@ -537,6 +572,13 @@
       const q = v.vistas[k], nota = ciega(v, k) ? " · sin señal" : o.verdad || (q && q.ronda === v.ronda) ? "" : q ? ` · hace ${v.ronda - q.ronda}` : " · sin mirar";
       chapa(x, CAMARAS[k] + nota, CHAPAS[k][0] * S, CHAPAS[k][1] * S, 13, !nota && !o.verdad ? VERDE : BORDE);
     }
+    // Dónde puede tocar quien está jugando
+    if (o.ojos) for (const k of Object.keys(CAMARAS)) {
+      const q = v.vistas[k];
+      if (!ciega(v, k) && !(q && q.ronda === v.ronda)) { const n = NODOS[k], oy = (n.y + (k === "nave" ? .8 : 0)) * S;   // en la nave baja para no tapar su nombre
+        insignia(x, "ojo", n.x * S, oy, 22, "rgba(29,22,15,.88)"); aro(x, n.x * S, oy, 28); }
+    }
+    for (const k of o.destinos || []) aro(x, NODOS[k].x * S, NODOS[k].y * S, k.startsWith("j_") ? 30 : 34);
     chapa(x, "Bosque", 19.5 * S, .45 * S, 12);
     chapa(x, "A la pista", 5 * S, 16.55 * S, 12, ROJO);
     chapa(x, "A la pista", 17.5 * S, 10.2 * S, 12, ROJO);
@@ -596,13 +638,51 @@
     const elegirModo = m => { modo = modo && modo.que === m.que && modo.tipo === m.tipo ? null : m; pintarMandos(); };
     const es = (que, tipo) => !!modo && modo.que === que && modo.tipo === tipo;
 
+    const nodo_ = (tipo, clase, html) => { const n = document.createElement(tipo); n.className = clase; if (html) n.innerHTML = html; return n; };
+    // Botón grande con dibujo, nombre corto y, si hace falta, algo a la derecha
+    const ficha_ = (icono, nombre, o) => {
+      const b = nodo_("button", "circo-op circo-pab-ficha" + (o.activo ? " activo" : ""),
+        `<i style="background:${o.color || "#3a3242"}">${svg(icono)}</i><span>${nombre}</span>${o.extra || ""}`);
+      b.type = "button"; b.disabled = !!o.apagado; b.onclick = o.alPulsar;
+      return b;
+    };
+    const puntos = (quedan, total) => nodo_("span", "circo-pab-puntos", Array.from({ length: Math.max(quedan, total) }, (_, i) => `<b class="${i < quedan ? "" : "gastado"}"></b>`).join(""));
+    const CABECERA = { vigilante: ["ojo", "Toca una sala para verla"], cuidador: ["carne", "Elige comida y toca dónde"], seguridad: ["cerrado", "Toca un candado"] };
+    function mandosJugador(e, g, P) {
+      const d = DIF[e.dif], [icono, haz] = CABECERA[P];
+      mandos.appendChild(nodo_("div", "circo-pab-cab", `${svg(icono)}<div><strong>${PUESTOS[P]}</strong><span>${modo ? "Ahora toca dónde" : haz}</span></div>`));
+      if (e.fin) return;
+      pintarEventos(e, g, P);
+      if (P === "vigilante") {
+        grupo("Salas por mirar", puntos(g.camaras, d.camaras));
+        const campo = document.createElement("input");
+        campo.type = "number"; campo.min = "1"; campo.max = "40"; campo.placeholder = "Tirada"; campo.value = tirada; campo.className = "circo-pab-campo";
+        campo.oninput = () => { tirada = campo.value; };
+        const salto = e.eventos.toribio && !e.eventos.toribio.visto
+          ? [ficha_("adivinar", "¿A quién salta?", { apagado: !g.prever, alPulsar: () => opc.alHacer({ que: "prever", salto: true, tirada: Number(tirada) }) })] : [];
+        grupo("Percepción o Investigación", campo, ficha_("adivinar", "¿A dónde van?", { apagado: !g.prever, alPulsar: () => opc.alHacer({ que: "prever", tirada: Number(tirada) }) }), ...salto);
+      } else if (P === "cuidador") {
+        grupo("Poner comida", puntos(g.cebo, d.cebos), ...Object.entries(CEBOS).map(([k, v]) => ficha_(k, v, {
+          color: COMIDA[k], activo: es("cebo", k), apagado: !g.cebo || !e.reserva[k], alPulsar: () => elegirModo({ que: "cebo", tipo: k }),
+          extra: `<em class="circo-pab-caras">${Object.entries(BESTIAS).filter(([, B]) => B.cebo === k).map(([id]) => `<img src="assets/enemigos/circo-${id}.png" alt="${BESTIAS[id].n}">`).join("")}</em><u>${e.reserva[k]}</u>`,
+        })));
+        grupo("Mover comida", puntos(g.arrastre, 1), ficha_("mover", "Moverla al lado", { activo: es("arrastrar"), apagado: !g.arrastre || !e.cebos.length, alPulsar: () => elegirModo({ que: "arrastrar" }) }));
+      } else if (P === "seguridad") {
+        grupo("Palancas", puntos(g.palancas, d.palancas));
+        grupo("", nodo_("div", "circo-pab-leyenda", `<i style="background:#a3352e">${svg("cerrado")}</i>Cerrada<i style="background:#2f6a3d">${svg("abierto")}</i>Abierta`),
+          ficha_("red", "Echar la red", { activo: es("red"), apagado: !g.palancas, alPulsar: () => elegirModo({ que: "red" }) }),
+          ficha_("llave", "Arreglar cámara", { apagado: !g.palancas || !e.rota, alPulsar: () => opc.alHacer({ que: "reparar" }) }));
+      }
+    }
+
     function pintarMandos() {
       if (!datos) return;
       mandos.innerHTML = "";
       const e = datos, g = e.gasto, P = opc.puesto;
       grupo(`Ronda ${e.ronda} · Incidentes ${e.incidentes} de ${LIMITE}`);
       if (e.fin) grupo(e.fin === "Fallo" ? "La función se cancela" : "Se acabó el número");
-      else pintarEventos(e, g, P);
+      if (!libre) return mandosJugador(e, g, P);
+      if (!e.fin) pintarEventos(e, g, P);
       if (libre) {
         const q = elegida && e.bestias[elegida], orden = a => () => opc.alHacer(Object.assign({ bestia: elegida }, a));
         grupo("", boton("Mover bestias", false, () => opc.alMover(), !!e.fin));
@@ -614,25 +694,20 @@
           boton("Silbato", !!elegida && e.silbato === elegida, orden({ que: "silbato" }), !q || elegida === "jovita"));
         grupo("Melquíades", ...[["cable", "Corta el cable"], ["cebo", "Cambia el cebo"], ["cierre", "Fuerza el cierre"]].map(([k, v]) => boton(v, false, () => opc.alHacer({ que: "sabotaje", tipo: k }))));
       }
-      if (libre || P === "vigilante") {
+      {
         const campo = document.createElement("input");
         campo.type = "number"; campo.min = "1"; campo.max = "40"; campo.placeholder = "Tirada"; campo.value = tirada; campo.className = "circo-pab-campo";
         campo.oninput = () => { tirada = campo.value; };
         const salto = e.eventos.toribio && !e.eventos.toribio.visto
-          ? [boton("Prever el salto", false, () => opc.alHacer({ que: "prever", salto: true, tirada: Number(tirada) }), !libre && !g.prever)] : [];
-        grupo(libre ? "Vigilante" : `Cámaras ${g.camaras}`, campo, boton("Prever", false, () => opc.alHacer({ que: "prever", tirada: Number(tirada), bestia: elegida }), !libre && !g.prever), ...salto);
+          ? [boton("Prever el salto", false, () => opc.alHacer({ que: "prever", salto: true, tirada: Number(tirada) }))] : [];
+        grupo("Vigilante", campo, boton("Prever", false, () => opc.alHacer({ que: "prever", tirada: Number(tirada), bestia: elegida })), ...salto);
       }
-      if (libre || P === "cuidador") {
-        grupo(libre ? "Cebos" : `Cebos · poner ${g.cebo} · arrastrar ${g.arrastre}`,
-          ...Object.entries(CEBOS).map(([k, v]) => boton(`${v} ${e.reserva[k]}`, es("cebo", k), () => elegirModo({ que: "cebo", tipo: k }), !e.reserva[k])),
-          boton("Arrastrar", es("arrastrar"), () => elegirModo({ que: "arrastrar" }), !e.cebos.length));
-      }
-      if (libre || P === "seguridad") {
-        grupo(libre ? "Seguridad" : `Palancas ${g.palancas}`,
-          boton("Red", es("red"), () => elegirModo({ que: "red" })),
-          boton("Arreglar cámara", false, () => opc.alHacer({ que: "reparar" }), !e.rota));
-      }
-      if (!libre) grupo(PUESTOS[P] || "");
+      grupo("Cebos",
+        ...Object.entries(CEBOS).map(([k, v]) => boton(`${v} ${e.reserva[k]}`, es("cebo", k), () => elegirModo({ que: "cebo", tipo: k }), !e.reserva[k])),
+        boton("Arrastrar", es("arrastrar"), () => elegirModo({ que: "arrastrar" }), !e.cebos.length));
+      grupo("Seguridad",
+        boton("Red", es("red"), () => elegirModo({ que: "red" })),
+        boton("Arreglar cámara", false, () => opc.alHacer({ que: "reparar" }), !e.rota));
     }
 
     const linea = t => { const s = document.createElement("span"); s.textContent = t; return s; };
@@ -641,7 +716,9 @@
       const hacer_ = (quien, tipo, ante) => () => opc.alHacer({ que: "evento", quien, tipo, ante });
       const toca = (ev, quien, tipo, nombre, puede, ante) => {
         const hecha = tipo === "esquiva" ? ev.presa === "Jovita" : !!ev.hechas[tipo] && (!ante || ev.hechas[tipo] === ante);
-        return boton(nombre, hecha, hacer_(quien, tipo, ante), !libre && (!!ev.hechas[tipo] || !puede));
+        const dibujo = { grillos: "grillos", farol: "farol", red: "red", reja: "cerrado" }[tipo];
+        if (!libre) return ficha_(dibujo, nombre, { color: COMIDA[tipo], activo: hecha, apagado: !!ev.hechas[tipo] || !puede, alPulsar: hacer_(quien, tipo, ante) });
+        return boton(nombre, hecha, hacer_(quien, tipo, ante));
       };
       const resumen = ev => Object.entries(ev.hechas).map(([k, v]) => INTERVENCIONES[k] + (v === true ? "" : ` ante ${v}`)).join(", ");
       const t = e.eventos.toribio, s = e.eventos.sinforoso;
@@ -685,7 +762,7 @@
       if (!datos || ev.button) return;
       ev.preventDefault();
       const [px, py] = punto(ev), P = opc.puesto;
-      const puerta = Object.keys(PUERTAS).find(id => { const [gx, gy, , , ox, oy] = PUERTAS[id]; return Math.hypot(px - gx * S, py - gy * S) < 22 || Math.hypot(px - (gx + ox) * S, py - (gy + oy) * S) < 14; });
+      const puerta = Object.keys(PUERTAS).find(id => { const [gx, gy, , , ox, oy] = PUERTAS[id]; return Math.hypot(px - gx * S, py - gy * S) < 22 || Math.hypot(px - (gx + ox) * S, py - (gy + oy) * S) < 22; });
       if (puerta && !modo && (libre || P === "seguridad")) { opc.alHacer({ que: "puerta", puerta }); return; }
       const nodo = sitio(px, py);
       if (modo) {
@@ -708,7 +785,11 @@
       if (parado) return;
       if (datos && ms - visto > 110) {
         visto = ms;
-        dibujar(x, datos, ms / 1000, { verdad: libre, puertas: libre || opc.puesto === "seguridad", previsto: libre || opc.puesto === "vigilante", elegida, marca: modo && modo.de });
+        const P = opc.puesto, g = datos.gasto, salas = () => Object.keys(NODOS).filter(cebable);
+        dibujar(x, datos, ms / 1000, { verdad: libre, previsto: libre || P === "vigilante", elegida, marca: modo && modo.de,
+          puertas: !libre && P === "seguridad" && !modo && g.palancas > 0 && !datos.fin,
+          ojos: !libre && P === "vigilante" && g.camaras > 0 && !datos.fin,
+          destinos: libre || !modo ? null : modo.que === "arrastrar" && !modo.de ? datos.cebos.map(c => c.en) : salas() });
       }
       cuadro = requestAnimationFrame(paso);
     }
