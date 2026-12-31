@@ -797,3 +797,7 @@ body.tb.tb-oscuro .tb-aviso-valores { background: #3a3220; border-color: #8a7330
 .tb-estados-tabs button.activo { background: var(--tb-acento); border-color: var(--tb-acento); color: #fff; }
 .tb-estados-sec { margin: calc(8px * var(--tb-k)) calc(4px * var(--tb-k)) 0 calc(40px * var(--tb-k)); padding-bottom: calc(2px * var(--tb-k)); border-bottom: 1px solid var(--tb-borde, #555); font-size: calc(11px * var(--tb-k)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
 .tb-estados-sub { margin: calc(6px * var(--tb-k)) calc(4px * var(--tb-k)) 0 calc(40px * var(--tb-k)); font-size: calc(12px * var(--tb-k)); font-weight: 600; opacity: .8; }
+
+/* Arrastrar carpetas: raya arriba o abajo = se coloca antes o después de esa carpeta */
+.tb-paginas-carpeta.carpeta-antes { box-shadow: inset 0 calc(3px * var(--tb-k)) 0 var(--tb-acento); }
+.tb-paginas-carpeta.carpeta-despues { box-shadow: inset 0 calc(-3px * var(--tb-k)) 0 var(--tb-acento); }

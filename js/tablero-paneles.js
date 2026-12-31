@@ -1569,7 +1569,30 @@
       const f = filtroPaginas.trim().toLowerCase();
       const lista = [...TB.escenas.values()].filter(e => !e.archivada && (!f || e.nombre.toLowerCase().includes(f))).sort((a, b) => (a.orden || 0) - (b.orden || 0) || String(a.creada).localeCompare(String(b.creada)));
       const todas = carpetasPag();
-      const hijas = padre => todas.filter(x => padrePag(x) === padre).sort((a, b) => hojaPag(a).localeCompare(hojaPag(b), "es", { numeric: true }));
+      // Las carpetas van en el orden guardado (se cambia arrastrándolas); las que no están en la lista, al final por nombre
+      const ordenGuardado = vaciasPag();
+      const puesto = x => { const i = ordenGuardado.indexOf(x); return i < 0 ? Infinity : i; };
+      const hijas = padre => todas.filter(x => padrePag(x) === padre).sort((a, b) => puesto(a) - puesto(b) || hojaPag(a).localeCompare(hojaPag(b), "es", { numeric: true }));
+      // Coloca una carpeta antes o después de otra (al mismo nivel que esa). Si estaba en otra carpeta, se muda primero
+      const ordenarCarpeta = async (carpeta, junto, lado) => {
+        const padre = padrePag(junto), nombre = (padre ? padre + "/" : "") + hojaPag(carpeta);
+        if (nombre === junto) return;
+        if (nombre !== carpeta) {
+          if (carpetasPag().includes(nombre)) { aviso("Ya hay una carpeta con ese nombre ahí.", true); return; }
+          await cambiarCarpetaPag(carpeta, nombre);
+        }
+        const actuales = carpetasPag(), orden = vaciasPag();
+        const pos = x => { const i = orden.indexOf(x); return i < 0 ? Infinity : i; };
+        const deHijas = p => actuales.filter(x => padrePag(x) === p).sort((a, b) => pos(a) - pos(b) || hojaPag(a).localeCompare(hojaPag(b), "es", { numeric: true }));
+        const hermanas = deHijas(padre).filter(x => x !== nombre);
+        const i = hermanas.indexOf(junto);
+        hermanas.splice(lado === "antes" ? i : i + 1, 0, nombre);
+        // Se guarda el orden completo de todas las carpetas, de arriba abajo
+        const plano = [];
+        const recorrer = p => (p === padre ? hermanas : deHijas(p)).forEach(x => { plano.push(x); recorrer(x); });
+        recorrer("");
+        await guardarCarpetasPag(plano);
+      };
       const pintarCarpeta = (c, destino) => {
         const aqui = lista.filter(e => (e.carpeta || "") === c);
         const total = lista.filter(e => !c || (e.carpeta || "") === c || (e.carpeta || "").startsWith(c + "/")).length;
@@ -1592,16 +1615,30 @@
         }
         // Soltar en el título o en el hueco: una página va al final de la carpeta; una carpeta se mete dentro
         const esCarpeta = ev => [...ev.dataTransfer.types].includes("text/tablero-carpeta-pag");
+        // Con una carpeta: en el borde de arriba o de abajo del título se coloca antes o después; en el centro, se mete dentro
+        const zona = ev => {
+          if (!c || !esCarpeta(ev)) return "dentro";
+          const r = titulo.getBoundingClientRect(), y = ev.clientY - r.top;
+          return y < r.height * 0.33 ? "antes" : y > r.height * 0.67 ? "despues" : "dentro";
+        };
+        const limpiar = z => z.classList.remove("soltando-pag", "carpeta-antes", "carpeta-despues");
         [titulo, tarjetas].forEach(z => {
           const vale = ev => (z === titulo ? esPagina(ev) || esCarpeta(ev) : esPagina(ev) && (ev.target === tarjetas || ev.target.classList.contains("tb-paginas-hueco")));
-          z.addEventListener("dragover", ev => { if (vale(ev)) { ev.preventDefault(); z.classList.add("soltando-pag"); } });
-          z.addEventListener("dragleave", () => z.classList.remove("soltando-pag"));
+          z.addEventListener("dragover", ev => {
+            if (!vale(ev)) return;
+            ev.preventDefault();
+            const zn = z === titulo ? zona(ev) : "dentro";
+            z.classList.toggle("soltando-pag", zn === "dentro"); z.classList.toggle("carpeta-antes", zn === "antes"); z.classList.toggle("carpeta-despues", zn === "despues");
+          });
+          z.addEventListener("dragleave", () => limpiar(z));
           z.addEventListener("drop", ev => {
-            z.classList.remove("soltando-pag");
+            limpiar(z);
             if (!vale(ev)) return;
             const id = ev.dataTransfer.getData(PAG), carpeta = ev.dataTransfer.getData("text/tablero-carpeta-pag");
             ev.preventDefault();
+            const zn = z === titulo ? zona(ev) : "dentro";
             if (id) { plegadasPag.delete(c); recordarPlegadas(); moverPagina(id, c, null); }
+            else if (carpeta && carpeta !== c && zn !== "dentro") ordenarCarpeta(carpeta, c, zn);
             else if (carpeta && carpeta !== c) { plegadasPag.delete(c); cambiarCarpetaPag(carpeta, (c ? c + "/" : "") + hojaPag(carpeta)); }
           });
         });
