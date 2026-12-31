@@ -3,6 +3,7 @@
    enemigo distinto, y el navegador del DJ aplica lo que salga: aviso en el chat, efecto en las fichas y daño.
    Los navegadores se hablan por el broadcast «circo»:
      DJ → abrir, ya, ack, cancelar      jugador → hola, listo, fin
+   Rush: cada jugador encadena cinco pruebas seguidas (manda «paso» tras cada una) y el daño se apunta al terminar la ronda.
    Feria: uno juega un puesto y los demás lo ven en vivo (el que juega manda «ver» con fotos de su partida).
    Pabellón de las bestias (circo-pabellon.js): DJ → pab, pabfin      jugador → pabhacer
    La función del Director (baraja, Fatiga y Aplauso) vive entera en el navegador del DJ.
@@ -108,12 +109,13 @@
     const c = el(`<div class="circo-cuerpo"></div>`);
     panel.appendChild(c);
     if (!eleccion.pestaña) eleccion.pestaña = /animal|jaula/i.test((TB.escena() || {}).nombre || "") ? "pabellon" : /feria/i.test((TB.escena() || {}).nombre || "") ? "feria" : "prueba";
-    const tabs = el(`<div class="circo-tabs">${[["prueba", "Prueba"], ["feria", "Feria"], ["funcion", "Función"], ["pabellon", "Pabellón"]].map(([k, v]) => marca(v, eleccion.pestaña === k, `data-tab="${k}"`)).join("")}</div>`);
+    const tabs = el(`<div class="circo-tabs">${[["prueba", "Prueba"], ["feria", "Feria"], ["rush", "Rush"], ["funcion", "Función"], ["pabellon", "Pabellón"]].map(([k, v]) => marca(v, eleccion.pestaña === k, `data-tab="${k}"`)).join("")}</div>`);
     tabs.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { eleccion.pestaña = b.dataset.tab; pintarPanel(); }; });
     panel.insertBefore(tabs, c);
     if (eleccion.pestaña === "funcion") pintarFuncion(c);
     else if (eleccion.pestaña === "pabellon") pintarPabellon(c);
     else if (eleccion.pestaña === "feria") { if (ronda && ronda.feria) pintarRonda(c); else pintarFeria(c); }
+    else if (eleccion.pestaña === "rush") { if (ronda && ronda.rush) pintarRonda(c); else pintarRush(c); }
     else if (ronda) pintarRonda(c); else pintarAjustes(c);
     panel.querySelector("[data-cerrar]").onclick = cerrarPanel;
   }
@@ -153,10 +155,17 @@
   }
   const ESTADOS_RONDA = { esperando: "sin responder", listo: "listo", jugando: "jugando", fin: "" };
   function pintarRonda(c) {
-    c.appendChild(el(`<p class="circo-titulo">${esc(ronda.feria ? PUESTOS_FERIA[ronda.juego][0] : C.JUEGOS[ronda.juego])} · ${esc(C.DIFICULTADES[ronda.dif])}${ronda.feria ? ` · ${ronda.publico ? "con" : "sin"} público` : ""}</p>`));
+    const titulo = ronda.rush ? `Rush, ronda ${ronda.rush.n} · ${C.DIFICULTADES[ronda.dif]}` : `${ronda.feria ? PUESTOS_FERIA[ronda.juego][0] : C.JUEGOS[ronda.juego]} · ${C.DIFICULTADES[ronda.dif]}${ronda.feria ? ` · ${ronda.publico ? "con" : "sin"} público` : ""}`;
+    c.appendChild(el(`<p class="circo-titulo">${esc(titulo)}</p>`));
+    if (ronda.rush) c.appendChild(el(`<p class="tb-nota">${ronda.rush.lista.map(k => esc(C.JUEGOS[k])).join(" · ")}</p>`));
+    const avance = j => {
+      const h = j.hechos || [], n = h.length, d = h.reduce((a, b) => a + b.dano, 0);
+      if (!ronda.rush || !n) return j.estado === "fin" ? j.r + " (" + j.resumen + ")" : ESTADOS_RONDA[j.estado];
+      return `${j.estado === "fin" ? "" : `${n} de ${ronda.rush.lista.length} · `}${d} de daño`;
+    };
     ronda.jugadores.forEach(j => {
       const fila = el(`<div class="circo-fila"><span class="circo-quien activo"><img src="${esc(j.src)}" alt=""><span>${esc(j.nombre)}</span></span>
-        <span class="circo-estado">${j.estado === "fin" ? esc(j.r + " (" + j.resumen + ")") : ESTADOS_RONDA[j.estado]}</span></div>`);
+        <span class="circo-estado">${esc(avance(j))}</span></div>`);
       if (j.estado !== "fin") {
         const aqui = el(`<button type="button" class="circo-op" title="Juégalo tú en esta pantalla">Jugar aquí</button>`);
         aqui.onclick = () => abrirJuego(datosRonda(), j, true);
@@ -168,7 +177,7 @@
     c.appendChild(el(`<div class="circo-grupo">${pendientes && !ronda.ya ? '<button type="button" class="tb-btn tb-btn-acento" data-ya>¡Ya!</button>' : ""}
       ${pendientes ? '<button type="button" class="circo-op" data-reenviar>Reenviar</button>' : ""}
       ${pendientes && ronda.feria ? '<button type="button" class="circo-op" data-mirar>Mirar</button>' : ""}
-      <button type="button" class="circo-op" data-terminar>${pendientes ? "Cancelar" : ronda.feria ? "Otro turno" : "Nueva prueba"}</button></div>`));
+      <button type="button" class="circo-op" data-terminar>${pendientes ? "Cancelar" : ronda.feria ? "Otro turno" : ronda.rush ? "Seguir" : "Nueva prueba"}</button></div>`));
     const q = s => c.querySelector(s);
     if (q("[data-ya]")) q("[data-ya]").onclick = darSalida;
     if (q("[data-mirar]")) q("[data-mirar]").onclick = () => { cerrados.delete(ronda.id); abrirMirador(datosRonda()); };
@@ -177,7 +186,7 @@
   }
 
   const datosRonda = () => ({ ronda: ronda.id, juego: ronda.juego, dif: ronda.dif, ya: ronda.ya,
-    jugadores: ronda.jugadores.filter(j => j.estado !== "fin").map(j => ({ o: j.o, uids: j.uids, todos: j.todos, nombre: j.nombre, src: j.src, e: j.e })),
+    jugadores: ronda.jugadores.filter(j => j.estado !== "fin").map(j => ({ o: j.o, uids: j.uids, todos: j.todos, nombre: j.nombre, src: j.src, e: j.e, hechos: j.hechos })), rush: ronda.rush || null,
     grupo: ronda.grupo, sujetos: ronda.sujetos, feria: !!ronda.feria, publico: !!ronda.publico, funcion: ronda.carta != null });
   // Quién puede salir retratado en el Gabinete: el grupo y los fenómenos
   const sujetos = grupo => [...grupo.map(({ o }) => ({ src: o.datos.src })),
@@ -293,7 +302,7 @@
       const P = j.nombre, mio = peso(j.r), bien = grupal ? total < 2 : mio < 2;
       const sale = (texto, efectos) => lista.push({ texto, efectos: efectos || [], de: j });
       if (!mio && !grupal) {
-        sale(`¡Bravo! El Director ofrece Aplauso a ${P}.`, [{ o: j.o, estado: "circo_ventaja" }]);
+        sale(`El Director ofrece Aplauso a ${P}.`, [{ o: j.o, estado: "circo_ventaja" }]);
       }
       if (!bien && mio) { const n = dado(1, grupal ? 6 : 8); sale(`${P} recibe ${n} de daño.`, [{ o: j.o, dano: n, suelo: true }]); }
       else if (mio === 1 && !grupal) sale(`${P} supera la prueba por los pelos.`);
@@ -301,7 +310,7 @@
       else if (!mio && !grupal && GANCHOS[r.juego] && r.juego !== "hilo") sale(GANCHOS[r.juego](P));
     });
     if (grupal) {
-      const j = r.jugadores[0], texto = total === 0 ? `¡Bravo! El Director ofrece Aplauso a todos. ${GANCHOS[r.juego](j.nombre)}` : total === 1 ? "El número sale por los pelos." : "El número sale mal.";
+      const j = r.jugadores[0], texto = total === 0 ? `El Director ofrece Aplauso a todos. ${GANCHOS[r.juego](j.nombre)}` : total === 1 ? "El número sale por los pelos." : "El número sale mal.";
       lista.unshift({ texto, efectos: total === 0 ? r.jugadores.map(q => ({ o: q.o, estado: "circo_ventaja" })) : [], de: null });
     }
     return { lista, total };
@@ -315,7 +324,7 @@
   }
   // Primero los PV temporales. Si la barra va enlazada a la hoja, el daño se apunta en la hoja
   // Con «suelo», la prueba nunca baja a nadie de la mitad de su vida máxima
-  async function herir(id, n, suelo) {
+  async function herir(id, n, suelo, cuenta) {
     const o = TB.L.objeto(id);
     if (!o) return false;
     const b = ((o.datos || {}).barras || [])[0];
@@ -324,13 +333,17 @@
       if (!c) return false;
       const temp = Math.max(0, Number(c.pvTemp) || 0), tapa = Math.min(temp, n), ahora = Number(c.pvActual) || 0;
       const piso = suelo ? Math.min(ahora, Math.ceil((Number(c.pvMax) || 0) / 2)) : 0;
-      await TB.red.fichaPV(b.enlace, { actual: Math.max(piso, ahora - (n - tapa)), max: null, temp: temp - tapa });
+      const queda = Math.max(piso, ahora - (n - tapa));
+      if (cuenta) cuenta.quitado = tapa + ahora - queda;
+      await TB.red.fichaPV(b.enlace, { actual: queda, max: null, temp: temp - tapa });
       await TB.refrescarPV();
       return true;
     }
     if (b && b.valor !== "" && b.valor != null && Number.isFinite(Number(b.valor))) {
       const piso = suelo ? Math.min(Number(b.valor), Math.ceil((Number(b.max) || 0) / 2)) : 0;
-      await TB.cambiarBarra(id, 0, Math.max(piso, Number(b.valor) - n));
+      const queda = Math.max(piso, Number(b.valor) - n);
+      if (cuenta) cuenta.quitado = Number(b.valor) - queda;
+      await TB.cambiarBarra(id, 0, queda);
       return true;
     }
     return false;
@@ -340,13 +353,14 @@
     for (const s of cosas) {
       for (const f of s.efectos) {
         if (f.dano) {
-          if (restar && TB.L.objeto(f.o) && !(await herir(f.o, f.dano, f.suelo))) aviso(`No pude restar los PV de ${s.de ? s.de.nombre : "una ficha"}; hazlo a mano.`, true);
+          if (restar && TB.L.objeto(f.o) && !(await herir(f.o, f.dano, f.suelo, f))) aviso(`No pude restar los PV de ${s.de ? s.de.nombre : "una ficha"}; hazlo a mano.`, true);
           await ponerEstado(f.o, "circo_dano", true);
           setTimeout(() => { cola = cola.then(() => ponerEstado(f.o, "circo_dano", false)).catch(() => {}); }, 12000);
         } else await ponerEstado(f.o, f.estado, true);
       }
       const como = s.de && s.de.repr && (TB.diario.get(s.de.repr) || {}).tipo === "personaje" ? s.de.repr : null;
-      await TB.red.decir(s.texto, "todos", null, como).catch(() => TB.red.decir(s.texto, "todos", null, null));
+      const texto = s.remate ? s.remate() : s.texto;
+      await TB.red.decir(texto, "todos", null, como).catch(() => TB.red.decir(texto, "todos", null, null));
     }
   }
   const encolar = f => { cola = cola.then(f).catch(e => aviso(TBUI.mensajeError(e), true)); };
@@ -358,7 +372,21 @@
     if (j.estado === "fin") return;
     j.estado = "fin"; j.r = d.r; j.resumen = d.resumen; j.dato = d.dato; j.amigos = d.amigos;
     const r = ronda;
-    if (r.feria && r.dif !== 0) {
+    if (r.rush) {
+      j.hechos = d.hechos || j.hechos || [];
+      const errores = j.hechos.reduce((a, b) => a + Math.min(b.errores, 3), 0), dano = j.hechos.reduce((a, b) => a + b.dano, 0);
+      if (TB.escenaId !== r.escena && dano) aviso(`Cambiaste de página: los PV de ${j.nombre} van a mano.`, true);
+      const golpe = { o: j.o, dano, suelo: rush && rush.suelo };
+      // El chat cuenta lo que de verdad se restó: con el tope de la mitad puede ser menos de lo que salió en los dados
+      const remate = () => {
+        if (!errores) return `${j.nombre} no falla ninguna.`;
+        const falla = `${j.nombre} falla ${errores} ${errores === 1 ? "vez" : "veces"}`, q = golpe.quitado;
+        if (q === undefined || q >= dano) return `${falla} y recibe ${dano} de daño.`;
+        return q ? `${falla} y recibe ${q} de daño, hasta quedarse en la mitad.` : `${falla}. No baja de la mitad de sus PV.`;
+      };
+      encolar(() => contar([{ remate, efectos: dano ? [golpe] : [], de: j }], r.restarPV));
+      if (rush && r.jugadores.every(x => x.estado === "fin")) { rush.hechas = Math.max(rush.hechas, r.rush.n); guardar("circo-rush", rush); }
+    } else if (r.feria && r.dif !== 0) {
       const [grande, chico] = premio(r.juego), gana = d.r === "Perfecto" ? grande : d.r === "Con errores" ? chico : "", donde = PUESTOS_FERIA[r.juego][0];
       encolar(() => contar([{ texto: gana ? `${j.nombre} gana ${gana} en ${donde}.` : `${j.nombre} se queda sin premio en ${donde}.`, efectos: [], de: j }], false));
     } else if (r.dif !== 0) {
@@ -375,6 +403,75 @@
         encolar(() => contar(lista, r.restarPV));
       }
     }
+    pintarPanel();
+  }
+
+  /* ------------------------------------------------------------ el rush */
+  // Antes de la pelea: cuatro rondas de cinco pruebas seguidas, de Intermedio a Desquiciado
+  const DIF_RUSH = [3, 4, 5, 6];
+  let rush = guardado("circo-rush");
+  // En una ronda no se repite ninguna. De una ronda a otra sí se puede, pero cada vez que ya salió pesa mucho menos
+  function nuevoRush() {
+    const veces = {};
+    const rondas = DIF_RUSH.map(() => {
+      const r = [];
+      while (r.length < 5) {
+        const libres = Object.keys(C.JUEGOS).filter(k => !r.includes(k)), pesos = libres.map(k => Math.pow(.3, veces[k] || 0));
+        let n = Math.random() * pesos.reduce((a, b) => a + b, 0), i = 0;
+        while (i < libres.length - 1 && (n -= pesos[i]) > 0) i++;
+        r.push(libres[i]);
+      }
+      r.forEach(k => { veces[k] = (veces[k] || 0) + 1; });
+      return r;
+    });
+    return { hechas: 0, rondas, caras: 4, restarPV: true, suelo: true };
+  }
+  const apuntarRush = () => { guardar("circo-rush", rush); pintarPanel(); };
+  function pintarRush(c) {
+    if (!rush) { rush = nuevoRush(); guardar("circo-rush", rush); }
+    const n = Math.min(rush.hechas, 3), terminado = rush.hechas >= 4;
+    c.appendChild(el(`<p class="circo-titulo">${terminado ? "Rush terminado" : `Ronda ${n + 1} de 4 · ${C.DIFICULTADES[DIF_RUSH[n]]}`}</p>`));
+    if (!terminado) c.appendChild(el(`<p class="tb-nota">${rush.rondas[n].map(k => esc(C.JUEGOS[k])).join(" · ")}</p>`));
+    const quienes = participantes();
+    if (!quienes.length) c.appendChild(el(`<p class="tb-nota">Pon en la página las fichas de los jugadores.</p>`));
+    quienes.forEach(({ o, va }) => {
+      let f = eleccion.filas.get(o.id);
+      if (!f) { f = { va }; eleccion.filas.set(o.id, f); }
+      const fila = el(`<div class="circo-fila${f.va ? "" : " fuera"}"><button type="button" class="circo-quien${f.va ? " activo" : ""}" title="Participa o no"><img src="${esc(o.datos.src)}" alt=""><span>${esc(nombre(o))}</span></button></div>`);
+      fila.querySelector(".circo-quien").onclick = () => { f.va = !f.va; pintarPanel(); };
+      c.appendChild(fila);
+    });
+    c.appendChild(el(`<p class="circo-titulo">Daño por error</p>`));
+    c.appendChild(el(`<div class="circo-grupo">${[4, 6, 8].map(x => marca("1d" + x, rush.caras === x, `data-caras="${x}"`)).join("")}</div>`));
+    c.appendChild(el(`<div class="circo-grupo">${marca("Restar PV", rush.restarPV, "data-pv")}${marca("Nunca por debajo de la mitad", rush.suelo, "data-suelo")}</div>`));
+    const ir = el(`<button type="button" class="tb-btn tb-btn-acento circo-ir">Empezar ronda ${n + 1}</button>`);
+    ir.disabled = terminado || !quienes.some(q => eleccion.filas.get(q.o.id).va);
+    ir.onclick = () => empezarRush(n);
+    if (!terminado) c.appendChild(ir);
+    const otra = el(`<div class="circo-grupo"><button type="button" class="circo-op" data-cero>Empezar de cero</button><button type="button" class="circo-op" data-limpiar>Quitar efectos</button></div>`);
+    c.appendChild(otra);
+    c.querySelectorAll("[data-caras]").forEach(b => { b.onclick = () => { rush.caras = Number(b.dataset.caras); apuntarRush(); }; });
+    c.querySelector("[data-pv]").onclick = () => { rush.restarPV = !rush.restarPV; apuntarRush(); };
+    c.querySelector("[data-suelo]").onclick = () => { rush.suelo = !rush.suelo; apuntarRush(); };
+    otra.querySelector("[data-cero]").onclick = () => { rush = Object.assign(nuevoRush(), { caras: rush.caras, restarPV: rush.restarPV, suelo: rush.suelo }); apuntarRush(); };
+    otra.querySelector("[data-limpiar]").onclick = quitarEfectos;
+  }
+  function empezarRush(n) {
+    const grupo = participantes();
+    const director = fichas().find(o => min(nombre(o)) === "el director");
+    const contra = director ? { o: director.id, nombre: "El Director", src: director.datos.src } : { o: null, nombre: "El Director", src: "assets/enemigos/circo-director.png" };
+    const jugadores = grupo.filter(q => (eleccion.filas.get(q.o.id) || {}).va).map(({ o }) =>
+      ({ o: o.id, uids: deJugador(o), todos: !!o.controlan_todos, nombre: corto(o), src: o.datos.src, repr: o.datos.representa || null, e: contra, estado: "esperando", hechos: [] }));
+    if (!jugadores.length) return;
+    ronda = { id: "u" + Date.now().toString(36), juego: rush.rondas[n][0], dif: DIF_RUSH[n], ya: false, escena: TB.escenaId, restarPV: rush.restarPV, jugadores, carta: null,
+      rush: { n: n + 1, lista: rush.rondas[n], caras: rush.caras }, sujetos: sujetos(grupo), grupo: grupo.map(({ o }) => ({ id: o.id, nombre: corto(o), src: o.datos.src })) };
+    enviar(Object.assign({ t: "abrir" }, datosRonda()));
+    pintarPanel();
+  }
+  function recibirPaso(d) {
+    const j = ronda && d.ronda === ronda.id && ronda.jugadores.find(x => x.o === d.o);
+    if (!j || j.estado === "fin" || (j.hechos || []).length >= d.hechos.length) return;
+    j.hechos = d.hechos; j.estado = "jugando";
     pintarPanel();
   }
 
@@ -677,39 +774,53 @@
     cerrarMirador();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const velo = el(`<div class="circo-velo"><div class="circo-escena">
-      <div class="circo-barra"><span>${d.feria ? `${esc(PUESTOS_FERIA[d.juego][0])} · ${esc(j.nombre)}` : `${esc(C.JUEGOS[d.juego])} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)} contra ${esc(j.e.nombre)}`}</span><button type="button" class="circo-x" title="Salir">✕</button></div>
+      <div class="circo-barra"><span>${d.rush ? `Rush · ronda ${d.rush.n} de 4 · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)}` : d.feria ? `${esc(PUESTOS_FERIA[d.juego][0])} · ${esc(j.nombre)}` : `${esc(C.JUEGOS[d.juego])} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)} contra ${esc(j.e.nombre)}`}</span><button type="button" class="circo-x" title="Salir">✕</button></div>
       <div class="circo-lienzo"><canvas></canvas><div class="circo-previo"></div></div>
       <div class="circo-mandos"></div></div></div>`);
     document.body.appendChild(velo);
     const lienzo = velo.querySelector("canvas"), previo = velo.querySelector(".circo-previo");
     lienzo.dataset.juego = d.juego;
     const estado = { ronda: d.ronda, o: j.o, velo, ya: !!d.ya || aqui, listo: false, fin: false, reintento: null };
-    const partida = C.crear(lienzo, {
-      juego: d.juego, dif: d.dif, yo: { nombre: j.nombre, src: j.src }, enemigo: j.e,
-      amigos: (d.grupo || []).filter(a => a.id !== j.o), sujetos: d.sujetos,
-      feria: !!d.feria, manos: d.funcion ? true : undefined,
-      alFoto: d.feria ? f => TB.red.emitir(ID, { t: "ver", escena: TB.escenaId, ronda: d.ronda, o: j.o, f }) : null,
-      alTerminar: res => {
-        estado.fin = true;
-        const fin = { t: "fin", ronda: d.ronda, o: j.o, r: res.r, resumen: res.resumen, amigos: res.amigos, dato: res.dato };
-        if (d.dif === 0) aviso(`Práctica: ${res.r} (${res.resumen}).`);
-        if (aqui) { cerrarJuego(); recibirFin(fin); return; }
-        enviar(fin);
-        // Se repite hasta que el DJ conteste, por si se corta la conexión
-        let veces = 0;
-        estado.reintento = setInterval(() => { if (++veces > 6) cerrarJuego(); else enviar(fin); }, 2500);
-        velo.classList.add("circo-oculto");
-      },
-    });
+    const musica = document.getElementById("tbAudio");
+    estado.mudoAntes = musica ? musica.muted : false;
+    const terminar = fin => {
+      estado.fin = true;
+      if (aqui) { cerrarJuego(); recibirFin(fin); return; }
+      enviar(fin);
+      // Se repite hasta que el DJ conteste, por si se corta la conexión
+      let veces = 0;
+      estado.reintento = setInterval(() => { if (++veces > 6) cerrarJuego(); else enviar(fin); }, 2500);
+      velo.classList.add("circo-oculto");
+    };
+    const comun = { dif: d.dif, yo: { nombre: j.nombre, src: j.src }, enemigo: j.e, amigos: (d.grupo || []).filter(a => a.id !== j.o), sujetos: d.sujetos };
+    const partida = d.rush
+      ? C.rush(lienzo, Object.assign({}, comun, {
+        lista: d.rush.lista, caras: d.rush.caras, hechos: j.hechos,
+        alJuego: juego => ponerPrueba(juego),
+        alPaso: hechos => { const paso = { t: "paso", ronda: d.ronda, o: j.o, hechos }; if (aqui) recibirPaso(paso); else enviar(paso); },
+        alTerminar: hechos => {
+          const dano = hechos.reduce((a, b) => a + b.dano, 0);
+          aviso(dano ? `Ronda terminada: ${dano} de daño.` : "Ronda terminada sin fallos.");
+          terminar({ t: "fin", ronda: d.ronda, o: j.o, r: dano ? "Con errores" : "Perfecto", resumen: `${dano} de daño`, hechos });
+        },
+      }))
+      : C.crear(lienzo, Object.assign({}, comun, {
+        juego: d.juego, feria: !!d.feria, manos: d.funcion ? true : undefined,
+        alFoto: d.feria ? f => TB.red.emitir(ID, { t: "ver", escena: TB.escenaId, ronda: d.ronda, o: j.o, f }) : null,
+        alTerminar: res => {
+          if (d.dif === 0) aviso(`Práctica: ${res.r} (${res.resumen}).`);
+          terminar({ t: "fin", ronda: d.ronda, o: j.o, r: res.r, resumen: res.resumen, amigos: res.amigos, dato: res.dato });
+        },
+      }));
     estado.partida = partida;
     const arrancar = () => { previo.hidden = true; partida.empezar(); };
     estado.salida = () => { estado.ya = true; if (estado.listo) arrancar(); };
 
     const pintarPrevio = () => {
       const teclas = d.feria && d.juego === "dedal" ? ["1", "2", "3", "🖱"] : TECLAS[d.juego] || ["🖱"];
-      previo.innerHTML = `<div class="circo-teclas">${teclas.map(t => `<kbd>${t}</kbd>`).join("")}</div>
+      previo.innerHTML = `${d.rush ? `<p>Ronda ${d.rush.n} de 4 · ${esc(C.DIFICULTADES[d.dif])} · ${d.rush.lista.length} pruebas seguidas</p>` : `<div class="circo-teclas">${teclas.map(t => `<kbd>${t}</kbd>`).join("")}</div>`}
         <button type="button" class="circo-listo">¡Listo!</button>
-        ${d.juego === "compas" ? '<button type="button" class="circo-op circo-calibrar">Ajustar retraso</button>' : ""}`;
+        ${d.juego === "compas" || (d.rush && d.rush.lista.includes("compas")) ? '<button type="button" class="circo-op circo-calibrar">Ajustar retraso</button>' : ""}`;
       previo.querySelector(".circo-listo").onclick = ev => {
         estado.listo = true;
         if (estado.ya) { arrancar(); return; }
@@ -729,15 +840,21 @@
 
     const mandos = velo.querySelector(".circo-mandos");
     const cuatro = [["ArrowLeft", 0], ["ArrowDown", 1], ["ArrowUp", 2], ["ArrowRight", 3]];
-    const lista = d.juego === "compas" || d.juego === "escena" ? cuatro : d.juego === "cuerda" ? [cuatro[0], cuatro[3]] : [];
-    lista.forEach(([codigo, v]) => {
-      const b = el(`<button type="button">${C.VIA_SIGNO[v]}</button>`);
-      if (d.juego === "compas") b.style.borderColor = C.VIA_COLOR[v];
-      const suelta = () => { if (b.classList.contains("activo")) { b.classList.remove("activo"); partida.tecla(codigo, false); } };
-      b.onpointerdown = ev => { ev.preventDefault(); b.classList.add("activo"); partida.tecla(codigo, true); };
-      b.onpointerup = suelta; b.onpointerleave = suelta; b.onpointercancel = suelta;
-      mandos.appendChild(b);
-    });
+    function ponerPrueba(juego) {
+      lienzo.dataset.juego = juego;
+      mandos.innerHTML = "";
+      const lista = juego === "compas" || juego === "escena" ? cuatro : juego === "cuerda" ? [cuatro[0], cuatro[3]] : [];
+      lista.forEach(([codigo, v]) => {
+        const b = el(`<button type="button">${C.VIA_SIGNO[v]}</button>`);
+        if (juego === "compas") b.style.borderColor = C.VIA_COLOR[v];
+        const suelta = () => { if (b.classList.contains("activo")) { b.classList.remove("activo"); partida.tecla(codigo, false); } };
+        b.onpointerdown = ev => { ev.preventDefault(); b.classList.add("activo"); partida.tecla(codigo, true); };
+        b.onpointerup = suelta; b.onpointerleave = suelta; b.onpointercancel = suelta;
+        mandos.appendChild(b);
+      });
+      if (musica) musica.muted = juego === "compas" ? true : estado.mudoAntes;
+    }
+    if (!d.rush) ponerPrueba(d.juego);
     const punto = ev => { const r = lienzo.getBoundingClientRect(); return [(ev.clientX - r.left) * 960 / r.width, (ev.clientY - r.top) * 540 / r.height]; };
     lienzo.addEventListener("pointermove", ev => partida.mover(...punto(ev)));
     lienzo.addEventListener("pointerdown", ev => { ev.preventDefault(); const p = punto(ev); partida.mover(...p); partida.pulsar(...p); });
@@ -756,9 +873,6 @@
     window.addEventListener("keydown", estado.abajo, true);
     window.addEventListener("keyup", estado.arriba, true);
     window.addEventListener("blur", estado.fuera);
-    const musica = document.getElementById("tbAudio");
-    estado.mudoAntes = musica ? musica.muted : false;
-    if (musica && d.juego === "compas") musica.muted = true;
     mia = estado;
   }
 
@@ -767,6 +881,7 @@
     if (!d || !d.t) return;
     if (TB.esGM()) {
       if (d.t === "fin") recibirFin(d);
+      else if (d.t === "paso") recibirPaso(d);
       else if (d.t === "hola") { if (ronda && ronda.jugadores.some(j => j.estado !== "fin")) enviar(Object.assign({ t: "abrir" }, datosRonda())); difundirPab(); }
       else if (d.t === "ver") {
         const j = ronda && d.ronda === ronda.id && ronda.jugadores.find(x => x.o === d.o);

@@ -91,7 +91,7 @@
 
   const Gabinete = {
     nuevo(p) {
-      const d = GABINETE[p.dif];
+      const d = C.util.recorta(p, GABINETE[p.dif]);
       return { d, fin: 999, cuenta: 3, ronda: 0, t0: 0, opciones: null, elegido: -1, revela: 0, bien: 0, rapidas: 0, mal: false, orden: [0, 1, 2, 3, 4], mudado: false };
     },
     // En el cartel sale cualquiera del elenco: los fenómenos y también el grupo
@@ -221,7 +221,7 @@
 
   const Hilo = {
     nuevo(p) {
-      const d = HILO[p.dif], n = d.hilos;
+      const d = C.util.recorta(p, HILO[p.dif]), n = d.hilos;
       const sitios = p.feria ? mezcla([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, n) : mezcla([0, 1, 2, ...mezcla([3, 4, 5, 6, 7, 8, 9]).slice(0, n - 3)]);
       const hilos = sitios.map((s, i) => {
         const x0 = 220 + i * (520 / (n - 1)), fin = colgando(p.feria)[s], pts = [[x0, 196], [x0, 232]];
@@ -450,7 +450,7 @@
 
   const Mascaras = {
     nuevo(p) {
-      const d = p.feria ? Object.assign({}, MASCARAS[p.dif], { cambios: 0 }) : MASCARAS[p.dif];
+      const d = C.util.recorta(p, p.feria ? Object.assign({}, MASCARAS[p.dif], { cambios: 0 }) : MASCARAS[p.dif]);
       const todas = mezcla([0, 1, 2, 3, 4, 5, 6, 7]);
       const orden = todas.slice(0, d.n), libres = todas.slice(d.n);
       const opciones = mezcla([...orden, ...libres.slice(0, d.extra)]);
@@ -542,17 +542,22 @@
   const PUESTOS = [290, 480, 670], MESA = 424;
   const SITIOS_MANO = [[118, 344], [216, 178], [744, 178], [842, 344]];
   const MANOS_DEDAL = [1, 2, 4, 5];       // qué dibujo de la hoja es cada una
+  // El salto del botón, por dificultad: parte del vuelo que dura y cuánto se levanta
+  const SALTO = [.75, .6, .45, .4, .4, .45, .5], ARCO = [44, 34, 24, 18, 16, 14, 14];
 
   // En la feria es el juego de siempre: tres dedales y nada de manos
   function barajaFeria(d) {
     let loc = Math.floor(Math.random() * 3), antes = "";
     const inicial = loc, movs = [], en = i => ({ mano: false, i });
     for (let k = 0; k < d.pasos; k++) {
-      const m = { tipo: Math.random() < d.tiros ? "tiro" : "cambio", de: en(loc), a: en(loc), sitio: [0, 1, 2, 3] };
-      if (m.tipo === "tiro") loc = (loc + 1 + Math.floor(Math.random() * 2)) % 3;
-      else {
+      // Los tres últimos son siempre cambios y en los dos del final se mueve el que la tiene
+      const resta = d.pasos - k;
+      const tipo = resta <= 3 ? "cambio" : Math.random() < d.tiros ? "tiro" : Math.random() < .15 ? "amago" : "cambio";
+      const m = { tipo, de: en(loc), a: en(loc), sitio: [0, 1, 2, 3], espera: Math.random() };
+      if (tipo === "tiro") loc = (loc + 1 + Math.floor(Math.random() * 2)) % 3;
+      else if (tipo === "cambio") {
         let par;
-        do { par = mezcla([0, 1, 2]).slice(0, 2).sort(); } while (par.join("") === antes);
+        do { par = mezcla([0, 1, 2]).slice(0, 2).sort(); } while (par.join("") === antes || (resta <= 2 && !par.includes(loc)));
         antes = par.join(""); m.par = par;
         if (par.includes(loc)) loc = par[0] === loc ? par[1] : par[0];
       }
@@ -570,18 +575,19 @@
       const resta = d.pasos - k;
       let tipo = Math.random() < d.tiros ? "tiro" : Math.random() < .15 ? "amago" : loc.mano && Math.random() < .5 ? "manos" : "cambio";
       let destino = null;
-      // Los tres últimos pasos dejan el botón donde toque sin que el dibujo de la jugada delate cuál es
-      if (resta === 3) { tipo = "tiro"; destino = aMano ? { mano: false, i: Math.floor(Math.random() * 3) } : { mano: true, i: Math.floor(Math.random() * 4) }; }
-      if (resta === 2) { tipo = "tiro"; destino = aMano ? { mano: true, i: Math.floor(Math.random() * 4) } : { mano: false, i: Math.floor(Math.random() * 3) }; }
-      if (resta === 1) tipo = aMano ? "manos" : "cambio";
-      const m = { tipo, de: loc, a: loc, sitio: sitio.slice() };
+      // Los cuatro últimos pasos dejan el botón donde toque sin que el dibujo de la jugada delate cuál es.
+      // Después del último salto quedan dos revoltijos
+      if (resta === 4) { tipo = "tiro"; destino = aMano ? { mano: false, i: Math.floor(Math.random() * 3) } : { mano: true, i: Math.floor(Math.random() * 4) }; }
+      if (resta === 3) { tipo = "tiro"; destino = aMano ? { mano: true, i: Math.floor(Math.random() * 4) } : { mano: false, i: Math.floor(Math.random() * 3) }; }
+      if (resta <= 2) tipo = aMano ? "manos" : "cambio";
+      const m = { tipo, de: loc, a: loc, sitio: sitio.slice(), espera: Math.random() };
       if (tipo === "tiro") {
         if (!destino) destino = loc.mano ? (Math.random() < .6 ? { mano: false, i: Math.floor(Math.random() * 3) } : { mano: true, i: otro(4, loc.i) }) : { mano: true, i: Math.floor(Math.random() * 4) };
         if (destino.mano === loc.mano && destino.i === loc.i) destino = { mano: loc.mano, i: otro(loc.mano ? 4 : 3, loc.i) };
         loc = m.a = destino;
       } else if (tipo === "cambio") {
         let par;
-        do { par = mezcla([0, 1, 2]).slice(0, 2).sort(); } while (par.join("") === antes);
+        do { par = mezcla([0, 1, 2]).slice(0, 2).sort(); } while (par.join("") === antes || (resta <= 2 && !loc.mano && !par.includes(loc.i)));
         antes = par.join(""); m.par = par;
         if (!loc.mano && par.includes(loc.i)) loc = m.a = { mano: false, i: par[0] === loc.i ? par[1] : par[0] };
       } else if (tipo === "manos") {
@@ -596,7 +602,7 @@
   const Dedal = {
     sinManos: true,
     nuevo(p) {
-      const d = DEDAL[p.dif], b = p.feria ? barajaFeria(d) : baraja(d), ensena = 1.6;
+      const d = C.util.recorta(p, DEDAL[p.dif]), b = p.feria ? barajaFeria(d) : baraja(d), ensena = p.rush ? 1.1 : 1.6;
       return { d, fin: 999, cuenta: 3, ensena, baraja: ensena + d.pasos * d.cada, movs: b.movs, inicial: b.inicial, final: b.final, elegido: null, contesta: 0, paso: -1 };
     },
     cargar() { imagen(C.util.HOJA_MANOS); },
@@ -605,7 +611,7 @@
       if (t < 0) return false;
       if (g.contesta) return t >= g.contesta + 2;
       const i = Math.floor((t - g.ensena) / g.d.cada);
-      if (i >= 0 && i < g.movs.length && i !== g.paso) { g.paso = i; tono(g.movs[i].tipo === "tiro" ? 520 : 220 + (i % 3) * 40, ya(), .05, "square", .12); }
+      if (i >= 0 && i < g.movs.length && i !== g.paso) { g.paso = i; tono(220 + (i % 3) * 40, ya(), .05, "square", .12); }
       if (t >= g.baraja + g.d.tiempo) { g.contesta = t; g.elegido = null; p.burla = t; p.dolor = t; golpeSordo(); }
       return false;
     },
@@ -655,12 +661,22 @@
         pos[a] = { x: PUESTOS[a] + (PUESTOS[b] - PUESTOS[a]) * s, y: MESA - Math.sin(s * Math.PI) * 58 };
         pos[b] = { x: PUESTOS[b] + (PUESTOS[a] - PUESTOS[b]) * s, y: MESA + Math.sin(s * Math.PI) * 34 };
       }
+      // En un salto (y en un amago) brincan los tres a la vez
+      if (m && !g.contesta && (m.tipo === "tiro" || m.tipo === "amago")) {
+        const brinco = Math.sin(limita(dentro / (g.d.cada * .92), 0, 1) * Math.PI) * 16;
+        pos.forEach(q => { q.y -= brinco; });
+      }
       const manos = this.manos(g, t);
       const lugar = loc => (loc.mano ? manos[loc.i] : { x: PUESTOS[loc.i], y: MESA - 6 });
       const arriba = t >= 0 && t < g.ensena ? Math.min(1, t / .25, (g.ensena - t) / .25) : 0;
       const bolita = p.feria ? pelota : boton, tapa = p.feria ? cubilete : dedal;
       if (t < g.ensena) bolita(x, PUESTOS[g.inicial], MESA + 2);
       const todos = g.contesta ? limita((t - g.contesta - .45) / .25, 0, 1) : 0;
+      // el botón en el aire: se dibuja antes que los dedales y las manos, así pasa por detrás
+      if (m && m.tipo === "tiro" && !g.contesta) {
+        const dura = g.d.vuelo * SALTO[p.dif], f = (dentro - Math.max(0, g.d.cada - dura) * m.espera) / dura;
+        if (f > 0 && f < 1) { const a = lugar(m.de), b = lugar(m.a); bolita(x, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f - Math.sin(f * Math.PI) * ARCO[p.dif]); }
+      }
       [0, 1, 2].sort((a, b) => pos[a].y - pos[b].y).forEach(k => {
         let sube = k === g.inicial && t < g.ensena ? arriba * 78 : 0;
         const elegido = g.contesta && g.elegido && !g.elegido.mano && g.elegido.i === k;
@@ -678,11 +694,6 @@
         C.util.mano(x, MANOS_DEDAL[k], h.x, h.y, (viva ? 150 : 138) * (1 + chasca * .22), giro);
         if (g.contesta && g.final.mano && g.final.i === k) boton(x, h.x, h.y - 8);
       });
-      // el botón en el aire
-      if (m && m.tipo === "tiro" && !g.contesta) {
-        const f = dentro / Math.min(g.d.vuelo, g.d.cada * .95);
-        if (f <= 1) { const a = lugar(m.de), b = lugar(m.a); bolita(x, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f - Math.sin(f * Math.PI) * 60); }
-      }
       if (!g.contesta && t >= g.baraja) texto(x, "?", 480, 330, 54 + Math.sin(t * 5) * 4, TINTA, "bold");
       placa(x, p.enemigo.nombre, this.bien(g) ? 0 : 1, 40, 40);
       retratoYo(x, p, 894, 60);
@@ -737,7 +748,7 @@
 
   const Cierra = {
     nuevo(p) {
-      const d = CIERRA[p.dif];
+      const d = C.util.recorta(p, CIERRA[p.dif]);
       return { d, fin: d.dur, cuenta: 3, bestias: manada(d), cerrada: -1, desde: -9, llegadas: 0, atrapadas: 0, susto: -9 };
     },
     cargar(p) { p.bestias = {}; BESTIAS.forEach(n => { p.bestias[n] = imagen(`assets/enemigos/circo-${n}.png`); }); },

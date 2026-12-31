@@ -37,7 +37,7 @@
 
   const Escena = {
     nuevo(p) {
-      const d = p.feria ? Object.assign({}, ESCENA[p.dif], { papel: 0 }) : ESCENA[p.dif];
+      const d = C.util.recorta(p, p.feria ? Object.assign({}, ESCENA[p.dif], { papel: 0 }) : ESCENA[p.dif]);
       const g = { d, fin: 999, cuenta: 3, x: 480, y: 330, meta: null, teclas: {}, redoble: -1, fallos: 0, focos: [], mio: 0, otros: [], juicio: null, t0: 0, cambiado: 0 };
       this.llamar(p, g, 0);
       return g;
@@ -54,7 +54,7 @@
       const nombres = mezcla(p.amigos.map(a => a.nombre)).slice(0, Math.min(2, d.focos - 1));
       const llamar = n => (d.papel && PAPELES[n.toLowerCase()] ? PAPELES[n.toLowerCase()] : n);
       const formas = mezcla(g.focos.filter(f => !f.falso && f.forma !== g.mio).map(f => f.forma));
-      g.llamada = mezcla([`¡${llamar(p.yo.nombre)}, a ${FORMAS[g.mio][0]}!`, ...nombres.map((n, i) => `¡${llamar(n)}, a ${FORMAS[formas[i]][0]}!`)]).join("  ").replace(/a el /g, "al ");
+      g.llamada = mezcla([`${llamar(p.yo.nombre)}: ${FORMAS[g.mio][0]}`, ...nombres.map((n, i) => `${llamar(n)}: ${FORMAS[formas[i]][0]}`)]).join("  ·  ");
       g.otros = p.amigos.slice(0, 4).map((a, i) => ({ id: a.id, x: 240 + i * 160, y: 330 + (i % 2) * 60, vx: azar(-90, 90), vy: azar(-60, 60) }));
     },
     cargar() {},
@@ -144,7 +144,7 @@
 
   const Canon = {
     nuevo(p) {
-      const d = p.feria ? Object.assign({}, CANON[p.dif], { rompe: 0 }) : CANON[p.dif];
+      const d = C.util.recorta(p, p.feria ? Object.assign({}, CANON[p.dif], { rompe: 0 }) : CANON[p.dif]);
       const falsos = mezcla([...Array(d.disparos).keys()].slice(1)).slice(0, d.falsos);
       // Los compañeros se reparten por los refugios: en cada uno solo caben dos
       // Solo tres compañeros: así, aun con dos refugios rotos, siempre queda uno con sitio
@@ -219,18 +219,17 @@
         circulo(x, px, py, 66, viva ? "#3b3550" : "#2a2638", g.yo === i ? TINTA : "#4a4560", g.yo === i ? 4 : 2);
         refugio(x, i, px, py - 4, roto);
         texto(x, nombre, px, py + 56, 15, roto ? "#6d6878" : TINTA);
-        g.otros.filter(o => o.en === i).forEach((o, k) => ficha(x, p.img.amigos[o.id], px - 38 + k * 76, py + 14, 19));
+        g.otros.filter(o => o.en === i).forEach((o, k) => ficha(x, p.img.amigos[o.id], px - 50 + k * 100, py + 20, 18));
       });
       // yo, saltando de un refugio a otro
       const salto = limita((t - g.saltoT) / .22, 0, 1), a = REFUGIOS[g.saltoT && salto < 1 ? g.de : g.yo], b = REFUGIOS[g.yo];
       const mx = a[1] + (b[1] - a[1]) * (salto || 0), my = a[2] + (b[2] - a[2]) * (salto || 0) - Math.sin((salto || 0) * Math.PI) * 50;
-      ficha(x, p.img.yo, g.saltoT ? mx : b[1], (g.saltoT ? my : b[2]) - 20, 28);
+      ficha(x, p.img.yo, g.saltoT ? mx : b[1], (g.saltoT ? my : b[2]) - 60, 23);
       // el cañón
       x.save(); x.translate(BOCA.x, BOCA.y); x.rotate(g.angulo);
-      const atras = g.fase === "bum" && g.dio !== null ? Math.max(0, 16 - e * 50) : 0;
-      caja(x, -34 - atras, -24, 108, 48, 14, "#4b4f57", "#1c1e22", 3); caja(x, 62 - atras, -28, 18, 56, 4, "#5d626c", "#1c1e22", 3);
+      tubo(x, p.feria, g.fase === "bum" && g.dio !== null ? Math.max(0, 16 - e * 50) : 0);
       x.restore();
-      circulo(x, BOCA.x, BOCA.y + 12, 34, "#8a6a45", "#4a3120", 5); circulo(x, BOCA.x, BOCA.y + 12, 8, "#4a3120");
+      rueda(x, BOCA.x, BOCA.y + 18, 32, 8);
       // la mecha del cañón: si no se quema, el tiro es de mentira
       if (g.fase === "mecha") {
         const quemada = g.falso ? 0 : limita(e / g.d.margen, 0, 1), largo = 70 * (1 - quemada);
@@ -256,14 +255,103 @@
       mecha(x, 1 - (g.tiro + 1) / (g.d.disparos + 1));
     },
   };
+  // Dibujos planos con un mismo contorno. Cada refugio cabe en 90 × 84 alrededor de su centro
+  const LINEA = "#1d1410";
+  function trazo(x, d, relleno, borde, ancho) {
+    const q = new Path2D(d);
+    if (relleno) { x.fillStyle = relleno; x.fill(q); }
+    if (borde) { x.strokeStyle = borde; x.lineWidth = ancho || 3; x.lineJoin = "round"; x.lineCap = "round"; x.stroke(q); }
+  }
+  const DIBUJOS = [
+    function barril(x) {
+      const cuerpo = "M-25,-31 C-39,-13 -39,17 -25,37 Q0,44 25,37 C39,17 39,-13 25,-31 Z";
+      trazo(x, cuerpo, "#a96f3d");
+      trazo(x, "M11,-30 C22,-12 22,18 11,40 Q19,39 25,37 C39,17 39,-13 25,-31 Z", "#86522a");
+      trazo(x, "M-13,-30 C-21,-10 -21,18 -13,39 M2,-28 L2,41 M16,-30 C25,-10 25,18 16,38", null, "#6a3f1f", 2);
+      trazo(x, cuerpo, null, LINEA);
+      for (const y of [-19, 17]) trazo(x, `M-34,${y} Q0,${y + 9} 34,${y} L35,${y + 8} Q0,${y + 17} -35,${y + 8} Z`, "#9aa0a8", LINEA, 2.5);
+      trazo(x, "M-25,-31 C-25,-42 25,-42 25,-31 C25,-21 -25,-21 -25,-31 Z", "#c48f58", LINEA);
+      trazo(x, "M-9,-38 L-9,-24 M8,-39 L8,-23", null, "#86522a", 1.5);
+    },
+    function piano(x) {
+      trazo(x, "M-31,18 L-33,38 L-26,38 L-23,18 Z M31,18 L33,38 L26,38 L23,18 Z", "#5d2b25", LINEA, 2.5);
+      trazo(x, "M-34,-34 L34,-34 L34,22 L-34,22 Z", "#7a372e", LINEA);
+      trazo(x, "M-39,-41 L39,-41 L39,-32 L-39,-32 Z", "#944638", LINEA);
+      // atril con su partitura
+      trazo(x, "M-17,-28 L17,-28 L17,-10 L-17,-10 Z", "#efe4c8", LINEA, 2);
+      trazo(x, "M-12,-23 L12,-23 M-12,-19 L12,-19 M-12,-15 L12,-15", null, "#8c8170", 1.2);
+      // el teclado, que sobresale
+      trazo(x, "M-39,-5 L39,-5 L39,15 L-39,15 Z", "#944638", LINEA);
+      trazo(x, "M-34,-2 L34,-2 L34,10 L-34,10 Z", "#f6f1e2", LINEA, 2);
+      for (let k = -34 + 8.5; k < 33; k += 8.5) trazo(x, `M${k},-2 L${k},10`, null, "#8c8170", 1.2);
+      for (const k of [-27.5, -19, -2, 6.5, 15, 29]) trazo(x, `M${k - 2.4},-2 h4.8 v7 h-4.8 Z`, LINEA);
+    },
+    function trampilla(x) {
+      // las tablas del suelo
+      trazo(x, "M-33,-6 L33,-6 L45,36 L-45,36 Z", "#8a623e", LINEA);
+      trazo(x, "M-36,5 L36,5 M-39,15 L39,15 M-42,26 L42,26", null, "#6a492c", 1.5);
+      // el hueco, con su escalera
+      trazo(x, "M-23,1 L23,1 L30,29 L-30,29 Z", "#0d0a0c", LINEA, 2.5);
+      trazo(x, "M-9,3 L-13,28 M9,3 L13,28 M-10,10 L10,10 M-11,17 L11,17 M-12,24 L12,24", null, "#b9925f", 2.5);
+      // la tapa abierta, con su refuerzo en zeta y la argolla
+      trazo(x, "M-23,1 L-19,-37 L19,-37 L23,1 Z", "#b0814f", LINEA);
+      trazo(x, "M-7,-36 L-8,0 M7,-36 L8,0", null, "#86603a", 1.5);
+      trazo(x, "M-18,-30 L18,-30 M-20,-7 L20,-7 M-18,-9 L16,-28", null, "#6a492c", 5);
+      for (const k of [-15, 15]) trazo(x, `M${k - 4},-1 h8 v5 h-8 Z`, "#9aa0a8", LINEA, 1.5);
+    },
+    function trapecio(x) {
+      // colgado de dos argollas y en pleno vaivén
+      trazo(x, "M-40,-2 Q-45,10 -41,22 M40,14 Q45,24 39,34", null, "#8c86a0", 2.5);
+      for (const k of [-9, 9]) trazo(x, `M${k - 4},-41 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0`, null, "#c9ced6", 2.5);
+      x.translate(0, -41); x.rotate(-.2);
+      trazo(x, "M-9,3 L-27,61 M9,3 L27,61", null, LINEA, 6);
+      trazo(x, "M-9,3 L-27,61 M9,3 L27,61", null, "#e3d3a8", 3);
+      trazo(x, "M-33,59 L33,59 L33,66 L-33,66 Z", "#b98350", LINEA, 2.5);
+      for (const k of [-27, 27]) trazo(x, `M${k - 6},56 h12 v13 h-12 Z`, "#c4524b", LINEA, 2.5);
+    },
+    function carro(x) {
+      trazo(x, "M-41,-21 Q0,-53 41,-21 Z", "#f4efe0", LINEA);
+      trazo(x, "M-14,-34 Q-19,-28 -20,-21 L-7,-21 Q-7,-30 -4,-37 Z M14,-34 Q19,-28 20,-21 L7,-21 Q7,-30 4,-37 Z", "#c4524b");
+      trazo(x, "M-41,-21 Q0,-53 41,-21 Z", null, LINEA);
+      trazo(x, "M-37,-21 L37,-21 L37,21 L-37,21 Z", "#a83a3c", LINEA);
+      trazo(x, "M-41,-23 L41,-23 L41,-16 L-41,-16 Z M-41,17 L41,17 L41,24 L-41,24 Z", "#f4efe0", LINEA, 2);
+      trazo(x, "M-17,-10 L17,-10 L17,11 L-17,11 Z", "#1b1620", LINEA, 2.5);
+      trazo(x, "M-8,-10 L-8,11 M0,-10 L0,11 M8,-10 L8,11", null, "#c9ced6", 2.5);
+      for (const k of [-25, 25]) rueda(x, k, 27, 13, 6);
+    },
+  ];
+  function rueda(x, px, py, r, radios) {
+    circulo(x, px, py, r, "#3a2517", LINEA, 2.5);
+    circulo(x, px, py, r * .7, "#d9c9a0");
+    x.strokeStyle = "#6a3f1f"; x.lineWidth = Math.max(2, r * .13);
+    for (let k = 0; k < radios; k++) { const a = k * Math.PI * 2 / radios; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * r * .72, py + Math.sin(a) * r * .72); x.stroke(); }
+    circulo(x, px, py, r * .24, "#9aa0a8", LINEA, 2);
+  }
   function refugio(x, i, px, py, roto) {
     x.save(); x.translate(px, py);
-    if (roto) { for (const [a, b, g] of [[-20, 10, .4], [8, 18, -.7], [24, 2, 1.1], [-4, -6, 2]]) { x.save(); x.translate(a, b); x.rotate(g); caja(x, -18, -5, 36, 10, 2, "#6d4f3a", "#2b1d12", 2); x.restore(); } }
-    else if (i === 0) { caja(x, -28, -36, 56, 66, 16, "#8a5a32", "#3d2413", 3); for (const y of [-24, 12]) caja(x, -30, y, 60, 8, 3, "#8d9299"); }
-    else if (i === 1) { caja(x, -40, -30, 80, 44, 6, "#1c1a1f", TINTA, 2); caja(x, -36, 0, 72, 14, 2, TINTA); for (let k = -3; k <= 3; k++) caja(x, k * 10 - 3, 0, 6, 8, 1, "#111"); for (const k of [-34, 28]) caja(x, k, 14, 6, 18, 2, "#1c1a1f"); }
-    else if (i === 2) { elipse(x, 0, 10, 44, 18, "#0b080c"); x.save(); x.translate(-20, -12); x.rotate(-.5); caja(x, -28, -10, 56, 20, 3, "#8a6a45", "#3d2413", 2); x.restore(); }
-    else if (i === 3) { x.strokeStyle = "#b9a47a"; x.lineWidth = 3; x.beginPath(); x.moveTo(-24, -52); x.lineTo(-30, 14); x.moveTo(24, -52); x.lineTo(30, 14); x.stroke(); caja(x, -38, 12, 76, 10, 5, "#8a6a45", "#4a3120", 2); }
-    else { caja(x, -40, -18, 80, 34, 6, "#8e2f34", "#4a1518", 3); x.beginPath(); x.moveTo(-40, -18); x.quadraticCurveTo(0, -52, 40, -18); x.fillStyle = "#d9cfae"; x.fill(); for (const k of [-24, 24]) circulo(x, k, 22, 13, "#8a6a45", "#3d2413", 4); }
+    if (roto) {
+      for (const [a, b, g] of [[-19, 16, .35], [13, 23, -.55], [23, 4, 1.15], [-7, -4, 2.2], [-2, 27, .05]]) {
+        x.save(); x.translate(a, b); x.rotate(g);
+        trazo(x, "M-19,-5 L14,-6 L20,-1 L13,1 L18,5 L-18,5 L-15,0 Z", "#8a5a32", LINEA, 2);
+        x.restore();
+      }
+    } else DIBUJOS[i](x);
+    x.restore();
+  }
+  // El cañón: de circo en la feria, de hierro en la pelea
+  function tubo(x, feria, atras) {
+    x.save(); x.translate(-atras, 0);
+    const color = feria ? "#b8453f" : "#4b4f57", aro = feria ? "#f4efe0" : "#8d9299", cuerpo = "M-30,-27 C-52,-22 -52,22 -30,27 L66,19 L66,-19 Z";
+    circulo(x, -49, 0, 8, aro, LINEA, 3);
+    trazo(x, cuerpo, color);
+    trazo(x, "M-41,13 C-38,21 -34,25 -30,27 L66,19 L66,9 Z", "rgba(0,0,0,.25)");
+    for (const [a, b] of [[-22, -9], [20, 33]]) {
+      const alto = k => 27 - (k + 30) * 8 / 96;
+      trazo(x, `M${a},${-alto(a)} L${b},${-alto(b)} L${b},${alto(b)} L${a},${alto(a)} Z`, aro, LINEA, 2);
+    }
+    trazo(x, cuerpo, null, LINEA);
+    trazo(x, "M63,-24 L78,-28 L78,28 L63,24 Z", aro, LINEA);
+    trazo(x, "M72,0 C72,-30 86,-30 86,0 C86,30 72,30 72,0 Z", "#17120f", LINEA);
     x.restore();
   }
 
@@ -287,7 +375,7 @@
 
   const Caida = {
     nuevo(p) {
-      const d = CAIDA[p.dif], cosas = [], columnas = [];
+      const d = C.util.recorta(p, CAIDA[p.dif]), cosas = [], columnas = [];
       let sale = .3;
       const bolsa = [...mezcla(OBJETOS), ...mezcla(OBJETOS), ...mezcla(OBJETOS)];   // que no salgan todos iguales
       for (let i = 0; i < d.n; i++) {
@@ -366,7 +454,7 @@
 
   const Medidas = {
     nuevo(p) {
-      const d = MEDIDAS[p.dif];
+      const d = C.util.recorta(p, MEDIDAS[p.dif]);
       return { d, fin: d.tiempo, cuenta: 3, meta: 34 + Math.floor(Math.random() * 45), v: 0, sentido: 1, parado: 0, onda: azar(0, 6) };
     },
     cargar() {},

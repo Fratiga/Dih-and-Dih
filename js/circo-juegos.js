@@ -87,20 +87,20 @@
     for (let i = 0; i < 12; i += 2) { x.beginPath(); x.moveTo(480, -120); x.lineTo(-240 + i * 120, 540); x.lineTo(-120 + i * 120, 540); x.fill(); }
     x.fillStyle = "rgba(255,246,220,.06)"; x.beginPath(); x.moveTo(440, 0); x.lineTo(520, 0); x.lineTo(480 + foco, 540); x.lineTo(480 - foco, 540); x.fill();
   }
-  // El enemigo en el centro: respira, se sacude cuando le pegas y se crece cuando fallas
+  // El enemigo en el centro: respira, se sacude cuando le pegas y se crece cuando fallas. No habla.
+  // En la feria no cae ni se crece al acabar, la partida termina sin más
   function enemigo(x, p, cx, cy, r) {
     const t = p.reloj, golpe = limita(1 - (t - p.herido) / .28, 0, 1), burla = limita(1 - (t - p.burla) / .5, 0, 1);
     let px = cx + Math.sin(t * 70) * 9 * golpe, py = cy + Math.sin(t * 2.4) * 3 - 8 * golpe, escala = 1 + .12 * burla, giro = Math.sin(t * 1.7) * .02 + .12 * Math.sin(t * 22) * burla;
     let fin = 0;
-    if (p.final) { fin = limita((t - p.finalT) / 1.3, 0, 1); if (p.final !== "Fallo") { giro = fin * (p.final === "Perfecto" ? 5 : 1.2); py += fin * fin * 120; escala = 1 - fin * .45; } else escala = 1 + .25 * Math.sin(fin * Math.PI); }
+    if (p.final && !p.feria && !p.rush) { fin = limita((t - p.finalT) / 1.3, 0, 1); if (p.final !== "Fallo") { giro = fin * (p.final === "Perfecto" ? 5 : 1.2); py += fin * fin * 120; escala = 1 - fin * .45; } else escala = 1 + .25 * Math.sin(fin * Math.PI); }
     x.save(); x.translate(px, py); x.rotate(giro); x.scale(escala, escala);
     ficha(x, p.img.enemigo, 0, 0, r);
     if (golpe > 0) circulo(x, 0, 0, r * .96, `rgba(255,255,255,${.6 * golpe})`);
-    if (p.final && p.final !== "Fallo") {
+    if (p.final && p.final !== "Fallo" && !p.feria && !p.rush) {
       for (let i = 0; i < 4; i++) { const a = t * 5 + i * Math.PI / 2; estrella(x, Math.cos(a) * r * .8, -r * .95 + Math.sin(a) * r * .18, 11, "#efe4c8"); }
     }
     x.restore();
-    if ((burla > .2 && !p.final) || p.final === "Fallo") texto(x, p.feria ? "¡Casi!" : "¡ja, ja!", px + r + 46, py - r * .55, 24, "#efe4c8", "italic bold");
   }
   function estrella(x, px, py, r, color) {
     x.fillStyle = color; x.beginPath();
@@ -213,7 +213,7 @@
   const Compas = {
     fondo: ["#2a1219", "#341720"],
     nuevo(p) {
-      const d = COMPAS[p.dif], s = 60 / d.pulso;
+      const d = recorta(p, COMPAS[p.dif]), s = 60 / d.pulso;
       const g = {
         d, seg: s, golpes: d.golpes,
         notas: partitura(d).map(n => ({ t: n.beat * s, via: n.via, fin: (n.beat + n.largo) * s, largo: n.largo, mala: n.mala, estado: null, puntos: 0, vel: 1 + azar(-d.velocidad, d.velocidad) })),
@@ -354,7 +354,7 @@
   const huecos = n => HUECOS.filter(h => (n === 3 ? h.tecla <= 3 : n === 5 ? h.tecla <= 6 : true));
 
   function funciones(p) {
-    const d = MARTILLO[p.dif], hs = huecos(d.huecos);
+    const d = recorta(p, MARTILLO[p.dif]), hs = huecos(d.huecos);
     const libre = hs.map(() => 0), lista = [], quietos = [];
     let grupo = 0;
     const boss = String(p.enemigo.nombre || "").toLowerCase();
@@ -573,7 +573,7 @@
 
   // Los empujones: lado, fuerza, largo y espera al azar. Nada se repite con un compás fijo
   function vientos(p) {
-    const d = CUERDA[p.dif], lista = [];
+    const d = recorta(p, CUERDA[p.dif]), lista = [];
     let t = 1, lado = elige([-1, 1]);
     while (t < d.dur - .6) {
       lado = Math.random() < .62 ? -lado : lado;
@@ -599,7 +599,7 @@
   const Cuerda = {
     fondo: ["#131d33", "#18243f"],
     nuevo(p) {
-      const d = CUERDA[p.dif], lista = vientos(p), lado = lista.length ? Math.sign(lista[0].f) : 1;
+      const d = recorta(p, CUERDA[p.dif]), lista = vientos(p), lado = lista.length ? Math.sign(lista[0].f) : 1;
       return { d, fin: d.dur, cuenta: 3, x: 0, v: .3 * lado, mando: 0, izq: false, der: false, dentro: 0, jugado: 0, toques: 0, enPoste: false,
         vientos: lista, onda: azar(0, 6), ritmo: azar(1.1, 1.7), ex: 0 };
     },
@@ -684,12 +684,50 @@
 
   const MOTORES = { compas: Compas, martillo: Martillo, cuerda: Cuerda };
   // Las pruebas de circo-juegos-2.js se apuntan aquí y usan los mismos dibujos
-  const util = { limita, azar, elige, mezcla, imagen, tono, ya, campana, golpeSordo, mazazo, texto, circulo, elipse, caja, ficha, carpa, enemigo, estrella, placa, retratoYo, mecha, mano, rondan, RUMBO, HOJA_MANOS };
+  // En el rush cada prueba va recortada para que dure unos diez segundos como mucho
+  const RECORTE = {
+    compas: d => ({ golpes: Math.round(d.golpes * .6), notas: Math.round(d.notas * .6), dobles: Math.round(d.dobles * .6), tachadas: Math.round(d.tachadas * .6) }),
+    martillo: d => ({ dur: 9 }),
+    cuerda: d => ({ dur: 8 }),
+    gabinete: d => ({ rondas: 1 }),
+    hilo: d => ({ tiempo: Math.min(d.tiempo, 9) }),
+    mascaras: d => ({ tiempo: 9 }),
+    dedal: d => ({ tiempo: 5 }),
+    cierra: d => ({ dur: 10 }),
+    escena: d => ({ redobles: 2 }),
+    canon: d => ({ disparos: 3, falsos: Math.min(d.falsos, 1) }),
+    caida: d => ({ n: Math.round(d.n * .7) }),
+    medidas: d => ({ tiempo: 6 }),
+  };
+  const recorta = (p, d) => (p.rush ? Object.assign({}, d, RECORTE[p.juego](d)) : d);
+  // Pruebas que ya están decididas antes de que se acabe su tiempo: en el rush se pasa a la siguiente enseguida
+  const RESUELTA = {
+    gabinete: g => !!g.revela && (g.mal || g.ronda + 1 >= g.d.rondas),
+    hilo: g => !!g.corte,
+    mascaras: g => !!g.acabado,
+    dedal: g => !!g.contesta,
+    medidas: g => !!g.parado,
+    canon: g => g.fase === "bum" && g.tiro + 1 >= g.d.disparos,
+    escena: g => !!g.juicio && g.redoble + 1 >= g.d.redobles,
+    caida: g => !!g.final,
+  };
+  const MANDO = { compas: "Flechas", cuerda: "Flechas ◀ ▶", cierra: "1, 2, 3 o ratón", escena: "W A S D o ratón", medidas: "Espacio o ratón" };
+  // La tarjeta entre una prueba y la siguiente. Dura menos de un segundo
+  function carta(x, p) {
+    const r = p.rush;
+    x.fillStyle = "#14101c"; x.fillRect(0, 0, 960, 540);
+    texto(x, `${r.n} de ${r.total}`, 480, 140, 30, "#b9b0c2");
+    texto(x, JUEGOS[p.juego], 480, 280, 80, "#efe4c8", "bold");
+    texto(x, MANDO[p.juego] || "Ratón", 480, 352, 32, "#b9b0c2");
+    if (r.antes) texto(x, r.antes.dano ? `−${r.antes.dano}` : "Bien", 480, 466, 50, r.antes.dano ? "#e98a80" : "#bdf5c9", "bold");
+  }
+
+  const util = { recorta, limita, azar, elige, mezcla, imagen, tono, ya, campana, golpeSordo, mazazo, texto, circulo, elipse, caja, ficha, carpa, enemigo, estrella, placa, retratoYo, mecha, mano, rondan, RUMBO, HOJA_MANOS };
   function registrar(id, nombre, motor) { MOTORES[id] = motor; JUEGOS[id] = nombre; }
 
   /* ============================================================ una partida */
   function base(opc) {
-    return { juego: opc.juego, feria: !!opc.feria, dif: limita(opc.dif | 0, 0, 6), yo: opc.yo, enemigo: opc.enemigo, amigos: opc.amigos || [],
+    return { juego: opc.juego, feria: !!opc.feria, dif: limita(opc.dif | 0, 0, 6), rush: opc.rush || null, yo: opc.yo, enemigo: opc.enemigo, amigos: opc.amigos || [],
       reloj: 0, herido: -9, burla: -9, dolor: -9, final: null, finalT: 0, g: null };
   }
 
@@ -765,6 +803,15 @@
     const { p, J, x } = preparar(lienzo, opc);
     p.g = J.nuevo(p);
     if (J.cargar) J.cargar(p);
+    // En el rush la tarjeta hace de cuenta atrás, y cada error cuesta un dado (tres como mucho por prueba)
+    if (p.rush) p.g.cuenta = p.juego === "compas" ? .75 : .9;
+    let errores = 0, dano = 0, dolido = p.dolor, resueltaEn = null;
+    const golpes = [];
+    const cobrar = t => {
+      if (++errores > 3) return;
+      const n = 1 + Math.floor(Math.random() * p.rush.caras);
+      dano += n; golpes.push({ t, n });
+    };
     const foto = opc.alFoto ? fotografo() : null;
     let fotoEn = 0;
     // Seis por segundo como mucho, para no saturar el canal
@@ -775,7 +822,15 @@
       J.dibujar(x, p, t);
       if (p.manos && !J.sinManos) rondan(x, p, t);
       if (J.encima) J.encima(x, p, t);   // lo que las manos no pueden tapar
-      if (t < 0 && reloj) cuentaAtras(x, t, p.g.cuenta);
+      for (const q of golpes) {
+        const e = t - q.t;
+        if (e < 0 || e > .9) continue;
+        x.globalAlpha = limita((.9 - e) / .3, 0, 1);
+        texto(x, `−${q.n}`, 483, 233 - e * 70, 72, "#14101c", "bold"); texto(x, `−${q.n}`, 480, 230 - e * 70, 72, "#ff6f61", "bold");
+        x.globalAlpha = 1;
+      }
+      if (p.rush) { if (t < 0) carta(x, p); }
+      else if (t < 0 && reloj) cuentaAtras(x, t, p.g.cuenta);
     }
     function paso() {
       if (parado) return;
@@ -789,16 +844,26 @@
           const dt = limita(t - antes, 0, 1 / 60);
           antes += dt;
           fin = J.actualizar(p, antes, dt);
+          if (p.rush && !fin && RESUELTA[p.juego] && RESUELTA[p.juego](p.g)) {
+            if (resueltaEn === null) resueltaEn = antes;
+            else if (antes - resueltaEn >= .7) fin = true;
+          }
         } while (!fin && antes < t - 1e-6);
+        if (p.rush && p.dolor !== dolido) { dolido = p.dolor; cobrar(t); }
         if (fin) {
           acabado = J.resultado(p);
+          if (p.rush) {
+            // Perder la prueba cuesta dos dados como poco
+            if (acabado.r === "Fallo") while (errores < 2) cobrar(t);
+            acabado.errores = errores; acabado.dano = dano;
+          }
           p.final = acabado.r; p.finalT = t;
           if (acabado.r === "Fallo") golpeSordo(); else [0, 1, 2].forEach(i => tono(VIA_NOTA[i], ya() + i * .12, .3, "triangle", .4));
         }
       }
       pintar(t);
       retratar(t, !!acabado && p.finalT === t);
-      if (acabado && t - p.finalT > 1.8) { retratar(t, true); parado = true; callar(); if (opc.alTerminar) opc.alTerminar(acabado); return; }
+      if (acabado && t - p.finalT >= (p.rush ? 0 : p.feria ? 1 : 1.8)) { retratar(t, true); parado = true; callar(); if (opc.alTerminar) opc.alTerminar(acabado); return; }
       cuadro = requestAnimationFrame(paso);
     }
     const t0 = () => { p.reloj = -p.g.cuenta; pintar(-p.g.cuenta); };
@@ -853,6 +918,36 @@
     };
   }
 
+  // El rush: una prueba detrás de otra en el mismo lienzo. opc como en «crear», más lista, caras, hechos,
+  // alJuego(juego), alPaso(hechos) y alTerminar(hechos)
+  function rush(lienzo, opc) {
+    const hechos = (opc.hechos || []).slice();
+    let actual = null, parado = false;
+    lienzo.width = 960; lienzo.height = 540;
+    const fondo = lienzo.getContext("2d"); fondo.fillStyle = "#14101c"; fondo.fillRect(0, 0, 960, 540);
+    function siguiente() {
+      const i = hechos.length;
+      if (i >= opc.lista.length) { if (opc.alTerminar) opc.alTerminar(hechos); return; }
+      const juego = opc.lista[i];
+      if (opc.alJuego) opc.alJuego(juego);
+      actual = crear(lienzo, {
+        juego, dif: opc.dif, yo: opc.yo, enemigo: opc.enemigo, amigos: opc.amigos, sujetos: opc.sujetos, manos: true,
+        rush: { n: i + 1, total: opc.lista.length, caras: opc.caras || 4, antes: hechos[i - 1] || null },
+        alTerminar: r => { hechos.push({ juego, r: r.r, errores: r.errores, dano: r.dano }); if (opc.alPaso) opc.alPaso(hechos.slice()); if (!parado) siguiente(); },
+      });
+      actual.empezar();
+    }
+    return {
+      empezar() { if (!actual && !parado) siguiente(); },
+      parar() { parado = true; if (actual) actual.parar(); },
+      corriendo: () => !parado && !!actual && actual.corriendo(),
+      tecla: (codigo, abajo) => (actual ? actual.tecla(codigo, abajo) : false),
+      mover(px, py) { if (actual) actual.mover(px, py); },
+      pulsar(px, py) { if (actual) actual.pulsar(px, py); },
+      soltarTodo() { if (actual) actual.soltarTodo(); },
+    };
+  }
+
   // Juega una partida entera sin lienzo, con un jugador de mentira (para probar la dificultad)
   function simular(opc, bot) {
     const p = base(opc), J = MOTORES[p.juego];
@@ -863,5 +958,5 @@
     return J.resultado(p);
   }
 
-  window.CircoJuegos = { DIFICULTADES, JUEGOS, VIA_SIGNO, VIA_COLOR, crear, mirar, simular, calibrar, registrar, util };
+  window.CircoJuegos = { DIFICULTADES, JUEGOS, VIA_SIGNO, VIA_COLOR, crear, rush, mirar, simular, calibrar, registrar, util };
 })();
