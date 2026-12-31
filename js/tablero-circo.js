@@ -158,6 +158,13 @@
     const titulo = ronda.rush ? `Rush, ronda ${ronda.rush.n} · ${C.DIFICULTADES[ronda.dif]}` : `${ronda.feria ? PUESTOS_FERIA[ronda.juego][0] : C.JUEGOS[ronda.juego]} · ${C.DIFICULTADES[ronda.dif]}${ronda.feria ? ` · ${ronda.publico ? "con" : "sin"} público` : ""}`;
     c.appendChild(el(`<p class="circo-titulo">${esc(titulo)}</p>`));
     if (ronda.rush) c.appendChild(el(`<p class="tb-nota">${ronda.rush.lista.map(k => esc(C.JUEGOS[k])).join(" · ")}</p>`));
+    if (ronda.rush && ronda.rush.musica) {
+      const m = ronda.rush.musica;
+      const bloque = el(`<div><p class="tb-nota" data-suena="${esc(m.nombre)}">♪ ${esc(m.nombre)}</p><button type="button" class="circo-op" data-saltar hidden>Que salgan ya</button></div>`);
+      bloque.querySelector("[data-saltar]").onclick = () => { ponerCancion(m, m.sale); enviar({ t: "ya", ronda: ronda.id, inicio: m.inicio }); if (mia && mia.ronda === ronda.id) mia.salida(m.inicio); lineaCancion(); };
+      c.appendChild(bloque);
+      setTimeout(lineaCancion);
+    }
     const avance = j => {
       const h = j.hechos || [], n = h.length, d = h.reduce((a, b) => a + b.dano, 0);
       if (!ronda.rush || !n) return j.estado === "fin" ? j.r + " (" + j.resumen + ")" : ESTADOS_RONDA[j.estado];
@@ -213,8 +220,10 @@
     if (!ronda) return;
     ronda.ya = true;
     ronda.jugadores.forEach(j => { if (j.estado === "listo") j.estado = "jugando"; });
-    enviar({ t: "ya", ronda: ronda.id });
-    if (mia && mia.ronda === ronda.id) mia.salida();
+    const m = ronda.rush && ronda.rush.musica;
+    if (m && !m.inicio) ponerCancion(m, cancionDe(ronda.rush.n).desde);
+    enviar({ t: "ya", ronda: ronda.id, inicio: m ? m.inicio : null });
+    if (mia && mia.ronda === ronda.id) mia.salida(m && m.inicio);
     pintarPanel();
   }
 
@@ -407,31 +416,90 @@
   }
 
   /* ------------------------------------------------------------ el rush */
-  // Antes de la pelea: cuatro rondas de cinco pruebas seguidas, de Intermedio a Desquiciado
-  const DIF_RUSH = [3, 4, 5, 6];
+  // Antes de la pelea: cinco rondas de cinco pruebas seguidas, de Intermedio a Desquiciado. El Compás cierra cada ronda,
+  // a tiempo con la parte movida de su canción
+  const DIF_RUSH = [3, 4, 5, 6, 6];
   let rush = guardado("circo-rush");
   // En una ronda no se repite ninguna. De una ronda a otra sí se puede, pero cada vez que ya salió pesa mucho menos
   function nuevoRush() {
     const veces = {};
     const rondas = DIF_RUSH.map(() => {
       const r = [];
-      while (r.length < 5) {
-        const libres = Object.keys(C.JUEGOS).filter(k => !r.includes(k)), pesos = libres.map(k => Math.pow(.3, veces[k] || 0));
+      while (r.length < 4) {
+        const libres = Object.keys(C.JUEGOS).filter(k => k !== "compas" && !r.includes(k)), pesos = libres.map(k => Math.pow(.3, veces[k] || 0));
         let n = Math.random() * pesos.reduce((a, b) => a + b, 0), i = 0;
         while (i < libres.length - 1 && (n -= pesos[i]) > 0) i++;
         r.push(libres[i]);
       }
       r.forEach(k => { veces[k] = (veces[k] || 0) + 1; });
-      return r;
+      return r.concat("compas");
     });
     return { hechas: 0, rondas, caras: 4, restarPV: true, suelo: true };
   }
+  // Un Rush guardado de antes (cuatro rondas, sin el Compás al final) se sortea de nuevo
+  if (rush && (rush.rondas.length !== DIF_RUSH.length || rush.rondas.some(r => r[r.length - 1] !== "compas"))) {
+    rush = Object.assign(nuevoRush(), { hechas: rush.hechas, caras: rush.caras, restarPV: rush.restarPV, suelo: rush.suelo });
+  }
   const apuntarRush = () => { guardar("circo-rush", rush); pintarPanel(); };
+
+  /* la música: una canción por ronda, de la gramola del tablero */
+  const cancionDe = n => (window.CircoMusica || []).find(c => c.ronda === n);
+  function pistaDe(c) {
+    if (!c) return null;
+    const listas = ((TB.estado.gramola || {}).listas || []).slice().sort((a, b) => /circo/i.test(b.nombre) - /circo/i.test(a.nombre));
+    const todas = listas.flatMap(l => l.pistas).filter(p => (p.tipo || "archivo") === "archivo");
+    const clave = new RegExp(c.clave, "i");
+    return todas.find(p => p.nombre === c.titulo) || todas.find(p => clave.test(p.nombre)) || null;
+  }
+  // Segundo de la canción: el del reproductor si está sonando aquí; si no, el que marca la hora en que se puso
+  function relojDe(m) {
+    let dif = null;
+    return () => {
+      const a = document.getElementById("tbAudio"), ahora = performance.now() / 1000;
+      if (!a || a.dataset.orig !== m.src || a.paused || a.readyState < 2) { dif = null; return (Date.now() - m.inicio) / 1000; }
+      const d = a.currentTime - ahora;
+      dif = dif === null || Math.abs(d - dif) > .08 ? d : dif + (d - dif) * .05;
+      return ahora + dif;
+    };
+  }
+  function ponerCancion(m, segundo) {
+    m.inicio = Date.now() - segundo * 1000;
+    const mus = Object.assign({}, TB.estado.musica || {}, { src: m.src, nombre: m.nombre, tipo: "archivo", id: null, uri: null, inicio: m.inicio, pausado: false, pos: 0, lista: null, indice: 0, bucle: false });
+    TB.estado.musica = mus;
+    TB.lanzar("musica", mus);
+    TB.red.actualizarEstado({ musica: mus }).catch(() => aviso("No se pudo poner la canción.", true));
+  }
+  const reloj = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
+  // Lo que queda de una canción del Rush que siga sonando, para no lanzar la ronda siguiente encima
+  function quedaCancion() {
+    const mus = TB.estado.musica || {};
+    if (!mus.src || mus.pausado) return 0;
+    const c = (window.CircoMusica || []).find(x => { const p = pistaDe(x); return p && p.src === mus.src; });
+    return c ? Math.max(0, c.dur - (Date.now() - mus.inicio) / 1000) : 0;
+  }
+  // La línea de la canción en el panel, al día cada segundo
+  function lineaCancion() {
+    const e = panel && panel.querySelector("[data-suena]");
+    if (!e) return;
+    const m = ronda && ronda.rush && ronda.rush.musica;
+    if (m && m.inicio) {
+      const s = (Date.now() - m.inicio) / 1000, sale = e.parentNode.querySelector("[data-saltar]");
+      e.textContent = `♪ ${m.nombre} · ${reloj(s)} de ${reloj(cancionDe(ronda.rush.n).dur)}${s < m.sale ? ` · los juegos salen en ${reloj(m.sale - s)}` : ""}`;
+      if (sale) sale.hidden = !(s < m.sale - 1);
+      return;
+    }
+    const queda = quedaCancion();
+    e.textContent = queda > 1 ? `La canción todavía suena, quedan ${reloj(queda)}` : `♪ ${e.dataset.suena}`;
+  }
+  setInterval(lineaCancion, 1000);
   function pintarRush(c) {
     if (!rush) { rush = nuevoRush(); guardar("circo-rush", rush); }
-    const n = Math.min(rush.hechas, 3), terminado = rush.hechas >= 4;
-    c.appendChild(el(`<p class="circo-titulo">${terminado ? "Rush terminado" : `Ronda ${n + 1} de 4 · ${C.DIFICULTADES[DIF_RUSH[n]]}`}</p>`));
+    const total = DIF_RUSH.length, n = Math.min(rush.hechas, total - 1), terminado = rush.hechas >= total;
+    c.appendChild(el(`<p class="circo-titulo">${terminado ? "Rush terminado" : `Ronda ${n + 1} de ${total} · ${C.DIFICULTADES[DIF_RUSH[n]]}`}</p>`));
     if (!terminado) c.appendChild(el(`<p class="tb-nota">${rush.rondas[n].map(k => esc(C.JUEGOS[k])).join(" · ")}</p>`));
+    const pista = !terminado && pistaDe(cancionDe(n + 1));
+    if (!terminado) c.appendChild(el(pista ? `<p class="tb-nota" data-suena="${esc(pista.nombre)}">♪ ${esc(pista.nombre)}</p>` : `<p class="tb-nota">Su canción no está en la gramola.</p>`));
+    if (pista) setTimeout(lineaCancion);
     const quienes = participantes();
     if (!quienes.length) c.appendChild(el(`<p class="tb-nota">Pon en la página las fichas de los jugadores.</p>`));
     quienes.forEach(({ o, va }) => {
@@ -463,8 +531,11 @@
     const jugadores = grupo.filter(q => (eleccion.filas.get(q.o.id) || {}).va).map(({ o }) =>
       ({ o: o.id, uids: deJugador(o), todos: !!o.controlan_todos, nombre: corto(o), src: o.datos.src, repr: o.datos.representa || null, e: contra, estado: "esperando", hechos: [] }));
     if (!jugadores.length) return;
+    const c = cancionDe(n + 1), pista = pistaDe(c);
+    // «sale» es el segundo de la canción en que aparecen los juegos: unos 40 antes de su parte movida, para que caiga en el Compás
+    const musica = pista ? { n: n + 1, src: pista.src, nombre: pista.nombre, sale: Math.max(c.desde, c.tramo[0] - 40), inicio: null } : null;
     ronda = { id: "u" + Date.now().toString(36), juego: rush.rondas[n][0], dif: DIF_RUSH[n], ya: false, escena: TB.escenaId, restarPV: rush.restarPV, jugadores, carta: null,
-      rush: { n: n + 1, lista: rush.rondas[n], caras: rush.caras }, sujetos: sujetos(grupo), grupo: grupo.map(({ o }) => ({ id: o.id, nombre: corto(o), src: o.datos.src })) };
+      rush: { n: n + 1, total: DIF_RUSH.length, lista: rush.rondas[n], caras: rush.caras, musica }, sujetos: sujetos(grupo), grupo: grupo.map(({ o }) => ({ id: o.id, nombre: corto(o), src: o.datos.src })) };
     enviar(Object.assign({ t: "abrir" }, datosRonda()));
     pintarPanel();
   }
@@ -761,6 +832,7 @@
     if (!mia) return;
     mia.partida.parar();
     mia.velo.remove();
+    clearInterval(mia.espera);
     clearInterval(mia.reintento);
     const musica = document.getElementById("tbAudio");
     if (musica) musica.muted = mia.mudoAntes;
@@ -774,7 +846,7 @@
     cerrarMirador();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const velo = el(`<div class="circo-velo"><div class="circo-escena">
-      <div class="circo-barra"><span>${d.rush ? `Rush · ronda ${d.rush.n} de 4 · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)}` : d.feria ? `${esc(PUESTOS_FERIA[d.juego][0])} · ${esc(j.nombre)}` : `${esc(C.JUEGOS[d.juego])} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)} contra ${esc(j.e.nombre)}`}</span><button type="button" class="circo-x" title="Salir">✕</button></div>
+      <div class="circo-barra"><span>${d.rush ? `Rush · ronda ${d.rush.n} de ${d.rush.total || 5} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)}` : d.feria ? `${esc(PUESTOS_FERIA[d.juego][0])} · ${esc(j.nombre)}` : `${esc(C.JUEGOS[d.juego])} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)} contra ${esc(j.e.nombre)}`}</span><button type="button" class="circo-x" title="Salir">✕</button></div>
       <div class="circo-lienzo"><canvas></canvas><div class="circo-previo"></div></div>
       <div class="circo-mandos"></div></div></div>`);
     document.body.appendChild(velo);
@@ -793,9 +865,13 @@
       velo.classList.add("circo-oculto");
     };
     const comun = { dif: d.dif, yo: { nombre: j.nombre, src: j.src }, enemigo: j.e, amigos: (d.grupo || []).filter(a => a.id !== j.o), sujetos: d.sujetos };
+    const m = d.rush && d.rush.musica, cancion = m && cancionDe(d.rush.n);
+    // Se va bajando mientras los demás dan «¡Listo!»
+    if (cancion && window.AudioCache) window.AudioCache.obtener(m.src);
     const partida = d.rush
       ? C.rush(lienzo, Object.assign({}, comun, {
         lista: d.rush.lista, caras: d.rush.caras, hechos: j.hechos,
+        musica: cancion ? { cancion, pos: relojDe(m) } : null,
         alJuego: juego => ponerPrueba(juego),
         alPaso: hechos => { const paso = { t: "paso", ronda: d.ronda, o: j.o, hechos }; if (aqui) recibirPaso(paso); else enviar(paso); },
         alTerminar: hechos => {
@@ -813,12 +889,26 @@
         },
       }));
     estado.partida = partida;
-    const arrancar = () => { previo.hidden = true; partida.empezar(); };
-    estado.salida = () => { estado.ya = true; if (estado.listo) arrancar(); };
+    const salir = () => { clearInterval(estado.espera); previo.hidden = true; partida.empezar(); };
+    // Con canción, los juegos aparecen cuando la música llega a su segundo de salida
+    const arrancar = () => {
+      clearInterval(estado.espera);
+      if (cancion && !m.inicio && TB.esGM()) { ponerCancion(m, cancion.desde); }
+      if (!cancion || !m.inicio || (j.hechos || []).length || partida.corriendo()) { salir(); return; }
+      const pos = relojDe(m);
+      const mirarReloj = () => {
+        const falta = m.sale - pos();
+        if (falta <= .2) { salir(); return; }
+        previo.innerHTML = `<p>Escucha la música</p><p class="circo-cuenta">${reloj(Math.ceil(falta))}</p>`;
+      };
+      estado.espera = setInterval(mirarReloj, 200);
+      mirarReloj();
+    };
+    estado.salida = inicio => { if (inicio && m) m.inicio = inicio; estado.ya = true; if (estado.listo) arrancar(); };
 
     const pintarPrevio = () => {
       const teclas = d.feria && d.juego === "dedal" ? ["1", "2", "3", "🖱"] : TECLAS[d.juego] || ["🖱"];
-      previo.innerHTML = `${d.rush ? `<p>Ronda ${d.rush.n} de 4 · ${esc(C.DIFICULTADES[d.dif])} · ${d.rush.lista.length} pruebas seguidas</p>` : `<div class="circo-teclas">${teclas.map(t => `<kbd>${t}</kbd>`).join("")}</div>`}
+      previo.innerHTML = `${d.rush ? `<p>Ronda ${d.rush.n} de ${d.rush.total || 5} · ${esc(C.DIFICULTADES[d.dif])} · ${d.rush.lista.length} pruebas seguidas</p>` : `<div class="circo-teclas">${teclas.map(t => `<kbd>${t}</kbd>`).join("")}</div>`}
         <button type="button" class="circo-listo">¡Listo!</button>
         ${d.juego === "compas" || (d.rush && d.rush.lista.includes("compas")) ? '<button type="button" class="circo-op circo-calibrar">Ajustar retraso</button>' : ""}`;
       previo.querySelector(".circo-listo").onclick = ev => {
@@ -852,7 +942,8 @@
         b.onpointerup = suelta; b.onpointerleave = suelta; b.onpointercancel = suelta;
         mandos.appendChild(b);
       });
-      if (musica) musica.muted = juego === "compas" ? true : estado.mudoAntes;
+      // Sin canción del Rush, el Compás trae su propia música y calla la del tablero
+      if (musica) musica.muted = juego === "compas" && !cancion ? true : estado.mudoAntes;
     }
     if (!d.rush) ponerPrueba(d.juego);
     const punto = ev => { const r = lienzo.getBoundingClientRect(); return [(ev.clientX - r.left) * 960 / r.width, (ev.clientY - r.top) * 540 / r.height]; };
@@ -893,7 +984,7 @@
         const j = ronda.jugadores.find(x => x.o === d.o);
         if (!j || j.estado === "fin") return;
         j.estado = "listo";
-        if (ronda.ya) enviar({ t: "ya", ronda: ronda.id });
+        if (ronda.ya) enviar({ t: "ya", ronda: ronda.id, inicio: ronda.rush && ronda.rush.musica ? ronda.rush.musica.inicio : null });
         else if (ronda.jugadores.every(x => x.estado !== "esperando")) darSalida();
         ronda.jugadores.forEach(x => { if (ronda.ya && x.estado === "listo") x.estado = "jugando"; });
         pintarPanel();
@@ -914,7 +1005,7 @@
     } else if (d.t === "ver") verFoto(d);
     else if (d.t === "cancelar" && mirador && mirador.ronda === d.ronda) cerrarMirador();
     else if (mia && d.ronda === mia.ronda) {
-      if (d.t === "ya") mia.salida();
+      if (d.t === "ya") mia.salida(d.inicio);
       else if (d.t === "ack" && d.o === mia.o) cerrarJuego();
       else if (d.t === "cancelar") cerrarJuego();
     }

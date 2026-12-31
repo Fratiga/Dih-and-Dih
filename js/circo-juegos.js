@@ -210,10 +210,39 @@
     return lista.sort((a, b) => a.beat - b.beat);
   }
 
+  // El Compás del Rush suena con una canción de la gramola: las notas son golpes de la grabación y el reloj es el de la canción.
+  // Empieza donde esté la música y acaba donde acaba su tramo movido, así que los rezagados y los rápidos cierran a la vez.
+  const PORSEG = [1.1, 1.1, 1.1, 1.6, 2.2, 2.8, 3.4];
+  function deCancion(p, d) {
+    const c = p.musica.cancion, cuenta = .75, s0 = p.musica.pos() + cuenta;
+    const hasta = Math.min(c.dur - .5, Math.max(c.tramo[1], s0 + 14)), notas = [];
+    let dobles = d.dobles * 2;
+    const nota = (t, via, mala) => ({ t, via, fin: t, largo: 0, mala, estado: null, puntos: 0, vel: 1 + azar(-d.velocidad, d.velocidad) });
+    for (const [t, via, puesto, fuerte] of c.notas) {
+      if (t < s0 + d.viaje * .8 || t > hasta) continue;
+      // Antes del tramo movido van pocas
+      const por = t < c.tramo[0] ? Math.min(1.1, PORSEG[p.dif]) : PORSEG[p.dif], entero = Math.floor(por);
+      if (puesto > entero || (puesto === entero && (Math.round(t * 100) % 10) / 10 >= por - entero)) continue;
+      notas.push(nota(t - s0, via, false));
+      if (fuerte && puesto === 0 && dobles > 0 && p.dif >= 4) { dobles--; notas.push(nota(t - s0, (via + 2) % 4, false)); }
+    }
+    if (notas.length < 8) return null;
+    const fin = hasta - s0 + .3;
+    for (let puestas = 0, vueltas = 0; puestas < d.tachadas * 2 && vueltas < 400; vueltas++) {
+      const t = azar(2, fin - 1), via = Math.floor(Math.random() * 4);
+      if (notas.every(n => n.via !== via || Math.abs(n.t - t) >= .4)) { notas.push(nota(t, via, true)); puestas++; }
+    }
+    notas.sort((a, b) => a.t - b.t);
+    const s = 60 / d.pulso;
+    return { d, seg: s, golpes: d.golpes, notas, s0, fin, cuenta, suma: 0, sueltas: 0, fallos: 0, juicio: "", juicioT: -9, pulsadas: [-9, -9, -9, -9],
+      apagones: d.apagones ? [.3, .68].map(f => [fin * f, fin * f + s * 3]) : [] };
+  }
+
   const Compas = {
     fondo: ["#2a1219", "#341720"],
     nuevo(p) {
       const d = recorta(p, COMPAS[p.dif]), s = 60 / d.pulso;
+      if (p.musica) { const g = deCancion(p, COMPAS[p.dif]); if (g) return g; p.musica = null; }
       const g = {
         d, seg: s, golpes: d.golpes,
         notas: partitura(d).map(n => ({ t: n.beat * s, via: n.via, fin: (n.beat + n.largo) * s, largo: n.largo, mala: n.mala, estado: null, puntos: 0, vel: 1 + azar(-d.velocidad, d.velocidad) })),
@@ -243,7 +272,7 @@
         g.suma += mejor.puntos;
         g.juicio = perfecta ? "¡Bravo!" : (t > mejor.t ? "Tarde" : "Bien"); g.juicioT = t;
         this.bien(p, t);
-        campana(VIA_NOTA[via]);
+        if (!p.musica) campana(VIA_NOTA[via]);   // sobre una canción la campanita desafina
         return;
       }
       g.sueltas++; this.mal(p, g, t); golpeSordo();
@@ -801,6 +830,7 @@
   // opc: {juego, dif, feria, yo:{nombre,src}, enemigo:{nombre,src}, amigos:[{id,nombre,src}], sujetos:[{nombre,src}], manos, alTerminar(resultado), alFoto(foto)}
   function crear(lienzo, opc) {
     const { p, J, x } = preparar(lienzo, opc);
+    p.musica = opc.musica || null;
     p.g = J.nuevo(p);
     if (J.cargar) J.cargar(p);
     // En el rush la tarjeta hace de cuenta atrás, y cada error cuesta un dado (tres como mucho por prueba)
@@ -874,7 +904,10 @@
       empezar() {
         if (reloj || parado) return;
         prepararAudio();
-        if (p.juego === "compas" && audio) {
+        if (p.juego === "compas" && p.musica) {
+          const m = p.musica, s0 = p.g.s0;
+          reloj = () => m.pos() - s0 - retardo();
+        } else if (p.juego === "compas" && audio) {
           const inicio = audio.currentTime + .15 + p.g.cuenta;
           Compas.sonar(p.g, inicio);
           reloj = () => audio.currentTime - inicio - retardo();
@@ -931,7 +964,7 @@
       const juego = opc.lista[i];
       if (opc.alJuego) opc.alJuego(juego);
       actual = crear(lienzo, {
-        juego, dif: opc.dif, yo: opc.yo, enemigo: opc.enemigo, amigos: opc.amigos, sujetos: opc.sujetos, manos: true,
+        juego, dif: opc.dif, yo: opc.yo, enemigo: opc.enemigo, amigos: opc.amigos, sujetos: opc.sujetos, manos: true, musica: opc.musica,
         rush: { n: i + 1, total: opc.lista.length, caras: opc.caras || 4, antes: hechos[i - 1] || null },
         alTerminar: r => { hechos.push({ juego, r: r.r, errores: r.errores, dano: r.dano }); if (opc.alPaso) opc.alPaso(hechos.slice()); if (!parado) siguiente(); },
       });
