@@ -106,7 +106,7 @@
     cargaPromesa = (async () => {
       contenedor = document.getElementById("sacrificioBufones");
       if (!contenedor) throw new Error("Falta #sacrificioBufones");
-      if (!window.CLOWN_GLB_BASE64) await cargarScriptClasico("assets/clown-model-base64.js?v=20260918");
+      if (!window.CLOWN_GLB_BASE64) await cargarScriptClasico("assets/clown-model-base64.js?v=20271600");
 
       THREE = await import("three");
       const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
