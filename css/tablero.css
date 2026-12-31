@@ -400,6 +400,14 @@ body.tb { font-family: var(--tb-fuente); font-size: calc(14px * var(--tb-k)); co
 .tb-paginas-barra input { flex: 1; }
 .tb-paginas-rejilla { overflow-y: auto; padding: calc(4px * var(--tb-k)) calc(16px * var(--tb-k)) calc(18px * var(--tb-k)); }
 .tb-paginas-carpeta { margin: calc(10px * var(--tb-k)) 0 calc(8px * var(--tb-k)); font-size: calc(15px * var(--tb-k)); font-weight: 600; color: var(--tb-suave); }
+.tb-paginas-carpeta.plegable { display: flex; align-items: center; gap: calc(8px * var(--tb-k)); cursor: pointer; padding: calc(4px * var(--tb-k)) 0; border-bottom: 1px solid rgba(128,128,128,.25); }
+.tb-paginas-carpeta.plegable i { width: calc(14px * var(--tb-k)); font-style: normal; text-align: center; }
+.tb-paginas-carpeta.plegable small { font-weight: 400; opacity: .7; }
+.tb-paginas-carpeta.plegable button { border: 1px solid rgba(128,128,128,.45); border-radius: calc(4px * var(--tb-k)); background: none; color: inherit; font: inherit; font-size: calc(12.5px * var(--tb-k)); font-weight: 500; cursor: pointer; padding: calc(2px * var(--tb-k)) calc(8px * var(--tb-k)); }
+.tb-paginas-carpeta.plegable button[data-sub] { margin-left: auto; }
+.tb-paginas-carpeta.plegable button:hover { border-color: var(--tb-acento, #c2185b); color: var(--tb-acento, #c2185b); }
+.tb-paginas-hijos { margin-left: calc(22px * var(--tb-k)); }
+.tb-paginas-hueco { grid-column: 1 / -1; margin: 0; padding: calc(8px * var(--tb-k)) 0; font-size: calc(13px * var(--tb-k)); color: var(--tb-suave); }
 .tb-paginas-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(170px * var(--tb-k)), 1fr)); gap: calc(16px * var(--tb-k)); }
 .tb-pag { position: relative; border-radius: calc(6px * var(--tb-k)); box-shadow: 0 1px calc(5px * var(--tb-k)) rgba(0,0,0,.22); background: var(--tb-campo); cursor: pointer; padding: calc(8px * var(--tb-k)); }
 .tb-pag:hover { box-shadow: 0 calc(2px * var(--tb-k)) calc(10px * var(--tb-k)) rgba(0,0,0,.3); }

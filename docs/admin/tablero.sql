@@ -48,6 +48,8 @@ alter table tablero_estado add column if not exists gramola jsonb not null defau
 alter table tablero_estado add column if not exists carpetas jsonb not null default '[]'::jsonb;
 -- Orden de las carpetas de la biblioteca de arte
 alter table tablero_estado add column if not exists carpetas_arte jsonb not null default '[]'::jsonb;
+-- Carpetas vacías del panel de páginas («Padre/Hijo» es una subcarpeta)
+alter table tablero_estado add column if not exists carpetas_paginas jsonb not null default '[]'::jsonb;
 
 insert into tablero_estado (id) values (1) on conflict (id) do nothing;
 

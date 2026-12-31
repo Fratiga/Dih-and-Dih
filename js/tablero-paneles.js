@@ -1445,6 +1445,59 @@
     if (!e || e.miniatura || !TB.L.miniatura) return;
     try { const url = TB.L.miniatura(320); if (url) localStorage.setItem("tbMini:" + e.id, url); } catch (err) { /* sin sitio o imagen de otro dominio */ }
   }
+  // Carpetas de páginas: «Padre/Hijo» es una subcarpeta. Las vacías se guardan en el estado del tablero
+  const padrePag = x => (x.includes("/") ? x.slice(0, x.lastIndexOf("/")) : "");
+  const hojaPag = x => x.slice(x.lastIndexOf("/") + 1);
+  const vaciasPag = () => ((TB.estado || {}).carpetas_paginas || []).filter(x => typeof x === "string" && x.trim());
+  let plegadasPag = new Set();
+  try { plegadasPag = new Set(JSON.parse(localStorage.getItem("tbPagPlegadas") || "[]")); } catch (e) { /* todas abiertas */ }
+  const recordarPlegadas = () => { try { localStorage.setItem("tbPagPlegadas", JSON.stringify([...plegadasPag])); } catch (e) { /* nada */ } };
+  function carpetasPag() {
+    const todas = new Set(vaciasPag().concat([...TB.escenas.values()].map(e => e.carpeta || "").filter(Boolean)));
+    [...todas].forEach(x => { const partes = x.split("/"); for (let i = 1; i < partes.length; i++) todas.add(partes.slice(0, i).join("/")); });
+    return [...todas];
+  }
+  async function guardarCarpetasPag(lista) {
+    TB.estado.carpetas_paginas = [...new Set(lista)];
+    pintarPaginas();
+    try { await TB.red.actualizarEstado({ carpetas_paginas: TB.estado.carpetas_paginas }); }
+    catch (err) { aviso(/carpetas_paginas/.test(String(err && err.message)) ? "Falta volver a correr tablero.sql para guardar las carpetas." : mensajeError(err), true); }
+  }
+  async function nuevaCarpetaPag(padre) {
+    const n = await pedir(padre ? "Nueva subcarpeta" : "Nueva carpeta", "", { etiqueta: "Nombre de la carpeta" });
+    if (!n || !n.trim()) return;
+    const ruta = (padre ? padre + "/" : "") + n.trim().replace(/\//g, "-").slice(0, 60);
+    plegadasPag.delete(padre); plegadasPag.delete(ruta); recordarPlegadas();
+    await guardarCarpetasPag(vaciasPag().concat([ruta]));
+  }
+  // Renombra o mueve una carpeta con todo lo que lleva dentro. Con «quitar», su contenido sube a la de arriba
+  async function cambiarCarpetaPag(viejo, nuevo, quitar) {
+    if (viejo === nuevo) return;
+    if (nuevo.startsWith(viejo + "/")) { aviso("Una carpeta no puede ir dentro de sí misma.", true); return; }
+    const mover = x => (x === viejo ? nuevo : x.startsWith(viejo + "/") ? (nuevo ? nuevo + "/" : "") + x.slice(viejo.length + 1) : x);
+    const cambios = [...TB.escenas.values()].map(e => [e.id, mover(e.carpeta || ""), e.carpeta || ""]).filter(([, a, b]) => a !== b);
+    cambios.forEach(([id, carpeta]) => TB.escenas.set(id, Object.assign({}, TB.escenas.get(id), { carpeta })));
+    plegadasPag = new Set([...plegadasPag].map(mover).filter(Boolean)); recordarPlegadas();
+    const vacias = vaciasPag().filter(x => !(quitar && x === viejo)).map(mover).filter(Boolean);
+    await guardarCarpetasPag(quitar ? vacias : vacias.concat([nuevo]));
+    try { await Promise.all(cambios.map(([id, carpeta]) => TB.red.actualizarEscena(id, { carpeta }))); }
+    catch (err) { aviso(mensajeError(err), true); }
+    TB.lanzar("escenas");
+  }
+  function menuCarpetaPag(cp, x, y) {
+    menu(x, y, [
+      { texto: "Añadir subcarpeta", accion: () => nuevaCarpetaPag(cp) },
+      { texto: "Crear una página aquí", accion: async () => { plegadasPag.delete(cp); recordarPlegadas(); const e = await TB.crearEscena({ carpeta: cp }); if (e) pintarPaginas(); } },
+      "-",
+      { texto: "Renombrar carpeta", accion: async () => {
+        const n = await pedir("Renombrar carpeta", hojaPag(cp), { etiqueta: "Nombre de la carpeta" });
+        if (n && n.trim()) cambiarCarpetaPag(cp, (padrePag(cp) ? padrePag(cp) + "/" : "") + n.trim().replace(/\//g, "-").slice(0, 60));
+      } },
+      { texto: "Sacar de la carpeta de arriba", apagado: !padrePag(cp), accion: () => cambiarCarpetaPag(cp, (padrePag(padrePag(cp)) ? padrePag(padrePag(cp)) + "/" : "") + hojaPag(cp)) },
+      // Las páginas no se borran: suben un nivel
+      { texto: "Eliminar carpeta", accion: () => cambiarCarpetaPag(cp, padrePag(cp), true) }
+    ]);
+  }
   function pintarPaginas() {
     const p = document.getElementById("tbPaginas");
     if (p.hidden) return;
@@ -1483,12 +1536,7 @@
       { texto: "Página vacía", accion: async () => { const e = await TB.crearEscena(); if (e) { await TB.verEscena(e.id); pintarPaginas(); } } },
       { texto: "Duplicar la página actual", accion: () => TB.duplicarEscena(TB.escenaId) }
     ]));
-    barra.querySelector("[data-carpeta]").addEventListener("click", async () => {
-      const n = await pedir("Nueva carpeta", "", { etiqueta: "Nombre de la carpeta" });
-      if (!n) return;
-      const e = await TB.crearEscena({ carpeta: n.trim().slice(0, 60) });
-      if (e) pintarPaginas();
-    });
+    barra.querySelector("[data-carpeta]").addEventListener("click", () => nuevaCarpetaPag(""));
     const rejilla = el(`<div class="tb-paginas-rejilla"></div>`);
     p.append(cab, barra, rejilla);
     /* Arrastrar una página la cambia de sitio (y de carpeta, si se suelta en otra). Se guarda el orden de todas. */
@@ -1500,6 +1548,9 @@
       if (!movida) return;
       let i = antesDe ? ordenadas.findIndex(x => x.id === antesDe) : -1;
       if (i < 0) { const ult = ordenadas.map(x => (x.carpeta || "") === carpeta).lastIndexOf(true); i = ult < 0 ? ordenadas.length : ult + 1; }
+      // La carpeta que se queda sin páginas no desaparece
+      const antes = movida.carpeta || "";
+      if (antes && antes !== carpeta && !ordenadas.some(x => (x.carpeta || "") === antes) && !vaciasPag().includes(antes)) guardarCarpetasPag(vaciasPag().concat([antes]));
       ordenadas.splice(i, 0, Object.assign({}, movida, { carpeta }));
       const cambios = [];
       ordenadas.forEach((x, n) => {
@@ -1517,23 +1568,47 @@
       rejilla.innerHTML = "";
       const f = filtroPaginas.trim().toLowerCase();
       const lista = [...TB.escenas.values()].filter(e => !e.archivada && (!f || e.nombre.toLowerCase().includes(f))).sort((a, b) => (a.orden || 0) - (b.orden || 0) || String(a.creada).localeCompare(String(b.creada)));
-      const carpetas = [...new Set(lista.map(e => e.carpeta || ""))].sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)));
-      carpetas.forEach(c => {
-        const titulo = el(`<div class="tb-paginas-carpeta">${c ? "📁 " + esc(c) : "Todas las páginas"}</div>`);
-        rejilla.appendChild(titulo);
+      const todas = carpetasPag();
+      const hijas = padre => todas.filter(x => padrePag(x) === padre).sort((a, b) => hojaPag(a).localeCompare(hojaPag(b), "es", { numeric: true }));
+      const pintarCarpeta = (c, destino) => {
+        const aqui = lista.filter(e => (e.carpeta || "") === c);
+        const total = lista.filter(e => !c || (e.carpeta || "") === c || (e.carpeta || "").startsWith(c + "/")).length;
+        if (f && c && !total) return;      // al buscar, solo las carpetas donde hay algo
+        const abierta = !c || !!f || !plegadasPag.has(c);
+        const titulo = el(c
+          ? `<div class="tb-paginas-carpeta plegable" draggable="true"><i>${abierta ? "−" : "+"}</i><span>📁 ${esc(hojaPag(c))}</span><small>${total}</small><button type="button" data-sub title="Añadir una carpeta dentro de esta">＋ Subcarpeta</button><button type="button" data-mas title="Más opciones">⋯</button></div>`
+          : `<div class="tb-paginas-carpeta">Todas las páginas</div>`);
+        destino.appendChild(titulo);
         const tarjetas = el(`<div class="tb-paginas-tarjetas"></div>`);
-        // Soltar en el título o en el hueco de una carpeta la deja al final de esa carpeta
+        if (c) {
+          titulo.addEventListener("click", ev => {
+            if (ev.target.closest("[data-sub]")) { nuevaCarpetaPag(c); return; }
+            if (ev.target.closest("[data-mas]")) { menuCarpetaPag(c, ev.clientX, ev.clientY); return; }
+            if (plegadasPag.has(c)) plegadasPag.delete(c); else plegadasPag.add(c);
+            recordarPlegadas(); pintarRejilla();
+          });
+          titulo.addEventListener("contextmenu", ev => { ev.preventDefault(); menuCarpetaPag(c, ev.clientX, ev.clientY); });
+          titulo.addEventListener("dragstart", ev => { ev.dataTransfer.setData("text/tablero-carpeta-pag", c); ev.dataTransfer.effectAllowed = "move"; });
+        }
+        // Soltar en el título o en el hueco: una página va al final de la carpeta; una carpeta se mete dentro
+        const esCarpeta = ev => [...ev.dataTransfer.types].includes("text/tablero-carpeta-pag");
         [titulo, tarjetas].forEach(z => {
-          z.addEventListener("dragover", ev => { if (esPagina(ev) && (z === titulo || ev.target === tarjetas)) { ev.preventDefault(); z.classList.add("soltando-pag"); } });
+          const vale = ev => (z === titulo ? esPagina(ev) || esCarpeta(ev) : esPagina(ev) && (ev.target === tarjetas || ev.target.classList.contains("tb-paginas-hueco")));
+          z.addEventListener("dragover", ev => { if (vale(ev)) { ev.preventDefault(); z.classList.add("soltando-pag"); } });
           z.addEventListener("dragleave", () => z.classList.remove("soltando-pag"));
           z.addEventListener("drop", ev => {
             z.classList.remove("soltando-pag");
-            const id = ev.dataTransfer.getData(PAG);
-            if (!id || (z !== titulo && ev.target !== tarjetas)) return;
-            ev.preventDefault(); moverPagina(id, c, null);
+            if (!vale(ev)) return;
+            const id = ev.dataTransfer.getData(PAG), carpeta = ev.dataTransfer.getData("text/tablero-carpeta-pag");
+            ev.preventDefault();
+            if (id) { plegadasPag.delete(c); recordarPlegadas(); moverPagina(id, c, null); }
+            else if (carpeta && carpeta !== c) { plegadasPag.delete(c); cambiarCarpetaPag(carpeta, (c ? c + "/" : "") + hojaPag(carpeta)); }
           });
         });
-        lista.filter(e => (e.carpeta || "") === c).forEach(e => {
+        if (!abierta) return;
+        const dentro = c ? el(`<div class="tb-paginas-hijos"></div>`) : destino;
+        if (c) destino.appendChild(dentro);
+        aqui.forEach(e => {
           const m = miniaturaDe(e);
           const t = el(`<div class="tb-pag${e.id === TB.escenaId ? " viendo" : ""}" draggable="true" title="Ver esta página (tú). Arrástrala para cambiarla de sitio o de carpeta. Arrastra el marcalibros aquí para llevar a los jugadores.">
             ${marcas(e.id)}
@@ -1583,8 +1658,11 @@
           });
           tarjetas.appendChild(t);
         });
-        rejilla.appendChild(tarjetas);
-      });
+        if (!total && c && !hijas(c).length) tarjetas.appendChild(el(`<p class="tb-paginas-hueco">Arrastra páginas aquí.</p>`));
+        if (tarjetas.childElementCount) dentro.appendChild(tarjetas);
+        hijas(c).forEach(x => pintarCarpeta(x, dentro));
+      };
+      pintarCarpeta("", rejilla);
       const archivadas = [...TB.escenas.values()].filter(e => e.archivada);
       if (archivadas.length) {
         rejilla.appendChild(el(`<div class="tb-paginas-carpeta">🗄 Archivadas</div>`));
@@ -1606,7 +1684,7 @@
     if (!e) return;
     const c = Object.assign({ tam: 70, visible: true, ajustar: true, color: "#c0c0c0", opacidad: 0.5, pies: 5, unidad: "pies", diagonal: "5e", preciso: true, dx: 0, dy: 0 }, e.cuadricula);
     const opc = Object.assign({ colorTablero: "#3d4048", audio: null }, e.opciones);
-    const carpetas = [...new Set([...TB.escenas.values()].map(x => x.carpeta).filter(Boolean))];
+    const carpetas = carpetasPag().sort();
     const pistas = (window.MUSICA || []).map(s => ({ src: s, nombre: decodeURIComponent(s.split("/").pop()).replace(/\.[^.]+$/, "") }));
     const mini = campoImagen(e.miniatura, f => TB.red.subirImagen(f), { texto: "Miniatura: suelta una imagen o haz clic (si no, se hace sola)" });
     if (ventanas.has("pagina-" + id)) ventanas.get("pagina-" + id).cerrar();
@@ -1819,6 +1897,8 @@
       pintarPaginas();
     });
     TB.on("escenas", pintarPaginas);
+    let carpetasVistas = "";
+    TB.on("estado", () => { const k = JSON.stringify((TB.estado || {}).carpetas_paginas || []); if (k !== carpetasVistas) { carpetasVistas = k; pintarPaginas(); } });
     TB.on("antesDeEscena", fotografiarPagina);
     TB.on("escena", () => { pintarPaginas(); if (flotanteAbierto === "niebla") { flotanteAbierto = null; abrirFlotante("niebla", document.querySelector('[data-b="niebla"]')); } });
     TB.on("presencia", pintarPaginas);
