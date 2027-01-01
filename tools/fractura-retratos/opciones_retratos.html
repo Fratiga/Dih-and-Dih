@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Opciones de retrato</title>
+<style>
+ body{background:#14110f;color:#e8dcc0;font:14px Georgia,serif;margin:6px}
+ h2{font-size:12px;margin:3px 0 2px;color:#e3bb4e;letter-spacing:.08em;text-transform:uppercase}
+ .fila{display:flex;gap:6px;align-items:flex-end}
+ .fila canvas{display:block;width:124px;height:auto}
+ .n{font-size:12px;color:#a99;margin:0 0 4px}
+</style></head><body>
+<div id="raiz"></div>
+<script src="../../js/fractura-datos.js"></script>
+<script src="../../js/fractura-retratos.js"></script>
+<script>
+const R = window.FracturaRetratos;
+const TROPAS = [["caballeros-del-reino","lider"],["academia-arcana-de-dolbred","lider"],["academia-arcana-de-dolbred","paladin"],["academia-arcana-de-dolbred","golem"],["trono-de-ceniza","lider"],["compania-dorada","lider"],["balutia","guerrero"]].slice(0,6);
+const NOMBRES = {actual:"A · Actual", limpio:"B · Limpio", contraste:"C · Luz suave", foco:"D · Foco de color", vivo:"E · Vivo"};
+const raiz = document.getElementById("raiz");
+const pintar = () => {
+  raiz.innerHTML = "";
+  Object.keys(NOMBRES).forEach(est => {
+    const h = document.createElement("h2"); h.textContent = NOMBRES[est]; raiz.appendChild(h);
+    const f = document.createElement("div"); f.className = "fila"; raiz.appendChild(f);
+    TROPAS.forEach(([fac, cl], i) => {
+      const cv = document.createElement("canvas"); f.appendChild(cv);
+      const s = R.generico(cl, `op${i}`, "m");
+      R.dibujar(cv, s, { faccion: fac, w: 118, estilo: est });
+    });
+  });
+};
+pintar(); setTimeout(pintar, 1500);
+</script></body></html>

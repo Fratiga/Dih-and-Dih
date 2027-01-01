@@ -1209,7 +1209,20 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
   const RANGO_COL = ["#5b4660", "#8f8498", "#c4c9d2", "#e0b24c", "#f0cf6a"];
   const OJO_ORIGEN = { eco: "#8fe8ff", criatura: "#a6e36a" };
 
+  // Estilos de presentación del retrato (luz, velo, halos de ojos, nitidez). El elegido es ESTILO_DEFECTO; las otras
+  // opciones se pueden ver con o.estilo o window.FRACTURA_ESTILO_RETRATO (tools/fractura-retratos/opciones_retratos.html)
+  const ESTILOS = {
+    actual:    { luz: "actual", velo: 0.82, grano: true,  niebla: true,  halo: 3.6, nitido: false },
+    limpio:    { luz: "no",     velo: 0.3,  grano: false, niebla: false, halo: 1.8, nitido: true },
+    contraste: { luz: "suave",  velo: 0.45, grano: false, niebla: false, halo: 2.2, nitido: true },
+    foco:      { luz: "borde",  velo: 0.6,  grano: false, niebla: false, halo: 2.2, nitido: true, foco: true },
+    vivo:      { luz: "no",     velo: 0.38, grano: false, niebla: false, halo: 2,   nitido: true, filtro: "contrast(1.12) saturate(1.18) brightness(1.06)" }
+  };
+  const ESTILO_DEFECTO = "vivo";
+  const estiloDe = o => ESTILOS[o.estilo || window.FRACTURA_ESTILO_RETRATO || ESTILO_DEFECTO] || ESTILOS.actual;
+
   function construir(canvas, s, o) {
+    const EST = estiloDe(o);
     const wpx = o.w || +canvas.dataset.w || 170;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const bw = Math.round(wpx * dpr), bh = Math.round(bw * H / W), esc = bw / W;
@@ -1234,11 +1247,19 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
     if (cl === "esqueleto" && !vis) S.ban = "#4a3a30";
     // Retrato dibujado a mano: el que se pasa (o.sprite) o el del registro de su ejército (assets/fractura/retratos).
     // Sus ojos son los píxeles del color de ojos de esa tropa.
-    const sprite = o.sprite || (o.sinMano ? null : o.criatura ? spriteMano("criaturas", o.criatura, o.alListo, OJO_CRIATURA[o.criatura] || S.ojoCol) : o.heroe ? spriteMano("heroes", o.heroe, o.alListo, OJO_PNG["heroes/" + o.heroe] || S.ojoCol) : (k => spriteMano(facId, k, o.alListo, OJO_PNG[facId + "/" + k] || S.ojoCol))(claveMano(facId, s)));
+    const sprite = o.sprite || (o.sinMano ? null : o.criatura ? spriteMano("criaturas", o.criatura, o.alListo, OJO_CRIATURA[o.criatura] || S.ojoCol, EST.luz) : o.heroe ? spriteMano("heroes", o.heroe, o.alListo, OJO_PNG["heroes/" + o.heroe] || S.ojoCol, EST.luz) : (k => spriteMano(facId, k, o.alListo, OJO_PNG[facId + "/" + k] || S.ojoCol, EST.luz))(claveMano(facId, s)));
     if (vis && vis.acero) S.acero = vis.acero;
-    escena(cb, S);
+    // Fondo y marco de su ejército (assets/fractura/marcos, tools/fractura-marcos); mientras cargan, la escena de siempre
+    const MK = marcosDe(o.criatura ? "criaturas" : facId, o.alListo);
+    if (MK) { cb.imageSmoothingEnabled = false; cb.drawImage(MK.fondo, 0, 0, W, H); } else escena(cb, S);
+    if (EST.foco) {                                    // un foco del color del ejército detrás de la cabeza
+      const g = cb.createRadialGradient(150, 150, 10, 150, 165, 170); g.addColorStop(0, mix(fac.color, "#ffffff", 0.25) + "88"); g.addColorStop(0.55, fac.color + "33"); g.addColorStop(1, "#00000000");
+      cb.fillStyle = g; cb.fillRect(0, 0, W, H);
+    }
     // Un retrato dibujado a mano sustituye a la figura pintada por código
-    if (sprite) S.ojos = sprite.ojos.map(e => Object.assign({}, e, { col: S.ojoOrigen || e.col || S.ojoCol }));
+    // el color de los ojos es el de esta tropa (el sprite se pudo preparar antes, al precargar, sin saberlo)
+    const ojoTropa = o.criatura ? OJO_CRIATURA[o.criatura] || S.ojoCol : o.heroe ? OJO_PNG["heroes/" + o.heroe] || S.ojoCol : OJO_PNG[facId + "/" + claveMano(facId, s)] || S.ojoCol;
+    if (sprite) S.ojos = sprite.ojos.map(e => Object.assign({}, e, { col: S.ojoOrigen || ojoTropa }));
     else {
     const DELANTE = { pica: 1, caballo: 1, hueso: 1, lobo: 1, escarabajo: 1, rueda: 1, botiquin: 1, vendas: 1, llave: 1 };
     if (vis && vis.tras && !DELANTE[vis.tras]) TRAS[vis.tras](cf, S, vis);
@@ -1261,8 +1282,8 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       cf.lineCap = "round"; cf.strokeStyle = "rgba(0,0,0,.55)"; cf.lineWidth = 1.8; cf.beginPath(); cf.moveTo(x, y); cf.lineTo(x + 14, y + 18); cf.stroke();
       cf.strokeStyle = "rgba(255,240,210,.35)"; cf.lineWidth = 0.8; cf.beginPath(); cf.moveTo(x + 1.5, y); cf.lineTo(x + 15.5, y + 18); cf.stroke();
     }
-    // herido: un trapo blanco cruzado sobre el pecho con la sangre calada
-    if (o.herido) {
+    // herido: lo pintan los adornos (venda en el pecho y en la frente, en píxeles); el trapo de antes solo sin adornos
+    if (o.herido && o.sinAdornos) {
       relleno(cf, "M58 262 L108 250 L150 300 L128 322 Z", "#d9d2bf", "#2a241a", 1.4);
       cf.strokeStyle = "rgba(0,0,0,.25)"; cf.lineWidth = 1; cf.beginPath(); cf.moveTo(70, 266); cf.lineTo(132, 314); cf.moveTo(84, 258); cf.lineTo(142, 306); cf.stroke();
       cf.fillStyle = "#7a1212"; cf.beginPath(); cf.ellipse(112, 292, 9, 12, 0.6, 0, 7); cf.fill();
@@ -1274,17 +1295,24 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       cf.strokeStyle = S.oro; cf.lineWidth = 1.4; cf.beginPath(); cf.moveTo(22, 306); cf.lineTo(76, 280); cf.stroke();
     }
     // velo final: viñeta, grano, marco con el color del rango, galones y cinta de capitán
-    const vg = co.createRadialGradient(150, 170, 90, 150, 190, 270); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.82)");
+    const vg = co.createRadialGradient(150, 170, 90, 150, 190, 270); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, `rgba(0,0,0,${EST.velo})`);
     co.fillStyle = vg; co.fillRect(0, 0, W, H);
-    co.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 1100; i++) co.fillRect(r() * W, r() * H, 1, 1);
-    const colMarco = rango >= 3 ? RANGO_COL[rango] : fac.color;
-    co.strokeStyle = colMarco; co.globalAlpha = rango >= 3 ? 0.85 : 0.42; co.lineWidth = rango >= 3 ? 2.6 : 1.5; co.strokeRect(5, 5, W - 10, H - 10);
-    co.globalAlpha = rango >= 4 ? 0.7 : 0.18; co.lineWidth = 1; co.strokeRect(11, 11, W - 22, H - 22); co.globalAlpha = 1;
-    if (rango >= 4) [[11, 11], [W - 11, 11], [11, H - 11], [W - 11, H - 11]].forEach(p => { co.fillStyle = RANGO_COL[4]; co.beginPath(); co.arc(p[0], p[1], 5, 0, 7); co.fill(); });
+    if (EST.grano) { co.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < 1100; i++) co.fillRect(r() * W, r() * H, 1, 1); }
+    if (MK) {
+      co.imageSmoothingEnabled = false; co.drawImage(MK.marco, 0, 0, W, H);
+      // el rango alto, un filete de su color por dentro del marco (los galones siguen abajo)
+      if (rango >= 3) { co.strokeStyle = RANGO_COL[rango]; co.globalAlpha = rango >= 4 ? 0.8 : 0.55; co.lineWidth = 2; co.strokeRect(22, 22, W - 44, H - 44); co.globalAlpha = 1; }
+    } else {
+      const colMarco = rango >= 3 ? RANGO_COL[rango] : fac.color;
+      co.strokeStyle = colMarco; co.globalAlpha = rango >= 3 ? 0.85 : 0.42; co.lineWidth = rango >= 3 ? 2.6 : 1.5; co.strokeRect(5, 5, W - 10, H - 10);
+      co.globalAlpha = rango >= 4 ? 0.7 : 0.18; co.lineWidth = 1; co.strokeRect(11, 11, W - 22, H - 22); co.globalAlpha = 1;
+      if (rango >= 4) [[11, 11], [W - 11, 11], [11, H - 11], [W - 11, H - 11]].forEach(p => { co.fillStyle = RANGO_COL[4]; co.beginPath(); co.arc(p[0], p[1], 5, 0, 7); co.fill(); });
+    }
     if (o.heroe || s.clase === "lider") {
-      // Héroes y líderes: marco dorado doble y su insignia arriba (una estrella o una corona)
-      co.strokeStyle = "#e3bb4e"; co.globalAlpha = 0.9; co.lineWidth = 3; co.strokeRect(5, 5, W - 10, H - 10);
-      co.globalAlpha = 0.5; co.lineWidth = 1; co.strokeRect(12, 12, W - 24, H - 24); co.globalAlpha = 1;
+      // Héroes y líderes: un filete dorado (por dentro del marco de su ejército, que se sigue viendo) y su insignia arriba
+      co.strokeStyle = "#e3bb4e";
+      if (MK) { co.globalAlpha = 0.85; co.lineWidth = 2.5; co.strokeRect(21, 21, W - 42, H - 42); co.globalAlpha = 1; }
+      else { co.globalAlpha = 0.9; co.lineWidth = 3; co.strokeRect(5, 5, W - 10, H - 10); co.globalAlpha = 0.5; co.lineWidth = 1; co.strokeRect(12, 12, W - 24, H - 24); co.globalAlpha = 1; }
       co.fillStyle = "#0b0910"; co.beginPath(); co.arc(W / 2, 14, 15, 0, 7); co.fill();
       co.fillStyle = "#f0cf6a"; co.beginPath();
       if (o.heroe) for (let i = 0; i < 10; i++) { const rr = i % 2 ? 4.6 : 11, a = -Math.PI / 2 + (i * Math.PI) / 5; co.lineTo(W / 2 + Math.cos(a) * rr, 15 + Math.sin(a) * rr); }
@@ -1298,6 +1326,10 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       co.strokeStyle = S.oro; co.lineWidth = 1.5; co.strokeRect(241, 4, 38, 62);
       co.fillStyle = "#f4ecd8"; co.font = "bold 24px Cinzel, Georgia, serif"; co.textAlign = "center"; co.textBaseline = "middle"; co.fillText(["", "I", "II", "III"][s.compania] || "C", 260, 34);
     }
+    const AD = o.sinAdornos ? null : adornos(s, o, S, sprite, fac);
+    const [kd, cdd] = mk(), [kz, czz] = mk(), [kh, chh] = mk();
+    canvas.__anclas = AD ? AD.anclas : null;
+    if (AD) { AD.capas.detras.forEach(f => f(cdd)); AD.capas.delante.forEach(f => f(czz)); AD.capas.cabeza.forEach(f => f(chh)); }
     const embers = Array.from({ length: 12 }, () => ({ x: r() * W, y: r() * H, v: 6 + r() * 12, f: r() * 6 }));
     const c = canvas.getContext("2d");
     return function cuadro(t) {
@@ -1306,30 +1338,274 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       const resp = anim ? Math.sin(t * 1.5 + S.fase) * 1.8 * esc : 0;
       if (o.soloFigura) canvas.__ojos = S.ojos.map(e => ({ x: e.x, y: e.y, rx: e.rx, ry: e.ry, col: e.col }));
       else c.drawImage(kb, 0, 0);
+      if (AD) c.drawImage(kd, 0, 0);                    // lo que va detrás de la figura (capa, estandarte, arma, escudo)
       let alzaOjos = 0;
       if (sprite) {
         // Respira deformando el dibujo: la cabeza sube y el pecho se estira; se elige el fotograma por la fase
         const sp = sprite, fase = anim ? (Math.sin(t * 1.5 + S.fase) + 1) / 2 : 0, k = Math.round(fase * (sp.cuadros.length - 1));
+        c.imageSmoothingEnabled = !EST.nitido; if (EST.filtro) c.filter = EST.filtro;
+        if (AD && AD.palido) c.filter = (EST.filtro ? EST.filtro + " " : "") + "saturate(.7) brightness(.9)";   // el herido, más pálido
         c.drawImage(sp.cuadros[k], 0, 0, bw, bh);
+        c.filter = "none"; c.imageSmoothingEnabled = true;
         alzaOjos = -sp.alza * (k / (sp.cuadros.length - 1)) * esc;
         c.drawImage(kf, 0, 0);
       } else c.drawImage(kf, 0, resp);
+      if (AD) { c.drawImage(kz, 0, 0); c.drawImage(kh, 0, sprite ? alzaOjos : resp); }   // delante y en la cabeza (sube con la respiración)
       c.setTransform(esc, 0, 0, esc, 0, 0);
       if (o.soloFigura) return;
-      if (anim) {
+      if (anim && EST.niebla) {
         c.fillStyle = "rgba(150,160,170,.07)";
         for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(((t * (8 + i * 5) + i * 120) % (W + 240)) - 120, 330 + i * 18, 120, 22, 0, 0, 7); c.fill(); }
       }
       S.ojos.forEach((e, i) => {
         const f = anim ? 0.78 + 0.22 * Math.sin(t * 3.1 + i * 1.7 + S.fase) : 1, y = e.y + (sprite ? alzaOjos : resp) / esc;
-        const g = c.createRadialGradient(e.x, y, 0, e.x, y, e.rx * 3.6); g.addColorStop(0, e.col + "aa"); g.addColorStop(1, e.col + "00");
-        c.globalAlpha = f; c.fillStyle = g; c.beginPath(); c.arc(e.x, y, e.rx * 3.6, 0, 7); c.fill(); c.globalAlpha = 1;
+        const hr = e.rx * EST.halo, g = c.createRadialGradient(e.x, y, 0, e.x, y, hr); g.addColorStop(0, e.col + "aa"); g.addColorStop(1, e.col + "00");
+        c.globalAlpha = f; c.fillStyle = g; c.beginPath(); c.arc(e.x, y, hr, 0, 7); c.fill(); c.globalAlpha = 1;
         c.fillStyle = e.col; c.beginPath(); c.ellipse(e.x, y, e.rx * 0.62, e.ry * 0.8, 0, 0, 7); c.fill();
         c.fillStyle = "#fff"; c.globalAlpha = f * 0.8; c.beginPath(); c.ellipse(e.x, y, e.rx * 0.28, e.ry * 0.36, 0, 0, 7); c.fill(); c.globalAlpha = 1;
       });
       if (anim) embers.forEach(e => { const y = (e.y - t * e.v) % H, yy = y < 0 ? y + H : y, a = 0.15 + 0.35 * Math.abs(Math.sin(t + e.f)); c.fillStyle = `rgba(255,170,70,${a})`; c.fillRect(e.x + Math.sin(t * 0.8 + e.f) * 6, yy, 1.6, 1.6); });
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ko, 0, 0);
     };
+  }
+
+  /* --- Adornos del soldado sobre su retrato: lo que lo distingue de otro de su misma tropa. Se pintan en píxeles del
+         tamaño de los del dibujo (5 unidades), en tres capas: detrás de la figura (asoma por la silueta: la capa del
+         rango, el estandarte, el arma de reliquia, el escudo a la espalda), delante recortado a la silueta (medalla,
+         banda de capitán, insignia de la especialidad, amuleto, trofeo del título, coraza, vendas) y en la cabeza
+         (venda, cimera del yelmo), que sube y baja con la respiración. --- */
+  const P5 = 5;
+  const RELIQUIA_VIS = {
+    espada_osses: { t: "espada", hoja: "#c9ccd2", filo: "#f2f4f6", puno: "#d9cfb4", cruz: "#6e6a62" },
+    lanza_tres_puertas: { t: "lanza", asta: "#7a5a36", hoja: "#d8dce2", cinta: "#a8323a" },
+    martillo_alba: { t: "martillo", asta: "#6b4a2c", cabeza: "#e0b24c", luz: "#fff1b8" },
+    arco_vigia: { t: "arco", madera: "#8a6238", cuerda: "#e8e0cc" },
+    daga_sin_nombre: { t: "daga", hoja: "#3a3644", filo: "#9a94b0", puno: "#20141a" },
+    baston_dolbred: { t: "baston", asta: "#5a3e5e", cristal: "#7ad2ff", luz: "#dff6ff" },
+    escudo_ultimo_guardia: { t: "escudo", campo: "#4a5a7a", borde: "#c4c9d2", umbo: "#e3bb4e" },
+    coraza_quebrada: { t: "coraza", placa: "#9aa0aa", sombra: "#5c606a", grieta: "#1a1a20" },
+    manto_cazador_gris: { t: "manto", tela: "#5f6a5c", sombra: "#3e463c" },
+    yelmo_gylas: { t: "yelmo", metal: "#c9b27a", pluma: "#a8323a" },
+    anillo_nernib: { t: "anillo", oro: "#e3bb4e", gema: "#7ae0a0" },
+    cristal_mana: { t: "cristal", gema: "#5ab8ff", luz: "#dff6ff" },
+    brujula_cartografos: { t: "brujula", laton: "#c79a3e", esfera: "#efe6cc", aguja: "#b02a2a" },
+    talisman_alba: { t: "talisman", oro: "#f0cf6a", centro: "#fff6d0" },
+    colmillo_dragon: { t: "colmillo", hueso: "#f1ead6", sombra: "#b8ae94" },
+    estandarte_brurland: { t: "pendon", tela: "#7a1f2b", dibujo: "#e3bb4e" },
+    pendon_cenizas: { t: "pendon", tela: "#3a3640", dibujo: "#b8b0a8" },
+    bandera_sexto_sol: { t: "pendon", tela: "#2a4a8a", dibujo: "#f0cf6a" },
+    estandarte_dorado: { t: "pendon", tela: "#d6a63a", dibujo: "#7a4a12" }
+  };
+  // insignias de especialidad: 5×5 (#: color, o: luz), sobre un parche oscuro
+  const INSIGNIA = {
+    guardia: [".###.", "#ooo#", "#ooo#", ".#o#.", "..#.."], duelista: ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
+    explorador: ["..#..", ".#o#.", "#o.o#", ".#o#.", "..#.."], tirador: [".###.", "#...#", "#.o.#", "#...#", ".###."],
+    rompelineas: ["###..", "####.", "#####", "#####", ".###."], ingeniero: ["##...", "##...", ".##..", "..##.", "...##"],
+    defensorMuro: ["#.#.#", "#####", "#o#o#", "#####", "#####"], asaltante: ["#...#", "#####", "#...#", "#####", "#...#"],
+    rastreador: [".#.#.", "#.#.#", ".....", ".###.", "#####"]
+  };
+  /* Ajustes a mano de las anclas de los adornos, por dibujo («ejército/tropa»), en casillas del dibujo de 60 × 76:
+     hombros (fila de los hombros), cuello y pecho (columnas), punta (columna del hombro de delante),
+     tapa (columna desde la que una montura o un brazo tapa el pecho: ahí no se pinta nada de delante) y sin (adornos que no van) */
+  const MONTURA_DELANTE = ["colgante", "medalla", "coraza"];          // con la cabeza de la montura delante del pecho
+  const AJUSTE_ADORNOS = {
+    "caballeros-del-reino/jinete": { tapa: 18, sin: MONTURA_DELANTE }, "caballeros-del-reino/jinete_alado": { tapa: 38 },
+    "trono-de-ceniza/jinete": { tapa: 19, sin: MONTURA_DELANTE }, "trono-de-ceniza/jinete_alado": { tapa: 31, sin: MONTURA_DELANTE },
+    "mravec/catafracto": { tapa: 30, sin: MONTURA_DELANTE }, "mravec/jinete_alado": { tapa: 40 },
+    "mravec/quimera": { sin: ["colgante", "coraza", "medalla"] }, "trono-de-ceniza/picaro": { pechoY: 54 },
+    "santos-de-asmodeo/catafracto": { tapa: 22, sin: MONTURA_DELANTE }, "santos-de-asmodeo/jinete_alado": { tapa: 22, sin: MONTURA_DELANTE },
+    "hijos-del-acero/jinete": { tapa: 22, sin: MONTURA_DELANTE }, "hijos-del-acero/hostigador": { tapa: 18, sin: MONTURA_DELANTE },
+    "compania-dorada/jinete": { tapa: 20, sin: MONTURA_DELANTE }, "compania-dorada/hostigador": { tapa: 31 }, "compania-dorada/catafracto": { tapa: 22, sin: MONTURA_DELANTE },
+    "academia-arcana-de-dolbred/jinete_alado": { tapa: 0 },              // el jinete va encima del león: el pecho es el del león
+    "okran/jinete": { tapa: 26, sin: MONTURA_DELANTE }, "okran/hostigador": { tapa: 36 },
+    "pelgiria/tortuga": { tapa: 0 }, "pelgiria/paladin": { tapa: 24, sin: MONTURA_DELANTE },
+    "balutia/jinete": { tapa: 25, sin: MONTURA_DELANTE }, "balutia/catafracto": { tapa: 30 }
+  };
+  function adornos(s, o, S, sprite, fac) {
+    const capas = { detras: [], delante: [], cabeza: [] };
+    const GW = W / P5, GH = H / P5;
+    const AJ = AJUSTE_ADORNOS[`${o.faccion}/${o.heroe || s.clase}`] || {}, sin = new Set(AJ.sin || []);
+    const ojos = S.ojos.length ? S.ojos : [{ x: 150, y: 150 }];
+    const ex = Math.round(ojos.reduce((a, e) => a + e.x, 0) / ojos.length / P5), ey = Math.round(ojos.reduce((a, e) => a + e.y, 0) / ojos.length / P5);
+    let hom = AJ.hombros !== undefined ? AJ.hombros : Math.round(((sprite && sprite.hombros) || 250) / P5); const tapa = AJ.tapa !== undefined ? AJ.tapa : GW;
+    // ¿hay figura en esta casilla del dibujo? (sin dibujo a mano: un busto aproximado)
+    const opaco = (gx, gy) => {
+      if (sprite && sprite.silueta) {
+        const k = sprite.sw / GW, x = Math.floor((gx + 0.5) * k), y = Math.floor((gy + 0.5) * k);
+        return x >= 0 && y >= 0 && x < sprite.sw && y < sprite.sh && sprite.silueta[y * sprite.sw + x] === 1;
+      }
+      return gy >= hom ? Math.abs(gx - ex) <= 13 + (gy - hom) * 0.6 : Math.abs(gx - ex) <= 8 && gy >= ey - 9;
+    };
+    // Los hombros no pueden estar a la altura de la cara: unas orejas, un ala de sombrero o los cuernos ensanchan esa fila.
+    // Se buscan por debajo de la boca
+    if (AJ.hombros === undefined && sprite && sprite.silueta && hom < ey + 7) {
+      const ancho = y => { let a = -1, z = -1; for (let x = 0; x < GW; x++) if (opaco(x, y)) { if (a < 0) a = x; z = x; } return a < 0 ? 0 : z - a; };
+      let h = null; for (let y = ey + 7; y < GH - 4 && h === null; y++) if (ancho(y) >= GW * 0.6) h = y;
+      hom = h === null ? ey + 9 : h;
+    }
+    // --- Las anclas, leídas en la silueta de este dibujo (cada tropa tiene el cuello, el pecho y los hombros en otro sitio)
+    const tramo = (gy, x0) => {                                                 // el tramo de figura de esa fila que pasa por x0
+      let x = x0; for (let d = 0; d <= 3 && !opaco(x, gy); d++) x = opaco(x0 - d, gy) ? x0 - d : opaco(x0 + d, gy) ? x0 + d : x;
+      if (!opaco(x, gy)) return null;
+      let a = x, b = x; while (a > 0 && opaco(a - 1, gy)) a--; while (b < GW - 1 && opaco(b + 1, gy)) b++;
+      return [a, b];
+    };
+    // el cuello: bajo la cara. Solo se corre al centro de su tramo si este es estrecho (un cuello de verdad, no la cabeza de una montura al lado)
+    const tN = tramo(hom - 2, ex), nx = AJ.cuello !== undefined ? AJ.cuello : tN && tN[1] - tN[0] < 11 ? Math.max(ex - 2, Math.min(ex + 2, Math.round((tN[0] + tN[1]) / 2))) : ex;
+    const tC0 = tramo(hom + 4, nx) || [nx - 12, nx + 12], tC = [Math.max(tC0[0], nx - 16), Math.min(tC0[1], nx + 16)];   // el pecho, sin la montura ni los brazos abiertos
+    const cx = AJ.pecho !== undefined ? AJ.pecho : Math.max(nx - 3, Math.min(nx + 3, Math.round((tC[0] + tC[1]) / 2)));   // el centro del pecho
+    const tH = tramo(hom + 3, nx) || tC, punta = AJ.punta !== undefined ? AJ.punta : Math.max(1, tH[0]);   // la punta del hombro de delante
+    // Dónde empieza el pecho: bajo los hombros y bajo la barbilla. La barbilla se calcula con la separación de los ojos,
+    // que dice lo grande que es la cabeza (un ogro o un escarabajo tienen la boca muy por debajo de los ojos)
+    const sepOjos = ojos.length > 1 ? (Math.max(...ojos.map(e => e.x)) - Math.min(...ojos.map(e => e.x))) / P5 : 4;
+    const pec = AJ.pechoY !== undefined ? AJ.pechoY : Math.min(GH - 14, Math.max(hom, ey + Math.max(5, Math.round(sepOjos * 1.5))));
+    const alto = gx => { for (let y = hom - 7; y <= hom + 8; y++) if (opaco(gx, y)) return y; return null; };           // lo alto del hombro en esa columna
+    const px = (c, gx, gy, col, recorta) => { if (recorta && (!opaco(gx, gy) || (gx >= tapa && gy > ey + 1))) return; c.fillStyle = col; c.fillRect(gx * P5, gy * P5, P5, P5); };
+    const rejilla = (c, x0, y0, filas, cols, recorta) => filas.forEach((f, j) => [...f].forEach((ch, i) => { if (cols[ch]) px(c, x0 + i, y0 + j, cols[ch], recorta); }));
+    const linea = (c, a, b, ancho, colF, recorta) => {                       // un trazo de casillas de a a b, de «ancho» casillas
+      const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 2 || 1;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+        for (let k = 0; k < ancho; k++) px(c, Math.round(x), Math.round(y) + k, colF(t, k), recorta);
+      }
+    };
+    const enFigura = (x, y, r) => { for (let d = 0; d <= r; d++) for (const dx of [0, -d, d]) if (opaco(x + dx, y)) return [x + dx, y]; return [x, y]; };
+    const rango = (() => { let r = 0; RANGOS.forEach((x, i) => { if ((s.victorias || 0) >= x.desde) r = i; }); return r; })();
+    const oro = "#e3bb4e", plata = "#c4c9d2", bronce = "#b07a44";
+    const eq = s.equipo || {};
+    // en el ejército se guarda el ejemplar (r…): su tipo está en def (o.reliquias son las del ejército o de la guerra)
+    const rel = slot => { const id = eq[slot], inst = id && o.reliquias && o.reliquias[id]; return (id && RELIQUIA_VIS[inst ? inst.def : id]) || null; };
+    const arm = rel("armadura");
+
+    // --- Detrás (asoma por la silueta): la capa del rango o del capitán, el estandarte, el arma de reliquia, el escudo
+    const manto = arm && arm.t === "manto" ? arm : null;
+    if ((rango >= 2 || s.capitan || manto) && !sin.has("capa")) capas.detras.push(c => {
+      const tela = manto ? manto.tela : s.capitan ? S.ban : mix(fac.color, "#1a1420", 0.45), som = manto ? manto.sombra : mix(tela, "#000000", 0.4);
+      const ribete = rango >= 3 ? oro : rango >= 2 ? mix(fac.color, "#ffffff", 0.15) : null;
+      const top = hom - 6;
+      for (let gy = top; gy < GH; gy++) {
+        const t = (gy - top) / (GH - top), ancho = 8 + t * 16 + (gy < hom ? 0 : 3);
+        for (let gx = Math.round(nx - ancho); gx <= Math.round(nx + ancho); gx++) {
+          const borde = gx <= Math.round(nx - ancho) || gx >= Math.round(nx + ancho) || gy === top;
+          px(c, gx, gy, borde && ribete ? ribete : ((gx + gy) % 7 === 0 ? som : (gx < nx ? tela : som)));
+        }
+      }
+    });
+    const est = rel("estandarte");
+    if (est && !sin.has("estandarte")) capas.detras.push(c => {                                           // el asta detrás del hombro lejano y la tela por encima
+      const x = Math.min(GW - 5, Math.max(tC[1] - 2, nx + 14)), y0 = Math.max(3, ey - 17);
+      linea(c, [x, GH], [x, y0], 1, () => "#5a3e26"); linea(c, [x + 1, GH], [x + 1, y0], 1, () => "#3a2616");
+      rejilla(c, x - 1, y0 - 2, [".o.", "ooo"], { o: oro });
+      for (let j = 0; j < 9; j++) for (let i = 2; i <= 12 - (j > 6 ? (j - 6) * 3 : 0); i++)
+        px(c, x - i, y0 + j, i === 2 || j === 0 ? mix(est.tela, "#000000", 0.35) : (j === 4 && i > 4 && i < 10) || (i === 7 && j > 1 && j < 7) ? est.dibujo : est.tela);
+    });
+    const arma = rel("arma");
+    if (arma && !sin.has("arma")) capas.detras.push(c => {                                          // cruzada a la espalda: asoma por encima del hombro lejano
+      const a = [nx - 14, Math.min(GH - 1, hom + 18)], b = [Math.min(GW - 3, Math.max(tC[1], nx + 14) + 3), Math.max(2, ey - 6)];
+      if (arma.t === "arco") { for (let i = 0; i <= 20; i++) { const t = i / 20, x = b[0] - 3 + Math.sin(t * Math.PI) * 5, y = b[1] - 2 + t * 26; px(c, Math.round(x), Math.round(y), arma.madera); } linea(c, [b[0] - 3, b[1] - 2], [b[0] - 3, b[1] + 24], 1, () => arma.cuerda); return; }
+      if (arma.t === "daga") { linea(c, [b[0] - 2, b[1] + 8], [b[0], b[1] + 2], 1, t => (t < 0.35 ? arma.puno : arma.hoja)); return; }
+      const asta = arma.asta || arma.puno;
+      linea(c, a, b, arma.t === "espada" ? 2 : 1, t => (arma.t === "espada" ? (t > 0.8 ? arma.puno : t < 0.03 ? arma.filo : arma.hoja) : asta));
+      if (arma.t === "espada") rejilla(c, b[0] - 3, b[1] + 4, ["#....", ".#...", "..#..", "...#.", "....#"].map(f => f), { "#": arma.cruz });
+      if (arma.t === "lanza") { rejilla(c, b[0] - 1, b[1] - 3, [".#", "##", "##", "#."], { "#": arma.hoja }); px(c, b[0] - 2, b[1] + 1, arma.cinta); }
+      if (arma.t === "martillo") rejilla(c, b[0] - 2, b[1] - 2, ["####", "#oo#", "####"], { "#": arma.cabeza, o: arma.luz });
+      if (arma.t === "baston") rejilla(c, b[0] - 1, b[1] - 3, [".o.", "ooo", ".#.", ".#."], { "#": arma.cristal, o: arma.luz });
+    });
+    if (arm && arm.t === "escudo" && !sin.has("escudo")) capas.detras.push(c => {                     // el escudo a la espalda, asoma por el lado de delante
+      const cx0 = punta + 3, cy0 = hom + 6, r = 10;
+      for (let gy = cy0 - r; gy <= cy0 + r; gy++) for (let gx = cx0 - r; gx <= cx0 + r; gx++) {
+        const d = Math.hypot(gx - cx0, gy - cy0); if (d > r) continue;
+        px(c, gx, gy, d > r - 1.3 ? arm.borde : d < 2 ? arm.umbo : arm.campo);
+      }
+    });
+
+    // --- Delante (recortado a la silueta y pegado a su contorno)
+    if (arm && arm.t === "coraza" && !sin.has("coraza")) capas.delante.push(c => {                    // el peto de la coraza, con la raja y los remaches
+      // tan ancha como el pecho de este dibujo, con las esquinas romas, la luz arriba a la izquierda y la sombra abajo
+      // un peto: ancho arriba, con el escote del cuello, que se estrecha hacia la cintura; arista en medio, luz a la izquierda
+      const a = Math.max(6, Math.min(11, Math.round((tC[1] - tC[0]) * 0.34))), y0 = pec, alto = 15, luz = mix(arm.placa, "#ffffff", 0.35);
+      for (let j = 0; j < alto; j++) {
+        const media = Math.round(a - Math.max(0, j - 4) * 0.32), escote = j < 3 ? 3 - j : 0;
+        for (let i = -media; i <= media; i++) {
+          if (Math.abs(i) < escote) continue;
+          const borde = j === alto - 1 || Math.abs(i) === media || (j === 0) || Math.abs(i) === escote && j < 3;
+          px(c, cx + i, y0 + j, borde ? arm.grieta : i === 0 ? luz : i < -media + 3 && j < alto - 4 ? luz : i > media - 3 || j > alto - 4 ? arm.sombra : arm.placa, true);
+        }
+      }
+      linea(c, [cx - 3, y0 + 5], [cx, y0 + 8], 1, () => arm.grieta, true); linea(c, [cx, y0 + 8], [cx - 2, y0 + 12], 1, () => arm.grieta, true);   // la raja
+      [[-a + 2, 2], [a - 2, 2]].forEach(([dx, dy]) => px(c, cx + dx, y0 + dy, "#e8ecf0", true));
+    });
+    if ((rango >= 2 || s.capitan) && nx - punta >= 6 && !sin.has("esclavina")) capas.delante.push(c => { // la esclavina: tela que sigue el hombro de delante, con flecos
+      const tela = s.capitan ? S.ban : mix(fac.color, "#1a1420", 0.4), som = mix(tela, "#000000", 0.35), luz = mix(tela, "#ffffff", 0.2);
+      const ribete = rango >= 4 ? oro : rango >= 3 ? plata : s.capitan ? oro : mix(fac.color, "#ffffff", 0.3), broche = rango >= 4 ? oro : rango >= 3 ? plata : bronce;
+      for (let gx = punta; gx <= nx - 5; gx++) {
+        const y0 = alto(gx); if (y0 === null || y0 < hom - 3) continue;           // por encima es ya la cabeza, la capucha o el yelmo
+        for (let k = 0; k < 5; k++) px(c, gx, y0 + k, k === 0 ? luz : gx - punta < 2 || k === 4 ? som : tela, true);
+        px(c, gx, y0 + 5, ribete, true); if ((gx - punta) % 2 === 0) px(c, gx, y0 + 6, ribete, true);
+        if (rango >= 4 && (gx - punta) % 3 === 1) px(c, gx, y0 + 2, oro, true);
+      }
+      let bx = nx - 5; while (bx > punta && (alto(bx) === null || alto(bx) < hom - 3)) bx--;
+      const by = alto(bx); if (by !== null && bx > punta) rejilla(c, bx - 1, by, [".b.", "bob", ".b."], { b: broche, o: "#fff6d0" }, true);
+    });
+    if (s.capitan && !sin.has("banda")) capas.delante.push(c => {                                    // la banda de capitán: del hombro de delante a la cadera contraria
+      const ban = S.ban, banO = mix(S.ban, "#000000", 0.35), banL = mix(S.ban, "#ffffff", 0.2);
+      let sx = nx - 4; while (sx > punta && (alto(sx) === null || alto(sx) < hom - 3)) sx--;
+      const y0 = alto(sx); if (y0 === null) return;
+      const fin = [Math.min(tC[1] - 1, cx + 11), Math.min(GH - 3, y0 + 18)];
+      linea(c, [sx, y0 + 1], fin, 4, (t, k) => (k === 0 ? banL : k === 3 ? banO : Math.round(t * 12) % 3 === 0 && k === 2 ? banO : ban), true);
+      rejilla(c, fin[0] - 1, fin[1] + 2, [".o.", "ooo", "o.o"], { o: oro }, true);              // la borla
+    });
+    if (rango >= 2 && !sin.has("medalla")) capas.delante.push(c => {                                   // la medalla del rango, en el pecho
+      const col = rango >= 4 ? oro : rango >= 3 ? plata : bronce, [x, y] = enFigura(cx + 4, pec + 3, 3);
+      rejilla(c, x - 1, y, ["r.r", "rr.", ".m.", "mmm", ".m."], { r: S.ban, m: col }, true);
+      if (rango >= 4) px(c, x, y + 3, "#fff6d0", true);
+    });
+    const ins = s.spec && INSIGNIA[s.spec];
+    if (ins && !sin.has("insignia")) capas.delante.push(c => {                                          // la insignia de su especialidad, en el brazo de delante
+      const gx = Math.round((punta + nx - 3) / 2) - 3, y0 = alto(gx + 3); if (y0 === null) return;
+      const y = y0 + ((rango >= 2 || s.capitan) && nx - punta >= 6 ? 8 : 2);
+      rejilla(c, gx - 1, y - 1, ["#######", "#fffff#", "#fffff#", "#fffff#", "#fffff#", "#fffff#", "#######"], { "#": oro, f: "#1a1420" }, true);
+      rejilla(c, gx, y, ins, { "#": "#f2ead6", o: S.col }, true);
+    });
+    const acc = rel("accesorio");
+    if ((acc || s.apodo) && !sin.has("colgante")) capas.delante.push(c => {                               // el colgante al cuello: el accesorio o el trofeo del título
+      const y = pec + 1, cordon = acc ? "#3a2a1e" : "#6a5a44";       // por debajo de la barbilla
+      linea(c, [nx - 3, y - 3], [nx, y + 1], 1, () => cordon, true); linea(c, [nx + 3, y - 3], [nx, y + 1], 1, () => cordon, true);
+      if (!acc) rejilla(c, nx - 2, y + 1, ["w.w.w", "w.w.w"], { w: "#efe6cc" }, true);          // dientes de los que lo ganó
+      else if (acc.t === "anillo") rejilla(c, nx - 1, y + 1, [".#.", "#g#", ".#."], { "#": acc.oro, g: acc.gema }, true);
+      else if (acc.t === "cristal") rejilla(c, nx - 1, y + 1, [".o.", "###", "###", ".#."], { "#": acc.gema, o: acc.luz }, true);
+      else if (acc.t === "brujula") rejilla(c, nx - 2, y + 1, [".###.", "#eae#", "#e#e#", ".###."], { "#": acc.laton, e: acc.esfera, a: acc.aguja }, true);
+      else if (acc.t === "talisman") rejilla(c, nx - 2, y + 1, ["#.#.#", ".###.", "##o##", ".###.", "#.#.#"], { "#": acc.oro, o: acc.centro }, true);
+      else if (acc.t === "colmillo") rejilla(c, nx, y + 1, ["#", "#", "s", "s"], { "#": acc.hueso, s: acc.sombra }, true);
+    });
+    // herido o convaleciente: la muleta detrás, el brazo vendado con la sangre calada y manchas de sangre en la ropa
+    if (o.herido && !sin.has("muleta")) capas.detras.push(c => {
+      const x = Math.max(2, punta + 1), y0 = (alto(punta + 2) || hom) - 1;
+      linea(c, [x, GH], [x, y0 + 2], 1, () => "#8a6a44"); linea(c, [x + 1, GH], [x + 1, y0 + 2], 1, () => "#5a4228");
+      rejilla(c, x - 2, y0, ["######", ".####."], { "#": "#6a5038" });             // la almohadilla bajo el brazo
+    });
+    if (o.herido && !sin.has("vendas")) capas.delante.push(c => {
+      for (let gx = punta; gx <= Math.min(nx - 5, punta + 7); gx++) {            // el vendaje del brazo, siguiendo el hombro
+        const y0 = alto(gx); if (y0 === null) continue;
+        for (let k = 3; k <= 5; k++) px(c, gx, y0 + k, (gx + k) % 3 === 0 ? "#c9c0aa" : "#e8e1cf", true);
+      }
+      const vx = punta + 3, vy = alto(vx); if (vy !== null) rejilla(c, vx, vy + 3, ["r.", "rr"], { r: "#8a1414" }, true);
+      [[cx + 3, pec + 6], [cx - 3, pec + 11], [cx + 6, pec + 13]].forEach(([x, y], k) => rejilla(c, x, y, k ? ["r."] : ["rr", ".r"], { r: k ? "#6a1010" : "#7a1212" }, true));
+    });
+
+    // --- En la cabeza (sube con la respiración): la venda solo a lo ancho de la cabeza, y la cimera del yelmo
+    if (o.herido && !sin.has("vendaCabeza")) capas.cabeza.push(c => {
+      const by = ey - 3, t = tramo(by, ex); if (!t || t[1] - t[0] > 15) return;   // solo sobre una cabeza (no el ala de un sombrero ni una capucha ancha)
+      const a = Math.max(t[0], ex - 8), b = Math.min(t[1], ex + 8);
+      for (let gx = a; gx <= b; gx++) { px(c, gx, by, "#e8e1cf"); px(c, gx, by + 1, "#c9c0aa"); }
+      px(c, Math.round((a + b) / 2) + 3, by, "#9a1a1a"); px(c, Math.round((a + b) / 2) + 4, by + 1, "#7a1212");
+      rejilla(c, a - 2, by, ["##.", ".##", "#.."], { "#": "#e8e1cf" });          // el nudo y sus cabos, por fuera
+    });
+    if (arm && arm.t === "yelmo" && !sin.has("cimera")) capas.cabeza.push(c => {
+      let ty = ey - 3; while (ty > 0 && opaco(ex, ty - 1)) ty--;                 // lo alto de la cabeza
+      rejilla(c, ex - 2, ty - 7, ["..pp.", ".ppp.", "pppp.", ".ppp.", "..pq.", "..q..", ".mmm."], { p: arm.pluma, q: mix(arm.pluma, "#000000", 0.35), m: arm.metal });   // la cimera con su pluma
+    });
+    return { capas, palido: !!o.herido, anclas: { ex, ey, hom, nx, cx, punta, tapa, pec, pecho: tC } };
   }
 
   /* --- Estático: se pinta una vez --- */
@@ -1378,7 +1654,8 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
     const cv = document.createElement("canvas"); dibujar(cv, soldadoDe(q), { faccion: q.faccion, heroe: q.heroe || null, w });
     const url = cv.toDataURL("image/png");
     // Si su retrato a mano aún está cargando, no se guarda esta versión: la próxima vez saldrá la buena
-    if (q.heroe || !esperaMano(D.faccionReal ? D.faccionReal(q.faccion) : q.faccion, "lider")) urls.set(k, url);
+    const fr = D.faccionReal ? D.faccionReal(q.faccion) : q.faccion;
+    if ((q.heroe || !esperaMano(fr, "lider")) && !esperaMarcos(fr)) urls.set(k, url);
     return url;
   }
 
@@ -1406,8 +1683,8 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
     pelgiria: ["guerrero", "cazador", "arcanista", "paladin", "picaro", "barrilero", "tortuga", "cirujano", "lider", "piquero"],
     nernib: ["guerrero", "cazador", "arcanista", "paladin", "picaro", "automata", "carro", "mecanico", "lider", "piquero", "jinete", "volador", "eco"],
     balutia: ["guerrero", "cazador", "arcanista", "paladin", "picaro", "condenado", "escorpion", "medicus", "lider", "piquero", "jinete", "catafracto", "eco"],
-    heroes: ["adam", "ceniciento", "zaphar", "ottavio", "ebonrabia"],       // los héroes, por su id: assets/fractura/retratos/heroes/<id>.png
-    criaturas: ["recaudador", "lobo", "oso", "arana", "sierpe"]   // las criaturas sin bando: assets/fractura/retratos/criaturas/<id>.png
+    heroes: ["adam", "ceniciento", "zaphar", "ottavio", "ebonrabia", "mano_de_oro", "engranaje", "brasa", "humores", "umbral", "vigilante", "genichiro", "dientesal", "reinhardt", "rykerd"],       // los héroes, por su id: assets/fractura/retratos/heroes/<id>.png
+    criaturas: ["recaudador", "lobo", "oso", "arana", "sierpe", "wyvern", "graug", "caragor", "errante", "aparecido", "guardian"]   // las criaturas sin bando (y las raras): assets/fractura/retratos/criaturas/<id>.png
   };
   /* Variantes del retrato a mano según el soldado: f = la versión de mujer (si el soldado es mujer); alt = variantes
      cosméticas que se reparten por soldado (siempre la misma para el mismo soldado) */
@@ -1424,23 +1701,46 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
     return ops[h % ops.length];
   }
   // el color exacto de los ojos en cada dibujo a mano generado (con él se encuentran para hacerlos brillar)
-  const OJO_PNG = {"trono-de-ceniza/guerrero": "#9af27a", "trono-de-ceniza/cazador": "#b6f26a", "trono-de-ceniza/picaro": "#ff8a5a", "trono-de-ceniza/piquero": "#9af27a", "trono-de-ceniza/jinete": "#ff5a3a", "trono-de-ceniza/paladin": "#ff5a3a", "trono-de-ceniza/embalsamador": "#9af27a", "trono-de-ceniza/arcanista": "#b6f26a", "trono-de-ceniza/jinete_alado": "#ff5a3a", "trono-de-ceniza/lider": "#ff5a3a", "trono-de-ceniza/coloso": "#9af27a", "trono-de-ceniza/volador": "#9af27a", "santos-de-asmodeo/guerrero": "#fff0b0", "santos-de-asmodeo/cazador": "#fff0b0", "santos-de-asmodeo/arcanista": "#fff0b0", "santos-de-asmodeo/paladin": "#fff0b0", "santos-de-asmodeo/picaro": "#fff0b0", "santos-de-asmodeo/sanador": "#fff0b0", "santos-de-asmodeo/inquisidor": "#fff0b0", "santos-de-asmodeo/lider": "#fff0b0", "santos-de-asmodeo/piquero": "#fff0b0", "santos-de-asmodeo/catafracto": "#fff0b0", "santos-de-asmodeo/jinete_alado": "#fff0b0", "santos-de-asmodeo/eco": "#fff0b0", "hijos-del-acero/guerrero": "#ffd27a", "hijos-del-acero/cazador": "#ffd27a", "hijos-del-acero/arcanista": "#9af27a", "hijos-del-acero/paladin": "#ffd27a", "hijos-del-acero/picaro": "#ffd27a", "hijos-del-acero/ballestero": "#ffd27a", "hijos-del-acero/halconero": "#ffd27a", "hijos-del-acero/curandero": "#ffd27a", "hijos-del-acero/lider": "#ffd27a", "hijos-del-acero/piquero": "#ffd27a", "hijos-del-acero/jinete": "#ffd27a", "hijos-del-acero/hostigador": "#ffd27a", "compania-dorada/guerrero": "#ffcf6a", "compania-dorada/cazador": "#ffcf6a", "compania-dorada/arcanista": "#ffe08a", "compania-dorada/paladin": "#ffcf6a", "compania-dorada/picaro": "#ffcf6a", "compania-dorada/mercenario": "#ffcf6a", "compania-dorada/cobrador": "#ffcf6a", "compania-dorada/barbero": "#ffcf6a", "compania-dorada/lider": "#ffcf6a", "compania-dorada/piquero": "#ffcf6a", "compania-dorada/jinete": "#ffcf6a", "compania-dorada/hostigador": "#ffcf6a", "compania-dorada/catafracto": "#ffcf6a", "compania-dorada/eco": "#fff0c0", "academia-arcana-de-dolbred/guerrero": "#b98cff", "academia-arcana-de-dolbred/cazador": "#b98cff", "academia-arcana-de-dolbred/arcanista": "#b98cff", "academia-arcana-de-dolbred/piquero": "#b98cff", "academia-arcana-de-dolbred/picaro": "#b98cff", "academia-arcana-de-dolbred/lider": "#b98cff", "academia-arcana-de-dolbred/archimago": "#b98cff", "academia-arcana-de-dolbred/paladin": "#b98cff", "academia-arcana-de-dolbred/golem": "#b98cff", "academia-arcana-de-dolbred/alquimista": "#b8f08a", "academia-arcana-de-dolbred/volador": "#8fe8ff", "academia-arcana-de-dolbred/jinete_alado": "#b98cff", "academia-arcana-de-dolbred/eco": "#e2d6ff", "mravec/guerrero": "#ffb03a", "mravec/cazador": "#b6f23a", "mravec/arcanista": "#e8ff7a", "mravec/paladin": "#ff8a3a", "mravec/picaro": "#ffb03a", "mravec/quimera": "#ff5a3a", "mravec/zapadora": "#ffb03a", "mravec/nodriza": "#3a2a10", "mravec/lider": "#fff0a0", "mravec/piquero": "#ffb03a", "mravec/volador": "#1c1a16", "mravec/jinete_alado": "#ff8a3a", "mravec/catafracto": "#ff8a3a", "heroes/zaphar": "#fff0a0", "nikaalia/guerrero": "#ff9a5a", "nikaalia/cazador": "#ff9a5a", "nikaalia/arcanista": "#c08aff", "nikaalia/paladin": "#ff9a5a", "nikaalia/picaro": "#ff9a5a", "nikaalia/capo": "#ffd27a", "nikaalia/sicario": "#ffd27a", "nikaalia/matasanos": "#9be8ff", "nikaalia/lider": "#ffd27a", "nikaalia/piquero": "#ff9a5a", "nikaalia/jinete": "#ff9a5a", "nikaalia/volador": "#ff4a4a", "heroes/ottavio": "#ff7ad9", "okran/guerrero": "#ffd24a", "okran/guerrero_f": "#ffd24a", "okran/guerrero_goliath": "#ffd24a", "okran/cazador": "#ffd24a", "okran/cazador_f": "#ffd24a", "okran/arcanista": "#9af27a", "okran/chaman": "#9af27a", "okran/chaman_f": "#9af27a", "okran/paladin": "#ffb03a", "okran/paladin_goliath": "#ffb03a", "okran/picaro": "#ffd24a", "okran/berserker": "#ff5a3a", "okran/berserker_f": "#ff5a3a", "okran/piquero": "#ffd24a", "okran/jinete": "#ffd24a", "okran/hostigador": "#ffd24a", "okran/aguila": "#ffd27a", "okran/eco": "#e9fbff", "okran/lider": "#ffd24a", "heroes/ebonrabia": "#ff3a2a", "seosan/guerrero": "#a8f0c8", "seosan/cazador": "#a8f0c8", "seosan/arcanista": "#a8f0c8", "seosan/paladin": "#ff8a5a", "seosan/picaro": "#a8f0c8", "seosan/maestro": "#a8f0c8", "seosan/monje": "#a8f0c8", "seosan/lider": "#ffd36a", "seosan/piquero": "#a8f0c8", "seosan/hostigador": "#a8f0c8", "seosan/kirin": "#f0f0a0", "pelgiria/guerrero": "#8ff4ea", "pelgiria/cazador": "#8ff4ea", "pelgiria/arcanista": "#8ff4ea", "pelgiria/paladin": "#8ff4ea", "pelgiria/picaro": "#8ff4ea", "pelgiria/barrilero": "#ffb060", "pelgiria/tortuga": "#f0e080", "pelgiria/cirujano": "#8ff4ea", "pelgiria/lider": "#8ff4ea", "pelgiria/piquero": "#8ff4ea", "nernib/guerrero": "#9fe2ff", "nernib/cazador": "#9fe2ff", "nernib/arcanista": "#9fe2ff", "nernib/paladin": "#9fe2ff", "nernib/picaro": "#9fe2ff", "nernib/automata": "#ffd27a", "nernib/carro": "#ffb060", "nernib/mecanico": "#9fe2ff", "nernib/lider": "#9fe2ff", "nernib/piquero": "#9fe2ff", "nernib/jinete": "#9fe2ff", "nernib/volador": "#9fe2ff", "nernib/eco": "#9fe2ff", "balutia/guerrero": "#ffd08a", "balutia/cazador": "#ffd08a", "balutia/arcanista": "#ffb060", "balutia/paladin": "#ffd08a", "balutia/picaro": "#ffd08a", "balutia/condenado": "#ffd08a", "balutia/escorpion": "#ffd08a", "balutia/medicus": "#ffd08a", "balutia/lider": "#ffd08a", "balutia/piquero": "#ffd08a", "balutia/jinete": "#ffd08a", "balutia/catafracto": "#ffd08a", "balutia/eco": "#fff0c0"};
+  const OJO_PNG = {"trono-de-ceniza/guerrero": "#9af27a", "trono-de-ceniza/cazador": "#b6f26a", "trono-de-ceniza/picaro": "#ff8a5a", "trono-de-ceniza/piquero": "#9af27a", "trono-de-ceniza/jinete": "#ff5a3a", "trono-de-ceniza/paladin": "#ff5a3a", "trono-de-ceniza/embalsamador": "#9af27a", "trono-de-ceniza/arcanista": "#b6f26a", "trono-de-ceniza/jinete_alado": "#ff5a3a", "trono-de-ceniza/lider": "#ff5a3a", "trono-de-ceniza/coloso": "#9af27a", "trono-de-ceniza/volador": "#9af27a", "santos-de-asmodeo/guerrero": "#fff0b0", "santos-de-asmodeo/cazador": "#fff0b0", "santos-de-asmodeo/arcanista": "#fff0b0", "santos-de-asmodeo/paladin": "#fff0b0", "santos-de-asmodeo/picaro": "#fff0b0", "santos-de-asmodeo/sanador": "#fff0b0", "santos-de-asmodeo/inquisidor": "#fff0b0", "santos-de-asmodeo/lider": "#fff0b0", "santos-de-asmodeo/piquero": "#fff0b0", "santos-de-asmodeo/catafracto": "#fff0b0", "santos-de-asmodeo/jinete_alado": "#fff0b0", "santos-de-asmodeo/eco": "#fff0b0", "hijos-del-acero/guerrero": "#ffd27a", "hijos-del-acero/cazador": "#ffd27a", "hijos-del-acero/arcanista": "#9af27a", "hijos-del-acero/paladin": "#ffd27a", "hijos-del-acero/picaro": "#ffd27a", "hijos-del-acero/ballestero": "#ffd27a", "hijos-del-acero/halconero": "#ffd27a", "hijos-del-acero/curandero": "#ffd27a", "hijos-del-acero/lider": "#ffd27a", "hijos-del-acero/piquero": "#ffd27a", "hijos-del-acero/jinete": "#ffd27a", "hijos-del-acero/hostigador": "#ffd27a", "compania-dorada/guerrero": "#ffcf6a", "compania-dorada/cazador": "#ffcf6a", "compania-dorada/arcanista": "#ffe08a", "compania-dorada/paladin": "#ffcf6a", "compania-dorada/picaro": "#ffcf6a", "compania-dorada/mercenario": "#ffcf6a", "compania-dorada/cobrador": "#ffcf6a", "compania-dorada/barbero": "#ffcf6a", "compania-dorada/lider": "#ffcf6a", "compania-dorada/piquero": "#ffcf6a", "compania-dorada/jinete": "#ffcf6a", "compania-dorada/hostigador": "#ffcf6a", "compania-dorada/catafracto": "#ffcf6a", "compania-dorada/eco": "#fff0c0", "academia-arcana-de-dolbred/guerrero": "#b98cff", "academia-arcana-de-dolbred/cazador": "#b98cff", "academia-arcana-de-dolbred/arcanista": "#b98cff", "academia-arcana-de-dolbred/piquero": "#b98cff", "academia-arcana-de-dolbred/picaro": "#b98cff", "academia-arcana-de-dolbred/lider": "#b98cff", "academia-arcana-de-dolbred/archimago": "#b98cff", "academia-arcana-de-dolbred/paladin": "#b98cff", "academia-arcana-de-dolbred/golem": "#b98cff", "academia-arcana-de-dolbred/alquimista": "#b8f08a", "academia-arcana-de-dolbred/volador": "#8fe8ff", "academia-arcana-de-dolbred/jinete_alado": "#b98cff", "academia-arcana-de-dolbred/eco": "#e2d6ff", "mravec/guerrero": "#ffb03a", "mravec/cazador": "#b6f23a", "mravec/arcanista": "#e8ff7a", "mravec/paladin": "#ff8a3a", "mravec/picaro": "#ffb03a", "mravec/quimera": "#ff5a3a", "mravec/zapadora": "#ffb03a", "mravec/nodriza": "#3a2a10", "mravec/lider": "#fff0a0", "mravec/piquero": "#ffb03a", "mravec/volador": "#1c1a16", "mravec/jinete_alado": "#ff8a3a", "mravec/catafracto": "#ff8a3a", "heroes/zaphar": "#fff0a0", "nikaalia/guerrero": "#ff9a5a", "nikaalia/cazador": "#ff9a5a", "nikaalia/arcanista": "#c08aff", "nikaalia/paladin": "#ff9a5a", "nikaalia/picaro": "#ff9a5a", "nikaalia/capo": "#ffd27a", "nikaalia/sicario": "#ffd27a", "nikaalia/matasanos": "#9be8ff", "nikaalia/lider": "#ffd27a", "nikaalia/piquero": "#ff9a5a", "nikaalia/jinete": "#ff9a5a", "nikaalia/volador": "#ff4a4a", "heroes/ottavio": "#ff7ad9", "okran/guerrero": "#ffd24a", "okran/guerrero_f": "#ffd24a", "okran/guerrero_goliath": "#ffd24a", "okran/cazador": "#ffd24a", "okran/cazador_f": "#ffd24a", "okran/arcanista": "#9af27a", "okran/chaman": "#9af27a", "okran/chaman_f": "#9af27a", "okran/paladin": "#ffb03a", "okran/paladin_goliath": "#ffb03a", "okran/picaro": "#ffd24a", "okran/berserker": "#ff5a3a", "okran/berserker_f": "#ff5a3a", "okran/piquero": "#ffd24a", "okran/jinete": "#ffd24a", "okran/hostigador": "#ffd24a", "okran/aguila": "#ffd27a", "okran/eco": "#e9fbff", "okran/lider": "#ffd24a", "heroes/ebonrabia": "#ff3a2a", "seosan/guerrero": "#a8f0c8", "seosan/cazador": "#a8f0c8", "seosan/arcanista": "#a8f0c8", "seosan/paladin": "#ff8a5a", "seosan/picaro": "#a8f0c8", "seosan/maestro": "#a8f0c8", "seosan/monje": "#a8f0c8", "seosan/lider": "#ffd36a", "seosan/piquero": "#a8f0c8", "seosan/hostigador": "#a8f0c8", "seosan/kirin": "#f0f0a0", "pelgiria/guerrero": "#8ff4ea", "pelgiria/cazador": "#8ff4ea", "pelgiria/arcanista": "#8ff4ea", "pelgiria/paladin": "#8ff4ea", "pelgiria/picaro": "#8ff4ea", "pelgiria/barrilero": "#ffb060", "pelgiria/tortuga": "#f0e080", "pelgiria/cirujano": "#8ff4ea", "pelgiria/lider": "#8ff4ea", "pelgiria/piquero": "#8ff4ea", "nernib/guerrero": "#9fe2ff", "nernib/cazador": "#9fe2ff", "nernib/arcanista": "#9fe2ff", "nernib/paladin": "#9fe2ff", "nernib/picaro": "#9fe2ff", "nernib/automata": "#ffd27a", "nernib/carro": "#ffb060", "nernib/mecanico": "#9fe2ff", "nernib/lider": "#9fe2ff", "nernib/piquero": "#9fe2ff", "nernib/jinete": "#9fe2ff", "nernib/volador": "#9fe2ff", "nernib/eco": "#9fe2ff", "balutia/guerrero": "#ffd08a", "balutia/cazador": "#ffd08a", "balutia/arcanista": "#ffb060", "balutia/paladin": "#ffd08a", "balutia/picaro": "#ffd08a", "balutia/condenado": "#ffd08a", "balutia/escorpion": "#ffd08a", "balutia/medicus": "#ffd08a", "balutia/lider": "#ffd08a", "balutia/piquero": "#ffd08a", "balutia/jinete": "#ffd08a", "balutia/catafracto": "#ffd08a", "balutia/eco": "#fff0c0", "heroes/mano_de_oro": "#ffcf6a", "heroes/engranaje": "#6ff0ff", "heroes/brasa": "#ffb040", "heroes/humores": "#9af27a", "heroes/umbral": "#c8a0ff", "heroes/vigilante": "#fff0b0", "heroes/genichiro": "#ffd040", "heroes/dientesal": "#ff4a3a", "heroes/reinhardt": "#7fe8d0", "heroes/rykerd": "#ffd040"};
   // el color de los ojos de cada criatura (con él se encuentran en el dibujo para hacerlos brillar)
-  const OJO_CRIATURA = { recaudador: "#d8b070", lobo: "#e8d27a", oso: "#c98a4a", arana: "#b8e0d0", sierpe: "#d8e070" };
-  const VER_MANO = "20271301";
+  const OJO_CRIATURA = { recaudador: "#d8b070", lobo: "#e8d27a", oso: "#c98a4a", arana: "#b8e0d0", sierpe: "#d8e070", wyvern: "#ffc850", graug: "#ff9640", caragor: "#ffd050", errante: "#ffb03a", aparecido: "#9af2c8", guardian: "#e8d27a" };
+  const OJOS_MANO = {"academia-arcana-de-dolbred/alquimista":[[27.5,29.5],[35,29.5]],"academia-arcana-de-dolbred/arcanista":[[28.8,33.2],[34.8,33.0]],"academia-arcana-de-dolbred/archimago":[[33.8,31.2],[27.0,31.5]],"academia-arcana-de-dolbred/cazador":[[29.5,32.5],[32.5,32.5]],"academia-arcana-de-dolbred/eco":[[27.2,29.8],[33.8,29.8]],"academia-arcana-de-dolbred/golem":[[27.0,33.5],[33.5,33.5]],"academia-arcana-de-dolbred/guerrero":[[28,31.5]],"academia-arcana-de-dolbred/jinete_alado":[[27.0,10.5],[33.0,10.5]],"academia-arcana-de-dolbred/lider":[[28,31.5],[34,31.5]],"academia-arcana-de-dolbred/paladin":[[34.0,29.5],[26.0,29.5]],"academia-arcana-de-dolbred/picaro":[[25,30],[32,30]],"academia-arcana-de-dolbred/piquero":[[23.5,31.0],[29.5,31.0]],"academia-arcana-de-dolbred/volador":[[36.2,41.3],[26.5,42.0]],"balutia/arcanista":[[26.0,32.5],[33.0,32.5]],"balutia/catafracto":[],"balutia/cazador":[[24.5,37.5],[32.5,37.5]],"balutia/condenado":[[32.0,35.5]],"balutia/eco":[[26.5,31.5],[32.5,31.5]],"balutia/escorpion":[[26.5,24.5],[35.2,25.2]],"balutia/guerrero":[[27.0,32.2],[35.7,32.8]],"balutia/jinete":[[16.0,32.5],[25.5,32.5]],"balutia/lider":[[26.0,32.5],[35.8,31.8]],"balutia/medicus":[[25.5,33.5],[33.5,33.5]],"balutia/paladin":[[25.7,33.7],[33.2,33.7]],"balutia/picaro":[[27.5,34.0],[35.0,34.0]],"balutia/piquero":[[25,42.5],[33.5,42.5]],"caballeros-del-reino/arcanista":[[27.0,30.0],[33.0,30.0]],"caballeros-del-reino/caballero":[[35.2,30.7],[24.8,30.7]],"caballeros-del-reino/capellan":[[27.2,31.5],[32.8,31.5]],"caballeros-del-reino/cazador":[[27,25],[33.5,25]],"caballeros-del-reino/eco":[[26.25,30],[33,30]],"caballeros-del-reino/guerrero":[[26.7,31.1],[32.3,31.1]],"caballeros-del-reino/heraldo":[[25.5,32.0],[32.5,32.0]],"caballeros-del-reino/jinete":[[20.5,20.8],[29.5,20.8]],"caballeros-del-reino/jinete_alado":[[25.5,29.5],[34.5,29.5]],"caballeros-del-reino/lider":[[25,27.5],[35,27.5]],"caballeros-del-reino/paladin":[],"caballeros-del-reino/picaro":[[33.5,29.5],[26.5,29.5]],"caballeros-del-reino/piquero":[[25.5,28.8],[33.5,28.8]],"compania-dorada/arcanista":[[24.0,28.5],[36.0,28.5]],"compania-dorada/barbero":[[25.5,29.5],[32.5,29.5]],"compania-dorada/catafracto":[[14.0,27.5],[23.0,27.5]],"compania-dorada/cazador":[[23.5,26.5],[10.7,26.7]],"compania-dorada/cobrador":[[36.5,28.5],[26.5,28.5]],"compania-dorada/eco":[[26.3,30.1],[35.5,30.0]],"compania-dorada/guerrero":[[26.25,28.25],[34.5,28.25]],"compania-dorada/hostigador":[[22,23.25],[29.5,23.25]],"compania-dorada/jinete":[[22.0,22.5],[13.0,22.5]],"compania-dorada/lider":[[26.25,27.5],[36.25,27.5]],"compania-dorada/mercenario":[[37,28.25]],"compania-dorada/paladin":[[36.0,24.5],[22.5,23.8]],"compania-dorada/picaro":[[25.0,29.5],[34.0,29.5]],"compania-dorada/piquero":[[35.0,29.5],[26.0,29.5]],"criaturas/aparecido":[[26.0,32.5],[34.0,32.5]],"criaturas/arana":[[33.5,43.5],[26.5,43.5]],"criaturas/caragor":[[23,27],[37.5,27]],"criaturas/errante":[[25.0,32.5],[36.0,32.5]],"criaturas/graug":[[26.0,35.5],[34.5,35.5]],"criaturas/guardian":[[26.0,34.5],[34.0,34.5]],"criaturas/lobo":[[24.25,30.75],[38.75,30.75]],"criaturas/oso":[[36.5,29.0],[23.5,29.0]],"criaturas/recaudador":[[26.5,30.5],[33.5,30.5]],"criaturas/sierpe":[[20,30.5],[38.75,30.5]],"criaturas/wyvern":[[35.0,28.5],[25.0,28.5]],"heroes/adam":[],"heroes/brasa":[[31.2,30.5],[40.5,30]],"heroes/ceniciento":[],"heroes/dientesal":[[33.6,20]],"heroes/ebonrabia":[[25,27.3],[35,27.3]],"heroes/engranaje":[[26,23],[35,23]],"heroes/genichiro":[[25.8,35.3]],"heroes/humores":[[16,16.7],[33.4,15.8]],"heroes/mano_de_oro":[[24,24.5],[33,24.5]],"heroes/ottavio":[[33,28.4]],"heroes/reinhardt":[[30.7,29.6]],"heroes/rykerd":[[84,65]],"heroes/umbral":[[32.2,29.6],[38.3,30]],"heroes/vigilante":[],"heroes/zaphar":[[22.3,29.4],[36.8,29.4]],"hijos-del-acero/arcanista":[[25.5,29.5],[34.0,29.5]],"hijos-del-acero/ballestero":[[31.5,29.5],[21.4,30.5]],"hijos-del-acero/cazador":[[34.5,32.5],[25.8,32.0]],"hijos-del-acero/curandero":[[38.0,30.5],[31.5,30.8]],"hijos-del-acero/guerrero":[[31.5,30.5],[37.5,30.5]],"hijos-del-acero/halconero":[[28.5,31.0],[34.5,31.0]],"hijos-del-acero/hostigador":[[17.5,29.5],[24.2,28.5]],"hijos-del-acero/jinete":[[16.8,28.8],[23.2,29.2]],"hijos-del-acero/lider":[[28.0,31.8],[33.0,31.8]],"hijos-del-acero/paladin":[[27.0,34.5],[33.5,34.5]],"hijos-del-acero/picaro":[[33.8,34.8],[27.5,35.6]],"hijos-del-acero/piquero":[[30.8,33.6],[35.6,33.8]],"mravec/arcanista":[[17,18],[43.75,18]],"mravec/catafracto":[[19.0,36.5]],"mravec/cazador":[[25.5,50.8],[34.5,50.8]],"mravec/guerrero":[[23.5,39.8],[36.5,39.8]],"mravec/jinete_alado":[[19.5,36.8],[29.5,36.8]],"mravec/lider":[[26.5,24.8],[33.5,24.8]],"mravec/nodriza":[],"mravec/paladin":[[25.5,51.8],[34.5,51.8]],"mravec/picaro":[[25.0,28.0],[35.0,28.0]],"mravec/piquero":[[23.0,34.0],[37.0,34.0]],"mravec/quimera":[[24.0,35.0],[15.5,35.1]],"mravec/volador":[],"mravec/zapadora":[[24.5,39.8],[35.5,39.8]],"nernib/arcanista":[[39.2,34.2],[30.1,33.7]],"nernib/automata":[[24.0,29.0],[34.0,29.0]],"nernib/carro":[[32.7,37.9],[27.0,37.8]],"nernib/cazador":[[25.0,29.5],[29.5,30.0]],"nernib/eco":[[27.0,28.5],[33.0,28.5]],"nernib/guerrero":[[33,30.5]],"nernib/jinete":[[22.3,28.4],[30.6,28.6]],"nernib/lider":[[34,35.3]],"nernib/mecanico":[[35.2,32.8],[26.8,32.8]],"nernib/paladin":[[30,28.7]],"nernib/picaro":[[29.5,37.5]],"nernib/piquero":[[23.0,35.0],[31.1,36.5]],"nernib/volador":[[26.7,35.9],[35.2,36.2]],"nikaalia/arcanista":[[25.0,30.0],[33.0,30.0]],"nikaalia/capo":[[34.5,19.5],[25.5,19.5]],"nikaalia/cazador":[[33.5,29.8]],"nikaalia/guerrero":[[25.0,27.8],[33.0,27.8]],"nikaalia/jinete":[[26.0,18.5],[18.5,18.5]],"nikaalia/lider":[[36.5,22.5],[26.5,22.5]],"nikaalia/matasanos":[[24.5,25.5],[32.0,25.5]],"nikaalia/paladin":[[26.0,21.5],[35.0,21.5]],"nikaalia/picaro":[[27.5,43.2],[37.4,42.6]],"nikaalia/piquero":[[24.5,24.5],[32,24.5]],"nikaalia/sicario":[[36.5,22.5],[26.5,22.5]],"nikaalia/volador":[[21.25,33.25],[37.5,33.25]],"okran/aguila":[[36.2,33.2],[23.5,33.5]],"okran/arcanista":[[25.5,25],[34,25]],"okran/berserker":[[25.5,28.5],[33.5,28.5]],"okran/berserker_f":[[26,28.5],[33.5,28.5]],"okran/cazador":[[24.5,30.0],[29.7,30.1]],"okran/cazador_f":[[27.5,29.5],[32.5,29.8]],"okran/chaman":[[25.5,29.5],[31.5,29.5]],"okran/chaman_f":[[23,30.5],[30,30]],"okran/eco":[[27.0,27.5],[33.0,27.5]],"okran/guerrero":[[26.5,30.8],[31.5,30.5]],"okran/guerrero_f":[[30.5,30.0],[25.3,30.1]],"okran/guerrero_goliath":[[27.0,30.5],[31.8,30.2]],"okran/hostigador":[[30.0,30.0],[26.5,30.5]],"okran/jinete":[[24.0,24.5],[17.5,24.5]],"okran/lider":[[23.8,30.2],[29.8,30.2]],"okran/paladin":[[23.0,30.0],[35.0,30.0]],"okran/paladin_goliath":[[32.4,25.4],[27.0,25.0]],"okran/picaro":[[23.5,29.0],[35.5,29.5]],"okran/piquero":[[25.0,27.5],[31.0,27.5]],"pelgiria/arcanista":[[30.0,31.0],[36.0,31.0]],"pelgiria/barrilero":[[23.5,37.0],[28.0,37.0]],"pelgiria/cazador":[[25.5,31.5],[32.5,31.5]],"pelgiria/cirujano":[[24.0,31.5],[31.0,31.5]],"pelgiria/guerrero":[[27.5,31.5],[33.0,31.2]],"pelgiria/lider":[[32.8,31.8],[26.2,31.8]],"pelgiria/paladin":[[46.2,23.2]],"pelgiria/picaro":[[26.5,36.2],[33.5,36.2]],"pelgiria/piquero":[[28.0,31.5],[22.5,31.5]],"pelgiria/tortuga":[[9.0,39.5]],"santos-de-asmodeo/arcanista":[[26.2,31.8],[32.2,31.8]],"santos-de-asmodeo/catafracto":[[17.5,21.5],[21.5,20.5]],"santos-de-asmodeo/cazador":[[33,32],[38.75,32]],"santos-de-asmodeo/eco":[[27.1,29.7],[34.5,29.8]],"santos-de-asmodeo/guerrero":[[30,26.5],[38.5,26.5]],"santos-de-asmodeo/inquisidor":[[27,31.5],[34.5,31.5]],"santos-de-asmodeo/jinete_alado":[[15.8,21.2],[20.2,21.2]],"santos-de-asmodeo/lider":[],"santos-de-asmodeo/paladin":[[26.0,28.5],[37.0,28.5]],"santos-de-asmodeo/picaro":[[23.5,29.2],[30.5,29.2]],"santos-de-asmodeo/piquero":[[29.6,30.6],[35.0,30.5]],"santos-de-asmodeo/sanador":[[29.5,31.5],[35.5,31.5]],"seosan/arcanista":[[36.0,26.5],[29.5,26.2]],"seosan/cazador":[[33.2,32],[37.5,32]],"seosan/guerrero":[[31.25,24.25],[35.5,24.25]],"seosan/hostigador":[[17.5,33.75],[23.25,33.75]],"seosan/kirin":[[25.75,28.75]],"seosan/lider":[[24.5,30.0],[34.0,30.0]],"seosan/maestro":[[39.0,29.0],[35.0,28.5]],"seosan/monje":[[34.5,31.0],[29.0,30.5]],"seosan/paladin":[[35.5,27.5],[28.0,28.0]],"seosan/picaro":[[30.5,30],[37.5,30]],"seosan/piquero":[[24.25,32],[31.25,32]],"trono-de-ceniza/arcanista":[[26.25,28],[32.75,28]],"trono-de-ceniza/cazador":[[26.5,34.8],[34.5,34.8]],"trono-de-ceniza/coloso":[[35.2,26.2],[25.0,25.5]],"trono-de-ceniza/eco":[[29.8,39.2],[24.5,38.6]],"trono-de-ceniza/embalsamador":[[34.5,29.0],[30.2,28.5]],"trono-de-ceniza/esqueleto":[[25.1,30.9],[33.5,30.5]],"trono-de-ceniza/guerrero":[[28.0,32.5]],"trono-de-ceniza/jinete":[[15.0,29.5],[22.0,29.5]],"trono-de-ceniza/jinete_alado":[[21.5,30.5],[31.5,29.5]],"trono-de-ceniza/lider":[[35.0,28.0],[25.0,28.0]],"trono-de-ceniza/paladin":[[23,28.25],[36.25,26.75]],"trono-de-ceniza/picaro":[[27.5,38.8],[32.5,38.8]],"trono-de-ceniza/piquero":[[27.0,30.5],[34.0,30.5]],"trono-de-ceniza/volador":[[17,27],[43.75,27.5]]};
+  // Fondos y marcos de cada ejército (tools/fractura-marcos/marcos.py): <ejército>_fondo.png y <ejército>_marco.png, 60 x 76
+  const VER_MARCOS = "20271380";
+  const BASE_MARCOS = document.currentScript && document.currentScript.src ? new URL("../assets/fractura/marcos/", document.currentScript.src).href : "assets/fractura/marcos/";
+  const EJ_MARCOS = ["caballeros-del-reino", "academia-arcana-de-dolbred", "trono-de-ceniza", "compania-dorada", "hijos-del-acero", "santos-de-asmodeo", "nikaalia", "seosan", "okran", "pelgiria", "mravec", "nernib", "balutia", "criaturas"];
+  const marcosCache = new Map();
+  function marcosDe(fac, alListo) {
+    if (!EJ_MARCOS.includes(fac)) return null;
+    let e = marcosCache.get(fac);
+    if (!e) {
+      e = { estado: "cargando", fondo: new Image(), marco: new Image(), faltan: 2, espera: [] };
+      marcosCache.set(fac, e);
+      const fin = ok => { if (!ok) e.estado = "error"; if (--e.faltan > 0) return; if (e.estado !== "error") e.estado = "listo"; e.espera.splice(0).forEach(f => { try { f(); } catch (er) { /* el lienzo ya no está */ } }); };
+      e.fondo.onload = () => fin(true); e.marco.onload = () => fin(true); e.fondo.onerror = e.marco.onerror = () => fin(false);
+      e.fondo.src = `${BASE_MARCOS}${fac}_fondo.png?v=${VER_MARCOS}`; e.marco.src = `${BASE_MARCOS}${fac}_marco.png?v=${VER_MARCOS}`;
+    }
+    if (e.estado === "listo") return e;
+    if (e.estado === "cargando" && alListo) e.espera.push(alListo);
+    return null;
+  }
+  const esperaMarcos = fac => EJ_MARCOS.includes(fac) && (!marcosCache.has(fac) || marcosCache.get(fac).estado === "cargando");
+  EJ_MARCOS.forEach(f => marcosDe(f));
+  const VER_MANO = "20271381";
   // La carpeta se busca desde este archivo (js/), así sirve igual desde cualquier página
   const BASE_MANO = document.currentScript && document.currentScript.src ? new URL("../assets/fractura/retratos/", document.currentScript.src).href : "assets/fractura/retratos/";
   const manoCache = new Map();
-  function spriteMano(fac, clase, alListo, ojoCol) {
+  function spriteMano(fac, clase, alListo, ojoCol, luz) {
     if (!(MANO[fac] || []).includes(clase)) return null;
-    const k = `${fac}/${clase}`;
-    let e = manoCache.get(k);
+    const k = `${fac}/${clase}`, kc = luz && luz !== "actual" ? `${k}|${luz}` : k;
+    let e = manoCache.get(kc);
     if (!e) {
       e = { estado: "cargando", sp: null, espera: [] };
-      manoCache.set(k, e);
+      manoCache.set(kc, e);
       const img = new Image();
       const fin = estado => { e.estado = estado; e.espera.splice(0).forEach(f => { try { f(); } catch (er) { /* el lienzo ya no está */ } }); };
-      img.onload = () => { try { e.sp = prepararSprite(img, { ojo: ojoCol }); fin("listo"); } catch (er) { fin("error"); } };
+      // los ojos van donde dice OJOS_MANO (se revisaron uno a uno: tools/fractura-retratos/ojos_mano.py); sin entrada, se buscan por color
+      img.onload = () => { try { e.sp = prepararSprite(img, { ojo: ojoCol, ojos: OJOS_MANO[k], luz: luz || "actual" }); fin("listo"); } catch (er) { fin("error"); } };
       img.onerror = () => fin("error");
       img.src = `${BASE_MANO}${k}.png?v=${VER_MANO}`;
     }
@@ -1477,17 +1777,37 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       for (let y = Math.floor(LH * 0.45); y < LH && hom === null; y++) { let a = -1, z = -1; for (let x = 0; x < LW; x++) if (px[(y * LW + x) * 4 + 3] > 100) { if (a < 0) a = x; z = x; } if (a >= 0 && z - a >= LW * 0.7) hom = y; }
       if (hom === null) hom = LH * 0.66;
     }
-    if (!opc.sinLuz) {
+    const luz = opc.sinLuz ? "no" : (opc.luz || "actual");
+    if (luz === "suave" || luz === "borde") {
+      // la luz de la otra opción: solo una luz cálida arriba a la izquierda y el filo de luz en la silueta, sin oscurecer
+      const [mascara, m] = lienzo(LW, LH); m.drawImage(base, 0, 0);
+      const capa = (modo, alfa, pinta) => { const [k, x] = lienzo(LW, LH); pinta(x); x.globalCompositeOperation = "destination-in"; x.drawImage(mascara, 0, 0); b.save(); b.globalCompositeOperation = modo; b.globalAlpha = alfa; b.drawImage(k, 0, 0); b.restore(); };
+      if (luz === "suave") capa("soft-light", 0.55, x => { const g = x.createRadialGradient(LW * 0.3, LH * 0.2, 0, LW * 0.3, LH * 0.2, LW * 0.85); g.addColorStop(0, "rgba(255,226,170,1)"); g.addColorStop(1, "rgba(60,50,80,1)"); x.fillStyle = g; x.fillRect(0, 0, LW, LH); });
+      const esq = [[dx, 0], [dx + Math.round(iw * esc) - 1, 0], [dx, LH - 1], [dx + Math.round(iw * esc) - 1, LH - 1]];
+      if (!esq.every(([x, y]) => px[(y * LW + Math.max(0, Math.min(LW - 1, x))) * 4 + 3] > 200)) {
+        const [borde, r] = lienzo(LW, LH);
+        r.drawImage(mascara, 0, 0); r.globalCompositeOperation = "source-in"; r.fillStyle = "#dfe8ff"; r.fillRect(0, 0, LW, LH);
+        r.globalCompositeOperation = "destination-out"; r.drawImage(mascara, -Math.max(1, Math.round(u)), Math.round(u));
+        b.save(); b.globalCompositeOperation = "screen"; b.globalAlpha = luz === "borde" ? 0.45 : 0.3; b.drawImage(borde, 0, 0); b.restore();
+      }
+    }
+    if (luz === "actual") {
       const [mascara, m] = lienzo(LW, LH); m.drawImage(base, 0, 0);
       const capa = (modo, alfa, pinta) => { const [k, x] = lienzo(LW, LH); pinta(x); x.globalCompositeOperation = "destination-in"; x.drawImage(mascara, 0, 0); b.save(); b.globalCompositeOperation = modo; b.globalAlpha = alfa; b.drawImage(k, 0, 0); b.restore(); };
       capa("multiply", 1, x => { const g = x.createLinearGradient(LW * 0.15, LH * 0.1, LW * 0.95, LH); g.addColorStop(0, "#ffffff"); g.addColorStop(0.4, pixel ? "#d8d2dc" : "#bdb5c4"); g.addColorStop(1, pixel ? "#6a6478" : "#332e42"); x.fillStyle = g; x.fillRect(0, 0, LW, LH); });
       capa("soft-light", 1, x => { const g = x.createRadialGradient(LW * 0.32, LH * 0.18, 0, LW * 0.32, LH * 0.18, LW * 0.75); g.addColorStop(0, "rgba(255,214,150,1)"); g.addColorStop(1, "rgba(255,214,150,0)"); x.fillStyle = g; x.fillRect(0, 0, LW, LH); });
       const yo = ojos.length ? ojos[0][1] : LH * 0.4;
       capa("multiply", pixel ? 0.5 : 0.85, x => { const g = x.createLinearGradient(0, yo - 40 * u, 0, yo + 120 * u); g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, "#8a8496"); g.addColorStop(1, "#ffffff"); x.fillStyle = g; x.fillRect(0, 0, LW, LH); });
+      // La luz de borde sigue la silueta; un dibujo con fondo propio (las cuatro esquinas opacas) no tiene silueta y
+      // la luz saldría como una franja en el borde del rectángulo: ahí no se pone
+      const esq = [[dx, 0], [dx + Math.round(iw * esc) - 1, 0], [dx, LH - 1], [dx + Math.round(iw * esc) - 1, LH - 1]];
+      const conFondo = esq.every(([x, y]) => px[(y * LW + Math.max(0, Math.min(LW - 1, x))) * 4 + 3] > 200);
       const [borde, r] = lienzo(LW, LH);
+      if (!conFondo) {
       r.drawImage(mascara, 0, 0); r.globalCompositeOperation = "source-in"; r.fillStyle = "#a9c2e8"; r.fillRect(0, 0, LW, LH);
       r.globalCompositeOperation = "destination-out"; r.drawImage(mascara, -Math.max(1, Math.round(5 * u)), Math.round(2 * u));
       b.save(); b.globalCompositeOperation = "screen"; b.globalAlpha = pixel ? 0.3 : 0.4; if (!pixel) b.filter = `blur(${2 * u}px)`; b.drawImage(borde, 0, 0); b.restore();
+      }
       const punto = Math.max(1, Math.round(u)), n = Math.round(26000 * (LW * LH) / (W * 2 * H * 2));
       capa("overlay", pixel ? 0.1 : 0.22, x => { let a = 12345; const rn = () => { a = (a * 1103515245 + 12345) >>> 0; return a / 4294967296; }; for (let i = 0; i < n; i++) { x.fillStyle = rn() < 0.5 ? "#000" : "#fff"; x.fillRect(Math.floor(rn() * LW / punto) * punto, Math.floor(rn() * LH / punto) * punto, punto, punto); } });
     }
@@ -1504,7 +1824,9 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       cuadros.push(cv);
     }
     const ojosB = ojos.map(([x, y]) => ({ x: x / u, y: y / u, rx: pixel ? 2.6 : 3.2, ry: pixel ? 2.2 : 2.6, col: opc.ojo || "#ffcf6a" }));
-    return { cuadros, ojos: ojosB, alza, hombros: hom / u };
+    // la silueta (alfa del dibujo original), para recortar los adornos que van encima: el equipo, las vendas, la banda
+    const silueta = new Uint8Array(LW * LH); for (let i = 0; i < LW * LH; i++) silueta[i] = px[i * 4 + 3] > 100 ? 1 : 0;
+    return { cuadros, ojos: ojosB, alza, hombros: hom / u, silueta, sw: LW, sh: LH };
   }
   // Se piden al cargar: pesan poco y así ya están cuando se pinta el primer retrato
   Object.keys(MANO).forEach(f => MANO[f].forEach(c => spriteMano(f, c)));

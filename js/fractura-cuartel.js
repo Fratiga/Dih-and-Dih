@@ -49,7 +49,7 @@
       const E = cv.dataset.ejf ? ejercitos[cv.dataset.ejf] : ej;
       const s = E && E.soldados[cv.dataset.retr];
       if (!s) return;
-      const o = { faccion: E.faccion, anio: E.anio, herido: C.convaleciente(E, s), w: +cv.dataset.w };
+      const o = { faccion: E.faccion, anio: E.anio, herido: C.convaleciente(E, s), reliquias: E.reliquias, w: +cv.dataset.w };
       if (cv.hasAttribute("data-anim")) FR.animar(cv, s, o); else FR.dibujar(cv, s, o);
     });
     raiz.querySelectorAll("canvas[data-gen]").forEach(cv => {
@@ -75,6 +75,8 @@
     // Con la guerra fuera de la vista, el mapa deja de dibujarse
     if (tablero && tablero.dormir) tablero.dormir(pantalla !== "frGuerra");
     document.body.classList.toggle("fr-en-cuartel", pantalla === "frCuartel");
+    // la página toma los colores del ejército con el que juegas (en la portada, el oro de siempre)
+    if (window.FracturaSkin) window.FracturaSkin.aplicar(pantalla !== "frPortada" && pantalla !== "frInicio" && ej ? ej.faccion : null);
     window.scrollTo(0, 0);
   }
   const edad = s => S.edadDe(s, ej.anio);
@@ -108,7 +110,7 @@
       c.innerHTML = `<nav class="fr-codex-lista">${Object.keys(FACCIONES).map(k => `<button type="button" class="${k === f ? "sel" : ""}" data-cod="${k}" style="--c:${FACCIONES[k].color}">${figHtml({ faccion: k, clase: "lider", sinAro: true }, 34, 42)}<span>${esc(FACCIONES[k].corto)}</span></button>`).join("")}</nav>
         <article class="fr-codex-ficha" style="--c:${fac.color};--b:${fac.bandera}">
           <header>${retLider(f, 64, "fr-codex-lider")}<h3>${esc(fac.nombre)}</h3><span class="fr-curva" title="${esc(CURVA_TEXTO[fac.curva] || "")}">${esc(fac.curva)}</span></header>
-          <p>${esc(fac.resumen)}</p><p><strong>Ventaja.</strong> ${esc(fac.ventaja)}</p>
+          <p>${esc(fac.resumen)}</p><p><strong>Ventaja.</strong> ${esc(fac.ventaja)}</p><p><strong>${esc(fac.lider.titulo)}: ${esc(fac.lider.activa.nombre)}</strong> <small>(cada ${fac.lider.activa.cd} turnos)</small>. ${esc(fac.lider.activa.texto)}</p>
           <p><strong>En el mar: ${esc((fac.naval.nivel || "").toLowerCase())}.</strong> ${esc(fac.naval.texto)}</p>
           <p><strong>Su palabra.</strong> ${esc(!fac.diplomacia.pacta ? "No pacta con nadie." : `${fac.diplomacia.pacta >= 0.7 ? "Pacta con facilidad" : fac.diplomacia.pacta >= 0.5 ? "Pacta si le conviene" : "Le cuesta pactar"}${fac.diplomacia.soloHumanos ? ", nunca con ejércitos de monstruos" : ""}. ${!fac.diplomacia.traiciona ? "Cumple lo que firma." : fac.diplomacia.traiciona >= 0.4 ? "Traiciona cuando le conviene." : "Rara vez rompe un pacto."}`)}</p>
           <p class="fr-sub">${esc(CURVA_TEXTO[fac.curva] || "")}</p>
@@ -150,9 +152,33 @@
   }
   const barraStat = s => k => `<div class="fr-stat" title="${esc(efectoStat(s, k))}"><span>${STAT_NOMBRE[k]}</span><i><b style="width:${(s.stats ? s.stats[k] : 0) * 10}%"></b></i><em>${s.stats ? s.stats[k] : "?"}</em><small class="fr-stat-ef">${esc(efectoStat(s, k))}</small></div>`;
   const maniasHtml = s => {
-    const l = S.manias(s, f => (FACCIONES[f] ? FACCIONES[f].corto : f));
+    const l = S.manias(s, f => (FACCIONES[f] ? FACCIONES[f].corto : f),
+      ej ? { anio: ej.anio, nombreDe: id => { const o = ej.soldados && ej.soldados[id]; return o && o.estado !== "caido" ? nombre(o) : null; } } : undefined);
     return `<div class="fr-manias"><h4>Manías</h4>${l.length ? `<ul>${l.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p>Todavía no se le conoce ninguna. Se le irán notando guerra a guerra, según cómo lo uses.</p>`}</div>`;
   };
+  /* En la ficha: lo del líder (sus secuelas, quién lo heredaría y retirarlo) y lo de los consejeros */
+  function mandoFicha(s) {
+    if (s.estado === "caido" || s.estado === "nino") return "";
+    const L = C.liderDe(ej), cons = C.consejerosDe(ej), mio = cons.find(c => c.id === s.id);
+    const libre = n => !cons.some(c => c.compania === n && c.id !== s.id);
+    if (C.esLiderActual(ej, s)) {
+      const cand = C.candidatosSucesion(ej);
+      const secs = (s.secuelas || []).map(k => C.secuela(s, k)).join(", ");
+      return `<h3 class="fr-h3">El mando</h3>
+        <p>Desde el año ${s.mandoDesde || 1}.${secs ? ` ${esc(secs.charAt(0).toUpperCase() + secs.slice(1))}.` : ""}</p>
+        ${cand.length ? `<div class="fr-fila"><select data-sucesor>${cand.slice(0, 12).map(c => `<option value="${c.id}">${esc(nombre(c))}${C.parentescoConLider(ej, c) ? ` (${C.parentescoConLider(ej, c)})` : c.capitan ? " (capitán)" : ""}</option>`).join("")}</select>
+          <button type="button" class="fr-btn fr-btn-chico" data-retirar-lider>Pasar el mando</button></div>` : `<p class="fr-sub">Nadie puede heredar el mando.</p>`}`;
+    }
+    if (mio) return `<h3 class="fr-h3">Consejero</h3><p>${ROM[mio.compania]} compañía · ${esc(C.ENSENANZAS[C.ensenanzaDe(ej, s)].nombre)} (${esc(C.ENSENANZAS[C.ensenanzaDe(ej, s)].texto)})</p>
+      <div class="fr-fila"><button type="button" class="fr-btn fr-btn-chico" data-quitar-consejero>Dejar de aconsejar</button></div>`;
+    const k = C.ensenanzaDe(ej, s), ens = `${C.ENSENANZAS[k].nombre} (${C.ENSENANZAS[k].texto})`;
+    if (C.puedeAconsejar(ej, s)) return `<h3 class="fr-h3">Consejero</h3><p class="fr-sub">Enseñaría: ${esc(ens)}</p>
+      <div class="fr-fila">${[1, 2, 3].map(n => `<button type="button" class="fr-btn fr-btn-chico" data-consejero="${n}"${libre(n) ? "" : " disabled"}>Consejero de la ${ROM[n]}</button>`).join("")}</div>`;
+    if (C.enFila(ej).includes(s) && (s.capitan || s.fueCapitan || S.rangoIndice(s.victorias) >= 2)) return `<h3 class="fr-h3">Retirarse para aconsejar</h3><p class="fr-sub">Enseñaría: ${esc(ens)}</p>
+      <div class="fr-fila">${[1, 2, 3].map(n => `<button type="button" class="fr-btn fr-btn-chico" data-aconsejar="${n}"${libre(n) ? "" : " disabled"}>Aconsejar a la ${ROM[n]}</button>`).join("")}</div>`;
+    void L;
+    return "";
+  }
   function abrirFicha(id, lectura) {
     const s = ej.soldados[id];
     if (!s) return;
@@ -168,14 +194,14 @@
     }).join("");
     const rel = C.relaciones(ej, s).map(r => `<li>${esc(r.tipo)} <button type="button" class="fr-enlace" data-ficha-otro="${r.s.id}">${esc(nombreApodo(r.s))}</button></li>`).join("");
     const caps = C.capitanes(ej);
-    const puedeCap = vivo && s.estado !== "nino" && s.estado !== "retirado" && S.rangoIndice(s.victorias) >= 1;
+    const puedeCap = vivo && s.estado !== "nino" && s.estado !== "retirado" && s.estado !== "lider" && S.rangoIndice(s.victorias) >= 1;
     const ascenso = s.ascensoPendiente ? `<div class="fr-banner"><p><strong>${esc(s.nombre)} ha sobrevivido a ${s.victorias} victorias.</strong> Elige una especialización.</p>
       <div class="fr-fila">${Object.keys(ESPECIALIZACIONES).map(k => `<button type="button" class="fr-btn fr-btn-chico" data-spec="${k}" title="${esc(ESPECIALIZACIONES[k].texto)}">${ESPECIALIZACIONES[k].nombre}</button>`).join("")}</div>
       <p class="fr-sub">${Object.keys(ESPECIALIZACIONES).map(k => `${ESPECIALIZACIONES[k].nombre}: ${ESPECIALIZACIONES[k].texto}`).join(" ")}</p></div>` : "";
     const m = s.muerte;
     $("frFichaCuerpo").innerHTML = `
       <div class="fr-ficha-cab"><div class="fr-ficha-ret">${retr(s, 170, true)}</div><div><h2 class="fr-h2">${esc(nombreApodo(s))}</h2>
-      <p class="fr-sub">${s.sexo === "f" ? "Mujer" : "Hombre"} de ${edad(s)} años · ${esc(claseN)} · ${rg.nombre} · ${esc(D.ORIGENES[s.origen] ? D.ORIGENES[s.origen].nombre : s.origen)}${s.reanimado ? " · Reanimado" : ""}${s.renacido ? ` · Renaciente (${s.renacido})` : ""}</p>${maniasHtml(s)}</div></div>
+      <p class="fr-sub">${s.sexo === "f" ? "Mujer" : "Hombre"} de ${edad(s)} años · ${esc(C.esLiderActual(ej, s) ? FACCIONES[ej.faccion].lider.titulo : claseN)}${s.exLider && !C.esLiderActual(ej, s) ? " (retirado)" : ""} · ${rg.nombre} · ${esc(D.ORIGENES[s.origen] ? D.ORIGENES[s.origen].nombre : s.origen)}${s.reanimado ? " · Reanimado" : ""}${s.renacido ? ` · Renaciente (${s.renacido})` : ""}</p>${maniasHtml(s)}</div></div>
       ${m ? `<p class="fr-epitafio">${m.natural ? "Murió en paz." : `Cayó en ${esc(m.lugar)}${m.causa && m.causa !== "la Fractura" ? ` a manos de ${esc(m.causa)}` : ""}.`} Año ${m.anio}.</p>` : ""}
       ${s.estado === "establecido" ? `<p class="fr-sub">Establecido: tiene familia.</p>` : ""}
       ${C.convaleciente(ej, s) ? `<p class="fr-sub">Convaleciente de unas heridas graves. No puede ir a la guerra hasta pasadas ${s.herida.hasta - ej.guerras + 1} guerra(s).</p>` : ""}
@@ -184,8 +210,9 @@
       <div class="fr-cifras"><div><b>${s.victorias}</b>victorias</div><div><b>${s.bajas}</b>bajas</div><div><b>${s.oficiales}</b>oficiales abatidos</div><div><b>${s.guerras}</b>guerras (${s.ganadas} ganadas)</div><div><b>${s.cicatrices || 0}</b>cicatrices</div><div><b>${S.aniosDeServicio(s, ej.anio)}</b>años de servicio</div></div>
       ${s.spec ? `<p><strong>${ESPECIALIZACIONES[s.spec].nombre}.</strong> ${esc(ESPECIALIZACIONES[s.spec].texto)}</p>` : ""}
       <div class="fr-dos fr-dos-chico"><div><h3 class="fr-h3">Características</h3>${["FUE", "CON", "VEL", "INT", "VOL", "MAG"].map(barra).join("")}</div>
-        <div><h3 class="fr-h3">Equipo</h3>${equipo}</div></div>
-      ${vivo && s.estado !== "nino" ? `<h3 class="fr-h3">Mando</h3><p class="fr-sub fr-mando-ayuda">Un capitán tiene +2 de vida y da +1 de defensa a los de su compañía que estén a 2 casillas o menos. Solo un capitán lleva estandarte. Si cae, su compañía pierde 1 de ataque durante 3 turnos.</p><div class="fr-fila">
+        <div><h3 class="fr-h3">Equipo</h3>${C.esLiderActual(ej, s) ? `<p class="fr-sub">El líder no lleva las reliquias de la compañía.</p>` : equipo}</div></div>
+      ${mandoFicha(s)}
+      ${vivo && s.estado !== "nino" && s.estado !== "lider" && s.estado !== "retirado" ? `<h3 class="fr-h3">Mando</h3><p class="fr-sub fr-mando-ayuda">Un capitán tiene +2 de vida y da +1 de defensa a los de su compañía que estén a 2 casillas o menos. Solo un capitán lleva estandarte. Si cae, su compañía pierde 1 de ataque durante 3 turnos.</p><div class="fr-fila">
         ${s.capitan ? `<span>Capitán de la ${ROM[s.compania]} compañía.</span> <button type="button" class="fr-btn fr-btn-chico" data-quitar-capitan>Quitarle el mando</button>`
           : `${puedeCap ? [1, 2, 3].map(n => `<button type="button" class="fr-btn fr-btn-chico" data-capitan="${n}"${caps.some(c => c.compania === n) ? " disabled" : ""}>Capitán de la ${ROM[n]}</button>`).join("") : "<small>Hay que ser al menos soldado para mandar.</small>"}
           <select data-compania><option value="0">Sin compañía</option>${caps.map(c => `<option value="${c.compania}"${s.compania === c.compania ? " selected" : ""}>${ROM[c.compania]} compañía (${esc(c.nombre)})</option>`).join("")}</select>`}</div>` : ""}
@@ -196,7 +223,7 @@
     pintarRetratos($("frFichaCuerpo"));
     if (lectura) {
       const cuerpo = $("frFichaCuerpo");
-      cuerpo.querySelectorAll("[data-quita],[data-pon-equipo],[data-capitan],[data-quitar-capitan],[data-compania],[data-spec]").forEach(e => e.remove());
+      cuerpo.querySelectorAll("[data-quita],[data-pon-equipo],[data-capitan],[data-quitar-capitan],[data-compania],[data-spec],[data-sucesor],[data-retirar-lider],[data-consejero],[data-quitar-consejero],[data-aconsejar]").forEach(e => e.remove());
       cuerpo.querySelectorAll(".fr-banner").forEach(e => e.remove());
       cuerpo.querySelectorAll("h3").forEach(h => { if (h.textContent === "Mando") { while (h.nextElementSibling && h.nextElementSibling.tagName !== "H3") h.nextElementSibling.remove(); h.remove(); } });
     }
@@ -215,12 +242,22 @@
     else if (cap) { err = C.nombrarCapitan(ej, id, Number(cap.dataset.capitan)); cambio = true; }
     else if (quitaCap) { C.quitarCapitan(ej, id); cambio = true; }
     else if (quita) { C.desequipar(ej, id, quita.dataset.quita); cambio = true; }
+    else if (t.closest("[data-retirar-lider]")) {
+      const suc = $("frFichaCuerpo").querySelector("[data-sucesor]"), q = suc && ej.soldados[suc.value];
+      if (q && await dialogo.confirmar(`El mando pasa a ${nombre(q)}. No se puede deshacer.`, { titulo: "Pasar el mando" })) { err = C.retirarLider(ej, q.id); cambio = true; }
+    }
+    else if (t.closest("[data-consejero]")) { err = C.nombrarConsejero(ej, id, Number(t.closest("[data-consejero]").dataset.consejero)); cambio = true; }
+    else if (t.closest("[data-quitar-consejero]")) { C.quitarConsejero(ej, id); cambio = true; }
+    else if (t.closest("[data-aconsejar]")) {
+      if (await dialogo.confirmar(`${nombre(ej.soldados[id])} deja las filas para siempre.`, { titulo: "Retirarse para aconsejar" })) { err = C.retirarParaAconsejar(ej, id, Number(t.closest("[data-aconsejar]").dataset.aconsejar)); cambio = true; }
+    }
     if (err) aviso(err, true);
-    if (cambio) { await guardar(); abrirFicha(id); if (!est) entrarCuartelSinSalto(); }
+    if (cambio) { await guardar(); abrirFicha(id); if (!est) { if ($("frHero") && $("frHero").innerHTML) pintarHero(); entrarCuartelSinSalto(); } }
   });
   $("frFicha").addEventListener("change", async ev => {
     const id = $("frFichaCuerpo").dataset.id;
     const eq = ev.target.closest("[data-pon-equipo]"), co = ev.target.closest("[data-compania]");
+    if (ev.target.closest("[data-sucesor]")) return;
     let err = null;
     if (eq && eq.value) err = C.equipar(ej, id, eq.value);
     if (co) err = C.asignarCompania(ej, id, Number(co.value));
@@ -472,6 +509,8 @@
         <li><strong>Parejas e hijos.</strong> Un veterano de 28 años o más, con 10 victorias y 4 años de servicio, puede formar familia. Su pareja puede ser alguien de fuera o un compañero con el que lleve 4 guerras o más. Los hijos crecen en el cuartel y se alistan a los 16 años, con el apellido de la casa. La mitad de las veces siguen el oficio de su padre o su madre.</li>
         <li><strong>Casas y herencias.</strong> Cada apellido es una casa, con su árbol en la pestaña Casas. Una reliquia que pasa de padres a hijos queda anotada como herencia.</li>
         <li><strong>Capitanes y compañías.</strong> Una compañía es su capitán y hasta 4 soldados. Pelean mejor juntos (+1 de defensa cerca de su capitán) y lo pasan mal si lo pierden (−1 de ataque durante 3 turnos).</li>
+        <li><strong>El líder.</strong> Es el mismo de una guerra a otra. Si cae ante una tropa vuelve malherido, con una secuela (tuerto, cojo…). Muere si lo derriba un héroe, el líder enemigo o un némesis, o con tres secuelas. Lo hereda su hijo o su hija; si no, el capitán más curtido.</li>
+        <li><strong>Consejeros.</strong> Un líder retirado, un capitán o un veterano entrena a una compañía. Sus soldados ganan aguante (+2 de vida), filo (+1 de ataque), guardia (+1 de defensa) o marcha (+1 de movimiento), según lo que vivió.</li>
         <li><strong>Manías.</strong> Se le notan según cómo lo uses: si pelea de lejos o cuerpo a cuerpo, el terreno que prefiere, si se salva por poco a menudo, si remata rezagados, si entra el primero en las ciudades...</li>
         <li><strong>Rencores.</strong> El ejército al que más bajas hace un soldado queda entre sus manías («Le tiene ganas a...»). Con muchas bajas al mismo puede ganarse el apodo de Azote de ese ejército.</li>
         <li><strong>Ejércitos que se odian.</strong> Cada ejército odia a otros por su historia (Osses odia a todos los vivos). Si pactas con uno de ellos, algunos de tus soldados se niegan y se vuelven contra todos.</li>
@@ -537,9 +576,13 @@
   /* o: { pon: "quita" | "lleva" (se puede cambiar de sitio al tocarla), ver (abre la ficha), caido, bloq, extra, i, attr } */
   function carta(s, o) {
     o = o || {};
-    const rg = rango(s), claseN = CLASES[s.clase] ? D.tropa(ej.faccion, s.clase).nombre : s.clase;
+    const rg = rango(s), esL = C.esLiderActual(ej, s), conse = C.consejerosDe(ej).find(c => c.id === s.id);
+    const claseN = esL ? FACCIONES[ej.faccion].lider.titulo : CLASES[s.clase] ? D.tropa(ej.faccion, s.clase).nombre : s.clase;
     const herido = C.convaleciente(ej, s);
     const marcas = [];
+    if (esL) marcas.push(["Líder", `Desde el año ${s.mandoDesde || "?"}`]);
+    if (conse) marcas.push(["Consejero", `${ROM[conse.compania]} compañía · ${C.ENSENANZAS[C.ensenanzaDe(ej, s)].nombre} (${C.ENSENANZAS[C.ensenanzaDe(ej, s)].texto})`]);
+    if (s.exLider && !esL) marcas.push(["Fue líder", "Fue líder"]);
     if (s.estado === "nino") marcas.push(`Niño de ${edad(s)}`);
     if (herido) marcas.push("Herido");
     if (s.ascensoPendiente) marcas.push("Ascenso");
@@ -614,6 +657,7 @@
     try { history.replaceState(null, "", PAG_CUARTEL); } catch (e) { /* sin historial */ }
     const menu = $("frPortadaMenu");
     menu.innerHTML = `<button type="button" class="fr-menu-btn principal" data-pm="jugar"><span>Jugar</span><small>Elige un ejército y ve a la guerra</small></button>
+      <a class="fr-menu-btn" href="conquista.html"><span>Conquista</span><small>Temporada de asaltos</small></a>
       <button type="button" class="fr-menu-btn" data-pm="codex"><span>Códice</span><small>Tropas y Héroes</small></button>
       <button type="button" class="fr-menu-btn" data-pm="ayuda"><span>Cómo se juega</span></button>
       <button type="button" class="fr-menu-btn" data-pm="ajustes"><span>Ajustes</span></button>
@@ -769,6 +813,7 @@
           <p class="fr-ejercito-resumen">${esc(fac.resumen)}</p>
           <div class="fr-ejercito-tropas">${tropasDeFac(f).map(cl => `<span title="${esc(D.tropa(f, cl).nombre)}">${figHtml({ faccion: f, clase: cl, sinAro: true }, 34, 42)}</span>`).join("")}${fac.heroe.slice(0, 1).map(h => `<span class="heroe" title="Héroe: ${esc(HEROES[h].nombre)}">${figHtml({ faccion: f, clase: "heroe", heroe: h, sinAro: true }, 40, 48)}</span>`).join("")}</div>
           <p class="fr-ejercito-ventaja"><strong>Ventaja.</strong> ${esc(fac.ventaja)}</p>
+          <p class="fr-ejercito-ventaja"><strong>${esc(fac.lider.activa.nombre)}.</strong> ${esc(fac.lider.activa.texto)}</p>
           ${e ? `<p class="fr-ejercito-datos">${esc(e.nombre)} · ${e.guerras} guerra${e.guerras === 1 ? "" : "s"} (${e.ganadas} ganadas) · ${filas} en filas · año ${e.anio}</p>` : ""}
           <div class="fr-fila">${e ? `<button type="button" class="fr-btn fr-btn-principal" data-entrar="${f}">Entrar al cuartel</button>` : `<button type="button" class="fr-btn" data-fundar="${f}">Fundar este ejército</button>`}
             <button type="button" class="fr-btn fr-btn-chico" data-codex="${f}">Ver tropas</button></div>
@@ -809,6 +854,8 @@ pintarHero();
   }
   $("frHero").addEventListener("click", async ev => {
     if (ev.target.closest("[data-atras]")) { pantallaInicio(); return; }
+    const fl = ev.target.closest("[data-ficha]");
+    if (fl) { abrirFicha(fl.dataset.ficha); return; }
     if (ev.target.closest("[data-renombrar]")) {
       const n = await dialogo.pedir("Nuevo nombre del ejército", ej.nombre);
       if (n === null) return;
@@ -849,7 +896,7 @@ pintarHero();
       <div class="fr-hero-texto">
         <p class="fr-hero-sobre">Año ${ej.anio} de la Fractura</p>
         <h2 class="fr-hero-nombre">${esc(ej.nombre)}</h2>
-        <p class="fr-hero-faccion">${esc(fac.nombre)} · ${esc(fac.lider.titulo)}</p>
+        <p class="fr-hero-faccion">${esc(fac.nombre)} · ${esc(fac.lider.titulo)} <button type="button" class="fr-enlace" data-ficha="${C.liderDe(ej).id}">${esc(nombre(C.liderDe(ej)))}</button></p>
         <div class="fr-hero-cifras">${cifras.map(([n, t], i) => `<div><i class="fr-cifra-ic" aria-hidden="true">${ICONO_CIFRA[i] || ""}</i><b>${n}</b>${t}</div>`).join("")}</div>
       </div>
       <div class="fr-hero-botones"><button type="button" class="fr-btn" data-atras>← Ejércitos</button><button type="button" class="fr-btn fr-btn-chico" data-renombrar>Renombrar</button></div>
@@ -1141,7 +1188,15 @@ pintarHero();
     v.classList.toggle("fr-entra", !!primera);
     let i = 0;
     const grupos = [["En filas", C.enFila(ej)], ["Niños de las casas", C.ninos(ej)], ["Retirados", C.retirados(ej)]];
-    v.innerHTML = grupos.map(([t, l]) => l.length ? `<h3 class="fr-h3">${t} (${l.length})</h3><div class="fr-cartas">${l.slice().sort((a, b) => b.victorias - a.victorias).map(s => carta(s, { ver: true, i: i++ })).join("")}</div>` : "").join("") || `<p class="fr-vacio">Sin soldados.</p>`;
+    const L = C.liderDe(ej), cons = C.consejerosDe(ej);
+    const huecos = [1, 2, 3].map(n => {
+      const c = cons.find(x => x.compania === n), cs = c && ej.soldados[c.id];
+      if (cs) { const k = C.ensenanzaDe(ej, cs); return carta(cs, { ver: true, i: i++, extra: `<span class="fr-carta-epitafio">${ROM[n]} compañía · ${esc(C.ENSENANZAS[k].nombre)} (${esc(C.ENSENANZAS[k].texto)})</span>` }); }
+      return `<div class="fr-carta fr-carta-vacia"><div class="fr-carta-marco"></div><div class="fr-carta-info"><strong>${ROM[n]} compañía</strong><span class="fr-carta-meta">Sin consejero</span></div></div>`;
+    }).join("");
+    const secs = (L.secuelas || []).map(k => C.secuela(L, k)).join(", ");
+    const mando = `<h3 class="fr-h3">El mando</h3><div class="fr-cartas">${carta(L, { ver: true, i: i++, extra: `<span class="fr-carta-epitafio">Desde el año ${L.mandoDesde || 1}${secs ? ` · ${esc(secs)}` : ""}</span>` })}${huecos}</div>`;
+    v.innerHTML = mando + grupos.map(([t, l]) => l.length ? `<h3 class="fr-h3">${t} (${l.length})</h3><div class="fr-cartas">${l.slice().sort((a, b) => b.victorias - a.victorias).map(s => carta(s, { ver: true, i: i++ })).join("")}</div>` : "").join("") || `<p class="fr-vacio">Sin soldados.</p>`;
     pintarRetratos(v);
   }
 

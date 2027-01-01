@@ -803,3 +803,11 @@ body.fr-en-cuartel #frPestanas button.activa i { color: var(--accent); }
 .fr-avisos .fr-opcion { flex-direction: row; justify-content: center; align-items: center; gap: 0; }
 .fr-avisos .fr-sub { margin: 8px 0 0; }
 .fr-avisos a { color: var(--accent); }
+
+/* Conquista: la barra del asalto (sin recursos) */
+.fr-rec-asalto { display: inline-flex; align-items: center; gap: 5px; }
+.fr-rec-asalto i { font-style: normal; color: var(--accent, #d4af37); }
+button.fr-rec-asalto[disabled] { opacity: .55; cursor: default; }
+button.fr-rec-asalto.listo { border-color: var(--accent, #d4af37); }
+.fr-repeticion { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 6; display: flex; gap: 8px; align-items: center; padding: 6px 12px; background: rgba(10, 8, 14, .9); border: 1px solid var(--fr-filete, #4a3b52); color: #e9dec6; font-size: .85rem; }
+body.fr-modo-repeticion #frTerminar, body.fr-modo-repeticion #frSiguiente { display: none; }

@@ -540,6 +540,8 @@ TROPAS = [("guerrero", "Guardian", guerrero), ("cazador", "Cartografo", cazador)
 
 # retratos que no se regeneran: el Cartógrafo lo corrige el usuario a mano; el Archimago está aprobado tal como está
 NO_TOCAR = {"archimago", "arcanista"}   # el arcanista del proyecto no sale de este generador (ojos cuadrados y sonrisa): no se pisa
+# desde la hoja retocada por el usuario (dolbred_desde_hoja.py), ninguna tropa se regenera sin --forzar
+NO_TOCAR |= {"guerrero", "cazador", "paladin", "picaro", "golem", "alquimista", "lider", "piquero", "volador", "jinete_alado"}
 
 if __name__ == "__main__":
     solo = [a for a in sys.argv[1:] if not a.startswith("-")] or None

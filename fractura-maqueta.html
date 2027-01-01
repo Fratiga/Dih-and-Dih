@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La Fractura · maqueta del mapa (prueba)</title>
+  <meta name="robots" content="noindex">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d12; color: #e8e2d0; font: 14px/1.35 Georgia, "Times New Roman", serif; }
+    #lienzo { position: fixed; inset: 0; }
+    #lienzo canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .panel { position: fixed; background: rgba(14, 13, 18, .86); border: 1px solid #5d5440; padding: 10px 12px; }
+    #ajustes { top: 12px; left: 12px; display: grid; grid-template-columns: auto auto; gap: 6px 10px; align-items: center; }
+    #ajustes h1 { grid-column: 1 / -1; margin: 0 0 4px; font-size: 16px; font-weight: normal; letter-spacing: .04em; color: #efe4c4; }
+    #ajustes label { font-size: 12px; color: #b9ad8e; text-transform: uppercase; letter-spacing: .08em; }
+    #ajustes select, #ajustes button { appearance: none; -webkit-appearance: none; font: inherit; font-size: 13px; color: #efe4c4; background: #1c1a22; border: 1px solid #5d5440; padding: 4px 26px 4px 8px; border-radius: 0; cursor: pointer; }
+    #ajustes select { background-image: linear-gradient(45deg, transparent 50%, #b9ad8e 50%), linear-gradient(135deg, #b9ad8e 50%, transparent 50%); background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+    #ajustes select option { background: #1c1a22; color: #efe4c4; }
+    #ajustes button { padding: 4px 10px; }
+    #ajustes button:hover, #ajustes select:hover { border-color: #a8966a; }
+    #ajustes .fila { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+    #ajustes button.on { background: #3a3528; border-color: #a8966a; }
+    #info { left: 12px; bottom: 12px; min-width: 220px; display: none; }
+    #info b { color: #efe4c4; font-weight: normal; font-size: 15px; }
+    #info small { display: block; color: #b9ad8e; }
+    #ayuda { right: 12px; bottom: 12px; font-size: 12px; color: #b9ad8e; }
+    #ayuda b { color: #efe4c4; font-weight: normal; }
+    #partida { top: 12px; right: 12px; width: 330px; display: none; font-size: 13px; }
+    #partida b { color: #efe4c4; font-weight: normal; }
+    #partida .bandos { margin: 6px 0; display: grid; gap: 2px; }
+    #partida .bandos span.fuera { opacity: .4; text-decoration: line-through; }
+    #partida i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border: 1px solid #000; }
+    #partida ol { margin: 6px 0 8px; padding-left: 16px; color: #b9ad8e; font-size: 12px; max-height: 110px; overflow: hidden; }
+    #partida .fila { display: flex; gap: 6px; flex-wrap: wrap; }
+    #partida button { font: inherit; font-size: 12px; color: #efe4c4; background: #1c1a22; border: 1px solid #5d5440; padding: 4px 8px; cursor: pointer; }
+    #partida .vel { display: inline-flex; }
+    #partida .vel button + button { border-left: 0; }
+    #partida button.on { background: #3a3528; border-color: #a8966a; }
+    .dano { position: absolute; transform: translate(-50%, -50%); font: bold 16px Georgia, serif; text-shadow: 0 0 3px #000, 0 1px 0 #000; pointer-events: none; }
+    #fps { right: 12px; bottom: 64px; font: 11px monospace; color: #8c846e; background: none; border: 0; padding: 0; }
+    #nombres { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+    .nombre { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #f3ead2; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 0 #000; transition: opacity .25s; }
+    .nombre.capital { font-size: 15px; }
+    .nombre.nucleo { color: #fff0b0; }
+    body.tablero #ajustes, body.tablero #partida, body.tablero #ayuda, body.tablero #info, body.tablero #fps { display: none !important; }
+    body.tablero { background: #05060c; }
+    .placa { position: absolute; transform: translate(-50%, 0); white-space: nowrap; background: rgba(11, 9, 16, .82); border-left: 4px solid var(--dueno, #8a8a8a); padding: 2px 8px 4px; font: 12px Georgia, serif; letter-spacing: .04em; color: #f6eeda; cursor: pointer; pointer-events: auto; }
+    .placa.vieja { color: #a59f92; }
+    .placa i { display: flex; gap: 3px; margin-top: 2px; } .placa i s { display: block; width: 4px; height: 2px; background: #e3bb4e; }
+    .placa.cuenta { transform: translate(-50%, -50%); border-left: 0; background: none; font-size: 18px; color: var(--dueno); text-shadow: 0 0 4px #000, 0 0 8px #000; cursor: default; pointer-events: none; }
+    .insignia { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 3px; pointer-events: none; font: 12px Georgia, serif; }
+    .insignia .vida { display: block; width: 34px; height: 5px; background: #060408; border: 1px solid #060408; }
+    .insignia .vida i { display: block; height: 100%; }
+    .insignia .galones { display: flex; flex-direction: column-reverse; gap: 1px; } .insignia .galones s { display: block; width: 6px; height: 2px; background: #f0cf6a; }
+    .insignia em { font-style: normal; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+    .insignia .lider { color: #f0cf6a; } .insignia .heroe { color: #fff0a0; }
+    .insignia .orden { display: grid; place-items: center; width: 14px; height: 14px; background: #08060c; border-radius: 50%; font-size: 10px; }
+    .insignia .listo, .insignia .sed { width: 6px; height: 6px; border-radius: 50%; background: #fff0a0; animation: late 1.2s ease-in-out infinite; }
+    .insignia .sed { background: #e0503c; }
+    @keyframes late { 50% { opacity: .35; } }
+    .caja-sel { position: fixed; display: none; border: 1px dashed #f2cf6a; background: rgba(242, 207, 106, .08); pointer-events: none; z-index: 5; }
+    body.en-juego #ajustes label, body.en-juego #ajustes select, body.en-juego #btnOtro, body.en-juego #btnNucleo { display: none; }
+    body:not(.en-juego) #btnVolver { display: none; }
+        @media (max-width: 900px) {
+      #partida { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; }
+      #partida ol { display: none; }
+      #partida .bandos { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+      #info { bottom: auto; top: 140px; }
+      #ayuda { display: none; }
+    }
+    @media (max-width: 700px) { #ayuda { display: none; } #ajustes { font-size: 12px; } }
+  </style>
+</head>
+<body>
+  <div id="lienzo"></div>
+  <div id="nombres"></div>
+  <div id="ajustes" class="panel">
+    <h1>Maqueta del mapa · prueba</h1>
+    <label for="selModo">Modo</label><select id="selModo"><option value="partida">Partida real</option><option value="escena">Escena de prueba</option></select>
+    <label for="selTipo">Lugar</label><select id="selTipo"></select>
+    <label for="selForma">Forma</label><select id="selForma"></select>
+    <label for="selBandos">Bandos</label><select id="selBandos"></select>
+    <label for="selTam">Tamaño</label><select id="selTam"></select>
+    <div class="fila">
+      <button type="button" id="btnOtro">Otro mapa</button>
+      <button type="button" id="btnRejilla">Rejilla (G)</button>
+      <button type="button" id="btnFronteras" class="on">Fronteras (B)</button>
+      <button type="button" id="btnNombres" class="on">Nombres (N)</button>
+      <button type="button" id="btnTropas" class="on">Tropas (T)</button>
+      <button type="button" id="btnVolver">Volver al tablero (Esc)</button>
+      <button type="button" id="btnNucleo">Núcleo: libre</button>
+    </div>
+  </div>
+  <div id="info" class="panel"></div>
+  <div id="partida" class="panel">
+    <div id="estadoPartida"></div>
+    <div class="fila"><button type="button" id="btnPausa">Pausa</button><span class="vel" role="group" aria-label="Velocidad"><button type="button" data-vel="1">×1</button><button type="button" data-vel="2">×2</button><button type="button" data-vel="4">×4</button></span><button type="button" id="btnSeguir" class="on">Cámara: sigue la acción</button></div>
+  </div>
+  <div id="ayuda" class="panel">
+    <b>Arrastrar</b> mover · <b>botón derecho</b> girar e inclinar · <b>rueda</b> acercar<br>
+    <b>WASD / flechas</b> mover · <b>Q / E</b> girar · <b>doble clic</b> ir allí · <b>Inicio</b> vista entera
+  </div>
+  <div id="fps" class="panel"></div>
+  <script src="js/fractura-datos.js?v=20271413"></script>
+  <script src="js/fractura-soldados.js?v=20271271"></script>
+  <script src="js/fractura-saber.js?v=20271271"></script>
+  <script src="js/fractura-mapa.js?v=20271372"></script>
+  <script src="js/fractura-motor.js?v=20271452"></script>
+  <script src="js/fractura-ia.js?v=20271372"></script>
+  <script type="module" src="js/fractura-maqueta.js?v=20271511"></script>
+</body>
+</html>

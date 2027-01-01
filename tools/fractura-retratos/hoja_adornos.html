@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Adornos en todos los retratos</title>
+<style>body{margin:0;background:#141012;color:#ddd;font:14px Georgia}#g{display:grid;grid-template-columns:repeat(8,120px);gap:3px}</style>
+<div id="t"></div><div id="g"></div>
+<script>
+// Hoja de revisión: cada tropa en cuatro estados (capitán élite con insignia, título y talismán; veterano con arma, escudo y estandarte;
+// leyenda con lanza, coraza y brújula; convaleciente con yelmo). ?f=facción&desde=0
+const v = Date.now();
+["../../js/fractura-datos.js", "../../js/fractura-soldados.js", "../../js/fractura-retratos.js"].forEach(s => document.write(`<script src="${s}?t=${v}"><\/script>`));
+</script>
+<script>
+const q = new URLSearchParams(location.search), f = q.get("f") || "caballeros-del-reino", desde = +(q.get("desde") || 0);
+const R = window.FracturaRetratos, g = document.getElementById("g");
+const EST = [
+  [{ capitan: true, compania: 1, victorias: 32, spec: "tirador", apodo: "x", equipo: { accesorio: "talisman_alba" } }, {}],
+  [{ victorias: 16, equipo: { arma: "espada_osses", armadura: "escudo_ultimo_guardia", estandarte: "estandarte_brurland" } }, {}],
+  [{ victorias: 55, equipo: { arma: "lanza_tres_puertas", armadura: "coraza_quebrada", accesorio: "brujula_cartografos" } }, {}],
+  [{ victorias: 6, equipo: { armadura: "yelmo_gylas" } }, { herido: true }]
+];
+document.getElementById("t").textContent = f + " desde " + desde;
+// ?anclas=1: un estado por tropa, grande, con las anclas encima (cian ojos, amarillo cuello y hombros, rojo pecho, verde punta del hombro, magenta tapa)
+if (q.get("anclas")) {
+  const solo = q.get("solo") ? q.get("solo").split(",") : null, AN = solo ? 300 : 190;
+  g.style.gridTemplateColumns = `repeat(${solo ? 3 : 5},${AN}px)`;
+  (solo || (R.MANO[f] || []).slice(desde, desde + 15)).forEach((cl, n) => {
+    const caja = document.createElement("div"); caja.style.position = "relative"; caja.style.fontSize = "11px"; g.appendChild(caja);
+    const cv = document.createElement("canvas"); cv.style.width = AN + "px"; caja.appendChild(cv);
+    const ov = document.createElement("canvas"); ov.width = AN; ov.height = Math.round(AN * 380 / 300); ov.style.cssText = "position:absolute;left:0;top:0;pointer-events:none"; caja.appendChild(ov);
+    const et = document.createElement("div"); caja.appendChild(et);
+    const pinta = () => {
+      const A = cv.__anclas; if (!A) return setTimeout(pinta, 200);
+      const k = AN / 60, x = ov.getContext("2d"); x.clearRect(0, 0, ov.width, ov.height);
+      x.fillStyle = "rgba(255,255,255,.5)"; x.font = "9px monospace"; for (let i = 0; i < 60; i += 5) x.fillText(i, i * k, 9); for (let j = 0; j < 76; j += 5) x.fillText(j, 0, j * k + 4);
+      const p = (gx, gy, col) => { x.fillStyle = col; x.fillRect(gx * k, gy * k, k, k); };
+      x.globalAlpha = 0.9;
+      p(A.ex, A.ey, "#00ffff"); for (let i = 0; i < 60; i++) if (i % 2) p(i, A.hom, "rgba(255,255,0,.5)");
+      p(A.nx, A.hom - 2, "#ffff00"); p(A.cx, A.hom + 4, "#ff2020"); p(A.punta, A.hom + 3, "#20ff20");
+      if (A.tapa < 60) for (let i = 0; i < 76; i++) if (i % 2) p(A.tapa, i, "#ff00ff");
+      et.textContent = `${cl}  ojos ${A.ex},${A.ey}  hombros ${A.hom}  cuello ${A.nx}  pecho ${A.cx}  punta ${A.punta}`;
+    };
+    R.dibujar(cv, Object.assign(R.generico(cl, "a" + n, "m"), { capitan: true, compania: 1, victorias: 32, spec: "tirador", apodo: "x" }), { faccion: f, w: AN, anim: false, herido: !!q.get("herido") });
+    setTimeout(pinta, 1500);   // la primera vez aún no ha llegado el dibujo
+  });
+} else {
+  let i = 0;
+  (R.MANO[f] || []).slice(desde, desde + 12).forEach(cl => EST.forEach(([e, o]) => {
+    const cv = document.createElement("canvas"); cv.style.width = "120px"; cv.title = cl; g.appendChild(cv);
+    R.dibujar(cv, Object.assign(R.generico(cl, "q" + (i++), i % 2 ? "f" : "m"), JSON.parse(JSON.stringify(e))), Object.assign({ faccion: f, w: 120, anim: false }, o));
+  }));
+}
+</script>

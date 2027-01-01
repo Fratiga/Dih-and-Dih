@@ -115,8 +115,23 @@
 
   /* Manías: lo que se le nota a un soldado por cómo se le ha usado en las guerras (sale de s.uso). nombreFac(id) da el nombre de un ejército */
   const TERRENO_MANIA = { bosque: "Pelea casi siempre desde el bosque.", montana: "Busca la altura de las montañas para pelear.", desierto: "Se mueve por el desierto como por su casa.",
-    agua: "Ha peleado mucho desde el agua.", magica: "Le atraen las zonas mágicas.", huesos: "Pelea a menudo entre los campos de huesos." };
-  function manias(s, nombreFac) {
+    agua: "Ha peleado mucho desde el agua.", magica: "Le atraen las zonas mágicas.", huesos: "Pelea a menudo entre los campos de huesos.",
+    llanura: "Pelea casi siempre en campo abierto.", vacio: "Pelea a menudo al borde del vacío." };
+  const secuelaDe = (s, k) => (s && s.sexo === "f" && /o$/.test(k) ? k.slice(0, -1) + "a" : k);
+  /* Manías de Conquista (tools/simular-conquista.js): cada una se gana sola, por lo que el soldado hace en los asaltos */
+  const MANIAS_ASALTO = [
+    { k: "zapador", si: u => (u.muros || 0) >= 25, texto: "Zapador: +1 de daño a murallas, puertas y torres." },
+    { k: "rompepuertas", si: u => (u.puerta || 0) >= 3, texto: "Rompepuertas: daño doble a las puertas." },
+    { k: "torreones", si: u => (u.torreon || 0) >= 5, texto: "Asalta torreones: +1 de movimiento al asaltar." },
+    { k: "intramuros", si: u => (u.intruso || 0) >= 15, texto: "Lobo de patio: +1 de ataque dentro de la muralla enemiga." },
+    { k: "fosos", si: u => (u.foso || 0) >= 5, texto: "Rata de foso: el foso no le frena." },
+    { k: "asedios", si: u => (u.asaltos || 0) >= 20, texto: "Veterano de asedios: +2 de vida en los asaltos." },
+    { k: "guardian", si: u => (u.defensas || 0) >= 4 && (u.desdeMuro || 0) >= 3, texto: "Guardián de muralla: +1 de defensa sobre su muralla." },
+    { k: "salidas", si: u => (u.salida || 0) >= 3, texto: "Perro suelto: +1 de ataque fuera de su muralla." }
+  ];
+  const maniasAsalto = s => { const u = (s && s.uso) || {}, o = {}; MANIAS_ASALTO.forEach(m => { if (m.si(u)) o[m.k] = true; }); return o; };
+  /* ctx (opcional): { anio, nombreDe(id) } para las manías que dependen de la edad o de los compañeros */
+  function manias(s, nombreFac, ctx) {
     const u = s.uso || {}, out = [], g = u.golpes || 0, guerras = Math.max(1, s.guerras || 0);
     if (g >= 6 && (u.lejos || 0) >= g * 0.7) out.push("Prefiere pelear de lejos.");
     else if (g >= 6 && (u.cerca || 0) >= g * 0.85) out.push("Siempre busca el cuerpo a cuerpo.");
@@ -135,7 +150,34 @@
     if ((u.mar || 0) >= 4) out.push("Ha pasado mucho tiempo embarcado.");
     if ((s.guerras || 0) >= 3 && g / guerras < 1.5) out.push("Sale poco a pelear y se queda atrás.");
     if ((s.cicatrices || 0) >= 3) out.push(`Lleva ${s.cicatrices} cicatrices.`);
-    return out.slice(0, 5);
+    // Lo que se le nota por su historia (no solo por cómo pelea): las tres primeras van delante de las de estilo
+    const estilo = out.splice(0), hist = [];
+    const sec = (s.secuelas || []).map(k => secuelaDe(s, k));
+    if (sec.length) hist.push(`Sigue peleando ${sec.length > 1 ? sec.slice(0, -1).join(", ") + " y " + sec[sec.length - 1] : sec[0]}.`);
+    if (s.renacido) hist.push(s.renacido === 1 ? "Volvió de entre los muertos una vez." : `Ha vuelto de entre los muertos ${s.renacido} veces.`);
+    if (s.reanimado) hist.push("No recuerda nada de su vida antes de morir.");
+    if (s.luto && s.luto.nombre) hist.push(`Guarda luto por ${s.luto.nombre}.`);
+    if ((s.oficiales || 0) >= 3) hist.push(`Ha matado a ${s.oficiales} oficiales enemigos.`);
+    if ((s.bajas || 0) >= 10 && g > 0 && s.bajas / g >= 0.5) hist.push("Casi cada golpe suyo acaba en una baja.");
+    if ((s.guerras || 0) >= 4 && (s.ganadas || 0) === s.guerras) hist.push("No ha perdido ninguna de sus guerras.");
+    else if ((s.guerras || 0) >= 5 && (s.ganadas || 0) <= 1) hist.push("Ha salido vivo de muchas derrotas.");
+    if ((u.trampa || 0) >= 3) hist.push(`Ha caído en ${u.trampa} trampas y sigue andando.`);
+    if ((u.brecha || 0) >= 4) hist.push("Entra por las brechas que abren otros.");
+    if (((u.asaltosGanados || 0) + (u.defensasGanadas || 0)) >= 6) hist.push(`Ha ganado ${(u.asaltosGanados || 0) + (u.defensasGanadas || 0)} asaltos entre murallas.`);
+    if ((s.hijos || []).length >= 3) hist.push(`Tiene ${s.hijos.length} hijos.`);
+    if (ctx && ctx.anio !== undefined) {
+      const edad = edadDe(s, ctx.anio), servicio = aniosDeServicio(s, ctx.anio);
+      if (edad >= 50) hist.push("Pasa de los cincuenta y sigue en filas.");
+      else if (servicio >= 15) hist.push(`Lleva ${servicio} años en filas.`);
+    }
+    if (ctx && ctx.nombreDe && s.companeros) {
+      const amigo = Object.keys(s.companeros).sort((a, b) => s.companeros[b] - s.companeros[a])[0];
+      const n = amigo ? ctx.nombreDe(amigo) : null;
+      if (n && s.companeros[amigo] >= 4) hist.push(`Pelea casi siempre al lado de ${n}.`);
+    }
+    out.push(...hist.slice(0, 3), ...estilo, ...hist.slice(3));
+    MANIAS_ASALTO.forEach(m => { if (m.si(u)) out.unshift(m.texto); });      // las de Conquista hacen algo: van primero
+    return out.slice(0, 8);
   }
 
   const parentescoEntre = (a, b) => {
@@ -149,7 +191,7 @@
 
   raiz.FracturaSoldados = {
     STATS, rnd, ent, elegir, limitar, idNuevo, perfilDe, caracteristicas, caracteristicasHijo, nombreNuevo, casaNueva, crearSoldado,
-    manias, rangoDe, rangoIndice, edadDe, aniosDeServicio, nombreCompleto, nombreConApodo, modHp, modAtq, modMov, probVoluntad, apodoPara, parentescoEntre
+    manias, maniasAsalto, MANIAS_ASALTO, rangoDe, rangoIndice, edadDe, aniosDeServicio, nombreCompleto, nombreConApodo, modHp, modAtq, modMov, probVoluntad, apodoPara, parentescoEntre
   };
   if (typeof module !== "undefined" && module.exports) module.exports = raiz.FracturaSoldados;
 })(typeof window !== "undefined" ? window : globalThis);

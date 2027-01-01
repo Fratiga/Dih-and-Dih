@@ -715,7 +715,9 @@ TROPAS = [
 
 # retratos que ya son del usuario (retocados por él): el generador no los pisa salvo con --pisar-usuario y escribiendo
 # fuera de assets. Los originales del usuario están en retoques-de-una-vez/okran/ y se pasan al juego con desde_imagen.py
-DEL_USUARIO = {"picaro", "jinete", "hostigador"}
+DEL_USUARIO = {"picaro", "jinete", "hostigador", "heroe:ebonrabia"}   # Ebonrabia ya lo dibuja heroes_mano.py (16-dic-2026)
+# 23-dic-2026: los 19 retratos de Okran salen de la hoja retocada por el usuario (okran_desde_hoja.py)
+DEL_USUARIO |= {c for c, _, _ in TROPAS if not c.startswith("heroe:")}
 
 if __name__ == "__main__":
     solo = [a for a in sys.argv[1:] if not a.startswith("-")] or None

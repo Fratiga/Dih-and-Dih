@@ -49,6 +49,23 @@
   }
   const unidadesDe = (est, j) => Object.values(est.unidades).filter(u => u.dueno === j);
   const ciudadEn = (est, x, y) => { for (const id in est.ciudades) { const c = est.ciudades[id]; if (c.x === x && c.y === y) return c; } return null; };
+  /* Las ciudades grandes (nivel 4 o más; las capitales desde el nivel 3) ocupan un recinto de 3×3: su casilla y las ocho de
+     alrededor que sean de tierra y no tengan otro sitio. En todo el recinto valen los bonos de estar en la ciudad (defensa,
+     obras, edificios, curación); el asedio y la captura siguen siendo en la casilla del centro. */
+  const recintoGrande = c => !!c && ((c.nivel || 1) >= 4 || (!!c.capital && (c.nivel || 1) >= 3));
+  const casillaDeRecinto = (est, x, y) => { const k = casilla(est, x, y); return !!k && k.t !== "agua" && k.t !== "vacio" && !k.est; };
+  function ciudadDelRecinto(est, x, y) {
+    const c = ciudadEn(est, x, y);
+    if (c) return c;
+    if (est.modo === "asalto" || !casillaDeRecinto(est, x, y)) return null;
+    for (const id in est.ciudades) { const o = est.ciudades[id]; if (Math.abs(o.x - x) <= 1 && Math.abs(o.y - y) <= 1 && recintoGrande(o)) return o; }
+    return null;
+  }
+  function recintoDe(est, c) {
+    const out = [{ x: c.x, y: c.y }];
+    if (recintoGrande(c) && est.modo !== "asalto") for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && casillaDeRecinto(est, c.x + dx, c.y + dy)) out.push({ x: c.x + dx, y: c.y + dy });
+    return out;
+  }
   const ciudadesDe = (est, j) => Object.values(est.ciudades).filter(c => c.dueno === j);
   /* Bandos: dos jugadores son del mismo equipo si comparten número de equipo. Las criaturas sin dueño (-1) no son de nadie. */
   const equipoFijo = (est, a, b) => a === b || (a >= 0 && b >= 0 && est.jugadores[a].equipo !== null && est.jugadores[a].equipo !== undefined && est.jugadores[a].equipo === est.jugadores[b].equipo);
@@ -83,7 +100,9 @@
   const navalDe = (est, j) => (j >= 0 && facDe(est, j).naval) || SIN_NAVAL;
   const esBarco = u => !!CLASES[u.clase].naval;
   const enAgua = (est, u) => est.casillas[u.y][u.x].t === "agua";
-  const embarcada = (est, u) => !esBarco(u) && !CLASES[u.clase].vuela && enAgua(est, u);
+  // vuela la clase (grifos, águilas...) o la bestia (el wyvern salvaje)
+  const vuelaU = u => !!CLASES[u.clase].vuela || !!(u.bestia && BESTIAS[u.bestia] && BESTIAS[u.bestia].vuela);
+  const embarcada = (est, u) => !esBarco(u) && !vuelaU(u) && enAgua(est, u);
   // Para embarcar hace falta que tu bando (o un aliado) tenga un muelle. Algunos ejércitos no lo necesitan.
   const puedeEmbarcar = (est, j) => j >= 0 && (!!navalDe(est, j).embarcaSinMuelle || equipoDe(est, j).some(q => tieneEdificio(est, q, "muelle")));
   const NIVEL_MUELLE = { muelle: 1, astillero: 2, atarazana: 3 };
@@ -92,8 +111,15 @@
   const VACIO = {};
   const sab = (est, j) => (j >= 0 && est.jugadores[j] && est.jugadores[j].sabEf) || VACIO;
   const rehacerSaber = (est, j) => { const jug = est.jugadores[j]; jug.sabEf = SB.efectos(jug.faccion, jug.tech); };
-  const tiposDe = u => CLASES[u.clase].tipo || [];
+  const tiposDe = u => (CLASES[u.clase].tipo || []).concat((u.bestia && BESTIAS[u.bestia] && BESTIAS[u.bestia].tipo) || []);
   /* Lo que hace cada soldado en la guerra: de aquí salen sus manías y algunos apodos (se suma a su ficha al acabar) */
+  /* Modo asalto (La Fractura: Conquista): murallas, puertas y torres son muros con vida y dueño. El dueño y sus aliados
+     pasan y se suben a ellos; los demás tienen que romperlos (los voladores sobrevuelan murallas y puertas, no torres). */
+  const estructuraEn = (est, x, y) => (est.muros || []).find(m => m.est && m.x === x && m.y === y) || null;
+  const dentroRecinto = (est, p) => !!(est.asalto && est.asalto.recintoK && est.asalto.recintoK[`${p.x},${p.y}`]);   // dentro de la muralla del asalto
+  const bloquea = (est, m, u, vuela) => !m.est || !(mismoEquipo(est, m.dueno, u.dueno) || (vuela && m.est !== "torre" && m.est !== "poterna"));
+  // Con escalas, quien asalta puede subirse a un tramo de muralla enemiga (no a torres ni puertas)
+  const escala = (est, m, u) => est.modo === "asalto" && m.est === "muralla" && est.asalto && u.dueno === est.asalto.atacante && est.asalto.asedio && est.asalto.asedio.escalas;
   const usar = (u, k, n) => { if (!u || !u.s) return; const g = u.s.usoG || (u.s.usoG = {}); g[k] = (g[k] || 0) + (n === undefined ? 1 : n); };
   /* Cuántas tropas puede tener un bando: lo que da su ejército más lo que da cada ciudad por su nivel, más el saber */
   function limiteTropas(est, j) {
@@ -199,7 +225,8 @@
     if (H) { hpMax = H.hp; atq = H.atq; def = H.def; mov = H.mov; alc = H.alc; vision = 3; }
     if (u.bestia && BESTIAS[u.bestia]) { const b = BESTIAS[u.bestia]; hpMax += b.hp || 0; atq += b.atq || 0; def += b.def || 0; mov += b.mov || 0; alc += b.alc || 0; }
     hpMax += Math.min(5, u.trofeos || 0);   // trofeos de caza (Okran)
-    (u.rasgos || []).forEach(k => { if (k === "hp") hpMax += 2; else if (k === "alc") alc += 1; else if (k === "atq") atq += 1; else if (k === "def") def += 1; else if (k === "mov") mov += 1; });
+    const rasgosU = u.efectos && u.efectos.rasgoP && u.efectos.rasgoP.hasta >= est.turno && !(u.rasgos || []).includes(u.efectos.rasgoP.k) ? (u.rasgos || []).concat([u.efectos.rasgoP.k]) : (u.rasgos || []);   // Mente de colmena (Mravec)
+    rasgosU.forEach(k => { if (k === "hp") hpMax += 2; else if (k === "alc") alc += 1; else if (k === "atq") atq += 1; else if (k === "def") def += 1; else if (k === "mov") mov += 1; });
     if (s) {
       const rg = S.rangoDe(s.victorias + (u.vicG || 0));
       hpMax += S.modHp(s) + rg.hp;
@@ -210,6 +237,7 @@
         def += sp.def || 0; mov += sp.mov || 0; alc += sp.alc || 0; vision += sp.vision || 0;
       }
       if (s.capitan) hpMax += 2;
+      if (s.ensenanza === "hp") hpMax += 2; else if (s.ensenanza === "atq") atq += 1; else if (s.ensenanza === "def") def += 1; else if (s.ensenanza === "mov") mov += 1;   // lo que enseña su consejero
       if (s.luto && s.luto.restantes > 0) atq += 1;
       const eq = bonoReliquias(est, u);
       atq += eq.atq || 0; def += eq.def || 0; mov += eq.mov || 0; alc += eq.alc || 0; hpMax += eq.hp || 0; vision += eq.vision || 0; cura += eq.cura || 0;
@@ -256,7 +284,8 @@
     if (u.efectos && u.efectos.sinMando && u.efectos.sinMando >= est.turno) atq -= 1;
     if (u.efectos && u.efectos.frenado && u.efectos.frenado >= est.turno) mov -= 1;
     if (u.efectos && u.efectos.formado && u.efectos.formado >= est.turno) def += u.efectos.formadoN || 1;
-    if (u.efectos && u.efectos.postura) def += 2;   // Postura (Seosan)
+    if (u.efectos && (u.efectos.postura || u.efectos.guardia)) def += 2;   // Postura (Seosan), también la que da el Gran Maestro
+    if (u.efectos && u.efectos.carga === est.turno) atq += u.efectos.cargaN || 2;   // Toque de carga (Caballeros)
     if (u.efectos && u.efectos.miasma && u.efectos.miasma.hasta >= est.turno) atq -= u.efectos.miasma.n;
     if (u.efectos && u.efectos.marea >= est.turno) atq += 2;
     if (u.bonoDesafio) atq += u.bonoDesafio;
@@ -265,7 +294,9 @@
     // Furia (Okran): cada cuarto de vida perdido da ataque
     if (jug && fac) {
       const tope = (H && H.ef.furia) || (fac.mods.furia ? fac.mods.furia + ((jug.sabEf && jug.sabEf.furia) || 0) : 0);
-      if (tope && u.hp < hpMax) atq += Math.min(tope, Math.floor((1 - u.hp / hpMax) * Math.max(4, tope + 1)));
+      const furiaB = tope && u.hp < hpMax ? Math.min(tope, Math.floor((1 - u.hp / hpMax) * Math.max(4, tope + 1))) : 0;
+      // Sangre del jefe (Okran): este turno, la Furia completa
+      atq += u.efectos && u.efectos.furiaMax === est.turno ? Math.max(furiaB, u.efectos.furiaMaxN || 3) : furiaB;
       // Berserker (Okran): en minoría pega y aguanta más (embarcado sigue sin defensa)
       if (u.clase === "berserker") { const m = minoriaBerserker(est, u); atq += m; if (!enAgua(est, u)) def += m; }
       // Noche eterna (Nikaalia): quien tiene a Nikaalia de rival ve una casilla menos
@@ -278,6 +309,25 @@
       if (tm && Math.max(Math.abs(hv.x - u.x), Math.abs(hv.y - u.y)) <= (tm.r || 1)) atq -= tm.n || 1;
     });
     if (u.tam === 2 && H && H.modoAgua === "puente" && celdasDe(u).some(q => est.casillas[q.y][q.x].t === "agua")) def = 0;
+    if (est.modo === "asalto" && alc > 1) { const emA = estructuraEn(est, u.x, u.y); if (emA && emA.est === "torre" && mismoEquipo(est, emA.dueno, u.dueno)) alc += 1; }
+    if (est.modo === "asalto" && est.asalto && s) {
+      // Manías y especializaciones de Conquista
+      const ma = S.maniasAsalto(s), A = est.asalto, ataca = u.dueno === A.atacante, dentroR = dentroRecinto(est, u), emM = estructuraEn(est, u.x, u.y), sobreMio = !!(emM && mismoEquipo(est, emM.dueno, u.dueno));
+      if (ma.asedios) hpMax += 2;
+      if (ataca && ma.torreones) mov += 1;
+      if (ataca && dentroR && ma.intramuros) atq += 1;
+      if (!ataca && !dentroR && ma.salidas) atq += 1;
+      if (sobreMio && ma.guardian) def += 1;
+      if (sobreMio && s.spec === "defensorMuro") def += 1;
+      if (sobreMio && !ataca && alc > 1 && A.defensas && A.defensas.arqueros) atq += 1;     // Arqueros de muralla
+      if (ataca && dentroR && s.spec === "asaltante") { atq += 1; mov += 1; }
+    }
+    if (est.modo === "asalto" && est.asalto && est.asalto.zonaDe && u.dueno === est.asalto.atacante) {
+      // herrería y establos arrebatados al defensor: +atq / +mov para el atacante (el defensor, si los recupera, se lo quita)
+      const Z = est.asalto.bonoZona || {};
+      if (Z.herreria === u.dueno) atq += EDIFICIOS_ASALTO.herreria.atq;
+      if (Z.establos === u.dueno) mov += EDIFICIOS_ASALTO.establos.mov;
+    }
     return { atq: Math.max(0, atq), def: Math.max(0, def), mov: Math.max(1, mov), alc: Math.max(1, alc), hpMax, vision, cura };
   }
 
@@ -536,12 +586,21 @@
   };
   const reaccionDe = (est, j) => REACCION[est.jugadores[j].faccion] || { p: 0.2, traicion: 0.25, texto: "" };
   /* Bestias que aparecen durante la guerra: la misma criatura de la Fractura con otro cuerpo */
+  /* Las raras salen pocas veces (1 de cada 10 bestias, y desde el turno 12) y pegan bastante más fuerte que la criatura
+     de base (14 de vida, 4 de ataque, 2 de defensa, 2 de movimiento):
+     - Wyvern: vuela (cruza agua y montaña, y los tiradores le pegan más), rápido, y escupe fuego: su aliento alcanza a
+       dos casillas y quema también a todo lo que esté pegado al blanco (de cualquier bando); pero es frágil;
+     - Graug: un coloso de piel de piedra, muy duro y de golpe brutal, pero lento;
+     - Caragor: el depredador de la jauría, muy rápido y de mordisco fuerte, con poca coraza. */
   const BESTIAS = {
     errante: { nombre: "Criatura errante" },
     lobo: { nombre: "Lobo de las grietas", hp: -4, atq: -1, mov: 2 },
     oso: { nombre: "Oso de ceniza", hp: 6, atq: 1, mov: -1 },
     arana: { nombre: "Araña de cristal", hp: -2, def: 2 },
-    sierpe: { nombre: "Sierpe de raíces", hp: -2, atq: -1, alc: 1 }
+    sierpe: { nombre: "Sierpe de raíces", hp: -2, atq: -1, alc: 1 },
+    wyvern: { nombre: "Wyvern", rara: true, hp: 2, atq: 2, def: -1, mov: 2, alc: 1, vuela: true, area: true, tipo: ["volador"] },
+    graug: { nombre: "Graug", rara: true, hp: 14, atq: 3, def: 2, mov: -1 },
+    caragor: { nombre: "Caragor", rara: true, hp: 2, atq: 2, mov: 3 }
   };
 
   function casillaLibreCerca(est, ciudad, j) {
@@ -563,6 +622,8 @@
 
   /* --- Vista (niebla de guerra) --- */
   function actualizarVision(est, j) {
+    // En un asalto el tablero es pequeño y se conoce el sitio: se ve entero (lo emboscado sigue oculto)
+    if (est.modo === "asalto") { est.vision.forEach(v => v.fill(2)); return; }
     // Los aliados comparten lo que ven: se recalcula la vista de todo el equipo
     const equipo = equipoDe(est, j);
     equipo.forEach(k => {
@@ -614,8 +675,10 @@
     return out;
   }
 
-  function nuevoLider(est, j, x, y) {
+  function nuevoLider(est, j, x, y, propio) {
     const fac = FACCIONES[est.jugadores[j].faccion];
+    // El líder de un ejército de campaña es siempre el mismo (lo trae la configuración); los demás se inventan
+    if (propio && propio.nombre) return nuevaUnidad(est, j, "lider", x, y, null, { lider: true, liderId: propio.id || null, nombre: `${fac.lider.titulo} ${propio.nombre}` });
     const r = { s: est.rs };
     const sexo = rn(est) < 0.5 ? "m" : "f";
     const nombre = `${S.nombreNuevo(r, fac.cultura, sexo)} ${S.casaNueva(r, fac.cultura)}`;
@@ -701,7 +764,7 @@
       if (m) { m.mercado = true; m.nombre = "Mercado de las Sombras"; m.nivel = 2; }
     }
     // Guardianes salvajes de ruinas y fortalezas
-    const guardar = (p, fuerza) => nuevaUnidad(est, -1, "salvaje", p.x, p.y, null, { nombre: "Guardián", fuerza, guardia: true });
+    const guardar = (p, fuerza) => nuevaUnidad(est, -1, "salvaje", p.x, p.y, null, { nombre: "Guardián", fuerza, guardia: true, criatura: "guardian" });
     mapa.fortalezas.forEach(p => guardar(p, 1));
     mapa.ruinas.forEach((p, i) => { if (i % 2 === 0 || tipoId === "archivo") guardar(p, 0); });
     // Tropas
@@ -716,7 +779,7 @@
         const x = cap.x + dx, y = cap.y + dy;
         if (dentro(est, x, y) && TERRENOS[est.casillas[y][x].t].mov > 0 && !(x === cap.x && y === cap.y) && !casilla(est, x, y).est && !unidadEn(est, x, y)) sitios.push({ x, y });
       }
-      nuevoLider(est, j, cap.x, cap.y);
+      nuevoLider(est, j, cap.x, cap.y, jc.lider);
       soldados.slice(0, MAX_UNIDADES - 1).forEach((s, i) => {
         const p = sitios[i];
         if (!p) return;
@@ -809,7 +872,7 @@
 
   function iniciarTurno(est, j, primero) {
     const jug = est.jugadores[j];
-    if (!primero) {
+    if (!primero && est.modo !== "asalto") {      // en un asalto no hay economía: ni ingresos, ni comida, ni deudas
       const ing = ingresoDe(est, j);
       // El oro puede quedar en negativo (deuda); el resto de recursos no baja de 0
       Object.keys(ing).forEach(k => { sumar(jug, k, ing[k]); if (jug.recursos[k] < 0 && k !== "oro") jug.recursos[k] = 0; });
@@ -892,6 +955,9 @@
       if (u.cd2 > 0) u.cd2 -= 1;
       if (u.cdMarca > 0) u.cdMarca -= 1;
       if (u.efectos.postura) delete u.efectos.postura;
+      if (u.efectos.guardia) delete u.efectos.guardia;
+      if (u.efectos.martir) delete u.efectos.martir;
+      if (u.efectos.parado) { delete u.efectos.parado; u.pm = 0; u.atacado = true; }   // Sobrecarga (Nernib): el turno después, parada
       if (u.efectos.clavado) { u.pm = 0; delete u.efectos.clavado; }
       if (u.efectos.traba >= est.turno) u.pm = 0;
     });
@@ -905,6 +971,24 @@
     // El fuego quema a quien empieza su turno encima
     est.fuego = (est.fuego || []).filter(f => f.hasta >= est.turno);
     est.desafios = (est.desafios || []).filter(d => d.hasta >= est.turno && est.unidades[d.a] && est.unidades[d.b]);
+    // Corona de ceniza (Trono): pierden 1 de vida al empezar su turno; el que muere se levanta como Esqueleto del Trono
+    unidadesDe(est, j).forEach(u => {
+      const co = u.efectos && u.efectos.corona;
+      if (!co || !est.unidades[u.uid]) return;
+      co.n -= 1; if (co.n <= 0) delete u.efectos.corona;
+      const x = u.x, y = u.y, quien = est.jugadores[co.de];
+      est.ev.push({ k: "golpe", de: null, a: u.uid, x, y, dmg: 1, dist: 0, arma: "salpica" });
+      if (aplicarDano(est, u, 1, null) && quien && !quien.eliminado && !unidadEn(est, x, y) && TERRENOS[est.casillas[y][x].t].mov > 0) {
+        const fac = FACCIONES[quien.faccion], r0 = { s: est.rs };
+        const sol = S.crearSoldado(r0, { clase: "esqueleto", cultura: fac.cultura, origen: elegirDe(est, fac.origenes), anio: est.anio });
+        est.rs = r0.s;
+        const n = nuevaUnidad(est, co.de, "esqueleto", x, y, sol, { invocado: true });
+        n.pm = 0; n.atacado = true;
+        est.ev.push({ k: "nuevo", uid: n.uid, x, y });
+        reg(est, `La Corona de ceniza levanta a un caído como Esqueleto de ${quien.nombre}.`, "magia");
+      }
+    });
+    if (est.modo === "asalto") { ocuparEdificios(est); torresDisparan(est, j); edificiosAlEmpezar(est, j); if (j === est.asalto.atacante) asaltoInicioAtacante(est); }
     unidadesDe(est, j).forEach(u => { const f = est.fuego.find(q => ocupa(u, q.x, q.y)); if (f && est.unidades[u.uid]) { est.ev.push({ k: "golpe", de: null, a: u.uid, x: u.x, y: u.y, dmg: f.dano, dist: 0, arma: "salpica" }); aplicarDano(est, u, f.dano, null); } });
     // Los sanadores y las reliquias que curan, y el descanso
     unidadesDe(est, j).forEach(u => {
@@ -912,7 +996,7 @@
       let cura = 0;
       if (u.descanso) cura += 2;
       if ((est.campamentos || []).some(cp => cp.dueno === j && dist(u, cp) <= 1)) cura += 3;   // campamento (Okran)
-      const c = celdasDe(u).map(q => ciudadEn(est, q.x, q.y)).find(ci => ci && ci.dueno === j) || null;
+      const c = celdasDe(u).map(q => ciudadDelRecinto(est, q.x, q.y)).find(ci => ci && ci.dueno === j) || null;
       const fortP = celdasDe(u).find(q => casilla(est, q.x, q.y).est === "fortaleza" && est.fortalezasDueno[est.fortalezas.findIndex(p => p.x === q.x && p.y === q.y)] === j);
       if (c && c.dueno === j) { cura += 3 + ((jug.sabEf || VACIO).curaCiudad || 0); if (c.edificios.includes("fortaleza")) cura += 2; if (c.obras && c.obras.fiesta >= est.turno) cura += 2; }
       else if (fortP) cura += 2;
@@ -988,7 +1072,7 @@
         }
         if (lib.length) {
           const p = elegirDe(est, lib);
-          nuevaUnidad(est, -1, "salvaje", p.x, p.y, null, { nombre: "Criatura errante", fuerza: 0, errante: true });
+          nuevaUnidad(est, -1, "salvaje", p.x, p.y, null, { nombre: "Criatura errante", fuerza: 0, errante: true, criatura: "errante" });
           reg(est, `Algo se desprende en ${rg.nombre}: aparece una criatura.`, "suceso");
           crono(est, "suceso", { region: rg.nombre, que: "criatura" });
         }
@@ -1040,11 +1124,13 @@
         lib.push({ x, y });
       }
       if (!lib.length) return;
-      const p = elegirDe(est, lib), tipoB = elegirDe(est, Object.keys(BESTIAS));
+      const comunes = Object.keys(BESTIAS).filter(k => !BESTIAS[k].rara), raras = Object.keys(BESTIAS).filter(k => BESTIAS[k].rara);
+      const rara = est.turno >= 12 && rn(est) < 0.1;
+      const p = elegirDe(est, lib), tipoB = elegirDe(est, rara ? raras : comunes);
       const w = nuevaUnidad(est, -1, "salvaje", p.x, p.y, null, { nombre: BESTIAS[tipoB].nombre, bestia: tipoB, fuerza: Math.floor(est.turno / 15), errante: true });
       est.ev.push({ k: "nuevo", uid: w.uid, x: w.x, y: w.y });
       nuevas++;
-      reg(est, `En ${rg.nombre} aparece una bestia: ${BESTIAS[tipoB].nombre.toLowerCase()}.`, "suceso");
+      reg(est, rara ? `En ${rg.nombre} aparece una criatura rara: ${BESTIAS[tipoB].nombre}.` : `En ${rg.nombre} aparece una bestia: ${BESTIAS[tipoB].nombre.toLowerCase()}.`, "suceso");
     });
     est.muros = (est.muros || []).filter(m => m.hasta >= est.turno);
     if (tipo.crece && rn(est) < 0.5) {
@@ -1058,7 +1144,7 @@
     if (tipo.reviven) {
       est.pendientes = est.pendientes.filter(p => {
         if (!unidadEn(est, p.x, p.y) && TERRENOS[est.casillas[p.y][p.x].t].mov > 0) {
-          nuevaUnidad(est, -1, "salvaje", p.x, p.y, null, { nombre: "Aparecido", fuerza: 0, errante: true });
+          nuevaUnidad(est, -1, "salvaje", p.x, p.y, null, { nombre: "Aparecido", fuerza: 0, errante: true, criatura: "aparecido" });
           reg(est, "Un caído se levanta en el Sueño de los Muertos.", "suceso");
         }
         return false;
@@ -1185,9 +1271,12 @@
   function defensaDelTerreno(est, u) {
     const c = est.casillas[u.y][u.x];
     let d = TERRENOS[c.t].def;
+    const ciudad = ciudadDelRecinto(est, u.x, u.y);
     if (c.est) d += ESTRUCTURAS[c.est].def;
-    const ciudad = ciudadEn(est, u.x, u.y);
+    else if (ciudad) d += ESTRUCTURAS.ciudad.def;              // dentro del recinto de una ciudad grande
     if (consagradaPara(est, u.dueno, u.x, u.y)) d += 1;
+    const emD = est.modo === "asalto" ? estructuraEn(est, u.x, u.y) : null;
+    if (emD && mismoEquipo(est, emD.dueno, u.dueno)) d += emD.est === "torre" ? 3 : 2;   // sobre su muralla, su puerta o su torre
     if (ciudad && ciudad.dueno === u.dueno) {
       if (ciudad.capital) d += 1;
       if (ciudad.obras && ciudad.obras.fortificar >= est.turno) d += 2;
@@ -1198,7 +1287,7 @@
     return d;
   }
 
-  function enCiudadOFortaleza(est, u) { const c = est.casillas[u.y][u.x]; return c.est === "ciudad" || c.est === "fortaleza"; }
+  function enCiudadOFortaleza(est, u) { const c = est.casillas[u.y][u.x]; return c.est === "ciudad" || c.est === "fortaleza" || !!ciudadDelRecinto(est, u.x, u.y); }
 
   /* Duelo (Seosan): contra una unidad sola, el combate es de uno contra uno y nadie recibe ayuda de los de al lado */
   function esDuelo(est, a, d) {
@@ -1259,6 +1348,7 @@
   }
 
   function aplicarDano(est, objetivo, dmg, por) {
+    if (objetivo.efectos && objetivo.efectos.martir && objetivo.hp - dmg <= 0) { objetivo.hp = 1; return false; }   // Procesión (Santos)
     if (objetivo.heroe && !objetivo.aguanteUsado && objetivo.hp - dmg <= 0) {
       objetivo.hp = 1; objetivo.aguanteUsado = true;
       reg(est, `${nombreUnidad(objetivo)} recibe un golpe que habría matado a cualquiera y sigue en pie.`, "heroico");
@@ -1300,7 +1390,7 @@
     const distancia = dist(a, d);
     // Postura (Seosan): quien esperó quieto golpea primero al que llega cuerpo a cuerpo
     let primero = false;
-    if (!sinRetorno && distancia <= 1 && d.efectos && d.efectos.postura && CLASES[d.clase].atq > 1 && !CLASES[d.clase].sanador && !razonAgua(est, d, a)) {
+    if (!sinRetorno && distancia <= 1 && d.efectos && (d.efectos.postura || d.efectos.guardia || (est.modo === "asalto" && d.s && d.s.spec === "defensorMuro" && estructuraEn(est, d.x, d.y) && mismoEquipo(est, estructuraEn(est, d.x, d.y).dueno, d.dueno))) && CLASES[d.clase].atq > 1 && !CLASES[d.clase].sanador && !razonAgua(est, d, a)) {
       primero = true;
       const r = Math.max(1, Math.ceil(calcularDano(est, d, a, duelo || undefined) * 0.6));
       reg(est, `${nombreUnidad(d)} esperaba en guardia y golpea primero por ${r}.`, "combate");
@@ -1326,7 +1416,7 @@
       const rob = Math.min(CLASES[a.clase].roba, est.jugadores[d.dueno].recursos.oro);
       if (rob > 0) { est.jugadores[d.dueno].recursos.oro -= rob; jug.recursos.oro += rob; reg(est, `${nombreUnidad(a)} cobra ${rob} de oro a ${est.jugadores[d.dueno].nombre}.`, "combate"); }
     }
-    if (a.clase === "arcanista" || a.clase === "archimago" || a.clase === "eco" || CLASES[a.clase].area) {
+    if (a.clase === "arcanista" || a.clase === "archimago" || a.clase === "eco" || CLASES[a.clase].area || (a.bestia && BESTIAS[a.bestia] && BESTIAS[a.bestia].area)) {
       const frac = (jug && (jug.sabEf || VACIO).area) || 0.5;
       const vec = Object.values(est.unidades).filter(w => w !== d && w !== a && dist(w, d) <= 1);   // el área no distingue bandos
       vec.forEach(w => { const sp = Math.max(1, Math.floor(dmg * frac)); if (est.unidades[w.uid]) { est.ev.push({ k: "golpe", de: a.uid, a: w.uid, x: w.x, y: w.y, dmg: sp, dist: 0, arma: "salpica" }); aplicarDano(est, w, sp, a); } });
@@ -1403,6 +1493,14 @@
   function matar(est, u, por) {
     if (!est.unidades[u.uid]) return;
     const dueno = u.dueno;
+    // Botín repartido (Compañía Dorada): oro por cada baja enemiga este turno, y la tropa que mató se cura
+    if (por && por.dueno >= 0 && hostil(est, por.dueno, dueno)) {
+      const jb = est.jugadores[por.dueno];
+      if (jb.botinT === est.turno && jb.botin) {
+        sumar(jb, "oro", jb.botin.oro);
+        if (est.unidades[por.uid] && por !== u) { const antes = por.hp; por.hp = Math.min(ef(est, por).hpMax, por.hp + jb.botin.cura); if (por.hp > antes) est.ev.push({ k: "cura", uid: por.uid, x: por.x, y: por.y, n: por.hp - antes }); }
+      }
+    }
     const reg0 = regionDeCasilla(est, u.x, u.y) || { nombre: "la Fractura" };
     const estabaSolo = vecinosAliados(est, u).length === 0;
     if (por && por.dueno >= 0 && por.dueno !== dueno) {
@@ -1508,6 +1606,8 @@
     if (por && por.dueno >= 0) {
       por.vicG = (por.vicG || 0) + 1;
       por.bajasG = (por.bajasG || 0) + 1;
+      // la racha: bajas seguidas; se apaga tras tres turnos sin atacar (solo se ve, no cambia nada)
+      por.rachaN = (por.rachaN || 0) + 1; por.rachaT = est.turno;
       const jp = est.jugadores[por.dueno];
       const facP = FACCIONES[jp.faccion];
       let anima = (facP.mods.anima_baja || 0) + ((jp.sabEf || VACIO).animaBaja || 0);
@@ -1532,6 +1632,9 @@
     if (u.lider && dueno >= 0) {
       const jug = est.jugadores[dueno];
       jug.liderMuerto = true;
+      // Para la campaña: quién lo derribó (un héroe, un líder o un némesis lo matan de verdad; lo demás lo deja malherido)
+      est.liderCaido = est.liderCaido || {};
+      est.liderCaido[dueno] = { region: reg0.nombre, por: por ? nombreUnidad(por) : null, heroe: !!(por && por.heroe), lider: !!(por && por.lider), nemesis: !!(por && por.s && por.s.nemesisId), vicG: u.vicG || 0, turno: est.turno };
       const fac = FACCIONES[jug.faccion];
       reg(est, `${u.nombre} ha caído. ${fac.lider.estado.nombre}.`, "lider");
       crono(est, "lider", { nombre: u.nombre, dueno, region: reg0.nombre, estado: fac.lider.estado.nombre, por: por ? nombreUnidad(por) : null });
@@ -1638,7 +1741,7 @@
     const costeCelda = (x, y) => {
       if (!dentro(est, x, y)) return -1;
       const c = est.casillas[y][x];
-      if (c.t === "vacio" || muros.some(m => m.x === x && m.y === y)) return -1;
+      if (c.t === "vacio" || muros.some(m => m.x === x && m.y === y && bloquea(est, m, u, false))) return -1;
       const o = otros.get(y * 64 + x);
       if (o && !mismoEquipo(est, o.dueno, u.dueno)) return -1;
       const ci = c.est === "ciudad" ? ciudadEn(est, x, y) : null;
@@ -1696,9 +1799,9 @@
     const abiertos = [inicio];
     // Lo que hay en el agua no traba a lo que hay en tierra, ni al revés
     const miAgua = enAgua(est, u);
-    const pegado = !exento && !CLASES[u.clase].vuela && vecinosEnemigos(est, u).some(w => enAgua(est, w) === miAgua);
+    const pegado = !exento && !vuelaU(u) && vecinosEnemigos(est, u).some(w => enAgua(est, w) === miAgua);
     const eq = bonoReliquias(est, u);
-    const barco = esBarco(u), vuela = !!CLASES[u.clase].vuela;
+    const barco = esBarco(u), vuela = vuelaU(u);
     const nv = navalDe(est, u.dueno);
     const embarca = !barco && u.dueno >= 0 && puedeEmbarcar(est, u.dueno);
     const libreAgua = !!(nv.marinos || nv.fondo);   // entrar o salir del agua no les corta el paso
@@ -1740,7 +1843,12 @@
           if (costo === 0) return;
           if (aguaN && !libreAgua) { fin = true; costo = 1; }   // desembarcar gasta lo que quede
         }
-        if (muros.length && muros.some(m => m.x === v.x && m.y === v.y)) return;
+        if (muros.length) {
+          const mB = muros.find(m => m.x === v.x && m.y === v.y && bloquea(est, m, u, vuela));
+          if (mB) { if (!escala(est, mB, u) || aguaN) return; costo = Math.max(costo, 2); fin = true; }   // subir por la escala gasta lo que queda
+        }
+        if (est.modo === "asalto" && est.asalto.puente && !est.asalto.puenteBajado && v.x === est.asalto.puente.x && v.y === est.asalto.puente.y) return;   // el puente levadizo, subido
+        if (ct.t === "foso" && u.s && S.maniasAsalto(u.s).fosos) costo = 1;
         // Caminos propios: por las provincias de tu bando cuesta la mitad
         if (!vuela && !barco && !aguaV && costo > 1 && u.dueno >= 0) { const rg = est.regiones[ct.region]; if (rg && rg.dueno === u.dueno) costo = Math.max(1, Math.ceil(costo / 2)); }
         if (v.tipo === "costura" || v.tipo === "tunel") costo = 1;
@@ -2152,6 +2260,11 @@
   function error(texto) { return { ok: false, error: texto }; }
 
   function aplicar(est, acc) {
+    const r = aplicar0(est, acc);
+    if (r.ok && est.modo === "asalto" && est.asalto) (est.asalto.acciones = est.asalto.acciones || []).push(acc);
+    return r;
+  }
+  function aplicar0(est, acc) {
     est.ev = [];
     if (est.ganador !== null) return error("La guerra ya terminó.");
     const j = est.activo;
@@ -2169,7 +2282,7 @@
         let trampa = null, destinoReal = destino;
         if ((est.trampas || []).length) for (let i = 1; i < ruta.length && !trampa; i++) {
           const cel = celdasDe({ x: ruta[i].x, y: ruta[i].y, tam: u.tam || 1 });
-          const t = est.trampas.find(q => hostil(est, q.dueno, j) && cel.some(c => c.x === q.x && c.y === q.y));
+          const t = u.s && u.s.spec === "rastreador" ? null : est.trampas.find(q => hostil(est, q.dueno, j) && cel.some(c => c.x === q.x && c.y === q.y));
           if (t && !cel.some(c => { const o = unidadEn(est, c.x, c.y); return o && o !== u; })) { trampa = t; ruta = ruta.slice(0, i + 1); destinoReal = info.mapa.get(clave(ruta[i].x, ruta[i].y)) || destino; }
         }
         if (trampa) { acc = Object.assign({}, acc, { x: ruta[ruta.length - 1].x, y: ruta[ruta.length - 1].y }); }
@@ -2182,6 +2295,18 @@
         if ((est.tuneles || []).length) ruta.slice(1, -1).forEach(p => celdasDe({ x: p.x, y: p.y, tam: u.tam || 1 }).forEach(q => derrumbarTuneles(est, u, q.x, q.y)));
         usar(u, "pasos", ruta.length - 1); if (enAgua(est, u)) usar(u, "mar");
         quemarAlLlegar(est, u, acc.x, acc.y);
+        if (est.modo === "asalto" && ruta.some(p => est.casillas[p.y][p.x].t === "foso")) usar(u, "foso");
+        if (est.modo === "asalto") {
+          const mE = estructuraEn(est, acc.x, acc.y);
+          if (mE && hostil(est, mE.dueno, u.dueno)) {
+            // la escala queda apoyada (para el dibujo): la pieza y desde dónde se subió
+            const pr = ruta[ruta.length - 2] || ruta[0], dx = Math.sign(pr.x - acc.x), dy = Math.sign(pr.y - acc.y);
+            est.asalto.escalas = est.asalto.escalas || [];
+            if (!est.asalto.escalas.some(e => e.x === acc.x && e.y === acc.y)) est.asalto.escalas.push({ x: acc.x, y: acc.y, dx, dy });
+            usar(u, "escalada"); est.ev.push({ k: "escala", uid: u.uid, x: acc.x, y: acc.y, dx, dy });
+          }
+          if (ruta.some(p => { const q = estructuraEn(est, p.x, p.y); return q && q.est === "poterna"; })) est.asalto.poternaVista = true;
+        }
         u.x = acc.x; u.y = acc.y; u.quieto = false; u.descanso = false;
         if (destino.fin || (!esBarco(u) && antesAgua !== enAgua(est, u) && !(navalDe(est, j).marinos || navalDe(est, j).fondo))) u.pm = 0;
         est.ev.push({ k: "mov", uid: u.uid, de, a: { x: u.x, y: u.y }, ruta });
@@ -2190,8 +2315,11 @@
           est.trampas.splice(est.trampas.indexOf(trampa), 1);
           u.pm = 0;
           reg(est, `${nombreUnidad(u)} cae en una trampa de ${est.jugadores[trampa.dueno].nombre}.`, "combate");
-          est.ev.push({ k: "golpe", de: null, a: u.uid, x: trampa.x, y: trampa.y, dmg: 2, dist: 0, arma: "salpica" });
-          aplicarDano(est, u, 2, null);
+          const dT = trampa.dano || 2;
+          usar(u, "trampa");
+          if (trampa.traba) u.efectos.traba = est.turno + trampa.traba;
+          est.ev.push({ k: "golpe", de: null, a: u.uid, x: trampa.x, y: trampa.y, dmg: dT, dist: 0, arma: "salpica" });
+          aplicarDano(est, u, dT, null);
         }
         actualizarVision(est, j);
         comprobarVictoria(est);
@@ -2203,6 +2331,7 @@
         if (u.atacado && !u.sedGolpe) return error("Ya atacó este turno.");
         if (CLASES[u.clase].sanador) return error("Los sanadores no atacan.");
         const t = unidadEn(est, acc.x, acc.y);
+        if (!t && est.modo === "asalto") { const r = romperEstructura(est, u, acc.x, acc.y); return r ? error(r) : { ok: true, ev: est.ev }; }
         if (!t || !hostil(est, t.dueno, j)) return error("No hay un enemigo ahí.");
         const razonA = razonNoAtacar(est, u, t);
         if (razonA) return error(razonA);
@@ -2210,10 +2339,17 @@
         const pmAntes = u.pm, enCadena = !!u.sedGolpe;
         // cada golpe gasta lo que quedaba de la cadena: el paso no usado se pierde y no se acumula
         u.sedGolpe = false; u.sedPaso = false;
-        u.atacado = true; u.quieto = false; u.descanso = false;
+        u.atacado = true; u.quieto = false; u.descanso = false; u.rachaT = est.turno;
+        if (est.modo === "asalto") {          // manías del modo Conquista: desde dónde pelea cada uno
+          const em = estructuraEn(est, u.x, u.y), A = est.asalto, dentroR = dentroRecinto(est, u);
+          if (em && em.dueno === u.dueno) usar(u, "desdeMuro");
+          if (u.dueno === A.defensor && !dentroR) usar(u, "salida");
+          if (u.dueno === A.atacante && dentroR) usar(u, "intruso");
+        }
         atacarUnidad(est, u, t, false);
         if (est.unidades[u.uid]) {
           u.pm = enCadena ? 0 : CLASES[u.clase].golpeaYSigue ? pmAntes : u.clase === "cazador" && !usaPolvora(est, u) ? Math.min(pmAntes, 2) : 0;
+          if (u.efectos.sobre === est.turno) { delete u.efectos.sobre; u.atacado = false; u.pm = pmAntes; }   // Sobrecarga (Nernib): otra vez
           sedDeSangre(est, u, t);
           actualizarVision(est, j);
         }
@@ -2221,6 +2357,7 @@
         return { ok: true, ev: est.ev };
       }
       case "reclutar": {
+        if (est.modo === "asalto") return error("En un asalto no se recluta.");
         if (acc.campamento !== undefined) {
           const rc = razonReclutarCampamento(est, j, acc.campamento, acc.clase);
           if (rc) return error(rc);
@@ -2405,8 +2542,16 @@
         crono(est, "tecnologia", { dueno: j, escuela: nombreRama, nombre: nombreEsc });
         return { ok: true, ev: est.ev };
       }
-      case "habilidad": return habilidad(est, j, acc);
+      case "habilidad": {
+        // Aviso para los tableros: un líder o un héroe ha usado su activa (fotogramas h1a-h1c de su figura)
+        // va delante de los eventos del efecto (aura, golpe...): primero la pose y luego lo que hace
+        const n0 = est.ev.length, u0 = est.unidades[acc.uid], x0 = u0 && u0.x, y0 = u0 && u0.y;
+        const r = habilidad(est, j, acc), u = est.unidades[acc.uid];
+        if (r && r.ok !== false && acc.id === "heroe" && u && (u.lider || u.heroe)) est.ev.splice(Math.min(n0, est.ev.length), 0, { k: "activa", uid: u.uid, x: x0, y: y0, dueno: j, lider: !!u.lider, n: acc.n || 1 });
+        return r;
+      }
       case "invocar": {
+        if (est.modo === "asalto") return error("En un asalto no se invoca a nadie.");
         const rq = requisitosHeroe(est, j, acc.heroe, acc.ciudad);
         if (!rq.ok) return error(rq.razon);
         const ciudad = est.ciudades[acc.ciudad];
@@ -2468,6 +2613,7 @@
         return { ok: true, ev: est.ev };
       }
       case "terminar": terminarTurno(est); return { ok: true, ev: est.ev };
+      case "refuerzos": case "catapulta": return accionAsalto(est, j, acc);
       default: return error("Acción desconocida.");
     }
   }
@@ -2477,6 +2623,7 @@
     const jug = est.jugadores[j];
     const u = est.unidades[acc.uid];
     if (!u || u.dueno !== j) return error("Esa unidad no es tuya.");
+    if (acc.id === "abrirPuerta") { const r = abrirPuerta(est, u); if (r) return error(r); actualizarVision(est, j); return { ok: true, ev: est.ev }; }
     if (acc.id === "alterar") {
       if (!(u.clase === "arcanista" || u.clase === "archimago") || !(jug.sabEf || VACIO).transmutar) return error("Tu ejército no sabe cambiar el terreno.");
       if (u.atacado || u.enfriar > 0) return error("Todavía no puede.");
@@ -2654,7 +2801,7 @@
     }
     if (acc.id === "heroe") {
       const h = heroeDe(u);
-      const ab = h && (acc.n === 2 ? h.ef.activa2 : h.ef.activa);
+      const ab = u.lider ? (acc.n !== 2 && !jug.liderMuerto ? FACCIONES[jug.faccion].lider.activa : null) : h && (acc.n === 2 ? h.ef.activa2 : h.ef.activa);
       if (!ab) return error("No tiene esa habilidad.");
       const campo = acc.n === 2 ? "cd2" : "cd";
       if (u[campo] > 0) return error(`Le faltan ${u[campo]} turnos para repetirla.`);
@@ -2663,7 +2810,7 @@
       const lejos = ab.alc && dist(u, acc) > ab.alc;
       const enemigoEn = (x, y) => { const w = unidadEn(est, x, y); return w && hostil(est, w.dueno, j) ? w : null; };
       const radioDe = r => unidadesDe(est, j).filter(w => dist(u, w) <= r);
-      const golpeDirecto = (w, n) => { if (!est.unidades[w.uid]) return; est.ev.push({ k: "golpe", de: u.uid, a: w.uid, x: w.x, y: w.y, dmg: n, dist: dist(u, w), arma: "magia" }); w.descanso = false; aplicarDano(est, w, n, u); };
+      const golpeDirecto = (w, n, arma = "magia") => { if (!est.unidades[w.uid]) return; est.ev.push({ k: "golpe", de: u.uid, a: w.uid, x: w.x, y: w.y, dmg: n, dist: dist(u, w), arma }); w.descanso = false; aplicarDano(est, w, n, u); };
       if (ab.id === "formar") {
         const vec = unidadesDe(est, j).filter(w => dist(u, w) <= (ab.radio || 1));
         if (vec.length < 2) return error("No tiene aliados cerca.");
@@ -2767,11 +2914,14 @@
         if (!t || lejos || !veUnidad(est, j, t)) return error("Elige un enemigo a su alcance.");
         golpeDirecto(t, ab.dano * (CLASES[t.clase].muertoViviente || t.reanimado || esMonstruo(est, t) ? 2 : 1));
       } else if (ab.id === "alba") {
-        let algo = false;
+        let algo = false, onda = false;
         Object.values(est.unidades).forEach(w => {
           if (dist(u, w) > ab.radio || !consagradaPara(est, j, w.x, w.y)) return;
           if (w.dueno === j) { const antes = w.hp; w.hp = Math.min(ef(est, w).hpMax, w.hp + ab.cura); if (w.hp > antes) { est.ev.push({ k: "cura", uid: w.uid, x: w.x, y: w.y, n: w.hp - antes }); algo = true; } }
-          else if (hostil(est, w.dueno, j)) { golpeDirecto(w, ab.dano); algo = true; }
+          else if (hostil(est, w.dueno, j)) {
+            if (!onda) { onda = true; est.ev.push({ k: "sacudida", x: u.x, y: u.y, tam: u.tam || 1, radio: ab.radio, de: u.uid, color: "alba" }); }
+            golpeDirecto(w, ab.dano, "sacudida"); algo = true;
+          }
         });
         if (!algo) return error("No hay nadie en casillas consagradas cerca.");
       } else if (ab.id === "corte") {
@@ -2794,7 +2944,12 @@
         u.x = acc.x; u.y = acc.y;
         est.ev.push({ k: "mov", uid: u.uid, de, a: { x: u.x, y: u.y }, ruta: [de, { x: u.x, y: u.y }] });
         celdasDe(u).forEach(q => { if (est.unidades[u.uid]) entrarCasilla(est, u, q.x, q.y); });
-        if (ab.golpe) vecinosEnemigos(est, u).forEach(w => golpeDirecto(w, Math.max(1, Math.floor(ef(est, u).atq / 2))));
+        if (ab.golpe) {
+          // Al caer, una sacudida que sale del héroe y alcanza a la vez a todos los de alrededor (sin proyectiles)
+          const vs = vecinosEnemigos(est, u);
+          if (vs.length) est.ev.push({ k: "sacudida", x: u.x, y: u.y, tam: u.tam || 1, radio: 1, de: u.uid, color: "trueno" });
+          vs.forEach(w => golpeDirecto(w, Math.max(1, Math.floor(ef(est, u).atq / 2)), "sacudida"));
+        }
       } else if (ab.id === "engullir") {
         const t = enemigoEn(acc.x, acc.y);
         if (!t || dist(u, t) > 1 || t.heroe || t.lider) return error("Elige un enemigo a su lado.");
@@ -2815,6 +2970,120 @@
         for (let k = 1; k <= ab.largo; k++) { const w = enemigoEn(ox + dx * k, oy + dy * k); if (w && !dianas.includes(w)) dianas.push(w); }
         if (!dianas.length) return error("No hay enemigos en esa línea.");
         dianas.forEach(w => golpeDirecto(w, ab.dano));
+      } else if (ab.id === "carga") {                 // Caballeros: Toque de carga
+        const jin = radioDe(ab.radio).filter(w => w !== u && (CLASES[w.clase].tipo || []).some(tp => tp === "jinete" || tp === "jinete_pesado") && !esBarco(w));
+        if (!jin.length) return error("No hay jinetes cerca.");
+        jin.forEach(w => { w.pm += ab.mov; w.efectos.carga = est.turno; w.efectos.cargaN = ab.atq; });
+        est.ev.push({ k: "aura", x: u.x, y: u.y, dueno: j });
+      } else if (ab.id === "translocar") {           // Dolbred: Translocación
+        const t = unidadEn(est, acc.x, acc.y);
+        if (!t || t.dueno !== j || t === u || esBarco(t) || (t.tam || 1) > 1 || lejos) return error("Elige una tropa tuya a su alcance.");
+        if (dist(u, t) <= 1) return error("Ya está a su lado.");
+        const lib = casillaLibreCerca(est, u, j);
+        if (!lib) return error("No hay sitio libre a su lado.");
+        const de = { x: t.x, y: t.y };
+        t.x = lib.x; t.y = lib.y;
+        est.ev.push({ k: "mov", uid: t.uid, de, a: { x: t.x, y: t.y }, ruta: [de, { x: t.x, y: t.y }], magia: true });
+        est.ev.push({ k: "aura", x: t.x, y: t.y, dueno: j });
+        entrarCasilla(est, t, t.x, t.y);
+      } else if (ab.id === "corona") {               // Trono de Ceniza: Corona de ceniza
+        const dianas = Object.values(est.unidades).filter(w => w.dueno >= 0 && hostil(est, w.dueno, j) && dist(u, w) <= ab.radio && !esBarco(w));
+        if (!dianas.length) return error("No hay enemigos cerca.");
+        dianas.forEach(w => { w.efectos.corona = { de: j, n: ab.turnos }; });
+        est.ev.push({ k: "sacudida", x: u.x, y: u.y, tam: u.tam || 1, radio: ab.radio, de: u.uid, color: "ceniza" });
+      } else if (ab.id === "botin") {                // Compañía Dorada: Botín repartido
+        if (jug.botinT === est.turno) return error("Ya está en marcha este turno.");
+        jug.botinT = est.turno; jug.botin = { oro: ab.oro, cura: ab.cura };
+        est.ev.push({ k: "aura", x: u.x, y: u.y, dueno: j });
+      } else if (ab.id === "trampa") {               // Hijos del Acero: Trampa
+        const c = casilla(est, acc.x, acc.y);
+        if (!c || lejos || TERRENOS[c.t].mov === 0 || c.est || unidadEn(est, acc.x, acc.y) || trampaEn(est, acc.x, acc.y)) return error("Elige una casilla libre de tierra a su alcance.");
+        est.trampas = est.trampas || []; est.trampaN = (est.trampaN || 0) + 1;
+        est.trampas.push({ id: est.trampaN, x: acc.x, y: acc.y, dueno: j, dano: ab.dano, traba: ab.traba });
+      } else if (ab.id === "procesion") {            // Santos: Procesión
+        consagrar(est, j, u.x, u.y, ab.radio);
+        radioDe(ab.radio).forEach(w => { w.efectos.martir = true; });
+        est.ev.push({ k: "sacudida", x: u.x, y: u.y, tam: u.tam || 1, radio: ab.radio, de: u.uid, color: "alba" });
+      } else if (ab.id === "encargo") {              // Nikaalia: Un encargo
+        const t = enemigoEn(acc.x, acc.y);
+        if (!t || !veUnidad(est, j, t) || dist(u, t) > ef(est, u).vision) return error("Elige un enemigo que el Don vea.");
+        if (enTregua(est) && t.dueno >= 0) return error(`Hay tregua hasta el turno ${est.tregua}.`);
+        const huecos = [];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const x = t.x + dx, y = t.y + dy, cq = casilla(est, x, y);
+          if ((dx || dy) && cq && TERRENOS[cq.t].mov > 0 && !unidadEn(est, x, y) && !(est.muros || []).some(m => m.x === x && m.y === y)) huecos.push({ x, y });
+        }
+        if (!huecos.length) return error("No hay sitio libre junto a ese enemigo.");
+        const cand = radioDe(ab.radio).filter(w => w !== u && !w.heroe && !esBarco(w) && (w.tam || 1) === 1 && !w.atacado && !CLASES[w.clase].sanador && CLASES[w.clase].atq > 1);
+        if (!cand.length) return error("No tiene a nadie libre a 5 casillas o menos.");
+        const w = cand.sort((a, b) => ef(est, b).atq - ef(est, a).atq)[0];
+        const hueco = huecos.sort((a, b) => dist(a, w) - dist(b, w))[0];
+        const de = { x: w.x, y: w.y };
+        w.x = hueco.x; w.y = hueco.y; w.pm = 0; w.quieto = true; w.atacado = false;
+        est.ev.push({ k: "mov", uid: w.uid, de, a: { x: w.x, y: w.y }, ruta: [de, { x: w.x, y: w.y }], magia: true });
+        entrarCasilla(est, w, w.x, w.y);
+        reg(est, `${nombreUnidad(w)} aparece junto a ${nombreUnidad(t)} por encargo del Don.`, "combate");
+      } else if (ab.id === "guardia") {              // Seosan: Guardia del maestro
+        const vec = radioDe(ab.radio).filter(w => !esBarco(w));
+        vec.forEach(w => { w.efectos.guardia = true; });
+        est.ev.push({ k: "aura", x: u.x, y: u.y, dueno: j });
+      } else if (ab.id === "sangre") {               // Okran: Sangre del jefe
+        if (u.hp <= 1) return error("El Jefe ya no tiene sangre que dar.");
+        const d0 = Math.min(ab.dano, u.hp - 1);
+        est.ev.push({ k: "golpe", de: null, a: u.uid, x: u.x, y: u.y, dmg: d0, dist: 0, arma: "salpica" });
+        u.hp -= d0;
+        radioDe(ab.radio).forEach(w => { w.efectos.furiaMax = est.turno; w.efectos.furiaMaxN = ab.atq; });
+        est.ev.push({ k: "aura", x: u.x, y: u.y, dueno: j });
+      } else if (ab.id === "abordaje") {             // Pelgiria: ¡Al abordaje!
+        const emb = radioDe(ab.radio).filter(w => !esBarco(w) && enAgua(est, w) && (w.tam || 1) === 1);
+        if (!emb.length) return error("No hay tropas embarcadas cerca.");
+        let saltan = 0;
+        emb.forEach(w => {
+          let mejor = null;
+          for (let y = w.y - ab.salto; y <= w.y + ab.salto; y++) for (let x = w.x - ab.salto; x <= w.x + ab.salto; x++) {
+            const cq = casilla(est, x, y);
+            if (!cq || cq.t === "agua" || TERRENOS[cq.t].mov === 0 || unidadEn(est, x, y) || (est.muros || []).some(m => m.x === x && m.y === y)) continue;
+            const q = { x, y }, cerca = Object.values(est.unidades).some(e => hostil(est, e.dueno, j) && dist(e, q) <= 1);
+            const p = (cerca ? 10 : 0) - dist(w, q);
+            if (!mejor || p > mejor.p) mejor = { x, y, p };
+          }
+          if (!mejor) return;
+          const de = { x: w.x, y: w.y };
+          w.x = mejor.x; w.y = mejor.y; w.pm = 0; w.atacado = false; w.quieto = true;
+          est.ev.push({ k: "mov", uid: w.uid, de, a: { x: w.x, y: w.y }, ruta: [de, { x: w.x, y: w.y }] });
+          entrarCasilla(est, w, w.x, w.y);
+          saltan++;
+        });
+        if (!saltan) return error("No hay tierra libre donde saltar.");
+      } else if (ab.id === "colmena") {              // Mravec: Mente de colmena
+        const t = unidadEn(est, acc.x, acc.y);
+        if (!t || t.dueno !== j || !(t.rasgos || []).length) return error("Elige una tropa tuya con un rasgo adaptado.");
+        const k = t.rasgos[t.rasgos.length - 1];
+        radioDe(ab.radio).forEach(w => { w.efectos.rasgoP = { k, hasta: est.turno + ab.turnos - 1 }; });
+        est.ev.push({ k: "aura", x: u.x, y: u.y, dueno: j });
+        reg(est, `La Voz de la Satrapía reparte ${RASGO_NOMBRE[k] || k} a los suyos.`, "magia");
+      } else if (ab.id === "sobrecarga") {           // Nernib: Sobrecarga
+        const t = unidadEn(est, acc.x, acc.y);
+        if (!t || t.dueno !== j || !["automata", "carro"].includes(t.clase) || lejos) return error("Elige un autómata o un carro tuyo a su alcance.");
+        if (t.efectos.parado) return error("Esa máquina está parada.");
+        if (t.atacado) { t.atacado = false; t.pm = ef(est, t).mov; }
+        else { t.efectos.sobre = est.turno; t.pm += ef(est, t).mov; }
+        t.efectos.parado = true;
+        est.ev.push({ k: "aura", x: t.x, y: t.y, dueno: j });
+      } else if (ab.id === "pila") {                 // Balutia: Lanzad pila
+        if (enTregua(est)) return error(`Hay tregua hasta el turno ${est.tregua}.`);
+        const elegido = enemigoEn(acc.x, acc.y);
+        const tiran = radioDe(ab.radio).filter(w => !esBarco(w) && !(CLASES[w.clase].tipo || []).some(tp => tp === "jinete" || tp === "jinete_pesado" || tp === "volador") && (w.tam || 1) === 1 && !CLASES[w.clase].sanador);
+        let lanzan = 0;
+        tiran.forEach(w => {
+          if (!est.unidades[w.uid]) return;
+          const vale = e => e && est.unidades[e.uid] && hostil(est, e.dueno, j) && veUnidad(est, j, e) && dist(w, e) <= ab.alc && dist(w, e) >= 1;
+          const t = vale(elegido) ? elegido : Object.values(est.unidades).filter(vale).sort((a, b) => dist(w, a) - dist(w, b) || a.hp - b.hp)[0];
+          if (!t) return;
+          est.ev.push({ k: "golpe", de: w.uid, a: t.uid, x: t.x, y: t.y, dmg: ab.dano, dist: Math.max(2, dist(w, t)), arma: "flecha" });
+          t.descanso = false; aplicarDano(est, t, ab.dano, w); lanzan++;
+        });
+        if (!lanzan) return error("Nadie tiene un enemigo a tiro.");
       } else return error("Habilidad desconocida.");
       if (ab.coste) pagar(jug, ab.coste);
       u[campo] = ab.cd;
@@ -2995,6 +3264,10 @@
       if (est.nucleoHold[j] === 1) { reg(est, `${jug.nombre} toma posición sobre el Núcleo del Sueño.`, "nucleo"); crono(est, "nucleo", { dueno: j, region: regionDeCasilla(est, n.x, n.y).nombre }); }
     } else est.nucleoHold[j] = 0;
     est.primerTurno = false;
+    if (est.modo === "asalto") {
+      const A = est.asalto, w = unidadEn(est, A.torreon.x, A.torreon.y);
+      if (w && w.dueno === A.atacante && j === A.atacante) { usar(w, "torreon"); terminarGuerra(est, A.atacante, `${nombreUnidad(w)} toma el torreón de ${A.nombre}.`); return; }
+    }
     comprobarVictoria(est);
     if (est.ganador !== null) return;
     // Las propuestas de pacto que nadie contestó caducan a los dos turnos
@@ -3005,6 +3278,8 @@
     est.activo = k;
     if (vuelta) {
       est.turno += 1;
+      Object.values(est.unidades).forEach(w => { if (w.rachaN && est.turno - (w.rachaT || 0) > 3) w.rachaN = 0; });
+      if (est.turno > est.maxTurnos && est.modo === "asalto") { terminarGuerra(est, est.asalto.defensor, `${est.asalto.nombre} aguanta el asalto.`); return; }
       if (est.turno > est.maxTurnos) {
         const orden = vivos(est).map(q => ({ q, p: puntuacion(est, q) })).sort((a, b) => b.p - a.p);
         const empate = orden.length > 1 && orden[0].p === orden[1].p && !equipoFijo(est, orden[0].q, orden[1].q);
@@ -3022,16 +3297,356 @@
     iniciarTurno(est, est.activo, false);
   }
 
+
+  /* --- Modo asalto: romper, torres y el tablero --- */
+  // Vida de cada pieza según su nivel (1 a 3)
+  const VIDA_ESTRUCTURA = { muralla: [0, 12, 18, 26], puerta: [0, 8, 12, 18], torre: [0, 14, 18, 22] };
+  function romperEstructura(est, u, x, y) {
+    const m = estructuraEn(est, x, y);
+    if (!m || !hostil(est, m.dueno, u.dueno) || (m.est === "poterna" && !est.asalto.poternaVista)) return "No hay un enemigo ahí.";
+    if (m.est === "puerta" && est.asalto.puente && !est.asalto.puenteBajado && !dentroRecinto(est, u)) return "El puente levadizo tapa la puerta. Hay que bajarlo desde dentro.";
+    if (u.atacado) return "Ya atacó este turno.";
+    if (CLASES[u.clase].sanador) return "Los sanadores no atacan.";
+    const d = dist(u, { x, y }), e = ef(est, u);
+    if (d < 1 || d > e.alc) return "Está fuera de alcance.";
+    if ((polvoraFac(est, u) || CLASES[u.clase].pesado) && !u.quieto) return "No puede moverse y disparar en el mismo turno.";
+    // Contra la piedra: las máquinas de asedio y la pólvora rompen mucho; las flechas, casi nada
+    const AS0 = est.asalto.asedio || {};
+    const mago = ["arcanista", "archimago", "eco"].includes(u.clase) && AS0.magos && u.dueno === est.asalto.atacante;   // Magos de asedio
+    const asedio = (CLASES[u.clase].tipo || []).includes("asedio") || polvoraFac(est, u) || u.tam === 2 || mago;
+    let dmg = Math.max(1, e.atq - 2);
+    if (asedio) dmg = e.atq * 2;
+    else if (d > 1) dmg = Math.max(1, Math.floor(e.atq / 3));
+    if (u.s && u.s.spec === "ingeniero") dmg *= 2;
+    if (m.est === "puerta" && u.s && S.maniasAsalto(u.s).rompepuertas) dmg *= 2;
+    if (m.est === "puerta" && d === 1 && AS0.ariete && u.dueno === est.asalto.atacante) dmg *= 3;       // Ariete
+    if (u.s && S.maniasAsalto(u.s).zapador) dmg += 1;
+    u.atacado = true; u.quieto = false; u.pm = 0; u.descanso = false;
+    m.hp -= dmg;
+    usar(u, "muros");
+    est.ev.push({ k: "golpe", de: u.uid, a: null, x, y, dmg, dist: d, arma: asedio ? "polvora" : d > 1 ? "flecha" : "filo", estructura: m.est });
+    if (m.hp <= 0) {
+      est.muros.splice(est.muros.indexOf(m), 1);
+      usar(u, m.est === "puerta" ? "puerta" : "brecha");
+      est.ev.push({ k: "explosion", x, y, de: u.uid });
+      reg(est, `${nombreUnidad(u)} echa abajo ${m.est === "puerta" ? "la puerta" : m.est === "torre" ? "una torre" : "un tramo de muralla"}.`, "combate");
+      if (est.asalto) est.asalto.rotas = (est.asalto.rotas || []).concat([{ x, y, est: m.est }]);
+    }
+    actualizarVision(est, u.dueno);
+    comprobarVictoria(est);
+    return null;
+  }
+  function torresDisparan(est, j) {
+    const A = est.asalto, mantas = A.asedio && A.asedio.mantas;
+    const mitad = (t, d) => (mantas && t.dueno === A.atacante ? Math.max(1, Math.floor(d / 2)) : d);
+    (est.muros || []).filter(m => m.est === "torre" && m.dueno === j).forEach(m => {
+      const t = Object.values(est.unidades).filter(w => hostil(est, w.dueno, j) && w.dueno >= 0 && dist(w, m) <= 2).sort((a, b) => a.hp - b.hp)[0];
+      if (!t) return;
+      const dmg = mitad(t, 2 + (m.nivel || 1));
+      est.ev.push({ k: "golpe", de: null, a: t.uid, x: t.x, y: t.y, dmg, dist: dist(t, m), arma: "flecha", desde: { x: m.x, y: m.y } });
+      t.descanso = false;
+      aplicarDano(est, t, dmg, null);
+    });
+    // Aceite hirviendo: quema a los atacantes pegados a la puerta (mientras la puerta siga en pie)
+    const sinAlmacen = (A.zonas || []).some(z => z.edificio && z.tipo === "almacen" && A.zonaDe && A.zonaDe[z.id] === A.atacante);
+    const pu = A.defensas && A.defensas.aceite && j === A.defensor && !sinAlmacen ? estructuraEn(est, A.puerta.x, A.puerta.y) : null;
+    if (pu && pu.est === "puerta") Object.values(est.unidades).filter(w => w.dueno === A.atacante && dist(w, pu) <= 1).forEach(w => {
+      const dmg = mitad(w, 3);
+      est.ev.push({ k: "aceite", x: w.x, y: w.y, a: w.uid, dmg, desde: { x: pu.x, y: pu.y } });
+      aplicarDano(est, w, dmg, null);
+    });
+  }
+  /* Edificios del patio (zonas con edificio: true de FracturaAsaltoMapa). Los ocupa el bando que acaba su turno en ellos
+     sin nadie del otro bando dentro; empiezan siendo del defensor. Cifras en EDIFICIOS_ASALTO. est.asalto.zonaDe[id] = dueño */
+  const EDIFICIOS_ASALTO = {
+    cuartel: { cada: 4, cadaLevas: 3, max: 1, maxLevas: 2 },   // el defensor saca un recluta cada N rondas mientras lo tenga
+    herreria: { atq: 1 },
+    establos: { mov: 1 },
+    capilla: { cura: 3, radio: 1 },
+    almacen: {}                                                  // sin el almacén no hay aceite hirviendo
+  };
+  function ocuparEdificios(est) {
+    const A = est.asalto;
+    if (!A.zonaDe) return;
+    (A.zonas || []).filter(z => z.edificio && EDIFICIOS_ASALTO[z.tipo]).forEach(z => {
+      const k = {}; (z.casillas || []).forEach(p => { const w = unidadEn(est, p.x, p.y); if (w && w.dueno >= 0) k[w.dueno] = 1; });
+      const lados = Object.keys(k).map(Number);
+      if (lados.length === 1 && lados[0] !== A.zonaDe[z.id]) {
+        A.zonaDe[z.id] = lados[0];
+        est.ev.push({ k: "zona", id: z.id, tipo: z.tipo, dueno: lados[0], x: z.x, y: z.y });
+        reg(est, `${FACCIONES[est.jugadores[lados[0]].faccion].corto} toma ${z.nombre || z.tipo}.`, "combate");
+        if (lados[0] === A.atacante) usar0(est, z.casillas, "edificios");
+      }
+    });
+    A.bonoZona = {};
+    (A.zonas || []).forEach(z => { if (z.edificio && A.zonaDe[z.id] !== undefined && A.bonoZona[z.tipo] === undefined) A.bonoZona[z.tipo] = A.zonaDe[z.id]; });
+  }
+  const usar0 = (est, casillas, k) => (casillas || []).forEach(p => { const w = unidadEn(est, p.x, p.y); if (w && w.s) usar(w, k); });
+  function edificiosAlEmpezar(est, j) {
+    const A = est.asalto;
+    if (!A.zonaDe) return;
+    (A.zonas || []).filter(z => z.edificio && A.zonaDe[z.id] === j).forEach(z => {
+      if (z.tipo === "capilla") {
+        const E = EDIFICIOS_ASALTO.capilla;
+        Object.values(est.unidades).filter(w => w.dueno === j && (z.casillas || []).some(p => dist(w, p) <= E.radio)).forEach(w => {
+          const mx = ef(est, w).hpMax, n = Math.min(E.cura, mx - w.hp);
+          if (n > 0) { w.hp += n; est.ev.push({ k: "cura", uid: w.uid, x: w.x, y: w.y, n, por: "capilla" }); }
+        });
+      }
+      if (z.tipo === "cuartel" && j === A.defensor) {
+        const E = EDIFICIOS_ASALTO.cuartel, levas = A.defensas && A.defensas.levas, cada = levas ? E.cadaLevas : E.cada, max = levas ? E.maxLevas : E.max;
+        A.levasCuartel = A.levasCuartel || 0;
+        if (A.levasCuartel >= max || est.turno % cada !== 0) return;
+        const p = (z.casillas || []).find(q => !unidadEn(est, q.x, q.y));
+        if (!p) return;
+        const r = { s: est.rs }, s0 = S.crearSoldado(r, { clase: A.levasCuartel % 2 ? "cazador" : "guerrero", cultura: FACCIONES[est.jugadores[j].faccion].cultura, origen: "habitante", anio: est.anio });
+        est.rs = r.s; s0.leva = true; A.levasCuartel++;
+        const u = nuevaUnidad(est, j, s0.clase, p.x, p.y, s0);
+        u.movido = true; u.atacado = true;
+        est.ev.push({ k: "nuevo", uid: u.uid, x: p.x, y: p.y, por: "cuartel" });
+      }
+    });
+  }
+  /* El atacante, al empezar su turno: la mina de los zapadores (una vez, en la ronda 3) */
+  function asaltoInicioAtacante(est) {
+    const A = est.asalto;
+    if (!(A.asedio && A.asedio.zapadores) || A.minaHecha || est.turno < 3) return;
+    A.minaHecha = true;
+    const c = centroDe(A.llegada);
+    const m = (est.muros || []).filter(q => q.est === "muralla" && q.dueno === A.defensor).sort((a, b) => dist(a, c) - dist(b, c))[0];
+    if (!m) return;
+    est.muros.splice(est.muros.indexOf(m), 1);
+    A.rotas.push({ x: m.x, y: m.y, est: m.est });
+    est.ev.push({ k: "mina", x: m.x, y: m.y });
+    reg(est, "La mina de los zapadores hunde un tramo de muralla.", "combate");
+  }
+  const centroDe = pts => ({ x: Math.round(pts.reduce((a, p) => a + p.x, 0) / pts.length), y: Math.round(pts.reduce((a, p) => a + p.y, 0) / pts.length) });
+  /* Acciones propias del asalto */
+  function accionAsalto(est, j, acc) {
+    const A = est.asalto;
+    if (est.modo !== "asalto") return error("Solo en un asalto.");
+    if (acc.t === "refuerzos") {
+      if (j !== A.atacante) return error("Solo quien asalta llama refuerzos.");
+      const R = A.refuerzos;
+      if (!A.reserva.length) return error("No te quedan refuerzos.");
+      if (est.turno < R.proximo) return error(`Los refuerzos llegan en la ronda ${R.proximo}.`);
+      const uids = [];
+      A.reserva.splice(0, R.n).forEach(s0 => {
+        const p = A.llegada.find(q => !unidadEn(est, q.x, q.y) && TERRENOS[est.casillas[q.y][q.x].t].mov > 0);
+        if (!p) { A.reserva.unshift(s0); return; }
+        const n = nuevaUnidad(est, j, s0.clase, p.x, p.y, s0);
+        n.pm = 0; n.atacado = true; uids.push(n.uid);
+        est.ev.push({ k: "nuevo", uid: n.uid, x: n.x, y: n.y });
+      });
+      if (!uids.length) return error("No hay sitio libre en la llegada.");
+      R.proximo = est.turno + R.cada;
+      est.ev.push({ k: "refuerzos", uids, de: "llegada" });
+      reg(est, `Llegan ${uids.length} soldados de refuerzo.`, "recluta");
+      actualizarVision(est, j);
+      return { ok: true, ev: est.ev };
+    }
+    if (acc.t === "catapulta") {
+      if (j !== A.atacante || !(A.asedio && A.asedio.catapulta)) return error("No tienes catapulta.");
+      if (est.turno < (A.catapultaProxima || 1)) return error(`La catapulta estará lista en la ronda ${A.catapultaProxima}.`);
+      // contra la pieza que se pide o, si no, la que más estorba: la más cercana a la llegada, la puerta primero si se puede
+      const objetivos = (est.muros || []).filter(m => m.est && m.dueno === A.defensor && (m.est !== "poterna" || A.poternaVista));
+      let m = acc.x !== undefined ? objetivos.find(q => q.x === acc.x && q.y === acc.y) : null;
+      if (!m) { const c = centroDe(A.llegada); m = objetivos.sort((a, b) => (a.est === "puerta" && !(A.puente && !A.puenteBajado) ? -5 : 0) - (b.est === "puerta" && !(A.puente && !A.puenteBajado) ? -5 : 0) || dist(a, c) - dist(b, c) || a.hp - b.hp)[0]; }
+      if (!m) return error("No queda piedra que romper.");
+      const dmg = 8, desde = (A.campamento && A.campamento[0]) || centroDe(A.llegada);
+      m.hp -= dmg;
+      est.ev.push({ k: "catapulta", x: m.x, y: m.y, dmg, desde, estructura: m.est });
+      if (m.hp <= 0) { est.muros.splice(est.muros.indexOf(m), 1); A.rotas.push({ x: m.x, y: m.y, est: m.est }); est.ev.push({ k: "explosion", x: m.x, y: m.y }); reg(est, "Una piedra de la catapulta abre una brecha.", "combate"); }
+      A.catapultaProxima = est.turno + 2;
+      return { ok: true, ev: est.ev };
+    }
+    return error("Acción desconocida.");
+  }
+  // Bajar el puente o abrir la puerta desde dentro (lo hace un atacante pegado a la puerta, dentro del recinto o sobre la muralla)
+  function abrirPuerta(est, u) {
+    const A = est.asalto;
+    if (est.modo !== "asalto" || u.dueno !== A.atacante) return "Solo quien asalta.";
+    if (u.atacado) return "Ya actuó este turno.";
+    const pu = estructuraEn(est, A.puerta.x, A.puerta.y);
+    if (!pu && (!A.puente || A.puenteBajado)) return "La puerta ya está abierta.";
+    if (dist(u, A.puerta) > 1 || !(dentroRecinto(est, u) || estructuraEn(est, u.x, u.y))) return "Hay que estar dentro, junto a la puerta.";
+    if (pu) { est.muros.splice(est.muros.indexOf(pu), 1); A.rotas.push({ x: pu.x, y: pu.y, est: "puerta", abierta: true }); }
+    if (A.puente) { A.puenteBajado = true; est.casillas[A.puente.y][A.puente.x].t = "llanura"; }
+    u.atacado = true; u.pm = 0;
+    usar(u, "puente");
+    est.ev.push({ k: "puente", x: A.puerta.x, y: A.puerta.y, de: u.uid });
+    reg(est, `${nombreUnidad(u)} ${A.puente ? "baja el puente" : "abre la puerta"} desde dentro.`, "combate");
+    return null;
+  }
+
+  /* La disposición de mi tablero de asalto (16 × 11): la que se usa si no está FracturaAsaltoMapa. Mismo formato que FracturaAsaltoMapa.disenar */
+  function disposicionBasica(opc) {
+    const def = opc.defensas || {}, W = 16, H = 11;
+    const r0 = { s: (opc.semilla >>> 0) || 1 }, azar = () => S.rnd(r0);
+    const base = TERRENOS[opc.terreno] ? opc.terreno : "llanura";
+    const casillas = [];
+    for (let y = 0; y < H; y++) {
+      const fila = [];
+      for (let x = 0; x < W; x++) {
+        let t = base; const v = azar();
+        if (x < 9 && v < 0.12) t = base === "bosque" ? "llanura" : "bosque";
+        else if (x < 9 && v < 0.16 && base !== "montana") t = "montana";
+        if (x <= 2) t = "llanura";                                   // la llegada, despejada
+        fila.push({ t, est: null });
+      }
+      casillas.push(fila);
+    }
+    const piezas = [], recinto = [];
+    for (let y = 2; y <= 8; y++) for (let x = 10; x <= 15; x++) {
+      if (y === 2 || y === 8 || x === 10) piezas.push({ x, y, est: x === 10 && y === 5 ? "puerta" : "muralla", nivel: x === 10 && y === 5 ? def.puerta || 1 : def.muralla || 1 });
+      else recinto.push({ x, y });
+    }
+    if (!def.muralla) piezas.splice(0, piezas.length, ...piezas.filter(p => p.est === "puerta"));
+    if (!def.puerta) { const i = piezas.findIndex(p => p.est === "puerta"); if (i >= 0) piezas.splice(i, 1); }
+    [{ x: 10, y: 2 }, { x: 10, y: 8 }, { x: 13, y: 2 }, { x: 13, y: 8 }].slice(0, def.muralla ? def.torres || 0 : 0).forEach(p => { const q = piezas.find(z => z.x === p.x && z.y === p.y); if (q) q.est = "torre"; });
+    if (def.poterna && def.muralla) { const q = piezas.find(z => z.x === 14 && z.y === 8); if (q) q.est = "poterna"; }
+    if (def.foso) for (let y = 1; y <= 9; y++) casillas[y][9].t = "foso";
+    const dentroK = {}; recinto.forEach(p => { dentroK[`${p.x},${p.y}`] = 1; });
+    const muralla = piezas.filter(p => p.est !== "puerta" && p.est !== "poterna").map(p => ({ x: p.x, y: p.y })).sort((a, b) => a.x - b.x || Math.abs(a.y - 5) - Math.abs(b.y - 5));
+    const llegada = []; [1, 0, 2].forEach(x => [5, 4, 6, 3, 7, 2, 8, 1, 9, 0, 10].forEach(y => llegada.push({ x, y })));
+    return {
+      ancho: W, alto: H, casillas, piezas, torreon: { x: 13, y: 5 }, recinto, puerta: { x: 10, y: 5 }, puente: def.foso && def.puente ? { x: 9, y: 5 } : null,
+      llegada, campamento: [{ x: 0, y: 1 }, { x: 0, y: 9 }],
+      zonas: [{ id: "patio", nombre: "Patio", casillas: recinto }],
+      sitios: {
+        muralla, patio: recinto.slice().sort((a, b) => a.x - b.x),
+        fuera: (() => { const o = []; for (let y = 2; y <= 8; y++) for (let x = 6; x <= 8; x++) o.push({ x, y }); return o; })(),
+        emboscada: [{ x: 7, y: 1 }, { x: 7, y: 9 }, { x: 6, y: 2 }, { x: 6, y: 8 }, { x: 8, y: 1 }, { x: 8, y: 9 }],
+        capitan: [{ x: 12, y: 5 }, { x: 13, y: 4 }, { x: 13, y: 6 }, { x: 14, y: 5 }, { x: 12, y: 4 }, { x: 12, y: 6 }]
+      },
+      trampas: [{ x: 6, y: 4 }, { x: 7, y: 6 }, { x: 8, y: 5 }, { x: 6, y: 6 }, { x: 7, y: 4 }],
+      infiltrado: { x: 11, y: 4 }, dentroK
+    };
+  }
+
+  /* La disposición puede venir con nombres distintos (FracturaAsaltoMapa usa W/H, tipo, sitiosA/sitiosB): aquí se deja en un solo formato */
+  function normalizarDisposicion(d, def) {
+    const W = d.ancho || d.W, H = d.alto || d.H;
+    const piezas = (d.piezas || []).map(p => ({ x: p.x, y: p.y, est: p.est || p.tipo, nivel: p.nivel }));
+    if (def.poterna && d.poterna && !piezas.some(p => p.est === "poterna")) {
+      const q = piezas.find(p => p.x === d.poterna.x && p.y === d.poterna.y);
+      if (q) q.est = "poterna"; else piezas.push({ x: d.poterna.x, y: d.poterna.y, est: "poterna", nivel: def.muralla || 1 });
+    }
+    const recinto = d.recinto || [];
+    const llegada = d.llegada && d.llegada.length ? d.llegada : d.sitiosA || [];
+    // el puente: la casilla de foso pegada a la puerta, la más cercana a la llegada
+    let puente = d.puente === undefined ? null : d.puente;
+    if (!puente && def.foso && def.puente && d.puerta) {
+      const c = llegada.length ? { x: llegada.reduce((a, p) => a + p.x, 0) / llegada.length, y: llegada.reduce((a, p) => a + p.y, 0) / llegada.length } : { x: 0, y: d.puerta.y };
+      const cand = [];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = d.puerta.x + dx, y = d.puerta.y + dy; if ((dx || dy) && d.casillas[y] && d.casillas[y][x] && d.casillas[y][x].t === "foso") cand.push({ x, y }); }
+      puente = cand.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] || null;
+    }
+    const SB = d.sitiosB || {};
+    const sitios = d.sitios || { muralla: SB.muro || SB.muralla || [], patio: (SB.patio || []).concat(SB.ciudadela || []), fuera: SB.fuera || [], emboscada: SB.emboscada || [], capitan: (SB.ciudadela || []).concat(SB.patio || []) };
+    const rk = {}; recinto.forEach(p => { rk[`${p.x},${p.y}`] = 1; });
+    const infiltrado = d.infiltrado || (d.puerta ? recinto.filter(p => Math.max(Math.abs(p.x - d.puerta.x), Math.abs(p.y - d.puerta.y)) <= 2).sort((a, b) => Math.hypot(a.x - d.puerta.x, a.y - d.puerta.y) - Math.hypot(b.x - d.puerta.x, b.y - d.puerta.y))[1] || null : null);
+    return { ancho: W, alto: H, casillas: d.casillas, piezas, torreon: d.torreon, recinto, puerta: d.puerta, puente, llegada, campamento: d.campamento || llegada.slice(0, 2), zonas: (d.zonas || []).map(z => (z.casillas || !z.w ? z : Object.assign({}, z, { casillas: Array.from({ length: z.w * z.h }, (_, i) => ({ x: z.x + (i % z.w), y: z.y + Math.floor(i / z.w) })) }))), sitios, trampas: d.trampas || [], infiltrado, ciudadela: d.ciudadela || null, decor: d.decor || null };
+  }
+
+  /* Un asalto. cfg: { semilla, lugar: { id, nombre, tipo, terreno, defensas, conducta }, atacante: { nombre, faccion, soldados, reserva, asedio },
+     defensor: { nombre, faccion, soldados }, turnos }. La disposición la da FracturaAsaltoMapa.disenar si está cargado; si no, la básica. */
+  function crearAsalto(cfg) {
+    const L = cfg.lugar, def = L.defensas || {};
+    const A = 0, B = 1;
+    const AM = raiz.FracturaAsaltoMapa || (typeof require !== "undefined" ? (() => { try { return require("./fractura-asalto-mapa.js"); } catch (e) { return null; } })() : null);
+    const opcD = { id: L.id, nombre: L.nombre, semilla: cfg.semilla, tipo: L.tipo, terreno: L.terreno, defensas: def, conducta: L.conducta };
+    // cfg.disposicion: "basica" obliga a la mía (para que una repetición salga igual aunque la otra página no tenga el diseñador)
+    const conMapa = cfg.disposicion !== "basica" && AM && AM.disenar;
+    cfg = Object.assign({}, cfg, { disposicion: conMapa ? "mapa" : "basica" });
+    const D0 = normalizarDisposicion((conMapa && AM.disenar(opcD)) || disposicionBasica(opcD), def);
+    // Se parte de una guerra normal de dos bandos (jugadores, saber, reliquias...) y se cambia el mapa entero
+    const est = crearGuerra({ semilla: cfg.semilla, tipo: "reinos", forma: "continente", tamano: "pequeno", dificultad: cfg.dificultad || "normal", anio: cfg.anio || 1, tregua: 0, maxTurnos: cfg.turnos || 12,
+      jugadores: [Object.assign({ humano: !!cfg.atacante.humano }, cfg.atacante, { soldados: [] }), Object.assign({ humano: false }, cfg.defensor, { soldados: [] })] });
+    est.modo = "asalto"; est.ev = []; est.log = []; est.cronica = [];
+    Object.keys(est.unidades).forEach(k => delete est.unidades[k]);
+    Object.keys(est.ciudades).forEach(k => delete est.ciudades[k]);
+    est.fortalezas = []; est.fortalezasDueno = []; est.muros = []; est.trampas = []; est.tumbas = []; est.costuras = [];
+    const W = D0.ancho, H = D0.alto;
+    est.ancho = W; est.alto = H;
+    est.casillas = D0.casillas.map(f => f.map(c => ({ t: TERRENOS[c.t] ? c.t : "llanura", region: 0, objetos: [], est: null, rio: !!c.rio, camino: !!c.camino })));
+    est.regiones = [{ id: 0, nombre: L.nombre, dueno: B }];
+    est.capitales = [D0.llegada[0], D0.torreon];
+    est.nucleo = { x: -99, y: -99 };
+    const recintoK = {}; D0.recinto.forEach(p => { recintoK[`${p.x},${p.y}`] = 1; });
+    const asedio = Object.assign({}, cfg.atacante.asedio || {});
+    est.asalto = {
+      cfg: JSON.parse(JSON.stringify(cfg)), acciones: [], decor: D0.decor || null, escalas: [], zonaDe: Object.fromEntries((D0.zonas || []).filter(z => z.edificio).map(z => [z.id, B])), bonoZona: {},
+      atacante: A, defensor: B, torreon: D0.torreon, nombre: L.nombre, lugar: L.id, conducta: L.conducta || "muralla", rotas: (def.rotas || []).map(p => ({ x: p.x, y: p.y, est: p.est, previa: true })),   // lo roto antes queda como escombro
+      recintoK, puerta: D0.puerta, puente: D0.puente || null, puenteBajado: false, llegada: D0.llegada, campamento: D0.campamento || [], zonas: D0.zonas || [], ciudadela: D0.ciudadela,
+      defensas: { aceite: !!def.aceite, arqueros: !!def.arqueros, rastrillo: !!def.rastrillo, poterna: !!def.poterna, puente: !!def.puente },
+      asedio, reserva: (cfg.atacante.reserva || []).slice(0, 8), refuerzos: { cada: asedio.refuerzosRapidos ? 2 : 3, n: asedio.refuerzosRapidos ? 4 : 3, proximo: asedio.refuerzosRapidos ? 3 : 4 },
+      catapultaProxima: 2
+    };
+    // La piedra, con su vida y su dueño (lo roto en asaltos anteriores sigue roto)
+    const rotasPrev = new Set((def.rotas || []).map(p => `${p.x},${p.y}`));
+    D0.piezas.forEach(p => {
+      if (rotasPrev.has(`${p.x},${p.y}`)) return;
+      const tipo = p.est === "poterna" ? "puerta" : VIDA_ESTRUCTURA[p.est] ? p.est : "muralla";
+      const nivel = Math.max(1, Math.min(3, p.nivel || 1));
+      let hp = VIDA_ESTRUCTURA[tipo][nivel];
+      if (p.est === "puerta" && def.rastrillo) hp = Math.round(hp * 1.5);
+      est.muros.push({ x: p.x, y: p.y, hasta: 1e9, dueno: B, est: p.est, nivel, hp, hpMax: hp });
+    });
+    (D0.trampas || []).slice(0, def.trampas || 0).forEach(p => { est.trampaN = (est.trampaN || 0) + 1; est.trampas.push({ id: est.trampaN, x: p.x, y: p.y, dueno: B, dano: 4, traba: 1 }); });
+    est.casillas[D0.torreon.y][D0.torreon.x].est = "ciudad";
+    est.ciudades.c1 = { id: "c1", nombre: L.nombre, x: D0.torreon.x, y: D0.torreon.y, dueno: B, nivel: 1, edificios: [], desh: {}, capital: true, region: 0, reclutado: true };
+    est.siguienteCiudad = 2;
+    // Atacantes: el contingente en la llegada; con Infiltrado, el más ligero empieza escondido dentro
+    const libre = p => p && !unidadEn(est, p.x, p.y) && TERRENOS[est.casillas[p.y][p.x].t].mov > 0 && !estructuraEn(est, p.x, p.y);
+    let solA = (cfg.atacante.soldados || []).slice(0, 12);
+    if (asedio.infiltrado && solA.length && D0.infiltrado && libre(D0.infiltrado)) {
+      const ligero = solA.slice().sort((a, b) => (b.clase === "picaro" ? 9 : 0) - (a.clase === "picaro" ? 9 : 0) || (b.stats ? b.stats.VEL : 0) - (a.stats ? a.stats.VEL : 0))[0];
+      solA = solA.filter(x => x !== ligero);
+      const u = nuevaUnidad(est, A, ligero.clase, D0.infiltrado.x, D0.infiltrado.y, ligero);
+      u.efectos.oculto = 3; u.infiltrado = true;
+    }
+    solA.forEach(s0 => { const p = D0.llegada.find(libre); if (p) nuevaUnidad(est, A, s0.clase, p.x, p.y, s0); });
+    // Defensores: según su conducta; si son pocos y hay levas, entran reclutas sin historia
+    let soldadosB = (cfg.defensor.soldados || []).slice(0, 12);
+    const minimo = def.levas ? 4 : 0;
+    if (soldadosB.length < minimo) {
+      const facB = FACCIONES[est.jugadores[B].faccion], r = { s: est.rs };
+      for (let i = soldadosB.length; i < minimo; i++) { const s0 = S.crearSoldado(r, { clase: i % 2 ? "cazador" : "guerrero", cultura: facB.cultura, origen: "habitante", anio: est.anio }); s0.leva = true; soldadosB = soldadosB.concat([s0]); }
+      est.rs = r.s;
+    }
+    const cond = est.asalto.conducta, SI = D0.sitios || {};
+    const sobreMuro = (SI.muralla || []).filter(p => estructuraEn(est, p.x, p.y));
+    const orden = cond === "salir" ? (SI.fuera || []).concat(SI.patio || []) : cond === "emboscada" ? (SI.emboscada || []).concat(SI.patio || []) : cond === "capitan" ? (SI.capitan || []).concat(SI.patio || []) : sobreMuro.concat(SI.patio || []);
+    const ordenB = soldadosB.slice().sort((a, b) => (b.victorias || 0) - (a.victorias || 0));
+    ordenB.forEach((s0, i) => {
+      let p = cond === "capitan" && i === 0 ? D0.torreon : orden.find(q => !unidadEn(est, q.x, q.y) && TERRENOS[est.casillas[q.y][q.x].t].mov > 0);
+      if (!p || unidadEn(est, p.x, p.y)) p = casillaLibreCerca(est, D0.torreon, B);
+      if (!p) return;
+      const u = nuevaUnidad(est, B, s0.clase, p.x, p.y, s0);
+      if (cond === "emboscada" && !recintoK[`${p.x},${p.y}`] && !estructuraEn(est, p.x, p.y)) u.efectos.oculto = est.turno + 2;
+    });
+    est.vision = est.jugadores.map(() => new Array(W * H).fill(0));
+    est.jugadores.forEach((jg, j) => { jg.recursos = { comida: 0, materiales: 0, mineral: 0, oro: 0, mana: 6, anima: 0 }; actualizarVision(est, j); });
+    est.unidadesIniciales = Object.values(est.unidades).map(u => ({ uid: u.uid, dueno: u.dueno, sId: u.s ? u.s.id : null }));
+    est.activo = A; est.turno = 1;
+    Object.values(est.unidades).forEach(u => { u.pm = ef(est, u).mov; u.atacado = false; });
+    reg(est, `Empieza el asalto a ${L.nombre}.`, "turno");
+    return est;
+  }
+
   raiz.FracturaMotor = {
+    recintoDe, ciudadDelRecinto, recintoGrande,
     dist, minoriaBerserker, fortalezasDe, cobrarRescate, razonTrampa, razonTunel, razonMarcar, razonContrato, precioContrato, marcadaPara, trampaEn, tunelEn, enTerritorio,
     COSTE_TRAMPA, MAX_TRAMPAS, CLASES_TRAMPA, COSTE_TUNEL, MAX_TUNELES, LARGO_TUNEL, ALCANCE_MARCA, CD_MARCA, razonCampamento, razonReclutarCampamento, campamentoEn, COSTE_CAMPAMENTO, CLASES_CAMPAMENTO, MAX_CAMPAMENTOS, DURA_CAMPAMENTO,
     MAX_UNIDADES, rn, ri, clave, dentro, casilla, unidadEn, unidadesDe, ciudadEn, ciudadesDe, esMonstruo, nombreUnidad, regionDeCasilla, reg, crono,
     ef, auras, calcularDano, defensaDelTerreno, alcanzables, camino, aplicar, crearGuerra, puntuacion, ingresoDe, mantenimiento,
     costeReclutar, clasesDisponibles, razonNoReclutar, razonNoConstruir, razonNoInvestigar, costeInvestigar, puedePagar, tieneEdificio, vecinosEnemigos, vecinosAliados,
-    veCasilla, actualizarVision, reliquiaNueva, nuevaUnidad, casillaLibreCerca, terminarTurno, bonoReliquias, generarContingenteIA, terminarGuerra, matar, terrenoCerca,
+    veCasilla, actualizarVision, enRacha: u => (u.rachaN || 0) >= 4, reliquiaNueva, nuevaUnidad, casillaLibreCerca, terminarTurno, bonoReliquias, generarContingenteIA, terminarGuerra, matar, terrenoCerca,
     mismoEquipo, hostil, vivos, rivalesDe, equipoDe, heroeDe, heroeVivo, usaPolvora, enTregua, ganoJugador, requisitosHeroe, razonNoAtacar, consagradaPara, consagradasDe, comeUnidad, eliminar, RASGO_NOMBRE,
     equipoFijo, hayPacto, pactoDe, razonNoPacto, razonNoTraicion, desertoresDe, navalDe, esBarco, enAgua, embarcada, puedeEmbarcar, oculta, veUnidad, razonAgua, esDuelo,
     costeEdificio, MERCADO, razonMercado, devolucionAbandono, razonAbandonar, deudaEnEspecie, razonPagarEspecie, aguaCerca, aguaLibreCerca, polvoraFac, firma, rendir,
+    crearAsalto, disposicionBasica, EDIFICIOS_ASALTO, estructuraEn, romperEstructura, abrirPuerta, dentroRecinto, VIDA_ESTRUCTURA,
     ocupa, celdasDe, huecoGrande, heroeCerca, desafioDe, turnoHeroe, lineaCruzada, razonNoPortal, costePortal, ciudadPortalDe, transmutado, aguasLibres, limiteTropas, cuentaTropas, hayHueco, sab, tiposDe, quienDesbloquea, costeAcoger, odiaA, capturarCiudad, rehacerSaber, sellarPacto
   };
   if (typeof module !== "undefined" && module.exports) module.exports = raiz.FracturaMotor;

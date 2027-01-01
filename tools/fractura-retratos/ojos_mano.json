@@ -1,0 +1,1808 @@
+{
+"academia-arcana-de-dolbred/alquimista": [
+[
+27.5,
+29.5
+],
+[
+35,
+29.5
+]
+],
+"academia-arcana-de-dolbred/arcanista": [
+[
+28.8,
+33.2
+],
+[
+34.8,
+33.0
+]
+],
+"academia-arcana-de-dolbred/archimago": [
+[
+33.8,
+31.2
+],
+[
+27.0,
+31.5
+]
+],
+"academia-arcana-de-dolbred/cazador": [
+[
+29.5,
+32.5
+],
+[
+32.5,
+32.5
+]
+],
+"academia-arcana-de-dolbred/eco": [
+[
+27.2,
+29.8
+],
+[
+33.8,
+29.8
+]
+],
+"academia-arcana-de-dolbred/golem": [
+[
+27.0,
+33.5
+],
+[
+33.5,
+33.5
+]
+],
+"academia-arcana-de-dolbred/guerrero": [
+[
+28,
+31.5
+]
+],
+"academia-arcana-de-dolbred/jinete_alado": [
+[
+27.0,
+10.5
+],
+[
+33.0,
+10.5
+]
+],
+"academia-arcana-de-dolbred/lider": [
+[
+28,
+31.5
+],
+[
+34,
+31.5
+]
+],
+"academia-arcana-de-dolbred/paladin": [
+[
+34.0,
+29.5
+],
+[
+26.0,
+29.5
+]
+],
+"academia-arcana-de-dolbred/picaro": [
+[
+25,
+30
+],
+[
+32,
+30
+]
+],
+"academia-arcana-de-dolbred/piquero": [
+[
+23.5,
+31.0
+],
+[
+29.5,
+31.0
+]
+],
+"academia-arcana-de-dolbred/volador": [
+[
+36.2,
+41.3
+],
+[
+26.5,
+42.0
+]
+],
+"balutia/arcanista": [
+[
+26.0,
+32.5
+],
+[
+33.0,
+32.5
+]
+],
+"balutia/catafracto": [],
+"balutia/cazador": [
+[
+24.5,
+37.5
+],
+[
+32.5,
+37.5
+]
+],
+"balutia/condenado": [
+[
+32.0,
+35.5
+]
+],
+"balutia/eco": [
+[
+26.5,
+31.5
+],
+[
+32.5,
+31.5
+]
+],
+"balutia/escorpion": [
+[
+26.5,
+24.5
+],
+[
+35.2,
+25.2
+]
+],
+"balutia/guerrero": [
+[
+27.0,
+32.2
+],
+[
+35.7,
+32.8
+]
+],
+"balutia/jinete": [
+[
+16.0,
+32.5
+],
+[
+25.5,
+32.5
+]
+],
+"balutia/lider": [
+[
+26.0,
+32.5
+],
+[
+35.8,
+31.8
+]
+],
+"balutia/medicus": [
+[
+25.5,
+33.5
+],
+[
+33.5,
+33.5
+]
+],
+"balutia/paladin": [
+[
+25.7,
+33.7
+],
+[
+33.2,
+33.7
+]
+],
+"balutia/picaro": [
+[
+27.5,
+34.0
+],
+[
+35.0,
+34.0
+]
+],
+"balutia/piquero": [
+[
+25,
+42.5
+],
+[
+33.5,
+42.5
+]
+],
+"caballeros-del-reino/arcanista": [
+[
+27.0,
+30.0
+],
+[
+33.0,
+30.0
+]
+],
+"caballeros-del-reino/caballero": [
+[
+35.2,
+30.7
+],
+[
+24.8,
+30.7
+]
+],
+"caballeros-del-reino/capellan": [
+[
+27.2,
+31.5
+],
+[
+32.8,
+31.5
+]
+],
+"caballeros-del-reino/cazador": [
+[
+27,
+25
+],
+[
+33.5,
+25
+]
+],
+"caballeros-del-reino/eco": [
+[
+26.25,
+30
+],
+[
+33,
+30
+]
+],
+"caballeros-del-reino/guerrero": [
+[
+26.7,
+31.1
+],
+[
+32.3,
+31.1
+]
+],
+"caballeros-del-reino/heraldo": [
+[
+25.5,
+32.0
+],
+[
+32.5,
+32.0
+]
+],
+"caballeros-del-reino/jinete": [
+[
+20.5,
+20.8
+],
+[
+29.5,
+20.8
+]
+],
+"caballeros-del-reino/jinete_alado": [
+[
+41.9,
+44.6
+],
+[
+49.5,
+44.5
+]
+],
+"caballeros-del-reino/lider": [
+[
+25,
+27.5
+],
+[
+35,
+27.5
+]
+],
+"caballeros-del-reino/paladin": [],
+"caballeros-del-reino/picaro": [
+[
+33.5,
+29.5
+],
+[
+26.5,
+29.5
+]
+],
+"caballeros-del-reino/piquero": [
+[
+25.5,
+28.8
+],
+[
+33.5,
+28.8
+]
+],
+"compania-dorada/arcanista": [
+[
+24.0,
+28.5
+],
+[
+36.0,
+28.5
+]
+],
+"compania-dorada/barbero": [
+[
+25.5,
+29.5
+],
+[
+32.5,
+29.5
+]
+],
+"compania-dorada/catafracto": [
+[
+14.0,
+27.5
+],
+[
+23.0,
+27.5
+]
+],
+"compania-dorada/cazador": [
+[
+23.5,
+26.5
+],
+[
+10.7,
+26.7
+]
+],
+"compania-dorada/cobrador": [
+[
+36.5,
+28.5
+],
+[
+26.5,
+28.5
+]
+],
+"compania-dorada/eco": [
+[
+26.3,
+30.1
+],
+[
+35.5,
+30.0
+]
+],
+"compania-dorada/guerrero": [
+[
+26.25,
+28.25
+],
+[
+34.5,
+28.25
+]
+],
+"compania-dorada/hostigador": [
+[
+22,
+23.25
+],
+[
+29.5,
+23.25
+]
+],
+"compania-dorada/jinete": [
+[
+22.0,
+22.5
+],
+[
+13.0,
+22.5
+]
+],
+"compania-dorada/lider": [
+[
+26.25,
+27.5
+],
+[
+36.25,
+27.5
+]
+],
+"compania-dorada/mercenario": [
+[
+37,
+28.25
+]
+],
+"compania-dorada/paladin": [
+[
+36.0,
+24.5
+],
+[
+22.5,
+23.8
+]
+],
+"compania-dorada/picaro": [
+[
+25.0,
+29.5
+],
+[
+34.0,
+29.5
+]
+],
+"compania-dorada/piquero": [
+[
+35.0,
+29.5
+],
+[
+26.0,
+29.5
+]
+],
+"criaturas/aparecido": [
+[
+26.0,
+32.5
+],
+[
+34.0,
+32.5
+]
+],
+"criaturas/arana": [
+[
+33.5,
+43.5
+],
+[
+26.5,
+43.5
+]
+],
+"criaturas/caragor": [
+[
+23,
+27
+],
+[
+37.5,
+27
+]
+],
+"criaturas/errante": [
+[
+25.0,
+32.5
+],
+[
+36.0,
+32.5
+]
+],
+"criaturas/graug": [
+[
+26.0,
+35.5
+],
+[
+34.5,
+35.5
+]
+],
+"criaturas/guardian": [
+[
+26.0,
+34.5
+],
+[
+34.0,
+34.5
+]
+],
+"criaturas/lobo": [
+[
+24.25,
+30.75
+],
+[
+38.75,
+30.75
+]
+],
+"criaturas/oso": [
+[
+36.5,
+29.0
+],
+[
+23.5,
+29.0
+]
+],
+"criaturas/recaudador": [
+[
+26.5,
+30.5
+],
+[
+33.5,
+30.5
+]
+],
+"criaturas/sierpe": [
+[
+20,
+30.5
+],
+[
+38.75,
+30.5
+]
+],
+"criaturas/wyvern": [
+[
+35.0,
+28.5
+],
+[
+25.0,
+28.5
+]
+],
+"heroes/adam": [],
+"heroes/brasa": [
+[
+31.2,
+30.5
+],
+[
+40.5,
+30
+]
+],
+"heroes/ceniciento": [],
+"heroes/dientesal": [
+[
+33.6,
+20
+]
+],
+"heroes/ebonrabia": [
+[
+25,
+27.3
+],
+[
+35,
+27.3
+]
+],
+"heroes/engranaje": [
+[
+26,
+23
+],
+[
+35,
+23
+]
+],
+"heroes/genichiro": [
+[
+25.8,
+35.3
+]
+],
+"heroes/humores": [
+[
+16,
+16.7
+],
+[
+33.4,
+15.8
+]
+],
+"heroes/mano_de_oro": [
+[
+24,
+24.5
+],
+[
+33,
+24.5
+]
+],
+"heroes/ottavio": [
+[
+33,
+28.4
+]
+],
+"heroes/reinhardt": [
+[
+30.7,
+29.6
+]
+],
+"heroes/rykerd": [
+[
+84,
+65
+]
+],
+"heroes/umbral": [
+[
+32.2,
+29.6
+],
+[
+38.3,
+30
+]
+],
+"heroes/vigilante": [],
+"heroes/zaphar": [
+[
+22.3,
+29.4
+],
+[
+36.8,
+29.4
+]
+],
+"hijos-del-acero/arcanista": [
+[
+25.5,
+29.5
+],
+[
+34.0,
+29.5
+]
+],
+"hijos-del-acero/ballestero": [
+[
+31.5,
+29.5
+],
+[
+21.4,
+30.5
+]
+],
+"hijos-del-acero/cazador": [
+[
+34.5,
+32.5
+],
+[
+25.8,
+32.0
+]
+],
+"hijos-del-acero/curandero": [
+[
+38.0,
+30.5
+],
+[
+31.5,
+30.8
+]
+],
+"hijos-del-acero/guerrero": [
+[
+31.5,
+30.5
+],
+[
+37.5,
+30.5
+]
+],
+"hijos-del-acero/halconero": [
+[
+28.5,
+31.0
+],
+[
+34.5,
+31.0
+]
+],
+"hijos-del-acero/hostigador": [
+[
+17.5,
+29.5
+],
+[
+24.2,
+28.5
+]
+],
+"hijos-del-acero/jinete": [
+[
+16.8,
+28.8
+],
+[
+23.2,
+29.2
+]
+],
+"hijos-del-acero/lider": [
+[
+28.0,
+31.8
+],
+[
+33.0,
+31.8
+]
+],
+"hijos-del-acero/paladin": [
+[
+27.0,
+34.5
+],
+[
+33.5,
+34.5
+]
+],
+"hijos-del-acero/picaro": [
+[
+33.8,
+34.8
+],
+[
+27.5,
+35.6
+]
+],
+"hijos-del-acero/piquero": [
+[
+30.8,
+33.6
+],
+[
+35.6,
+33.8
+]
+],
+"mravec/arcanista": [
+[
+17,
+18
+],
+[
+43.75,
+18
+]
+],
+"mravec/catafracto": [
+[
+19.0,
+36.5
+]
+],
+"mravec/cazador": [
+[
+25.5,
+50.8
+],
+[
+34.5,
+50.8
+]
+],
+"mravec/guerrero": [
+[
+23.5,
+39.8
+],
+[
+36.5,
+39.8
+]
+],
+"mravec/jinete_alado": [
+[
+19.5,
+36.8
+],
+[
+29.5,
+36.8
+]
+],
+"mravec/lider": [
+[
+26.5,
+24.8
+],
+[
+33.5,
+24.8
+]
+],
+"mravec/nodriza": [],
+"mravec/paladin": [
+[
+25.5,
+51.8
+],
+[
+34.5,
+51.8
+]
+],
+"mravec/picaro": [
+[
+25.0,
+28.0
+],
+[
+35.0,
+28.0
+]
+],
+"mravec/piquero": [
+[
+23.0,
+34.0
+],
+[
+37.0,
+34.0
+]
+],
+"mravec/quimera": [
+[
+24.0,
+35.0
+],
+[
+15.5,
+35.1
+]
+],
+"mravec/volador": [],
+"mravec/zapadora": [
+[
+24.5,
+39.8
+],
+[
+35.5,
+39.8
+]
+],
+"nernib/arcanista": [
+[
+39.2,
+34.2
+],
+[
+30.1,
+33.7
+]
+],
+"nernib/automata": [
+[
+24.0,
+29.0
+],
+[
+34.0,
+29.0
+]
+],
+"nernib/carro": [
+[
+32.7,
+37.9
+],
+[
+27.0,
+37.8
+]
+],
+"nernib/cazador": [
+[
+25.0,
+29.5
+],
+[
+29.5,
+30.0
+]
+],
+"nernib/eco": [
+[
+27.0,
+28.5
+],
+[
+33.0,
+28.5
+]
+],
+"nernib/guerrero": [
+[
+33,
+30.5
+]
+],
+"nernib/jinete": [
+[
+22.3,
+28.4
+],
+[
+30.6,
+28.6
+]
+],
+"nernib/lider": [
+[
+34,
+35.3
+]
+],
+"nernib/mecanico": [
+[
+35.2,
+32.8
+],
+[
+26.8,
+32.8
+]
+],
+"nernib/paladin": [
+[
+30,
+28.7
+]
+],
+"nernib/picaro": [
+[
+29.5,
+37.5
+]
+],
+"nernib/piquero": [
+[
+23.0,
+35.0
+],
+[
+31.1,
+36.5
+]
+],
+"nernib/volador": [
+[
+26.7,
+35.9
+],
+[
+35.2,
+36.2
+]
+],
+"nikaalia/arcanista": [
+[
+25.0,
+30.0
+],
+[
+33.0,
+30.0
+]
+],
+"nikaalia/capo": [
+[
+34.5,
+19.5
+],
+[
+25.5,
+19.5
+]
+],
+"nikaalia/cazador": [
+[
+33.5,
+29.8
+]
+],
+"nikaalia/guerrero": [
+[
+25.0,
+27.8
+],
+[
+33.0,
+27.8
+]
+],
+"nikaalia/jinete": [
+[
+26.0,
+18.5
+],
+[
+18.5,
+18.5
+]
+],
+"nikaalia/lider": [
+[
+36.5,
+22.5
+],
+[
+26.5,
+22.5
+]
+],
+"nikaalia/matasanos": [
+[
+24.5,
+25.5
+],
+[
+32.0,
+25.5
+]
+],
+"nikaalia/paladin": [
+[
+26.0,
+21.5
+],
+[
+35.0,
+21.5
+]
+],
+"nikaalia/picaro": [
+[
+27.5,
+43.2
+],
+[
+37.4,
+42.6
+]
+],
+"nikaalia/piquero": [
+[
+24.5,
+24.5
+],
+[
+32,
+24.5
+]
+],
+"nikaalia/sicario": [
+[
+36.5,
+22.5
+],
+[
+26.5,
+22.5
+]
+],
+"nikaalia/volador": [
+[
+21.25,
+33.25
+],
+[
+37.5,
+33.25
+]
+],
+"okran/aguila": [
+[
+36.2,
+33.2
+],
+[
+23.5,
+33.5
+]
+],
+"okran/arcanista": [
+[
+25.5,
+25
+],
+[
+34,
+25
+]
+],
+"okran/berserker": [
+[
+25.5,
+28.5
+],
+[
+33.5,
+28.5
+]
+],
+"okran/berserker_f": [
+[
+26,
+28.5
+],
+[
+33.5,
+28.5
+]
+],
+"okran/cazador": [
+[
+24.5,
+30.0
+],
+[
+29.7,
+30.1
+]
+],
+"okran/cazador_f": [
+[
+27.5,
+29.5
+],
+[
+32.5,
+29.8
+]
+],
+"okran/chaman": [
+[
+25.5,
+29.5
+],
+[
+31.5,
+29.5
+]
+],
+"okran/chaman_f": [
+[
+23,
+30.5
+],
+[
+30,
+30
+]
+],
+"okran/eco": [
+[
+27.0,
+27.5
+],
+[
+33.0,
+27.5
+]
+],
+"okran/guerrero": [
+[
+26.5,
+30.8
+],
+[
+31.5,
+30.5
+]
+],
+"okran/guerrero_f": [
+[
+30.5,
+30.0
+],
+[
+25.3,
+30.1
+]
+],
+"okran/guerrero_goliath": [
+[
+27.0,
+30.5
+],
+[
+31.8,
+30.2
+]
+],
+"okran/hostigador": [
+[
+30.0,
+30.0
+],
+[
+26.5,
+30.5
+]
+],
+"okran/jinete": [
+[
+24.0,
+24.5
+],
+[
+17.5,
+24.5
+]
+],
+"okran/lider": [
+[
+23.8,
+30.2
+],
+[
+29.8,
+30.2
+]
+],
+"okran/paladin": [
+[
+23.0,
+30.0
+],
+[
+35.0,
+30.0
+]
+],
+"okran/paladin_goliath": [
+[
+32.4,
+25.4
+],
+[
+27.0,
+25.0
+]
+],
+"okran/picaro": [
+[
+23.5,
+29.0
+],
+[
+35.5,
+29.5
+]
+],
+"okran/piquero": [
+[
+25.0,
+27.5
+],
+[
+31.0,
+27.5
+]
+],
+"pelgiria/arcanista": [
+[
+30.0,
+31.0
+],
+[
+36.0,
+31.0
+]
+],
+"pelgiria/barrilero": [
+[
+23.5,
+37.0
+],
+[
+28.0,
+37.0
+]
+],
+"pelgiria/cazador": [
+[
+25.5,
+31.5
+],
+[
+32.5,
+31.5
+]
+],
+"pelgiria/cirujano": [
+[
+24.0,
+31.5
+],
+[
+31.0,
+31.5
+]
+],
+"pelgiria/guerrero": [
+[
+27.5,
+31.5
+],
+[
+33.0,
+31.2
+]
+],
+"pelgiria/lider": [
+[
+32.8,
+31.8
+],
+[
+26.2,
+31.8
+]
+],
+"pelgiria/paladin": [
+[
+46.2,
+23.2
+]
+],
+"pelgiria/picaro": [
+[
+26.5,
+36.2
+],
+[
+33.5,
+36.2
+]
+],
+"pelgiria/piquero": [
+[
+28.0,
+31.5
+],
+[
+22.5,
+31.5
+]
+],
+"pelgiria/tortuga": [
+[
+9.0,
+39.5
+]
+],
+"santos-de-asmodeo/arcanista": [
+[
+26.2,
+31.8
+],
+[
+32.2,
+31.8
+]
+],
+"santos-de-asmodeo/catafracto": [
+[
+17.5,
+21.5
+],
+[
+21.5,
+20.5
+]
+],
+"santos-de-asmodeo/cazador": [
+[
+33,
+32
+],
+[
+38.75,
+32
+]
+],
+"santos-de-asmodeo/eco": [
+[
+27.1,
+29.7
+],
+[
+34.5,
+29.8
+]
+],
+"santos-de-asmodeo/guerrero": [
+[
+30,
+26.5
+],
+[
+38.5,
+26.5
+]
+],
+"santos-de-asmodeo/inquisidor": [
+[
+27,
+31.5
+],
+[
+34.5,
+31.5
+]
+],
+"santos-de-asmodeo/jinete_alado": [
+[
+15.8,
+21.2
+],
+[
+20.2,
+21.2
+]
+],
+"santos-de-asmodeo/lider": [],
+"santos-de-asmodeo/paladin": [
+[
+26.0,
+28.5
+],
+[
+37.0,
+28.5
+]
+],
+"santos-de-asmodeo/picaro": [
+[
+23.5,
+29.2
+],
+[
+30.5,
+29.2
+]
+],
+"santos-de-asmodeo/piquero": [
+[
+29.6,
+30.6
+],
+[
+35.0,
+30.5
+]
+],
+"santos-de-asmodeo/sanador": [
+[
+29.5,
+31.5
+],
+[
+35.5,
+31.5
+]
+],
+"seosan/arcanista": [
+[
+36.0,
+26.5
+],
+[
+29.5,
+26.2
+]
+],
+"seosan/cazador": [
+[
+33.2,
+32
+],
+[
+37.5,
+32
+]
+],
+"seosan/guerrero": [
+[
+31.25,
+24.25
+],
+[
+35.5,
+24.25
+]
+],
+"seosan/hostigador": [
+[
+17.5,
+33.75
+],
+[
+23.25,
+33.75
+]
+],
+"seosan/kirin": [
+[
+25.75,
+28.75
+]
+],
+"seosan/lider": [
+[
+24.5,
+30.0
+],
+[
+34.0,
+30.0
+]
+],
+"seosan/maestro": [
+[
+39.0,
+29.0
+],
+[
+35.0,
+28.5
+]
+],
+"seosan/monje": [
+[
+34.5,
+31.0
+],
+[
+29.0,
+30.5
+]
+],
+"seosan/paladin": [
+[
+35.5,
+27.5
+],
+[
+28.0,
+28.0
+]
+],
+"seosan/picaro": [
+[
+30.5,
+30
+],
+[
+37.5,
+30
+]
+],
+"seosan/piquero": [
+[
+24.25,
+32
+],
+[
+31.25,
+32
+]
+],
+"trono-de-ceniza/arcanista": [
+[
+26.25,
+28
+],
+[
+32.75,
+28
+]
+],
+"trono-de-ceniza/cazador": [
+[
+26.5,
+34.8
+],
+[
+34.5,
+34.8
+]
+],
+"trono-de-ceniza/coloso": [
+[
+35.2,
+26.2
+],
+[
+25.0,
+25.5
+]
+],
+"trono-de-ceniza/eco": [
+[
+29.8,
+39.2
+],
+[
+24.5,
+38.6
+]
+],
+"trono-de-ceniza/embalsamador": [
+[
+34.5,
+29.0
+],
+[
+30.2,
+28.5
+]
+],
+"trono-de-ceniza/esqueleto": [
+[
+25.1,
+30.9
+],
+[
+33.5,
+30.5
+]
+],
+"trono-de-ceniza/guerrero": [
+[
+28.0,
+32.5
+]
+],
+"trono-de-ceniza/jinete": [
+[
+15.0,
+29.5
+],
+[
+22.0,
+29.5
+]
+],
+"trono-de-ceniza/jinete_alado": [
+[
+21.5,
+30.5
+],
+[
+31.5,
+29.5
+]
+],
+"trono-de-ceniza/lider": [
+[
+35.0,
+28.0
+],
+[
+25.0,
+28.0
+]
+],
+"trono-de-ceniza/paladin": [
+[
+23,
+28.25
+],
+[
+36.25,
+26.75
+]
+],
+"trono-de-ceniza/picaro": [
+[
+27.5,
+38.8
+],
+[
+32.5,
+38.8
+]
+],
+"trono-de-ceniza/piquero": [
+[
+27.0,
+30.5
+],
+[
+34.0,
+30.5
+]
+],
+"trono-de-ceniza/volador": [
+[
+17,
+27
+],
+[
+43.75,
+27.5
+]
+]
+}

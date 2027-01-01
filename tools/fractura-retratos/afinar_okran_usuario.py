@@ -138,6 +138,8 @@ def brazos_arquero(im):
     # la mano y el brazo de la cuerda los corrige el usuario a mano: aquí no se tocan
 
 if __name__ == "__main__":
+    if "--forzar" not in sys.argv:                     # desde el 23-dic-2026 los retratos de Okran vienen de okran_desde_hoja.py
+        sys.exit("ya no hace falta: los retratos salen de okran_desde_hoja.py (usa --forzar si de verdad quieres)")
     for n in ("picaro", "jinete", "hostigador"):
         ruta = os.path.join(DEST, "okran", n + ".png"); im = Image.open(ruta).convert("RGBA")
         print(n, "fondo encerrado quitado:", limpiar_fondo(im))

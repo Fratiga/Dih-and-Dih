@@ -1,0 +1,6871 @@
+{
+ "caballeros-del-reino": {
+  "guerrero": {
+   "nombre": "Miliciano",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 26,
+   "top": 20
+  },
+  "piquero": {
+   "nombre": "Piquero",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 28.9,
+   "py": 52,
+   "bw": 25,
+   "top": 21
+  },
+  "paladin": {
+   "nombre": "Escudero",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.5,
+   "py": 58,
+   "bw": 25,
+   "top": 20
+  },
+  "picaro": {
+   "nombre": "Batidor",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 27.1,
+   "py": 52,
+   "bw": 29,
+   "top": 26
+  },
+  "cazador": {
+   "nombre": "Montaraz",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 31.1,
+   "py": 52,
+   "bw": 19,
+   "top": 19
+  },
+  "heraldo": {
+   "nombre": "Heraldo",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 21,
+   "top": 12
+  },
+  "lider": {
+   "nombre": "Mariscal",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 26.8,
+   "py": 58,
+   "bw": 29,
+   "top": 20,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "arcanista": {
+   "nombre": "Hechicero",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 20,
+   "top": 21
+  },
+  "capellan": {
+   "nombre": "Capellán",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 20,
+   "top": 21
+  },
+  "eco": {
+   "nombre": "Eco de armas",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 25.4,
+   "py": 50,
+   "bw": 38,
+   "top": 15
+  },
+  "caballero": {
+   "nombre": "Caballero",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 50,
+   "top": 8
+  },
+  "jinete": {
+   "nombre": "Jinete ligero",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 50,
+   "top": 14
+  },
+  "jinete_alado": {
+   "nombre": "Caballero grifo",
+   "w": 88,
+   "h": 64,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 30.6,
+   "py": 51,
+   "bw": 59,
+   "top": 16
+  }
+ },
+ "okran": {
+  "guerrero": {
+   "nombre": "Guerrero de clan",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 23,
+   "top": 21
+  },
+  "guerrero_f": {
+   "nombre": "Guerrero de clan (mujer)",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 23,
+   "top": 19
+  },
+  "guerrero_goliath": {
+   "nombre": "Guerrero de clan (goliath)",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 23,
+   "top": 21
+  },
+  "cazador": {
+   "nombre": "Lanzador de huesos",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 19,
+   "top": 21
+  },
+  "cazador_f": {
+   "nombre": "Lanzador de huesos (mujer)",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 19,
+   "top": 20
+  },
+  "arcanista": {
+   "nombre": "Chamán de huesos",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.1,
+   "py": 52,
+   "bw": 19,
+   "top": 20
+  },
+  "paladin": {
+   "nombre": "Bruto de las Tierras Altas",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 58,
+   "bw": 23,
+   "top": 22
+  },
+  "paladin_goliath": {
+   "nombre": "Bruto de las Tierras Altas (goliath)",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 58,
+   "bw": 23,
+   "top": 24
+  },
+  "picaro": {
+   "nombre": "Acechador de estepa",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 28.6,
+   "py": 52,
+   "bw": 25,
+   "top": 24
+  },
+  "berserker": {
+   "nombre": "Berserker",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 24,
+   "top": 22
+  },
+  "berserker_f": {
+   "nombre": "Berserker (mujer)",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 24,
+   "top": 21
+  },
+  "chaman": {
+   "nombre": "Chamán del clan",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 20
+  },
+  "chaman_f": {
+   "nombre": "Chamán del clan (mujer)",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 19
+  },
+  "lider": {
+   "nombre": "Jefe de Vornhaal",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 30.3,
+   "py": 52,
+   "bw": 29,
+   "top": 20,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "piquero": {
+   "nombre": "Portador de colmillos",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 25,
+   "top": 21
+  },
+  "jinete": {
+   "nombre": "Jinete de lobo",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 33.5,
+   "py": 59,
+   "bw": 54,
+   "top": 13
+  },
+  "hostigador": {
+   "nombre": "Arquero de estepa",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 33.5,
+   "py": 59,
+   "bw": 54,
+   "top": 14
+  },
+  "aguila": {
+   "nombre": "Águila de las cumbres",
+   "w": 86,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 40.0,
+   "py": 51,
+   "bw": 52,
+   "top": 17
+  },
+  "eco": {
+   "nombre": "Eco de los ancestros",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 25.8,
+   "py": 50,
+   "bw": 28,
+   "top": 17
+  }
+ },
+ "seosan": {
+  "guerrero": {
+   "nombre": "Discípulo de escuela",
+   "w": 80,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 25,
+   "top": 20
+  },
+  "cazador": {
+   "nombre": "Arquero de Yumigaoka",
+   "w": 76,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 20
+  },
+  "arcanista": {
+   "nombre": "Monje de Senkai",
+   "w": 82,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 17,
+   "top": 20
+  },
+  "paladin": {
+   "nombre": "Guardián de templo",
+   "w": 96,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 31.0,
+   "py": 58,
+   "bw": 29,
+   "top": 20
+  },
+  "picaro": {
+   "nombre": "Sombra de Tetsumura",
+   "w": 76,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.5,
+   "py": 52,
+   "bw": 22,
+   "top": 23
+  },
+  "maestro": {
+   "nombre": "Maestro de escuela",
+   "w": 80,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 18
+  },
+  "monje": {
+   "nombre": "Monje herbolario",
+   "w": 76,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 20,
+   "top": 19
+  },
+  "lider": {
+   "nombre": "Gran Maestro de Kaishoto",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 30.5,
+   "py": 58,
+   "bw": 25,
+   "top": 16,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "piquero": {
+   "nombre": "Lancero de templo",
+   "w": 84,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 33.0,
+   "py": 52,
+   "bw": 29,
+   "top": 20
+  },
+  "hostigador": {
+   "nombre": "Arquero yabusame",
+   "w": 90,
+   "h": 65,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 61,
+   "bw": 50,
+   "top": 14
+  },
+  "kirin": {
+   "nombre": "Kirin",
+   "w": 112,
+   "h": 70,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 31.6,
+   "py": 61,
+   "bw": 46,
+   "top": 23
+  }
+ },
+ "trono-de-ceniza": {
+  "guerrero": {
+   "nombre": "Caminante",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 20,
+   "top": 22
+  },
+  "esqueleto": {
+   "nombre": "Legión de huesos",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.1,
+   "py": 51,
+   "bw": 20,
+   "top": 21
+  },
+  "piquero": {
+   "nombre": "Lancero sin carne",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 51,
+   "bw": 16,
+   "top": 18
+  },
+  "cazador": {
+   "nombre": "Acechador",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 28.4,
+   "py": 52,
+   "bw": 22,
+   "top": 25
+  },
+  "picaro": {
+   "nombre": "Carroñero",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 33.1,
+   "py": 52,
+   "bw": 29,
+   "top": 28
+  },
+  "arcanista": {
+   "nombre": "Nigromante",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 20,
+   "top": 19
+  },
+  "embalsamador": {
+   "nombre": "Embalsamador",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 18,
+   "top": 21
+  },
+  "eco": {
+   "nombre": "Eco de la Cátedra",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 26.6,
+   "py": 50,
+   "bw": 23,
+   "top": 18
+  },
+  "paladin": {
+   "nombre": "Abominación",
+   "w": 76,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.5,
+   "py": 59,
+   "bw": 22,
+   "top": 22
+  },
+  "lider": {
+   "nombre": "Ceniza Coronada",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 33.1,
+   "py": 59,
+   "bw": 30,
+   "top": 24,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "jinete": {
+   "nombre": "Jinete de huesos",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 51,
+   "top": 9
+  },
+  "volador": {
+   "nombre": "Cuervo de osario",
+   "w": 78,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 32.8,
+   "py": 47,
+   "bw": 48,
+   "top": 23
+  },
+  "jinete_alado": {
+   "nombre": "Wyvern podrido",
+   "w": 88,
+   "h": 64,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 33.4,
+   "py": 52,
+   "bw": 54,
+   "top": 13
+  },
+  "coloso": {
+   "nombre": "Coloso de huesos",
+   "w": 90,
+   "h": 76,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 39.4,
+   "py": 73,
+   "bw": 38,
+   "top": 12
+  }
+ },
+ "academia-arcana-de-dolbred": {
+  "guerrero": {
+   "nombre": "Guardián del Colegio",
+   "w": 78,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 23,
+   "top": 17
+  },
+  "cazador": {
+   "nombre": "Cartógrafo de campo",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 21,
+   "top": 20
+  },
+  "arcanista": {
+   "nombre": "Adepto",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 19,
+   "top": 18
+  },
+  "paladin": {
+   "nombre": "Armadura animada",
+   "w": 84,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 31.0,
+   "py": 58,
+   "bw": 24,
+   "top": 18
+  },
+  "picaro": {
+   "nombre": "Ilusionista",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 21,
+   "top": 21
+  },
+  "archimago": {
+   "nombre": "Archimago",
+   "w": 74,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.1,
+   "py": 52,
+   "bw": 22,
+   "top": 17
+  },
+  "golem": {
+   "nombre": "Gólem de runas",
+   "w": 96,
+   "h": 78,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 54.0,
+   "py": 73,
+   "bw": 53,
+   "top": 18
+  },
+  "alquimista": {
+   "nombre": "Alquimista de los Humores",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 16,
+   "top": 21
+  },
+  "lider": {
+   "nombre": "Rector de la Academia",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 19,
+   "top": 19,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "piquero": {
+   "nombre": "Lancero del Colegio",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.2,
+   "py": 52,
+   "bw": 27,
+   "top": 20
+  },
+  "volador": {
+   "nombre": "Familiar alado",
+   "w": 78,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 31.6,
+   "py": 51,
+   "bw": 35,
+   "top": 26
+  },
+  "jinete_alado": {
+   "nombre": "Jinete de mantícora",
+   "w": 94,
+   "h": 74,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 38.9,
+   "py": 61,
+   "bw": 52,
+   "top": 24
+  },
+  "eco": {
+   "nombre": "Eco",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 25.8,
+   "py": 50,
+   "bw": 28,
+   "top": 19
+  }
+ },
+ "compania-dorada": {
+  "guerrero": {
+   "nombre": "Alabardero a sueldo",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 21,
+   "top": 16
+  },
+  "piquero": {
+   "nombre": "Piquero",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.4,
+   "py": 52,
+   "bw": 28,
+   "top": 20
+  },
+  "cazador": {
+   "nombre": "Ballestero",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 22,
+   "top": 20
+  },
+  "arcanista": {
+   "nombre": "Hechicero a sueldo",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 19,
+   "top": 21
+  },
+  "paladin": {
+   "nombre": "Escudero de Oro",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.7,
+   "py": 58,
+   "bw": 25,
+   "top": 20
+  },
+  "picaro": {
+   "nombre": "Cuchillo de alquiler",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 28.6,
+   "py": 52,
+   "bw": 23,
+   "top": 25
+  },
+  "mercenario": {
+   "nombre": "Mercenario",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.5,
+   "py": 57,
+   "bw": 24,
+   "top": 21
+  },
+  "cobrador": {
+   "nombre": "Cobrador",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 23,
+   "top": 20
+  },
+  "barbero": {
+   "nombre": "Barbero",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 17,
+   "top": 22
+  },
+  "lider": {
+   "nombre": "Capitán General",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 22,
+   "top": 20,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "eco": {
+   "nombre": "Espíritu contratado",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 25.4,
+   "py": 50,
+   "bw": 30,
+   "top": 16
+  },
+  "jinete": {
+   "nombre": "Lanza a sueldo",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 50,
+   "top": 9
+  },
+  "hostigador": {
+   "nombre": "Pistolero montado",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 50,
+   "top": 14
+  },
+  "catafracto": {
+   "nombre": "Coracero",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 50,
+   "top": 13
+  }
+ },
+ "balutia": {
+  "guerrero": {
+   "nombre": "Legionario",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 19,
+   "top": 20
+  },
+  "piquero": {
+   "nombre": "Triario",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 30,
+   "top": 20
+  },
+  "paladin": {
+   "nombre": "Pretoriano",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.5,
+   "py": 58,
+   "bw": 18,
+   "top": 20
+  },
+  "picaro": {
+   "nombre": "Delator de la Corte",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.5,
+   "py": 52,
+   "bw": 21,
+   "top": 23
+  },
+  "cazador": {
+   "nombre": "Auxiliar de provincias",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 21,
+   "top": 22
+  },
+  "arcanista": {
+   "nombre": "Pirotecnista del Yunque",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 20,
+   "top": 21
+  },
+  "condenado": {
+   "nombre": "Condenado de la Ergástula",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.9,
+   "py": 52,
+   "bw": 20,
+   "top": 24
+  },
+  "eco": {
+   "nombre": "Eco del Imperio",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 25.4,
+   "py": 50,
+   "bw": 29,
+   "top": 20
+  },
+  "escorpion": {
+   "nombre": "Escorpión de la legión",
+   "w": 78,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 23.9,
+   "py": 52,
+   "bw": 37,
+   "top": 22
+  },
+  "medicus": {
+   "nombre": "Medicus de la legión",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 21
+  },
+  "lider": {
+   "nombre": "Legado del Emperador",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 22,
+   "top": 22,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "jinete": {
+   "nombre": "Équite",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 50,
+   "top": 13
+  },
+  "catafracto": {
+   "nombre": "Catafracto",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 51,
+   "top": 8
+  }
+ },
+ "nikaalia": {
+  "guerrero": {
+   "nombre": "Matón",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 21
+  },
+  "piquero": {
+   "nombre": "Matón de la vara",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 31.2,
+   "py": 52,
+   "bw": 16,
+   "top": 22
+  },
+  "paladin": {
+   "nombre": "Guardaespaldas",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.5,
+   "py": 58,
+   "bw": 21,
+   "top": 23
+  },
+  "picaro": {
+   "nombre": "Sicario",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.5,
+   "py": 52,
+   "bw": 20,
+   "top": 24
+  },
+  "cazador": {
+   "nombre": "Pistolero de callejón",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 16,
+   "top": 22
+  },
+  "arcanista": {
+   "nombre": "Alquimista de Bajovela",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 15,
+   "top": 22
+  },
+  "matasanos": {
+   "nombre": "Matasanos de la familia",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 20,
+   "top": 20
+  },
+  "sicario": {
+   "nombre": "Sicario de la familia",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 22
+  },
+  "capo": {
+   "nombre": "Capo",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 17,
+   "top": 22
+  },
+  "lider": {
+   "nombre": "El Don",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 15,
+   "top": 21,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "jinete": {
+   "nombre": "Correo nocturno",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 50,
+   "top": 15
+  },
+  "volador": {
+   "nombre": "Murciélago espía",
+   "w": 84,
+   "h": 66,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 28.2,
+   "py": 46,
+   "bw": 25,
+   "top": 15
+  }
+ },
+ "mravec": {
+  "guerrero": {
+   "nombre": "Guerrera del Panal",
+   "w": 78,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 34.5,
+   "py": 52,
+   "bw": 28,
+   "top": 14
+  },
+  "piquero": {
+   "nombre": "Lancera del Panal",
+   "w": 78,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 34.9,
+   "py": 51,
+   "bw": 36,
+   "top": 12
+  },
+  "cazador": {
+   "nombre": "Escupidor de ácido",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 33.8,
+   "py": 51,
+   "bw": 28,
+   "top": 25
+  },
+  "arcanista": {
+   "nombre": "Sacerdote de Quitina",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 21,
+   "top": 14
+  },
+  "paladin": {
+   "nombre": "Centinela de quitina",
+   "w": 76,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.5,
+   "py": 58,
+   "bw": 29,
+   "top": 17
+  },
+  "picaro": {
+   "nombre": "Acechador de arena",
+   "w": 78,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.2,
+   "py": 54,
+   "bw": 37,
+   "top": 20
+  },
+  "zapadora": {
+   "nombre": "Obrera zapadora",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 27.9,
+   "py": 51,
+   "bw": 35,
+   "top": 25
+  },
+  "nodriza": {
+   "nombre": "Nodriza",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.0,
+   "py": 51,
+   "bw": 21,
+   "top": 16
+  },
+  "lider": {
+   "nombre": "Voz de la Satrapía",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 28.3,
+   "py": 57,
+   "bw": 24,
+   "top": 19,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "quimera": {
+   "nombre": "Quimera",
+   "w": 78,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 33.5,
+   "py": 58,
+   "bw": 25,
+   "top": 15
+  },
+  "volador": {
+   "nombre": "Avispa de guerra",
+   "w": 74,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 33.6,
+   "py": 45,
+   "bw": 30,
+   "top": 20
+  },
+  "jinete_alado": {
+   "nombre": "Jinete de libélula",
+   "w": 88,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 30.6,
+   "py": 43,
+   "bw": 49,
+   "top": 15
+  },
+  "catafracto": {
+   "nombre": "Escarabajo de guerra",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 41.6,
+   "py": 59,
+   "bw": 52,
+   "top": 8
+  }
+ },
+ "santos-de-asmodeo": {
+  "guerrero": {
+   "nombre": "Cruzado",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 19,
+   "top": 21
+  },
+  "cazador": {
+   "nombre": "Vigía del Camino",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 21
+  },
+  "arcanista": {
+   "nombre": "Oficiante del Alba",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 19,
+   "top": 19
+  },
+  "paladin": {
+   "nombre": "Paladín de la Pureza",
+   "w": 74,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.5,
+   "py": 60,
+   "bw": 30,
+   "top": 20
+  },
+  "picaro": {
+   "nombre": "Confesor",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 17,
+   "top": 21
+  },
+  "sanador": {
+   "nombre": "Consagrador",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 19,
+   "top": 21
+  },
+  "inquisidor": {
+   "nombre": "Inquisidor",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 22,
+   "top": 21
+  },
+  "lider": {
+   "nombre": "Primado de Ithranor",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 26.2,
+   "py": 55,
+   "bw": 21,
+   "top": 23,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "piquero": {
+   "nombre": "Hermano de la Pica",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.9,
+   "py": 52,
+   "bw": 28,
+   "top": 21
+  },
+  "catafracto": {
+   "nombre": "Caballero de la Vigilia",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 50,
+   "top": 8
+  },
+  "jinete_alado": {
+   "nombre": "Jinete de hipogrifo",
+   "w": 88,
+   "h": 64,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 32.5,
+   "py": 51,
+   "bw": 59,
+   "top": 14
+  },
+  "eco": {
+   "nombre": "Eco del Alba",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 25.4,
+   "py": 50,
+   "bw": 33,
+   "top": 12
+  }
+ },
+ "hijos-del-acero": {
+  "guerrero": {
+   "nombre": "Alanceador de caza",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 28,
+   "top": 21
+  },
+  "cazador": {
+   "nombre": "Batidor de caza",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 31.4,
+   "py": 52,
+   "bw": 21,
+   "top": 20
+  },
+  "arcanista": {
+   "nombre": "Alquimista",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 15,
+   "top": 21
+  },
+  "paladin": {
+   "nombre": "Escudero de cacería",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.5,
+   "py": 58,
+   "bw": 23,
+   "top": 22
+  },
+  "picaro": {
+   "nombre": "Rastreador",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 28.6,
+   "py": 52,
+   "bw": 27,
+   "top": 24
+  },
+  "ballestero": {
+   "nombre": "Ballestero pesado",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 20,
+   "top": 20
+  },
+  "halconero": {
+   "nombre": "Halconero",
+   "w": 80,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 23,
+   "top": 21
+  },
+  "curandero": {
+   "nombre": "Curandero de cacería",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 17,
+   "top": 21
+  },
+  "lider": {
+   "nombre": "Maestro Cazador",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 20,
+   "top": 20,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "piquero": {
+   "nombre": "Lancero de jabalíes",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.2,
+   "py": 52,
+   "bw": 27,
+   "top": 21
+  },
+  "jinete": {
+   "nombre": "Montero",
+   "w": 88,
+   "h": 64,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 43.8,
+   "py": 59,
+   "bw": 50,
+   "top": 11
+  },
+  "hostigador": {
+   "nombre": "Ballestero montado",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.3,
+   "py": 58,
+   "bw": 50,
+   "top": 14
+  }
+ },
+ "nernib": {
+  "guerrero": {
+   "nombre": "Operario acorazado",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 33.0,
+   "py": 58,
+   "bw": 27,
+   "top": 23
+  },
+  "piquero": {
+   "nombre": "Alabardero de Nernib",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 21,
+   "top": 20
+  },
+  "cazador": {
+   "nombre": "Artillero de Balistrix",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 22,
+   "top": 21
+  },
+  "mecanico": {
+   "nombre": "Mecánico de Nernib",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 19,
+   "top": 21
+  },
+  "arcanista": {
+   "nombre": "Artificiero gnomo",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 26,
+   "top": 22
+  },
+  "automata": {
+   "nombre": "Autómata",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.9,
+   "py": 51,
+   "bw": 20,
+   "top": 20
+  },
+  "paladin": {
+   "nombre": "Forjado",
+   "w": 80,
+   "h": 66,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 35.7,
+   "py": 63,
+   "bw": 21,
+   "top": 25
+  },
+  "eco": {
+   "nombre": "Espectro de éter",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 25.4,
+   "py": 50,
+   "bw": 29,
+   "top": 17
+  },
+  "picaro": {
+   "nombre": "Explorador mecánico",
+   "w": 74,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 27,
+   "top": 18
+  },
+  "carro": {
+   "nombre": "Carro de vapor",
+   "w": 84,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 37.0,
+   "py": 56,
+   "bw": 38,
+   "top": 12
+  },
+  "jinete": {
+   "nombre": "Velocípedo de vapor",
+   "w": 78,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.6,
+   "py": 55,
+   "bw": 32,
+   "top": 18
+  },
+  "lider": {
+   "nombre": "Oligarca",
+   "w": 74,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 30.3,
+   "py": 53,
+   "bw": 25,
+   "top": 18,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "volador": {
+   "nombre": "Ornitóptero",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 29.1,
+   "py": 48,
+   "bw": 24,
+   "top": 8
+  }
+ },
+ "pelgiria": {
+  "guerrero": {
+   "nombre": "Marinero de abordaje",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 17,
+   "top": 22
+  },
+  "cazador": {
+   "nombre": "Arcabucero de cubierta",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.7,
+   "py": 52,
+   "bw": 18,
+   "top": 22
+  },
+  "arcanista": {
+   "nombre": "Cañonero",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 20,
+   "top": 21
+  },
+  "paladin": {
+   "nombre": "Jinete de escudonte",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 35.0,
+   "py": 58,
+   "bw": 50,
+   "top": 7
+  },
+  "picaro": {
+   "nombre": "Contrabandista",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.0,
+   "py": 52,
+   "bw": 20,
+   "top": 22
+  },
+  "barrilero": {
+   "nombre": "Barrilero",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 19
+  },
+  "tortuga": {
+   "nombre": "Tortuga de guerra",
+   "w": 88,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 35.0,
+   "py": 56,
+   "bw": 48,
+   "top": 11
+  },
+  "cirujano": {
+   "nombre": "Cirujano de a bordo",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 16,
+   "top": 22
+  },
+  "lider": {
+   "nombre": "Capitán de la Hermandad",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "h1a",
+    "h1b",
+    "h1c"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 18,
+   "top": 20,
+   "sec": {
+    "hab1": [
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      260
+     ]
+    ]
+   },
+   "hab": [
+    "hab1"
+   ]
+  },
+  "piquero": {
+   "nombre": "Abordador de chuzo",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 16,
+   "top": 20
+  }
+ },
+ "criaturas": {
+  "recaudador": {
+   "nombre": "Recaudador",
+   "w": 70,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 30.5,
+   "py": 52,
+   "bw": 19,
+   "top": 21
+  },
+  "errante": {
+   "nombre": "Criatura errante",
+   "w": 76,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.0,
+   "py": 52,
+   "bw": 33,
+   "top": 20
+  },
+  "lobo": {
+   "nombre": "Lobo de las grietas",
+   "w": 76,
+   "h": 52,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.5,
+   "py": 48,
+   "bw": 39,
+   "top": 24
+  },
+  "oso": {
+   "nombre": "Oso de ceniza",
+   "w": 80,
+   "h": 60,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 33.0,
+   "py": 57,
+   "bw": 37,
+   "top": 29
+  },
+  "arana": {
+   "nombre": "Araña de cristal",
+   "w": 76,
+   "h": 52,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 33.0,
+   "py": 49,
+   "bw": 34,
+   "top": 25
+  },
+  "sierpe": {
+   "nombre": "Sierpe de raíces",
+   "w": 74,
+   "h": 56,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 29.6,
+   "py": 52,
+   "bw": 34,
+   "top": 27
+  },
+  "wyvern": {
+   "nombre": "Wyvern (rara)",
+   "w": 90,
+   "h": 62,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "v1",
+    "v2"
+   ],
+   "px": 36.5,
+   "py": 49,
+   "bw": 49,
+   "top": 21
+  },
+  "graug": {
+   "nombre": "Graug (rara)",
+   "w": 90,
+   "h": 74,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 36.6,
+   "py": 73,
+   "bw": 36,
+   "top": 22
+  },
+  "caragor": {
+   "nombre": "Caragor (rara)",
+   "w": 84,
+   "h": 58,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "px": 32.0,
+   "py": 55,
+   "bw": 47,
+   "top": 25
+  }
+ },
+ "heroes": {
+  "adam": {
+   "nombre": "Adam Kovacs",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "w1b",
+    "w2b",
+    "ap",
+    "a1a",
+    "a3",
+    "a4",
+    "r1",
+    "r2",
+    "r3",
+    "r4",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h1f",
+    "h2s",
+    "h2b",
+    "h2c",
+    "h2c2",
+    "h2d1",
+    "h2d",
+    "h2d2"
+   ],
+   "px": 37.4,
+   "py": 74,
+   "bw": 33,
+   "top": 17,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      380
+     ],
+     [
+      "i2",
+      300
+     ],
+     [
+      "i3",
+      420
+     ],
+     [
+      "i4",
+      300
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      150
+     ],
+     [
+      "w1b",
+      130
+     ],
+     [
+      "w2",
+      150
+     ],
+     [
+      "w2b",
+      130
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      220
+     ],
+     [
+      "ap",
+      160
+     ],
+     [
+      "a0",
+      240
+     ],
+     [
+      "a1a",
+      60
+     ],
+     [
+      "a1",
+      60
+     ],
+     [
+      "a2",
+      160
+     ],
+     [
+      "a3",
+      110
+     ],
+     [
+      "a4",
+      130
+     ],
+     [
+      "r1",
+      80
+     ],
+     [
+      "r2",
+      70
+     ],
+     [
+      "r3",
+      90
+     ],
+     [
+      "r4",
+      160
+     ]
+    ],
+    "formad filas": [
+     [
+      "idle",
+      200
+     ],
+     [
+      "r3",
+      70
+     ],
+     [
+      "r2",
+      70
+     ],
+     [
+      "r1",
+      70
+     ],
+     [
+      "h1p",
+      170
+     ],
+     [
+      "h1a",
+      300
+     ],
+     [
+      "h1b",
+      120
+     ],
+     [
+      "h1c",
+      180
+     ],
+     [
+      "h1d",
+      110
+     ],
+     [
+      "h1e",
+      240
+     ],
+     [
+      "h1f",
+      300
+     ]
+    ],
+    "por el reino": [
+     [
+      "idle",
+      200
+     ],
+     [
+      "r3",
+      70
+     ],
+     [
+      "r2",
+      70
+     ],
+     [
+      "r1",
+      80
+     ],
+     [
+      "h2s",
+      320
+     ],
+     [
+      "h2b",
+      140
+     ],
+     [
+      "h2c",
+      220
+     ],
+     [
+      "h2c2",
+      200
+     ],
+     [
+      "h2d1",
+      70
+     ],
+     [
+      "h2d",
+      300
+     ],
+     [
+      "h2d2",
+      220
+     ],
+     [
+      "r2",
+      90
+     ],
+     [
+      "r3",
+      90
+     ],
+     [
+      "r4",
+      170
+     ]
+    ]
+   },
+   "hab": [
+    "formad filas",
+    "por el reino"
+   ]
+  },
+  "ceniciento": {
+   "nombre": "El Ceniciento",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "w1d",
+    "w1b",
+    "w2d",
+    "w2b",
+    "ap1",
+    "ap",
+    "a0p",
+    "a1a",
+    "a3",
+    "a4",
+    "a5",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h1f",
+    "h2p0",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e",
+    "h2r",
+    "h2r2"
+   ],
+   "px": 40.3,
+   "py": 73,
+   "bw": 35,
+   "top": 15,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      240
+     ],
+     [
+      "i2",
+      190
+     ],
+     [
+      "i3",
+      230
+     ],
+     [
+      "i4",
+      190
+     ],
+     [
+      "i5",
+      220
+     ],
+     [
+      "i6",
+      190
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      150
+     ],
+     [
+      "w1d",
+      120
+     ],
+     [
+      "w1b",
+      130
+     ],
+     [
+      "w2",
+      150
+     ],
+     [
+      "w2d",
+      120
+     ],
+     [
+      "w2b",
+      130
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      220
+     ],
+     [
+      "ap1",
+      140
+     ],
+     [
+      "ap",
+      140
+     ],
+     [
+      "a0p",
+      120
+     ],
+     [
+      "a0",
+      190
+     ],
+     [
+      "a1a",
+      60
+     ],
+     [
+      "a1",
+      60
+     ],
+     [
+      "a2",
+      190
+     ],
+     [
+      "a3",
+      150
+     ],
+     [
+      "a4",
+      130
+     ],
+     [
+      "a5",
+      150
+     ]
+    ],
+    "volved": [
+     [
+      "idle",
+      200
+     ],
+     [
+      "h1p",
+      200
+     ],
+     [
+      "h1a",
+      200
+     ],
+     [
+      "h1b",
+      240
+     ],
+     [
+      "h1c",
+      200
+     ],
+     [
+      "h1d",
+      380
+     ],
+     [
+      "h1e",
+      220
+     ],
+     [
+      "h1f",
+      180
+     ]
+    ],
+    "marea de ceniza": [
+     [
+      "idle",
+      200
+     ],
+     [
+      "h2p0",
+      120
+     ],
+     [
+      "h2p",
+      120
+     ],
+     [
+      "h2a",
+      260
+     ],
+     [
+      "h2b",
+      100
+     ],
+     [
+      "h2c",
+      240
+     ],
+     [
+      "h2d",
+      240
+     ],
+     [
+      "h2e",
+      280
+     ],
+     [
+      "h2r",
+      150
+     ],
+     [
+      "h2r2",
+      200
+     ]
+    ]
+   },
+   "hab": [
+    "volved",
+    "marea de ceniza"
+   ]
+  },
+  "ottavio": {
+   "nombre": "Doña Ottavia Umbral",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a1b",
+    "a2b",
+    "a3",
+    "a4",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h1f",
+    "h1g",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e"
+   ],
+   "px": 37.9,
+   "py": 73,
+   "bw": 33,
+   "top": 20,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      240
+     ],
+     [
+      "i2",
+      200
+     ],
+     [
+      "i3",
+      240
+     ],
+     [
+      "i4",
+      200
+     ],
+     [
+      "i5",
+      240
+     ],
+     [
+      "i6",
+      200
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      130
+     ],
+     [
+      "w1b",
+      110
+     ],
+     [
+      "w1c",
+      120
+     ],
+     [
+      "w1d",
+      110
+     ],
+     [
+      "w2",
+      130
+     ],
+     [
+      "w2b",
+      110
+     ],
+     [
+      "w2c",
+      120
+     ],
+     [
+      "w2d",
+      110
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      200
+     ],
+     [
+      "ap",
+      160
+     ],
+     [
+      "a0",
+      120
+     ],
+     [
+      "a1",
+      70
+     ],
+     [
+      "a1b",
+      70
+     ],
+     [
+      "a2",
+      70
+     ],
+     [
+      "a2b",
+      70
+     ],
+     [
+      "a3",
+      110
+     ],
+     [
+      "a4",
+      130
+     ]
+    ],
+    "una oferta": [
+     [
+      "idle",
+      180
+     ],
+     [
+      "h1p",
+      170
+     ],
+     [
+      "h1a",
+      150
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      140
+     ],
+     [
+      "h1d",
+      100
+     ],
+     [
+      "h1e",
+      220
+     ],
+     [
+      "h1f",
+      200
+     ],
+     [
+      "h1g",
+      160
+     ]
+    ],
+    "la noche es nuestra": [
+     [
+      "idle",
+      180
+     ],
+     [
+      "h2p",
+      150
+     ],
+     [
+      "h2a",
+      180
+     ],
+     [
+      "h2b",
+      140
+     ],
+     [
+      "h2c",
+      260
+     ],
+     [
+      "h2d",
+      240
+     ],
+     [
+      "h2e",
+      200
+     ]
+    ]
+   },
+   "hab": [
+    "una oferta",
+    "la noche es nuestra"
+   ]
+  },
+  "mano_de_oro": {
+   "nombre": "Mano de Oro",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "i7",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a1a",
+    "a1b",
+    "a1c",
+    "a3",
+    "a4",
+    "a5",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1c2",
+    "h1d",
+    "h1e",
+    "h1e2",
+    "h1f",
+    "h2p",
+    "h2p2",
+    "h2a",
+    "h2b",
+    "h2b2",
+    "h2c",
+    "h2c2",
+    "h2d",
+    "h2e"
+   ],
+   "px": 37.9,
+   "py": 73,
+   "bw": 30,
+   "top": 23,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      220
+     ],
+     [
+      "i2",
+      120
+     ],
+     [
+      "i3",
+      160
+     ],
+     [
+      "i4",
+      200
+     ],
+     [
+      "i5",
+      160
+     ],
+     [
+      "i6",
+      120
+     ],
+     [
+      "i7",
+      220
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      130
+     ],
+     [
+      "w1b",
+      110
+     ],
+     [
+      "w1c",
+      120
+     ],
+     [
+      "w1d",
+      110
+     ],
+     [
+      "w2",
+      130
+     ],
+     [
+      "w2b",
+      110
+     ],
+     [
+      "w2c",
+      120
+     ],
+     [
+      "w2d",
+      110
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "ap",
+      140
+     ],
+     [
+      "a0",
+      160
+     ],
+     [
+      "a1a",
+      60
+     ],
+     [
+      "a1",
+      80
+     ],
+     [
+      "a1b",
+      70
+     ],
+     [
+      "a1c",
+      60
+     ],
+     [
+      "a2",
+      160
+     ],
+     [
+      "a3",
+      120
+     ],
+     [
+      "a4",
+      130
+     ],
+     [
+      "a5",
+      150
+     ]
+    ],
+    "todo tiene un precio": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h1p",
+      150
+     ],
+     [
+      "h1a",
+      110
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      130
+     ],
+     [
+      "h1c2",
+      200
+     ],
+     [
+      "h1d",
+      240
+     ],
+     [
+      "h1e",
+      240
+     ],
+     [
+      "h1e2",
+      150
+     ],
+     [
+      "h1f",
+      150
+     ]
+    ],
+    "paga doble": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h2p",
+      150
+     ],
+     [
+      "h2p2",
+      110
+     ],
+     [
+      "h2a",
+      190
+     ],
+     [
+      "h2b",
+      140
+     ],
+     [
+      "h2b2",
+      110
+     ],
+     [
+      "h2c",
+      280
+     ],
+     [
+      "h2c2",
+      160
+     ],
+     [
+      "h2d",
+      240
+     ],
+     [
+      "h2e",
+      150
+     ]
+    ]
+   },
+   "hab": [
+    "todo tiene un precio",
+    "paga doble"
+   ]
+  },
+  "brasa": {
+   "nombre": "Ilvaren Brasalba",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a1a",
+    "a1b",
+    "a3",
+    "a4",
+    "h1p",
+    "h1a",
+    "h1q",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e",
+    "h2f"
+   ],
+   "px": 38.4,
+   "py": 73,
+   "bw": 28,
+   "top": 8,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      230
+     ],
+     [
+      "i2",
+      190
+     ],
+     [
+      "i3",
+      230
+     ],
+     [
+      "i4",
+      190
+     ],
+     [
+      "i5",
+      230
+     ],
+     [
+      "i6",
+      190
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      140
+     ],
+     [
+      "w1b",
+      110
+     ],
+     [
+      "w1c",
+      120
+     ],
+     [
+      "w1d",
+      110
+     ],
+     [
+      "w2",
+      140
+     ],
+     [
+      "w2b",
+      110
+     ],
+     [
+      "w2c",
+      120
+     ],
+     [
+      "w2d",
+      110
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      180
+     ],
+     [
+      "ap",
+      140
+     ],
+     [
+      "a0",
+      200
+     ],
+     [
+      "a1a",
+      60
+     ],
+     [
+      "a1",
+      70
+     ],
+     [
+      "a1b",
+      70
+     ],
+     [
+      "a2",
+      150
+     ],
+     [
+      "a3",
+      130
+     ],
+     [
+      "a4",
+      140
+     ]
+    ],
+    "pira": [
+     [
+      "idle",
+      180
+     ],
+     [
+      "h1p",
+      160
+     ],
+     [
+      "h1a",
+      200
+     ],
+     [
+      "h1q",
+      110
+     ],
+     [
+      "h1b",
+      90
+     ],
+     [
+      "h1c",
+      260
+     ],
+     [
+      "h1d",
+      220
+     ],
+     [
+      "h1e",
+      160
+     ]
+    ],
+    "muro de fuego": [
+     [
+      "idle",
+      180
+     ],
+     [
+      "h2p",
+      150
+     ],
+     [
+      "h2a",
+      150
+     ],
+     [
+      "h2b",
+      90
+     ],
+     [
+      "h2c",
+      120
+     ],
+     [
+      "h2d",
+      280
+     ],
+     [
+      "h2e",
+      220
+     ],
+     [
+      "h2f",
+      160
+     ]
+    ]
+   },
+   "hab": [
+    "pira",
+    "muro de fuego"
+   ]
+  },
+  "humores": {
+   "nombre": "Maese Croacio Verruguilla",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "w1b",
+    "w1c",
+    "w2b",
+    "w2c",
+    "ap",
+    "a1a",
+    "a1b",
+    "a3",
+    "a4",
+    "h1p",
+    "h1q",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h2p",
+    "h2a",
+    "h2q",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e"
+   ],
+   "px": 37.6,
+   "py": 73,
+   "bw": 20,
+   "top": 33,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      240
+     ],
+     [
+      "i2",
+      200
+     ],
+     [
+      "i3",
+      240
+     ],
+     [
+      "i4",
+      200
+     ],
+     [
+      "i5",
+      240
+     ],
+     [
+      "i6",
+      200
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      140
+     ],
+     [
+      "w1b",
+      120
+     ],
+     [
+      "w1c",
+      130
+     ],
+     [
+      "w2",
+      140
+     ],
+     [
+      "w2b",
+      120
+     ],
+     [
+      "w2c",
+      130
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      180
+     ],
+     [
+      "ap",
+      150
+     ],
+     [
+      "a0",
+      180
+     ],
+     [
+      "a1a",
+      70
+     ],
+     [
+      "a1",
+      90
+     ],
+     [
+      "a1b",
+      90
+     ],
+     [
+      "a2",
+      160
+     ],
+     [
+      "a3",
+      150
+     ],
+     [
+      "a4",
+      140
+     ]
+    ],
+    "triaca": [
+     [
+      "idle",
+      180
+     ],
+     [
+      "h1p",
+      160
+     ],
+     [
+      "h1q",
+      120
+     ],
+     [
+      "h1a",
+      200
+     ],
+     [
+      "h1b",
+      160
+     ],
+     [
+      "h1c",
+      280
+     ],
+     [
+      "h1d",
+      260
+     ],
+     [
+      "h1e",
+      160
+     ]
+    ],
+    "miasma": [
+     [
+      "idle",
+      180
+     ],
+     [
+      "h2p",
+      160
+     ],
+     [
+      "h2a",
+      180
+     ],
+     [
+      "h2q",
+      80
+     ],
+     [
+      "h2b",
+      120
+     ],
+     [
+      "h2c",
+      260
+     ],
+     [
+      "h2d",
+      280
+     ],
+     [
+      "h2e",
+      220
+     ]
+    ]
+   },
+   "hab": [
+    "triaca",
+    "miasma"
+   ]
+  },
+  "umbral": {
+   "nombre": "Custodia Aldenvar",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "w1b",
+    "w1c",
+    "w2b",
+    "w2c",
+    "ap",
+    "a1a",
+    "a1b",
+    "a3",
+    "a4",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h1f",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e",
+    "h2f"
+   ],
+   "px": 38.9,
+   "py": 73,
+   "bw": 24,
+   "top": 24,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      260
+     ],
+     [
+      "i2",
+      220
+     ],
+     [
+      "i3",
+      260
+     ],
+     [
+      "i4",
+      220
+     ],
+     [
+      "i5",
+      260
+     ],
+     [
+      "i6",
+      220
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      150
+     ],
+     [
+      "w1b",
+      130
+     ],
+     [
+      "w1c",
+      140
+     ],
+     [
+      "w2",
+      150
+     ],
+     [
+      "w2b",
+      130
+     ],
+     [
+      "w2c",
+      140
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "ap",
+      150
+     ],
+     [
+      "a0",
+      200
+     ],
+     [
+      "a1a",
+      70
+     ],
+     [
+      "a1",
+      60
+     ],
+     [
+      "a1b",
+      120
+     ],
+     [
+      "a2",
+      200
+     ],
+     [
+      "a3",
+      150
+     ],
+     [
+      "a4",
+      140
+     ]
+    ],
+    "muro": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h1p",
+      160
+     ],
+     [
+      "h1a",
+      180
+     ],
+     [
+      "h1b",
+      240
+     ],
+     [
+      "h1c",
+      110
+     ],
+     [
+      "h1d",
+      160
+     ],
+     [
+      "h1e",
+      320
+     ],
+     [
+      "h1f",
+      200
+     ]
+    ],
+    "egida": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h2p",
+      180
+     ],
+     [
+      "h2a",
+      140
+     ],
+     [
+      "h2b",
+      180
+     ],
+     [
+      "h2c",
+      300
+     ],
+     [
+      "h2d",
+      260
+     ],
+     [
+      "h2e",
+      200
+     ],
+     [
+      "h2f",
+      160
+     ]
+    ]
+   },
+   "hab": [
+    "muro",
+    "egida"
+   ]
+  },
+  "vigilante": {
+   "nombre": "El Vigilante",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a1a",
+    "a1b",
+    "a2b",
+    "a3",
+    "a4",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1q",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h2p",
+    "h2a",
+    "h2q",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e",
+    "h2f"
+   ],
+   "px": 39.4,
+   "py": 73,
+   "bw": 31,
+   "top": 15,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      280
+     ],
+     [
+      "i2",
+      240
+     ],
+     [
+      "i3",
+      280
+     ],
+     [
+      "i4",
+      240
+     ],
+     [
+      "i5",
+      280
+     ],
+     [
+      "i6",
+      240
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      150
+     ],
+     [
+      "w1b",
+      120
+     ],
+     [
+      "w1c",
+      130
+     ],
+     [
+      "w1d",
+      120
+     ],
+     [
+      "w2",
+      150
+     ],
+     [
+      "w2b",
+      120
+     ],
+     [
+      "w2c",
+      130
+     ],
+     [
+      "w2d",
+      120
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "ap",
+      150
+     ],
+     [
+      "a0",
+      220
+     ],
+     [
+      "a1a",
+      70
+     ],
+     [
+      "a1",
+      70
+     ],
+     [
+      "a1b",
+      90
+     ],
+     [
+      "a2",
+      180
+     ],
+     [
+      "a2b",
+      110
+     ],
+     [
+      "a3",
+      140
+     ],
+     [
+      "a4",
+      140
+     ]
+    ],
+    "consagrar": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h1p",
+      160
+     ],
+     [
+      "h1a",
+      200
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1q",
+      70
+     ],
+     [
+      "h1c",
+      220
+     ],
+     [
+      "h1d",
+      280
+     ],
+     [
+      "h1e",
+      220
+     ]
+    ],
+    "egida": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h2p",
+      160
+     ],
+     [
+      "h2a",
+      120
+     ],
+     [
+      "h2q",
+      90
+     ],
+     [
+      "h2b",
+      220
+     ],
+     [
+      "h2c",
+      320
+     ],
+     [
+      "h2d",
+      150
+     ],
+     [
+      "h2e",
+      150
+     ],
+     [
+      "h2f",
+      160
+     ]
+    ]
+   },
+   "hab": [
+    "consagrar",
+    "egida"
+   ]
+  },
+  "genichiro": {
+   "nombre": "Genichiro Nakamuro",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "i7",
+    "i8",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a0b",
+    "a1a",
+    "a1b",
+    "a1z",
+    "a3a",
+    "a3",
+    "a3b",
+    "a4a",
+    "a4",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1g",
+    "h1e",
+    "h1f",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2q",
+    "h2c",
+    "h2d",
+    "h2e",
+    "h2g",
+    "h2h",
+    "h2f",
+    "h2i",
+    "da0b",
+    "da1a",
+    "da1",
+    "da1b",
+    "da1z",
+    "da2",
+    "da3"
+   ],
+   "px": 39.6,
+   "py": 72,
+   "bw": 45,
+   "top": 12,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      260
+     ],
+     [
+      "i2",
+      220
+     ],
+     [
+      "i3",
+      200
+     ],
+     [
+      "i4",
+      160
+     ],
+     [
+      "i5",
+      220
+     ],
+     [
+      "i6",
+      120
+     ],
+     [
+      "i7",
+      240
+     ],
+     [
+      "i8",
+      220
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      120
+     ],
+     [
+      "w1b",
+      100
+     ],
+     [
+      "w1c",
+      110
+     ],
+     [
+      "w1d",
+      100
+     ],
+     [
+      "w2",
+      120
+     ],
+     [
+      "w2b",
+      100
+     ],
+     [
+      "w2c",
+      110
+     ],
+     [
+      "w2d",
+      100
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "ap",
+      140
+     ],
+     [
+      "a0",
+      120
+     ],
+     [
+      "a0b",
+      240
+     ],
+     [
+      "a1a",
+      50
+     ],
+     [
+      "a1",
+      50
+     ],
+     [
+      "a1b",
+      70
+     ],
+     [
+      "a1z",
+      240
+     ],
+     [
+      "a2",
+      180
+     ],
+     [
+      "a3a",
+      90
+     ],
+     [
+      "a3",
+      130
+     ],
+     [
+      "a3b",
+      120
+     ],
+     [
+      "a4a",
+      200
+     ],
+     [
+      "a4",
+      180
+     ]
+    ],
+    "postura": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h1p",
+      140
+     ],
+     [
+      "h1a",
+      200
+     ],
+     [
+      "h1b",
+      180
+     ],
+     [
+      "h1c",
+      260
+     ],
+     [
+      "h1d",
+      300
+     ],
+     [
+      "h1g",
+      140
+     ],
+     [
+      "h1e",
+      200
+     ],
+     [
+      "h1f",
+      180
+     ]
+    ],
+    "duelo": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h2p",
+      140
+     ],
+     [
+      "h2a",
+      220
+     ],
+     [
+      "h2b",
+      200
+     ],
+     [
+      "h2q",
+      160
+     ],
+     [
+      "h2c",
+      280
+     ],
+     [
+      "h2d",
+      220
+     ],
+     [
+      "h2e",
+      220
+     ]
+    ],
+    "duelo_aura": [
+     [
+      "h2d",
+      220
+     ],
+     [
+      "h2e",
+      220
+     ],
+     [
+      "h2g",
+      220
+     ],
+     [
+      "h2h",
+      220
+     ]
+    ],
+    "duelo_fin": [
+     [
+      "h2h",
+      160
+     ],
+     [
+      "h2f",
+      200
+     ],
+     [
+      "h2i",
+      180
+     ],
+     [
+      "idle",
+      200
+     ]
+    ],
+    "ataque_duelo": [
+     [
+      "h2d",
+      160
+     ],
+     [
+      "da0b",
+      220
+     ],
+     [
+      "da1a",
+      50
+     ],
+     [
+      "da1",
+      50
+     ],
+     [
+      "da1b",
+      80
+     ],
+     [
+      "da1z",
+      220
+     ],
+     [
+      "da2",
+      180
+     ],
+     [
+      "da3",
+      120
+     ],
+     [
+      "h2e",
+      200
+     ]
+    ]
+   },
+   "hab": [
+    "postura",
+    "duelo"
+   ]
+  },
+  "dientesal": {
+   "nombre": "Capitana Dientesal",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "i7",
+    "i8",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a1a",
+    "a1b",
+    "a3",
+    "a3b",
+    "a4",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h1f",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e"
+   ],
+   "px": 39.4,
+   "py": 73,
+   "bw": 23,
+   "top": 24,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      260
+     ],
+     [
+      "i2",
+      220
+     ],
+     [
+      "i3",
+      200
+     ],
+     [
+      "i4",
+      240
+     ],
+     [
+      "i5",
+      160
+     ],
+     [
+      "i6",
+      240
+     ],
+     [
+      "i7",
+      220
+     ],
+     [
+      "i8",
+      240
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      130
+     ],
+     [
+      "w1b",
+      110
+     ],
+     [
+      "w1c",
+      120
+     ],
+     [
+      "w1d",
+      110
+     ],
+     [
+      "w2",
+      130
+     ],
+     [
+      "w2b",
+      110
+     ],
+     [
+      "w2c",
+      120
+     ],
+     [
+      "w2d",
+      110
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "ap",
+      140
+     ],
+     [
+      "a0",
+      220
+     ],
+     [
+      "a1a",
+      90
+     ],
+     [
+      "a1",
+      70
+     ],
+     [
+      "a1b",
+      120
+     ],
+     [
+      "a2",
+      240
+     ],
+     [
+      "a3",
+      130
+     ],
+     [
+      "a3b",
+      120
+     ],
+     [
+      "a4",
+      160
+     ]
+    ],
+    "andanada": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h1p",
+      160
+     ],
+     [
+      "h1a",
+      200
+     ],
+     [
+      "h1b",
+      160
+     ],
+     [
+      "h1c",
+      140
+     ],
+     [
+      "h1d",
+      200
+     ],
+     [
+      "h1e",
+      240
+     ],
+     [
+      "h1f",
+      160
+     ]
+    ],
+    "limonada": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h2p",
+      160
+     ],
+     [
+      "h2a",
+      160
+     ],
+     [
+      "h2b",
+      260
+     ],
+     [
+      "h2c",
+      200
+     ],
+     [
+      "h2d",
+      260
+     ],
+     [
+      "h2e",
+      220
+     ]
+    ]
+   },
+   "hab": [
+    "andanada",
+    "limonada"
+   ]
+  },
+  "reinhardt": {
+   "nombre": "Reinhardt Shield",
+   "w": 92,
+   "h": 80,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "i7",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "a3",
+    "a4",
+    "a5",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e"
+   ],
+   "px": 39.9,
+   "py": 73,
+   "bw": 31,
+   "top": 15,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      300
+     ],
+     [
+      "i2",
+      240
+     ],
+     [
+      "i3",
+      260
+     ],
+     [
+      "i4",
+      300
+     ],
+     [
+      "i5",
+      220
+     ],
+     [
+      "i6",
+      160
+     ],
+     [
+      "i7",
+      260
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      150
+     ],
+     [
+      "w1b",
+      120
+     ],
+     [
+      "w1c",
+      130
+     ],
+     [
+      "w1d",
+      120
+     ],
+     [
+      "w2",
+      150
+     ],
+     [
+      "w2b",
+      120
+     ],
+     [
+      "w2c",
+      130
+     ],
+     [
+      "w2d",
+      120
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "a0",
+      280
+     ],
+     [
+      "a1",
+      70
+     ],
+     [
+      "a2",
+      220
+     ],
+     [
+      "a3",
+      150
+     ],
+     [
+      "a4",
+      170
+     ],
+     [
+      "a5",
+      220
+     ]
+    ],
+    "formad": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h1p",
+      160
+     ],
+     [
+      "h1a",
+      120
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      300
+     ],
+     [
+      "h1d",
+      260
+     ],
+     [
+      "h1e",
+      180
+     ]
+    ],
+    "carga": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h2p",
+      150
+     ],
+     [
+      "h2a",
+      180
+     ],
+     [
+      "h2b",
+      200
+     ],
+     [
+      "h2c",
+      120
+     ],
+     [
+      "h2d",
+      160
+     ],
+     [
+      "h2e",
+      200
+     ]
+    ]
+   },
+   "hab": [
+    "formad",
+    "carga"
+   ]
+  },
+  "zaphar": {
+   "nombre": "Zaphar (2×2)",
+   "w": 126,
+   "h": 114,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "i7",
+    "i8",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a1a",
+    "a1b",
+    "a3",
+    "a4",
+    "a5",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h1f",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e"
+   ],
+   "px": 53.3,
+   "py": 110,
+   "bw": 80,
+   "top": 10,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      240
+     ],
+     [
+      "i2",
+      180
+     ],
+     [
+      "i3",
+      200
+     ],
+     [
+      "i4",
+      160
+     ],
+     [
+      "i5",
+      220
+     ],
+     [
+      "i6",
+      120
+     ],
+     [
+      "i7",
+      200
+     ],
+     [
+      "i8",
+      180
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      150
+     ],
+     [
+      "w1b",
+      90
+     ],
+     [
+      "w1c",
+      90
+     ],
+     [
+      "w1d",
+      100
+     ],
+     [
+      "w2",
+      150
+     ],
+     [
+      "w2b",
+      90
+     ],
+     [
+      "w2c",
+      90
+     ],
+     [
+      "w2d",
+      100
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "ap",
+      160
+     ],
+     [
+      "a0",
+      260
+     ],
+     [
+      "a1a",
+      60
+     ],
+     [
+      "a1",
+      60
+     ],
+     [
+      "a1b",
+      90
+     ],
+     [
+      "a2",
+      160
+     ],
+     [
+      "a3",
+      120
+     ],
+     [
+      "a4",
+      130
+     ],
+     [
+      "a5",
+      160
+     ]
+    ],
+    "devorar": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h1p",
+      200
+     ],
+     [
+      "h1a",
+      100
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      180
+     ],
+     [
+      "h1d",
+      260
+     ],
+     [
+      "h1e",
+      280
+     ],
+     [
+      "h1f",
+      180
+     ]
+    ],
+    "colmena": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h2p",
+      220
+     ],
+     [
+      "h2a",
+      200
+     ],
+     [
+      "h2b",
+      180
+     ],
+     [
+      "h2c",
+      200
+     ],
+     [
+      "h2d",
+      300
+     ],
+     [
+      "h2e",
+      180
+     ]
+    ]
+   },
+   "hab": [
+    "devorar",
+    "colmena"
+   ]
+  },
+  "ebonrabia": {
+   "nombre": "Ebonrabia (2×2)",
+   "w": 126,
+   "h": 114,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "i7",
+    "i8",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a1a",
+    "a1b",
+    "a3",
+    "a4",
+    "a5",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h1f",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e",
+    "h2f"
+   ],
+   "px": 57.2,
+   "py": 110,
+   "bw": 84,
+   "top": 26,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      240
+     ],
+     [
+      "i2",
+      180
+     ],
+     [
+      "i3",
+      220
+     ],
+     [
+      "i4",
+      140
+     ],
+     [
+      "i5",
+      200
+     ],
+     [
+      "i6",
+      120
+     ],
+     [
+      "i7",
+      110
+     ],
+     [
+      "i8",
+      220
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      150
+     ],
+     [
+      "w1b",
+      100
+     ],
+     [
+      "w1c",
+      100
+     ],
+     [
+      "w1d",
+      110
+     ],
+     [
+      "w2",
+      150
+     ],
+     [
+      "w2b",
+      100
+     ],
+     [
+      "w2c",
+      100
+     ],
+     [
+      "w2d",
+      110
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "ap",
+      160
+     ],
+     [
+      "a0",
+      260
+     ],
+     [
+      "a1a",
+      60
+     ],
+     [
+      "a1",
+      70
+     ],
+     [
+      "a1b",
+      100
+     ],
+     [
+      "a2",
+      160
+     ],
+     [
+      "a3",
+      120
+     ],
+     [
+      "a4",
+      130
+     ],
+     [
+      "a5",
+      160
+     ]
+    ],
+    "rugido": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h1p",
+      220
+     ],
+     [
+      "h1a",
+      140
+     ],
+     [
+      "h1b",
+      110
+     ],
+     [
+      "h1c",
+      110
+     ],
+     [
+      "h1d",
+      260
+     ],
+     [
+      "h1e",
+      240
+     ],
+     [
+      "h1f",
+      180
+     ]
+    ],
+    "salto": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h2p",
+      220
+     ],
+     [
+      "h2a",
+      100
+     ],
+     [
+      "h2b",
+      160
+     ],
+     [
+      "h2c",
+      80
+     ],
+     [
+      "h2d",
+      120
+     ],
+     [
+      "h2e",
+      240
+     ],
+     [
+      "h2f",
+      180
+     ]
+    ]
+   },
+   "hab": [
+    "rugido",
+    "salto"
+   ]
+  },
+  "engranaje": {
+   "nombre": "Primer Engranaje (2×2)",
+   "w": 126,
+   "h": 114,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "i7",
+    "i8",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a1a",
+    "a1b",
+    "a3",
+    "a4",
+    "a5",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e"
+   ],
+   "px": 58.6,
+   "py": 108,
+   "bw": 76,
+   "top": 25,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      220
+     ],
+     [
+      "i2",
+      160
+     ],
+     [
+      "i3",
+      160
+     ],
+     [
+      "i4",
+      200
+     ],
+     [
+      "i5",
+      160
+     ],
+     [
+      "i6",
+      120
+     ],
+     [
+      "i7",
+      160
+     ],
+     [
+      "i8",
+      220
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      140
+     ],
+     [
+      "w1b",
+      100
+     ],
+     [
+      "w1c",
+      100
+     ],
+     [
+      "w1d",
+      110
+     ],
+     [
+      "w2",
+      140
+     ],
+     [
+      "w2b",
+      100
+     ],
+     [
+      "w2c",
+      100
+     ],
+     [
+      "w2d",
+      110
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "ap",
+      160
+     ],
+     [
+      "a0",
+      240
+     ],
+     [
+      "a1a",
+      60
+     ],
+     [
+      "a1",
+      60
+     ],
+     [
+      "a1b",
+      90
+     ],
+     [
+      "a2",
+      160
+     ],
+     [
+      "a3",
+      120
+     ],
+     [
+      "a4",
+      130
+     ],
+     [
+      "a5",
+      160
+     ]
+    ],
+    "reparar": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h1p",
+      180
+     ],
+     [
+      "h1a",
+      160
+     ],
+     [
+      "h1b",
+      200
+     ],
+     [
+      "h1c",
+      240
+     ],
+     [
+      "h1d",
+      180
+     ],
+     [
+      "h1e",
+      160
+     ]
+    ],
+    "montaje": [
+     [
+      "idle",
+      160
+     ],
+     [
+      "h2p",
+      180
+     ],
+     [
+      "h2a",
+      200
+     ],
+     [
+      "h2b",
+      200
+     ],
+     [
+      "h2c",
+      200
+     ],
+     [
+      "h2d",
+      260
+     ],
+     [
+      "h2e",
+      180
+     ]
+    ]
+   },
+   "hab": [
+    "reparar",
+    "montaje"
+   ]
+  },
+  "rykerd": {
+   "nombre": "Rykerd (2×2)",
+   "w": 126,
+   "h": 114,
+   "fotos": [
+    "idle",
+    "w1",
+    "w2",
+    "a0",
+    "a1",
+    "a2",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6",
+    "i7",
+    "i8",
+    "w1b",
+    "w1c",
+    "w1d",
+    "w2b",
+    "w2c",
+    "w2d",
+    "ap",
+    "a1a",
+    "a1b",
+    "a3",
+    "a4",
+    "a5",
+    "h1p",
+    "h1a",
+    "h1b",
+    "h1c",
+    "h1d",
+    "h1e",
+    "h2p",
+    "h2a",
+    "h2b",
+    "h2c",
+    "h2d",
+    "h2e",
+    "h2f"
+   ],
+   "px": 57.5,
+   "py": 111,
+   "bw": 101,
+   "top": 28,
+   "sec": {
+    "reposo": [
+     [
+      "idle",
+      200
+     ],
+     [
+      "i2",
+      160
+     ],
+     [
+      "i3",
+      160
+     ],
+     [
+      "i4",
+      180
+     ],
+     [
+      "i5",
+      160
+     ],
+     [
+      "i6",
+      160
+     ],
+     [
+      "i7",
+      180
+     ],
+     [
+      "i8",
+      160
+     ]
+    ],
+    "paso": [
+     [
+      "w1",
+      130
+     ],
+     [
+      "w1b",
+      100
+     ],
+     [
+      "w1c",
+      100
+     ],
+     [
+      "w1d",
+      110
+     ],
+     [
+      "w2",
+      130
+     ],
+     [
+      "w2b",
+      100
+     ],
+     [
+      "w2c",
+      100
+     ],
+     [
+      "w2d",
+      110
+     ]
+    ],
+    "ataque": [
+     [
+      "idle",
+      140
+     ],
+     [
+      "ap",
+      160
+     ],
+     [
+      "a0",
+      220
+     ],
+     [
+      "a1a",
+      60
+     ],
+     [
+      "a1",
+      60
+     ],
+     [
+      "a1b",
+      100
+     ],
+     [
+      "a2",
+      160
+     ],
+     [
+      "a3",
+      120
+     ],
+     [
+      "a4",
+      130
+     ],
+     [
+      "a5",
+      150
+     ]
+    ],
+    "ira": [
+     [
+      "idle",
+      140
+     ],
+     [
+      "h1p",
+      200
+     ],
+     [
+      "h1a",
+      200
+     ],
+     [
+      "h1b",
+      120
+     ],
+     [
+      "h1c",
+      260
+     ],
+     [
+      "h1d",
+      160
+     ],
+     [
+      "h1e",
+      180
+     ]
+    ],
+    "salto": [
+     [
+      "idle",
+      140
+     ],
+     [
+      "h2p",
+      200
+     ],
+     [
+      "h2a",
+      100
+     ],
+     [
+      "h2b",
+      180
+     ],
+     [
+      "h2c",
+      90
+     ],
+     [
+      "h2d",
+      140
+     ],
+     [
+      "h2e",
+      160
+     ],
+     [
+      "h2f",
+      160
+     ]
+    ]
+   },
+   "hab": [
+    "ira",
+    "salto"
+   ]
+  }
+ }
+}

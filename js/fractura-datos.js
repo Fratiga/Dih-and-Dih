@@ -23,6 +23,7 @@
     agua: { nombre: "Agua", mov: 0, def: 0, rinde: { comida: 0.5 }, color: "#3b6a9c", navegable: true },
     magica: { nombre: "Zona mágica", mov: 1, def: 0, rinde: { mana: 1.5 }, color: "#8f5bc4" },
     huesos: { nombre: "Campo de huesos", mov: 1, def: 0, rinde: { anima: 1 }, color: "#a39c8a" },
+    foso: { nombre: "Foso", mov: 3, def: 0, rinde: {}, color: "#34505c" },
     vacio: { nombre: "Vacío", mov: 0, def: 0, rinde: {}, color: "#15101c" }
   };
 
@@ -236,7 +237,12 @@
     duelista: { nombre: "Duelista", texto: "+2 de ataque contra unidades que están solas.", atqSolo: 2 },
     explorador: { nombre: "Explorador", texto: "+1 de movimiento y ve una casilla más lejos.", mov: 1, vision: 1 },
     tirador: { nombre: "Tirador", texto: "+1 de alcance.", alc: 1 },
-    rompelineas: { nombre: "Rompelíneas", texto: "+2 de ataque contra unidades en ciudades o fortalezas y contra unidades pesadas (defensa 3 o más).", atqPesado: 2 }
+    rompelineas: { nombre: "Rompelíneas", texto: "+2 de ataque contra unidades en ciudades o fortalezas y contra unidades pesadas (defensa 3 o más).", atqPesado: 2 },
+    // las de Conquista (tools/simular-conquista.js)
+    ingeniero: { nombre: "Ingeniero de asedio", texto: "Daño doble a murallas, puertas y torres." },
+    defensorMuro: { nombre: "Defensor de muralla", texto: "Sobre su muralla: +1 de defensa y golpea primero cuerpo a cuerpo." },
+    asaltante: { nombre: "Asaltante", texto: "Dentro de la muralla enemiga: +1 de ataque y +1 de movimiento." },
+    rastreador: { nombre: "Rastreador", texto: "Ve las trampas y no cae en ellas." }
   };
 
   /* --- Rangos por victorias. bono: lo que suma el rango (vida y ataque). --- */
@@ -341,7 +347,7 @@
       resumen: "La élite militar de Brurland. Ejército profesional, fortificaciones y caballería pesada.",
       ventaja: "Las fortalezas dan +1 de defensa extra, empiezan con Disciplina y forjan caballeros. Su caballería es la mejor de la Fractura. Leva feudal: cada fortaleza suya, del mapa o construida en una ciudad, sube en 1 el límite de tropas.",
       mods: { fortalezaDef: 1, levaFeudal: 1 },
-      lider: { titulo: "Mariscal del Reino", aura: { auraDef: 1 }, estado: { nombre: "El deber continúa", texto: "Sin su mariscal, todas las unidades ganan +1 de ataque.", atq: 1 } },
+      lider: { titulo: "Mariscal del Reino", activa: { id: "carga", nombre: "Toque de carga", texto: "Los jinetes y caballeros a 3 casillas o menos ganan +2 de movimiento y +2 de ataque este turno.", cd: 4, radio: 3, mov: 2, atq: 2 }, aura: { auraDef: 1 }, estado: { nombre: "El deber continúa", texto: "Sin su mariscal, todas las unidades ganan +1 de ataque.", atq: 1 } },
       origenes: ["voluntario", "habitante"], clasesExtra: ["caballero", "jinete", "heraldo", "capellan"], heroe: ["adam"],
       tropas: {
         guerrero: ["Miliciano", "Gambesón, capacete de hierro, lanza corta y el pendón del Reino pintado en el escudo."],
@@ -369,7 +375,7 @@
       resumen: "La mayor concentración de archimagos conocida. Investiga más rápido y juega con el terreno.",
       ventaja: "Empieza dominando Resonancia, investigar cuesta un 25 % menos de maná, los magos tienen +2 de vida y pueden invocar archimagos.",
       mods: { transmutaBien: true, investigarMana: 0.75, hpClase: { arcanista: 2, archimago: 2 }, manaInicial: 5, atqClase: { arcanista: 1, archimago: 1 } },
-      lider: { titulo: "Rector de la Academia", aura: { mana: 2 }, estado: { nombre: "Cierre de la Academia", texto: "Sin su rector, investigar cuesta el doble.", investigarMana: 2 } },
+      lider: { titulo: "Rector de la Academia", activa: { id: "translocar", nombre: "Translocación", texto: "Trae a su lado a una tropa aliada que esté a 4 casillas o menos.", cd: 4, alc: 4 }, aura: { mana: 2 }, estado: { nombre: "Cierre de la Academia", texto: "Sin su rector, investigar cuesta el doble.", investigarMana: 2 } },
       origenes: ["eco", "voluntario"], clasesExtra: ["archimago", "golem", "alquimista"], heroe: ["brasa", "humores", "umbral"],
       tropas: {
         guerrero: ["Guardián del Colegio", "Media armadura sobre la toga y una alabarda con runas."],
@@ -397,7 +403,7 @@
       resumen: "El gobierno de la Unión de Osses: monstruos y no muertos bajo un mismo estandarte.",
       ventaja: "Sin gasto de comida, tropas baratas de Ánima, +2 de Ánima por ciudad y cada baja deja más. Las ciudades dan 1 de oro menos.",
       mods: { sinComida: true, oroCiudad: -1, anima_baja: 1, animaCiudad: 2 },
-      lider: { titulo: "Ceniza Coronada", aura: { auraAtq: 1 }, estado: { nombre: "Los huesos no olvidan", texto: "Sin su soberano, todas las unidades ganan +2 de vida máxima.", hp: 2 } },
+      lider: { titulo: "Ceniza Coronada", activa: { id: "corona", nombre: "Corona de ceniza", texto: "Durante 3 turnos, los enemigos a 2 casillas o menos pierden 1 de vida por turno. Los que mueren se levantan como Esqueletos tuyos.", cd: 5, radio: 2, turnos: 3 }, aura: { auraAtq: 1 }, estado: { nombre: "Los huesos no olvidan", texto: "Sin su soberano, todas las unidades ganan +2 de vida máxima.", hp: 2 } },
       origenes: ["criatura", "eco"], clasesExtra: ["esqueleto", "jinete", "coloso", "embalsamador"], heroe: ["ceniciento"],
       tropas: {
         guerrero: ["Caminante", "Un cadáver armado con lo que llevaba al morir."],
@@ -426,7 +432,7 @@
       resumen: "El ejército mercenario más grande del continente. Todo se resuelve con oro.",
       ventaja: "+3 de oro por ciudad, 12 de oro extra al empezar y mercenarios que se contratan al instante sin edificio. Rescates: por cada oficial enemigo que matan, su bando paga 6 de oro (12 por un héroe o el líder). Si no tiene oro, paga con otros recursos.",
       mods: { oroCiudad: 3, oroInicial: 12, rescate: 6 },
-      lider: { titulo: "Capitán General", aura: { oro: 3 }, estado: { nombre: "Contrato roto", texto: "Sin su capitán, el oro que rinde cada ciudad se reduce a la mitad.", oroMitad: true } },
+      lider: { titulo: "Capitán General", activa: { id: "botin", nombre: "Botín repartido", texto: "Este turno, cada enemigo que maten tus tropas da 4 de oro, y la tropa que lo mató se cura 3.", cd: 3, oro: 4, cura: 3 }, aura: { oro: 3 }, estado: { nombre: "Contrato roto", texto: "Sin su capitán, el oro que rinde cada ciudad se reduce a la mitad.", oroMitad: true } },
       origenes: ["mercenario"], clasesExtra: ["mercenario", "jinete", "cobrador", "barbero"], heroe: ["mano_de_oro"],
       tropas: {
         guerrero: ["Alabardero a sueldo", "Jubón acuchillado amarillo y negro, sombrero con pluma y alabarda."],
@@ -455,7 +461,7 @@
       resumen: "Mercenarios que solo cazan monstruos. Una ballesta bien puesta vale por un ejército.",
       ventaja: "+2 de ataque contra monstruos y criaturas salvajes, y ballesteros pesados de serie. Marcar la presa: sus ballesteros y halconeros marcan a un enemigo a 5 casillas o menos. Durante 2 turnos se le ve aunque haya niebla o noche y todas sus tropas le pegan 1 más.",
       mods: { atqMonstruo: 2, marcar: ["ballestero", "halconero"] },
-      lider: { titulo: "Maestro Cazador", aura: { atqMonstruo: 1 }, estado: { nombre: "La caza no se detiene", texto: "Sin su maestro, los cazadores y ballesteros ganan +1 de ataque.", atqClases: { cazador: 1, ballestero: 1 } } },
+      lider: { titulo: "Maestro Cazador", activa: { id: "trampa", nombre: "Trampa", texto: "Pone una trampa escondida a 3 casillas o menos. El primer enemigo que entra recibe 4 de daño y queda trabado 2 turnos.", cd: 3, alc: 3, dano: 4, traba: 2 }, aura: { atqMonstruo: 1 }, estado: { nombre: "La caza no se detiene", texto: "Sin su maestro, los cazadores y ballesteros ganan +1 de ataque.", atqClases: { cazador: 1, ballestero: 1 } } },
       origenes: ["mercenario", "voluntario"], clasesExtra: ["ballestero", "jinete", "halconero", "curandero"], heroe: ["rykerd"],
       tropas: {
         guerrero: ["Alanceador de caza", "Abrigo de cuero con trofeos y una lanza de jabalí con travesaño."],
@@ -482,7 +488,7 @@
       resumen: "El brazo armado de la Iglesia de Asmodeo. Una teocracia de clérigos y paladines en cruzada.",
       ventaja: "Consagran el terreno: en casillas consagradas sus tropas tienen +1 de defensa y se curan. Los paladines son más recios y baratos.",
       mods: { consagra: true, curaExtra: 1, costeClase: { paladin: { oro: -1 }, sanador: { oro: -1 } }, hpClase: { paladin: 2 } },
-      lider: { titulo: "Primado de Ithranor", aura: { cura: 2 }, estado: { nombre: "La cruzada sigue", texto: "Sin su primado, todas las unidades ganan +1 de defensa.", def: 1 } },
+      lider: { titulo: "Primado de Ithranor", activa: { id: "procesion", nombre: "Procesión", texto: "Consagra las casillas a 2 o menos. Hasta su próximo turno, sus tropas ahí no bajan de 1 de vida.", cd: 5, radio: 2 }, aura: { cura: 2 }, estado: { nombre: "La cruzada sigue", texto: "Sin su primado, todas las unidades ganan +1 de defensa.", def: 1 } },
       origenes: ["voluntario", "habitante"], clasesExtra: ["sanador", "inquisidor"], heroe: ["vigilante"],
       tropas: {
         guerrero: ["Cruzado", "Gran yelmo, sobreveste blanca con el sol rojo de Asmodeo y espada."],
@@ -509,7 +515,7 @@
       resumen: "Las familias de Umbrathil, criadas bajo la noche eterna del domo. Gánsteres antes que soldados.",
       ventaja: "Noche eterna: los rivales ven una casilla menos y sus tropas no se ven hasta tener un enemigo al lado. Sobornan criaturas con oro. Tienen pistoleros.",
       mods: { noche: true, soborno: 4, oroInicial: 6, polvora: { cazador: true } },
-      lider: { titulo: "El Don", aura: { oro: 2 }, estado: { nombre: "Guerra de familias", texto: "Sin su Don, todas las unidades ganan +1 de ataque.", atq: 1 } },
+      lider: { titulo: "El Don", activa: { id: "encargo", nombre: "Un encargo", texto: "Tu mejor tropa a 5 casillas o menos aparece junto a un enemigo que el Don vea, y puede atacarle.", cd: 4, radio: 5 }, aura: { oro: 2 }, estado: { nombre: "Guerra de familias", texto: "Sin su Don, todas las unidades ganan +1 de ataque.", atq: 1 } },
       origenes: ["mercenario", "habitante"], clasesExtra: ["capo", "jinete", "sicario", "matasanos"], heroe: ["ottavio"],
       tropas: {
         guerrero: ["Matón", "Gabardina, sombrero de ala y un tubo de plomo."],
@@ -536,7 +542,7 @@
       resumen: "Escuelas marciales que se respetan entre sí y resuelven sus asuntos en duelo.",
       ventaja: "Duelo: +2 de ataque contra una unidad que está sola, y en ese combate nadie recibe ayuda de los que tiene al lado. Sus maestros de escuela lo aprovechan todavía más. Postura: la tropa que no se mueve en su turno gana +2 de defensa hasta el siguiente y, si la atacan cuerpo a cuerpo, golpea primero.",
       mods: { duelo: 2, postura: true },
-      lider: { titulo: "Gran Maestro de Kaishoto", aura: { auraAtq: 1 }, estado: { nombre: "Los discípulos recuerdan", texto: "Sin su maestro, todas las unidades ganan +1 de defensa.", def: 1 } },
+      lider: { titulo: "Gran Maestro de Kaishoto", activa: { id: "guardia", nombre: "Guardia del maestro", texto: "Las tropas a 2 casillas o menos entran en Postura hasta su próximo turno, aunque se hayan movido.", cd: 3, radio: 2 }, aura: { auraAtq: 1 }, estado: { nombre: "Los discípulos recuerdan", texto: "Sin su maestro, todas las unidades ganan +1 de defensa.", def: 1 } },
       origenes: ["voluntario", "habitante"], clasesExtra: ["maestro", "monje"], heroe: ["genichiro"],
       tropas: {
         guerrero: ["Discípulo de escuela", "Ropa ceñida, cinta en la frente y sable."],
@@ -562,7 +568,7 @@
       resumen: "Clanes bárbaros y hombres bestia de las Tierras Altas. Solo respetan la fuerza.",
       ventaja: "Furia: +1 de ataque por cada cuarto de vida perdido, hasta +3. Botín: cada enemigo que cae da comida y oro, y al tomar una ciudad se lleva parte de lo que guarda ese bando. Viejas deudas: +1 de ataque contra los ejércitos que odia. Marcha de la horda: +1 de movimiento a quien empieza el turno junto a otra tropa suya. Sed de sangre: si el Berserker, el Guerrero de clan o el Jefe matan a un enemigo de un golpe, pueden dar un paso y volver a atacar, y así mientras sigan matando. En su saber aprenden a levantar campamentos y a cobrarse trofeos de caza. Sus tropas no necesitan edificios para lo básico.",
       mods: { furia: 3, monstruoClases: ["paladin", "picaro"], botin: true, deudas: 1, horda: true, campamento: "chaman", sedSangre: ["berserker", "guerrero", "lider"] },
-      lider: { titulo: "Jefe de Vornhaal", aura: { auraAtq: 1 }, estado: { nombre: "Sangre por el jefe", texto: "Sin su jefe, todas las unidades ganan +1 de ataque.", atq: 1 } },
+      lider: { titulo: "Jefe de Vornhaal", activa: { id: "sangre", nombre: "Sangre del jefe", texto: "El Jefe se hace 4 de daño. Este turno, las tropas a 3 casillas o menos tienen la Furia completa (+3 de ataque).", cd: 4, radio: 3, dano: 4, atq: 3 }, aura: { auraAtq: 1 }, estado: { nombre: "Sangre por el jefe", texto: "Sin su jefe, todas las unidades ganan +1 de ataque.", atq: 1 } },
       origenes: ["habitante", "criatura"], clasesExtra: ["berserker", "jinete", "aguila", "chaman"], heroe: ["ebonrabia"],
       tropas: {
         guerrero: ["Guerrero de clan", "Pieles, pintura de guerra y un hacha de dos manos."],
@@ -590,7 +596,7 @@
       resumen: "Piratas del archipiélago de Pelgiria. Pólvora, abordajes y tortugas de mar gigantes.",
       ventaja: "Maestros del mar: embarcan sin muelle y sin perder el turno, pelean embarcados y sus barcos son los mejores. Tienen arcabuceros, cañoneros y barrileros que explotan.",
       mods: { polvora: { cazador: true, arcanista: true } },
-      lider: { titulo: "Capitán de la Hermandad", aura: { oro: 2 }, estado: { nombre: "Cada cual a lo suyo", texto: "Sin su capitán, todas las unidades ganan +1 de ataque.", atq: 1 } },
+      lider: { titulo: "Capitán de la Hermandad", activa: { id: "abordaje", nombre: "¡Al abordaje!", texto: "Tus tropas embarcadas a 3 casillas o menos saltan a tierra (hasta 2 casillas) y pueden atacar.", cd: 4, radio: 3, salto: 2 }, aura: { oro: 2 }, estado: { nombre: "Cada cual a lo suyo", texto: "Sin su capitán, todas las unidades ganan +1 de ataque.", atq: 1 } },
       origenes: ["mercenario", "habitante"], clasesExtra: ["barrilero", "tortuga", "cirujano"], heroe: ["dientesal"],
       tropas: {
         guerrero: ["Marinero de abordaje", "Pañuelo en la cabeza, sable corto y rodela."],
@@ -615,7 +621,7 @@
       resumen: "Insectoides del desierto, descendientes de la Reina Hormiga. Lo que devoran, lo aprenden.",
       ventaja: "Devorar y adaptar: tres de sus tropas ganan un rasgo del enemigo que matan (hasta dos por unidad). Enjambre: +1 de defensa a la tropa que tiene al lado dos aliados o más.",
       mods: { devora: ["guerrero", "picaro", "quimera"], enjambre: 1 },
-      lider: { titulo: "Voz de la Satrapía", aura: { auraDef: 1 }, estado: { nombre: "El Panal se cierra", texto: "Sin su voz, todas las unidades ganan +2 de vida máxima.", hp: 2 } },
+      lider: { titulo: "Voz de la Satrapía", activa: { id: "colmena", nombre: "Mente de colmena", texto: "Elige una tropa tuya con rasgo adaptado. Las tropas a 3 casillas o menos de la Voz lo tienen durante 3 turnos.", cd: 5, radio: 3, turnos: 3 }, aura: { auraDef: 1 }, estado: { nombre: "El Panal se cierra", texto: "Sin su voz, todas las unidades ganan +2 de vida máxima.", hp: 2 } },
       origenes: ["criatura"], clasesExtra: ["quimera", "zapadora", "nodriza"], heroe: ["zaphar"],
       tropas: {
         guerrero: ["Guerrera del Panal", "Hormiga soldado erguida, de cuatro brazos, con lanza y escudo de quitina."],
@@ -643,7 +649,7 @@
       resumen: "Ciudad-estado de gnomos y forjados. Lo que no pueden vencer, lo fabrican.",
       ventaja: "Taller: construyen autómatas que no comen, y el taller entrega uno gratis cada 4 turnos (hasta 3). Tienen fusileros.",
       mods: { taller: true, polvora: { cazador: true } },
-      lider: { titulo: "Oligarca", aura: { mana: 2 }, estado: { nombre: "Protocolo de emergencia", texto: "Sin su oligarca, todas las unidades ganan +1 de defensa.", def: 1 } },
+      lider: { titulo: "Oligarca", activa: { id: "sobrecarga", nombre: "Sobrecarga", texto: "Un autómata o carro a 4 casillas o menos actúa dos veces este turno y queda parado el siguiente.", cd: 3, alc: 4 }, aura: { mana: 2 }, estado: { nombre: "Protocolo de emergencia", texto: "Sin su oligarca, todas las unidades ganan +1 de defensa.", def: 1 } },
       origenes: ["voluntario", "eco"], clasesExtra: ["automata", "jinete", "carro", "mecanico"], heroe: ["engranaje"],
       tropas: {
         guerrero: ["Operario acorazado", "Un gnomo dentro de un traje de placas remachadas, con martillo de vapor."],
@@ -671,7 +677,7 @@
       resumen: "El imperio de las legiones. Conquista una provincia y pone a su gente en primera fila.",
       ventaja: "Tributo: cada ciudad que conquista le entrega un Auxiliar de provincias (hasta 3). Tropas baratas de la Ergástula. Testudo: contra los ataques a distancia, cada legionario gana +1 de defensa por cada legionario aliado a su lado (hasta +2).",
       mods: { tributo: 3, polvora: { arcanista: true }, testudo: { clase: "guerrero", max: 2 } },
-      lider: { titulo: "Legado del Emperador", aura: { auraDef: 1 }, estado: { nombre: "La legión no se rinde", texto: "Sin su legado, todas las unidades ganan +1 de ataque.", atq: 1 } },
+      lider: { titulo: "Legado del Emperador", activa: { id: "pila", nombre: "Lanzad pila", texto: "Las tropas a pie a 2 casillas o menos lanzan una jabalina a un enemigo a 2 casillas: 2 de daño cada una, sin gastar su ataque.", cd: 4, radio: 2, dano: 2, alc: 2 }, aura: { auraDef: 1 }, estado: { nombre: "La legión no se rinde", texto: "Sin su legado, todas las unidades ganan +1 de ataque.", atq: 1 } },
       origenes: ["voluntario", "habitante"], clasesExtra: ["condenado", "jinete", "escorpion", "medicus"], heroe: ["reinhardt"],
       tropas: {
         guerrero: ["Legionario", "Escudo rectangular, yelmo con carrilleras y espada corta."],
@@ -745,19 +751,19 @@
     mano_de_oro: { faccion: "compania-dorada", nombre: "Mano de Oro", titulo: "Ha servido y combatido contra casi todos", nivel: 1, hp: 19, atq: 5, def: 3, mov: 3, alc: 1,
       coste: { oro: 12 }, req: [],
       ef: { llegaCon: ["mercenario", "mercenario"], oroTurno: 2, activa: { id: "contratar", nombre: "Todo tiene un precio", texto: "Paga 4 de oro: una criatura salvaje a su lado lucha por ti 3 turnos.", cd: 2, coste: { oro: 4 } } },
-      texto: "Llega con 2 mercenarios y da +2 de oro por turno.", aspecto: "Un guantelete de oro macizo, coraza negra y capa amarilla." },
+      texto: "Llega con 2 mercenarios y da +2 de oro por turno.", aspecto: "Pelo negro revuelto, sonrisa torcida, bufanda oscura, capa negra y un guantelete de oro macizo." },
     engranaje: { faccion: "nernib", nombre: "Primer Engranaje", titulo: "El primer forjado de Nernib", nivel: 1, hp: 20, atq: 4, def: 4, mov: 3, alc: 1,
       coste: { materiales: 10, mineral: 2 }, req: [{ t: "edificio", id: "taller" }],
       ef: { llegaCon: ["automata", "automata"], atqClaseAliada: { automata: 1 } },
-      texto: "Llega con 2 autómatas. Tus autómatas tienen +1 de ataque.", aspecto: "Forjado antiguo de bronce verdoso con un gran engranaje en el pecho." },
+      texto: "Llega con 2 autómatas. Tus autómatas tienen +1 de ataque.", aspecto: "Autómata de placas de colores, con alas rojas, cuernos amarillos y un gran engranaje de bronce en el pecho." },
     ottavio: { faccion: "nikaalia", nombre: "Doña Ottavia Umbral", titulo: "Dueña del Mercado de las Sombras", sexo: "f", nivel: 1, hp: 18, atq: 5, def: 3, mov: 3, alc: 1,
       coste: { oro: 10 }, req: [{ t: "mercado" }],
       ef: { sobornoMitad: true, velo: true, activa: { id: "contratar", nombre: "Una oferta", texto: "Paga 2 de oro: una criatura salvaje a su lado lucha por ti 3 turnos.", cd: 2, coste: { oro: 2 } } },
-      texto: "Sus sobornos cuestan la mitad. Los aliados a su lado no pueden ser atacados desde lejos.", aspecto: "Fedora negra con cinta rosa y una carta metida en ella, un mechón sobre un ojo, cuello blanco levantado, abrigo negro a rayas y una mano de latón con la que reparte cartas." },
+      texto: "Sus sobornos cuestan la mitad. Los aliados a su lado no pueden ser atacados desde lejos.", aspecto: "Sombrero negro de ala ancha con cinta rosa y una carta metida en ella, un mechón sobre un ojo, lazo rosa, abrigo marrón y un abanico de cartas en la mano enguantada." },
     brasa: { faccion: "academia-arcana-de-dolbred", nombre: "Ilvaren Brasalba", titulo: "Colegio de la Brasa Viva", nivel: 2, hp: 22, atq: 5, def: 3, mov: 3, alc: 3, magia: true,
       coste: { mana: 10, oro: 4 }, req: [{ t: "edificio", id: "torre_magia" }, { t: "saber", n: 5 }],
       ef: { activa: { id: "area", nombre: "Pira", texto: "3 de daño a todo lo que haya en un cuadro de 3x3, hasta a 3 casillas.", cd: 4, dano: 3, alc: 3 } },
-      texto: "Ataca a 3 casillas.", aspecto: "Elfo de fuego, con la melena y la túnica a medio arder." },
+      texto: "Ataca a 3 casillas.", aspecto: "Elfo pálido de orejas largas, con la melena de fuego y una llama en la palma de la mano." },
     humores: { faccion: "academia-arcana-de-dolbred", nombre: "Maese Croacio Verruguilla", titulo: "Colegio de los Humores", nivel: 2, hp: 22, atq: 4, def: 3, mov: 3, alc: 2, magia: true,
       coste: { mana: 10, oro: 4 }, req: [{ t: "edificio", id: "torre_magia" }, { t: "saber", n: 5 }],
       ef: { manaTurno: 2, activa: { id: "curar", nombre: "Triaca", texto: "Cura 4 a todos los aliados a 2 casillas.", cd: 3, cura: 4, radio: 2 } },
@@ -765,7 +771,7 @@
     umbral: { faccion: "academia-arcana-de-dolbred", nombre: "Custodia Aldenvar", titulo: "Colegio del Umbral", nivel: 2, hp: 24, atq: 4, def: 4, mov: 3, alc: 1, magia: true,
       coste: { mana: 10, oro: 4 }, req: [{ t: "edificio", id: "torre_magia" }, { t: "saber", n: 5 }],
       ef: { auraDef1: 2, activa: { id: "muro", nombre: "Muro de runas", texto: "Bloquea una casilla vacía durante 2 turnos.", cd: 4, alc: 3 } },
-      texto: "Los aliados a su lado ganan +2 de defensa.", aspecto: "Anciana alta con armadura de pergaminos rúnicos y un grimorio por escudo." },
+      texto: "Los aliados a su lado ganan +2 de defensa.", aspecto: "Anciana de capucha blanca y túnica violeta, con un báculo de llama violeta." },
     ceniciento: { faccion: "trono-de-ceniza", nombre: "El Ceniciento", titulo: "Mano de Ceniza Coronada", nivel: 2, hp: 23, atq: 5, def: 3, mov: 3, alc: 1, muertoViviente: true,
       coste: { anima: 10 }, req: [{ t: "saber", n: 5 }, { t: "cuenta", k: "perdidas", n: 1, texto: "Haber perdido una unidad en esta guerra" }],
       ef: { alzaCaidos: true, activa: { id: "alzar", nombre: "Volved", texto: "Una sola vez: levanta al aliado caído más fuerte, con 2 de vida.", cd: 99 } },
@@ -777,7 +783,7 @@
     genichiro: { faccion: "seosan", nombre: "Genichiro Nakamuro", titulo: "Samurái de la Escuela del Río Rojo", nivel: 2, hp: 22, atq: 6, def: 3, mov: 3, alc: 1, bestia: false,
       coste: { mana: 6, oro: 6 }, req: [{ t: "edificio", id: "dojo" }, { t: "cuenta", k: "duelos", n: 3, texto: "Ganar 3 duelos (matar a una unidad que está sola)" }],
       ef: { atqSolo: 3, sinRespuesta: true, activa: { id: "formar", nombre: "Postura del río", texto: "Los aliados a su lado ganan +1 de defensa hasta tu próximo turno.", cd: 3 } },
-      texto: "+3 de ataque contra una unidad que está sola. Quien recibe su golpe no puede responder.", aspecto: "Draconiano rojo de escamas duras, cara alargada de cocodrilo, barba trenzada, cola gruesa y un sombrero de arroz que le tapa los ojos." },
+      texto: "+3 de ataque contra una unidad que está sola. Quien recibe su golpe no puede responder.", aspecto: "Dragón rojo de oriente, con astas, melena blanca larga, bigotes y un ojo cerrado por una cicatriz." },
     ebonrabia: { faccion: "okran", nombre: "Ebonrabia", titulo: "De la sangre del Behemoth", nivel: 2, hp: 24, atq: 5, def: 3, mov: 3, alc: 1, bestia: true,
       coste: { comida: 6, oro: 4 }, req: [{ t: "edificio", id: "circulo_huesos" }, { t: "cuenta", k: "racha", n: 3, texto: "Matar a 3 enemigos seguidos sin perder ninguna unidad" }],
       ef: { furia: 5, curaAlMatar: 4 },
@@ -785,7 +791,7 @@
     dientesal: { faccion: "pelgiria", nombre: "Capitana Dientesal", titulo: "La voz de Cala Ronca", nivel: 2, hp: 22, atq: 5, def: 3, mov: 3, alc: 2,
       coste: { oro: 10, materiales: 4 }, req: [{ t: "edificio", id: "astillero" }, { t: "cuenta", k: "saqueos", n: 2, texto: "Tomar 2 ciudades" }],
       ef: { activa: { id: "area", nombre: "Andanada de barriles", texto: "3 de daño a todo lo que haya en un cuadro de 3x3, hasta a 3 casillas.", cd: 3, dano: 3, alc: 3 }, activa2: { id: "curar", nombre: "Limonada de a bordo", texto: "Cura 3 a los aliados a 2 casillas.", cd: 3, cura: 3, radio: 2 } },
-      texto: "Ataca a 2 casillas con su pistola.", aspecto: "Casaca roja, tricornio, un diente de sal por colmillo y dos pistolas." },
+      texto: "Ataca a 2 casillas con su pistola.", aspecto: "Cabeza de pulpo con un ojo rojo, tricornio y casaca oscura con percebes." },
     zaphar: { faccion: "mravec", nombre: "Zaphar", titulo: "Primer vástago de la Reina", nivel: 2, hp: 22, atq: 5, def: 3, mov: 3, alc: 1, bestia: true,
       coste: { comida: 8, mineral: 4 }, req: [{ t: "cuenta", k: "devorados", n: 5, texto: "Devorar a 5 enemigos" }],
       ef: { devoraSinTope: true },
@@ -793,11 +799,11 @@
     reinhardt: { faccion: "balutia", nombre: "Reinhardt Shield", titulo: "General de la Legión Negra", nivel: 2, hp: 24, atq: 5, def: 4, mov: 3, alc: 1,
       coste: { oro: 10, mineral: 3 }, req: [{ t: "regiones", n: 3 }],
       ef: { tributoMejor: true, auraDef1: 1, contraHeroe: { jinete: 2, jinete_pesado: 2 } },
-      texto: "El Tributo entrega un Pretoriano en vez de un Auxiliar. Los aliados a su lado ganan +1 de defensa. Su alabarda pega 2 más a la caballería.", aspecto: "Armadura negra, pelo rojo corto, barba corta, un parche en el ojo y una alabarda." },
+      texto: "El Tributo entrega un Pretoriano en vez de un Auxiliar. Los aliados a su lado ganan +1 de defensa. Su alabarda pega 2 más a la caballería.", aspecto: "Armadura gris oscura con ribetes de oro, pelo y barba color cobre, un parche en un ojo y una cicatriz, y una alabarda de hoja dorada." },
     rykerd: { faccion: "hijos-del-acero", nombre: "Rykerd, el Imperdonable", titulo: "Lo que los Hijos del Acero no debieron cazar", nivel: 3, hp: 30, atq: 6, def: 3, mov: 3, alc: 1, muertoViviente: true,
       coste: { oro: 12, mineral: 8, comida: 6, anima: 4 }, req: [{ t: "fortaleza" }, { t: "cuenta", k: "salvajes", n: 3, texto: "Cazar 3 criaturas salvajes" }, { t: "saber", n: 6 }, { t: "edificio", id: "perrera" }, { t: "turno", n: 8 }],
       ef: { temible: 1, rencor: 2, contencion: true },
-      texto: "Los enemigos a su lado pierden 1 de ataque. Gana +2 de ataque cada vez que muere un aliado. Si cae el Maestro Cazador, se desata 3 turnos.", aspecto: "Alto y pálido, a medio camino entre un hombre y un dragón: cabeza larga y lisa, alas que acaban en dedos y unos ojos que no parpadean. Arrastra cadenas rotas." }
+      texto: "Los enemigos a su lado pierden 1 de ataque. Gana +2 de ataque cada vez que muere un aliado. Si cae el Maestro Cazador, se desata 3 turnos.", aspecto: "Pálido, entre simio y dragón: cara ancha con una cresta de placas rojas, ojos amarillos que no parpadean, una boca enorme y alas que acaban en dedos." }
   };
 
   /* =========================================================================
@@ -922,7 +928,12 @@
     rios: { nombre: "Ríos", texto: "Ríos que bajan de las sierras y parten el mapa. Se cruzan por los vados o embarcando." },
     continentes: { nombre: "Continentes", texto: "Cada bando en su tierra, con un brazo de mar por medio. El Núcleo, en una isla.", maritimo: true },
     archipielago: { nombre: "Archipiélago", texto: "Islas pequeñas separadas por canales. Casi todo se decide con barcos.", maritimo: true },
-    mar_interior: { nombre: "Mar interior", texto: "Un anillo de tierra alrededor de un mar, con el Núcleo en una isla en el centro.", maritimo: true }
+    mar_interior: { nombre: "Mar interior", texto: "Un anillo de tierra alrededor de un mar, con el Núcleo en una isla en el centro.", maritimo: true },
+    sierras: { nombre: "Sierras", texto: "Cordilleras entre cada dos bandos. Se cruzan por los puertos o a duras penas por las cumbres." },
+    crater: { nombre: "Cráter", texto: "El Núcleo en una hondonada rica rodeada de montañas, con una sola puerta hacia cada capital." },
+    valles: { nombre: "Valles", texto: "Tierras altas de montaña y bosque. Los valles bajan de cada capital al centro y un camino los une." },
+    peninsulas: { nombre: "Penínsulas", texto: "Un brazo de tierra para cada bando, unidos en el centro. El agua de en medio sirve para flanquear." },
+    marismas: { nombre: "Marismas", texto: "Tierra baja llena de charcas y canales, sin montañas. Todo camino da rodeos." }
   };
 
   /* Fragmentos: nombres de lugares reales del compendio (estables) o inventados (oníricos e imposibles) */
@@ -1017,19 +1028,37 @@
     // Títulos que se ganan por lo que hace cada uno en la guerra (al estilo de los capitanes de Shadow of War)
     jefes: [["Matarreyes", "Matarreyes"], ["Rompecoronas", "Rompecoronas"], ["Cazacapitanes", "Cazacapitanes"], ["el Regicida", "la Regicida"], ["Degüellajefes", "Degüellajefes"], ["Quiebraestandartes", "Quiebraestandartes"]],
     inmortal: [["el Inmortal", "la Inmortal"], ["Duro de Matar", "Dura de Matar"], ["Siete Vidas", "Siete Vidas"], ["el Terco", "la Terca"], ["Medio Muerto", "Medio Muerta"], ["Tumba Vacía", "Tumba Vacía"]],
-    monstruos: [["Cazabestias", "Cazabestias"], ["el Desollador", "la Desolladora"], ["Mataogros", "Mataogros"], ["Colmillo Roto", "Colmillo Roto"], ["el Matador de Bestias", "la Matadora de Bestias"]],
-    lejos: [["Ojo Fino", "Ojo Fino"], ["Pulso Firme", "Pulso Firme"], ["el Certero", "la Certera"], ["Mil Flechas", "Mil Flechas"], ["el Paciente", "la Paciente"]],
+    monstruos: [["Cazabestias", "Cazabestias"], ["el Desollador", "la Desolladora"], ["Mataogros", "Mataogros"], ["Colmillo Roto", "Colmillo Roto"], ["el Matador de Bestias", "la Matadora de Bestias"],
+      ["Mataguivernos", "Mataguivernos"], ["Piel de Bestia", "Piel de Bestia"], ["el Domador", "la Domadora"]],
+    lejos: [["Ojo Fino", "Ojo Fino"], ["Pulso Firme", "Pulso Firme"], ["el Certero", "la Certera"], ["Mil Flechas", "Mil Flechas"], ["el Paciente", "la Paciente"], ["Ojo de Halcón", "Ojo de Halcón"], ["el Lejano", "la Lejana"]],
     cerca: [["Rompehuesos", "Rompehuesos"], ["el Carnicero", "la Carnicera"], ["Puño de Hierro", "Puño de Hierro"], ["Muerdecuellos", "Muerdecuellos"], ["el Sin Miedo", "la Sin Miedo"]],
-    solos: [["el Carroñero", "la Carroñera"], ["el Rematador", "la Rematadora"], ["Cuchillo de Rezagados", "Cuchillo de Rezagados"], ["el Acechador", "la Acechadora"]],
-    saqueo: [["el Saqueador", "la Saqueadora"], ["Mano Larga", "Mano Larga"], ["Rompepuertas", "Rompepuertas"], ["el Primero en Entrar", "la Primera en Entrar"]],
-    mar: [["Lobo de Mar", "Loba de Mar"], ["el Salobre", "la Salobre"], ["Pie de Barco", "Pie de Barco"]],
-    andarin: [["Botas Rotas", "Botas Rotas"], ["el Andarín", "la Andarina"], ["Pies de Viento", "Pies de Viento"]]
+    solos: [["el Carroñero", "la Carroñera"], ["el Rematador", "la Rematadora"], ["Cuchillo de Rezagados", "Cuchillo de Rezagados"], ["el Acechador", "la Acechadora"], ["el Buitre", "la Buitre"], ["el Último Golpe", "la Última Mano"]],
+    saqueo: [["el Saqueador", "la Saqueadora"], ["Mano Larga", "Mano Larga"], ["Rompepuertas", "Rompepuertas"], ["el Primero en Entrar", "la Primera en Entrar"], ["Bolsillos Llenos", "Bolsillos Llenos"], ["el Urraca", "la Urraca"]],
+    mar: [["Lobo de Mar", "Loba de Mar"], ["el Salobre", "la Salobre"], ["Pie de Barco", "Pie de Barco"], ["el Galeote", "la Galeota"], ["Sal en los Ojos", "Sal en los Ojos"], ["el Abordador", "la Abordadora"]],
+    andarin: [["Botas Rotas", "Botas Rotas"], ["el Andarín", "la Andarina"], ["Pies de Viento", "Pies de Viento"], ["Mil Leguas", "Mil Leguas"], ["el Correcaminos", "la Correcaminos"]],
+    // Títulos del contenido nuevo: los asaltos de Conquista, las secuelas del mando, volver de la muerte, las guerras
+    asedio: [["Escalamuros", "Escalamuros"], ["Rompemurallas", "Rompemurallas"], ["el Ariete", "la Ariete"], ["el Topo", "la Topo"], ["Trepamuros", "Trepamuros"], ["Piedra Rota", "Piedra Rota"]],
+    muralla: [["el Bastión", "la Bastión"], ["la Almena", "la Almena"], ["Guardapuertas", "Guardapuertas"], ["el Que No Cede", "la Que No Cede"], ["Mil Asedios", "Mil Asedios"]],
+    trampas: [["Pisatrampas", "Pisatrampas"], ["Pie de Plomo", "Pie de Plomo"], ["el Cojo de las Trampas", "la Coja de las Trampas"]],
+    secuela: [["Pata de Palo", "Pata de Palo"], ["Una Mano", "Una Mano"], ["Voz de Grava", "Voz de Grava"], ["el Pálido", "la Pálida"], ["Ojo de Cristal", "Ojo de Cristal"], ["el Torcido", "la Torcida"]],
+    renacido: [["el Que Volvió", "la Que Volvió"], ["Dos Veces Muerto", "Dos Veces Muerta"], ["Hijo de la Fosa", "Hija de la Fosa"], ["Tierra en la Boca", "Tierra en la Boca"], ["el Desenterrado", "la Desenterrada"]],
+    invicto: [["el Invicto", "la Invicta"], ["Buena Estrella", "Buena Estrella"], ["el Afortunado", "la Afortunada"], ["Paso Dorado", "Paso Dorado"]],
+    derrotas: [["el Superviviente", "la Superviviente"], ["Cola de Lagartija", "Cola de Lagartija"], ["el Que Vuelve", "la Que Vuelve"], ["Último en Caer", "Última en Caer"]],
+    oficiales: [["Cazaoficiales", "Cazaoficiales"], ["Quiebrafilas", "Quiebrafilas"], ["el Descabezador", "la Descabezadora"], ["Mataestandartes", "Mataestandartes"]],
+    certero: [["el Seguro", "la Segura"], ["Un Golpe", "Un Golpe"], ["Sin Fallo", "Sin Fallo"], ["el Limpio", "la Limpia"]],
+    luto: [["el Vengador", "la Vengadora"], ["el Enlutado", "la Enlutada"], ["Crespón Negro", "Crespón Negro"], ["el Que Recuerda", "la Que Recuerda"]],
+    bosque: [["el Musgo", "la Musgo"], ["Sombra de Roble", "Sombra de Roble"], ["el Zorro del Bosque", "la Zorra del Bosque"], ["Hoja Seca", "Hoja Seca"]],
+    montana: [["Cabra de Roca", "Cabra de Roca"], ["el Montañés", "la Montañesa"], ["Pico Nevado", "Pico Nevado"], ["el Despeñador", "la Despeñadora"]],
+    desierto: [["el Arena", "la Arena"], ["el Escorpión", "la Escorpión"], ["Sed de Piedra", "Sed de Piedra"], ["el Espejismo", "la Espejismo"]],
+    huesos: [["el Osario", "la Osaria"], ["Pisahuesos", "Pisahuesos"], ["Polvo de Tumba", "Polvo de Tumba"]],
+    magica: [["Ojo de Bruma", "Ojo de Bruma"], ["el Chispas", "la Chispas"], ["Tocado por la Grieta", "Tocada por la Grieta"]],
+    vacio: [["Borde del Mundo", "Borde del Mundo"], ["el Asomado", "la Asomada"], ["Pie en el Vacío", "Pie en el Vacío"]]
   };
 
 
   raiz.FRACTURA_DATOS = {
     RECURSOS, RECURSO_NOMBRE, TERRENOS, ESTRUCTURAS, CLASES, CLASES_BASE, ESPECIALIZACIONES, RANGOS, EDIFICIOS, ESCUELAS, RELIQUIAS, SLOTS, OBRAS, FACCIONES,
-    TIPOS_FRACTURA, FRAGMENTOS, SUCESOS, DIFICULTADES, NOMBRES, ORIGENES, APODOS, HEROES, RENOMBRE_HEROE, TURNO_HEROE, ALIAS_FACCION, faccionReal, tropa, textoEdificio, nombreEdificio, nivelCiudad, BARCOS_BASE, NOMBRES_BARCO, FORMAS_MAPA, REGLAS: 5, MOTOR: 20271214
+    TIPOS_FRACTURA, FRAGMENTOS, SUCESOS, DIFICULTADES, NOMBRES, ORIGENES, APODOS, HEROES, RENOMBRE_HEROE, TURNO_HEROE, ALIAS_FACCION, faccionReal, tropa, textoEdificio, nombreEdificio, nivelCiudad, BARCOS_BASE, NOMBRES_BARCO, FORMAS_MAPA, REGLAS: 5, MOTOR: 20271413
   };
   if (typeof module !== "undefined" && module.exports) module.exports = raiz.FRACTURA_DATOS;
 })(typeof window !== "undefined" ? window : globalThis);

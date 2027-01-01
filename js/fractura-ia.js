@@ -36,7 +36,7 @@
   // Cuánto tira cada ejército hacia el mar
   const GANA_MAR = { Maestros: 1.6, Buenos: 1.15, Corrientes: 0.8, "A su manera": 0.8, Flojos: 0.55, Torpes: 0.4, Negados: 0 };
   /* Cuánto pesa el mar en este mapa: todo en los marítimos, la mitad con ríos o lagos, poco en un continente */
-  const pesoMar = est => (est.maritimo ? 1 : est.forma === "rios" || est.forma === "lagos" ? 0.5 : 0.3);
+  const pesoMar = est => (est.maritimo ? 1 : ["rios", "lagos", "peninsulas", "marismas"].includes(est.forma) ? 0.5 : 0.3);
   const marRelevante = est => pesoMar(est) >= 1;
   /* Tamaño de la masa de agua que toca una ciudad (hasta un tope): no se hacen barcos en una charca */
   function aguaJunto(est, ciudad, tope) {
@@ -302,6 +302,9 @@
 
   function jugarTurno(est, j, opciones) {
     opciones = opciones || {};
+    // Un asalto de Conquista se juega con su propia máquina (js/fractura-asalto.js)
+    const AS = raiz.FracturaAsalto || (est.modo === "asalto" && typeof require !== "undefined" ? require("./fractura-asalto.js") : null);
+    if (est.modo === "asalto" && AS) { const pasos = []; AS.jugarTurno(est, j, acc => { const r = FM.aplicar(est, acc); if (r.ok) pasos.push(acc); return r; }); return pasos; }
     const jug = est.jugadores[j];
     const nivel = (jug.ia && jug.ia.nivel) || est.dificultad || "normal";
     let sem = (est.rs ^ (est.turno * 2654435761)) >>> 0;
@@ -529,6 +532,52 @@
       const fac = FACCIONES[jug.faccion];
       const h = u.heroe ? HEROES[u.heroe] : null;
       const junto = (x, y) => Object.values(est.unidades).filter(w => cheb(w, { x, y }) <= 1);
+      // La habilidad del líder (una por ejército): no gasta su acción, así que después sigue con su turno
+      const la = u.lider && !jug.liderMuerto && !(u.cd > 0) ? fac.lider.activa : null;
+      if (la) {
+        const enemigos = Object.values(est.unidades).filter(w => esRival(w.dueno) && w.dueno >= 0);
+        const cerca = (p, r) => enemigos.filter(w => cheb(w, p) <= r);
+        const mios = r => FM.unidadesDe(est, j).filter(w => w !== u && cheb(w, u) <= r);
+        const usarL = extra => aplicar(Object.assign({ t: "habilidad", id: "heroe", uid: u.uid, n: 1 }, extra || {})).ok;
+        const jinete = w => (CLASES[w.clase].tipo || []).some(tp => tp === "jinete" || tp === "jinete_pesado");
+        const vistos = r => cerca(u, r).filter(w => FM.veUnidad(est, j, w));
+        const id = la.id;
+        if (id === "carga") { if (cerca(u, 6).length && mios(la.radio).filter(w => jinete(w) && !w.atacado).length >= 2) usarL(); }
+        else if (id === "translocar") {
+          const t = mios(la.alc).filter(w => !FM.esBarco(w) && (w.tam || 1) === 1 && cheb(w, u) > 1 && w.hp * 3 <= FM.ef(est, w).hpMax && cerca(w, 1).length)[0];
+          if (t) usarL({ x: t.x, y: t.y });
+        } else if (id === "corona") { if (cerca(u, la.radio).length >= 2) usarL(); }
+        else if (id === "botin") { if (FM.unidadesDe(est, j).filter(w => !w.atacado && cerca(w, 1).length).length >= 2) usarL(); }
+        else if (id === "trampa") {
+          const obj = cerca(u, 7).sort((p, q) => cheb(p, u) - cheb(q, u))[0];
+          if (obj) {
+            let mejor = null;
+            for (let y = u.y - la.alc; y <= u.y + la.alc; y++) for (let x = u.x - la.alc; x <= u.x + la.alc; x++) {
+              const c = FM.casilla(est, x, y);
+              if (!c || c.est || TERRENOS[c.t].mov === 0 || FM.unidadEn(est, x, y) || (est.trampas || []).some(t => t.x === x && t.y === y)) continue;
+              const d = cheb(obj, { x, y });
+              if (d >= 1 && (!mejor || d < mejor.d)) mejor = { x, y, d };
+            }
+            if (mejor) usarL({ x: mejor.x, y: mejor.y });
+          }
+        } else if (id === "procesion" || id === "guardia") { if (cerca(u, 4).length && mios(la.radio).length >= 2) usarL(); }
+        else if (id === "encargo" && !tregua) {
+          const t = vistos(FM.ef(est, u).vision).sort((p, q) => (q.heroe || q.lider ? 1 : 0) - (p.heroe || p.lider ? 1 : 0) || p.hp - q.hp)[0];
+          if (t && t.hp <= 10) usarL({ x: t.x, y: t.y });
+        } else if (id === "sangre") { if (u.hp > 10 && mios(la.radio).filter(w => !w.atacado && cerca(w, 2).length).length >= 3) usarL(); }
+        else if (id === "abordaje") { if (mios(la.radio).some(w => !FM.esBarco(w) && est.casillas[w.y][w.x].t === "agua")) usarL(); }
+        else if (id === "colmena") {
+          const r = FM.unidadesDe(est, j).find(w => (w.rasgos || []).length);
+          if (r && cerca(u, 5).length && mios(la.radio).length >= 2) usarL({ x: r.x, y: r.y });
+        } else if (id === "sobrecarga") {
+          const t = mios(la.alc).find(w => ["automata", "carro"].includes(w.clase) && !w.efectos.parado && cerca(w, FM.ef(est, w).mov + 1).length);
+          if (t) usarL({ x: t.x, y: t.y });
+        } else if (id === "pila" && !tregua) {
+          const t = vistos(la.radio + la.alc).sort((p, q) => p.hp - q.hp)[0];
+          if (t) usarL({ x: t.x, y: t.y });
+        }
+        if (!est.unidades[u.uid]) return true;
+      }
       if (h) {
         const enemigos = Object.values(est.unidades).filter(w => esRival(w.dueno) || (w.dueno === -1 && (w.errante || w.guardia)));
         const cerca = (p, r) => enemigos.filter(w => cheb(w, p) <= r);

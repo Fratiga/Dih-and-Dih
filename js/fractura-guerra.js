@@ -49,7 +49,7 @@
       const E = cv.dataset.ejf ? ejercitos[cv.dataset.ejf] : ej;
       const s = E && E.soldados[cv.dataset.retr];
       if (!s) return;
-      const o = { faccion: E.faccion, anio: E.anio, herido: C.convaleciente(E, s), w: +cv.dataset.w };
+      const o = { faccion: E.faccion, anio: E.anio, herido: C.convaleciente(E, s), reliquias: E.reliquias, w: +cv.dataset.w };
       if (cv.hasAttribute("data-anim")) FR.animar(cv, s, o); else FR.dibujar(cv, s, o);
     });
     raiz.querySelectorAll("canvas[data-gen]").forEach(cv => {
@@ -75,6 +75,8 @@
     // Con la guerra fuera de la vista, el mapa deja de dibujarse
     if (tablero && tablero.dormir) tablero.dormir(pantalla !== "frGuerra");
     document.body.classList.toggle("fr-en-cuartel", pantalla === "frCuartel");
+    // la página toma los colores del ejército con el que juegas (en la portada, el oro de siempre)
+    if (window.FracturaSkin) window.FracturaSkin.aplicar(pantalla !== "frPortada" && pantalla !== "frInicio" && ej ? ej.faccion : null);
     window.scrollTo(0, 0);
   }
   const edad = s => S.edadDe(s, ej.anio);
@@ -108,7 +110,7 @@
       c.innerHTML = `<nav class="fr-codex-lista">${Object.keys(FACCIONES).map(k => `<button type="button" class="${k === f ? "sel" : ""}" data-cod="${k}" style="--c:${FACCIONES[k].color}">${figHtml({ faccion: k, clase: "lider", sinAro: true }, 34, 42)}<span>${esc(FACCIONES[k].corto)}</span></button>`).join("")}</nav>
         <article class="fr-codex-ficha" style="--c:${fac.color};--b:${fac.bandera}">
           <header>${retLider(f, 64, "fr-codex-lider")}<h3>${esc(fac.nombre)}</h3><span class="fr-curva" title="${esc(CURVA_TEXTO[fac.curva] || "")}">${esc(fac.curva)}</span></header>
-          <p>${esc(fac.resumen)}</p><p><strong>Ventaja.</strong> ${esc(fac.ventaja)}</p>
+          <p>${esc(fac.resumen)}</p><p><strong>Ventaja.</strong> ${esc(fac.ventaja)}</p><p><strong>${esc(fac.lider.titulo)}: ${esc(fac.lider.activa.nombre)}</strong> <small>(cada ${fac.lider.activa.cd} turnos)</small>. ${esc(fac.lider.activa.texto)}</p>
           <p><strong>En el mar: ${esc((fac.naval.nivel || "").toLowerCase())}.</strong> ${esc(fac.naval.texto)}</p>
           <p><strong>Su palabra.</strong> ${esc(!fac.diplomacia.pacta ? "No pacta con nadie." : `${fac.diplomacia.pacta >= 0.7 ? "Pacta con facilidad" : fac.diplomacia.pacta >= 0.5 ? "Pacta si le conviene" : "Le cuesta pactar"}${fac.diplomacia.soloHumanos ? ", nunca con ejércitos de monstruos" : ""}. ${!fac.diplomacia.traiciona ? "Cumple lo que firma." : fac.diplomacia.traiciona >= 0.4 ? "Traiciona cuando le conviene." : "Rara vez rompe un pacto."}`)}</p>
           <p class="fr-sub">${esc(CURVA_TEXTO[fac.curva] || "")}</p>
@@ -168,7 +170,7 @@
     }).join("");
     const rel = C.relaciones(ej, s).map(r => `<li>${esc(r.tipo)} <button type="button" class="fr-enlace" data-ficha-otro="${r.s.id}">${esc(nombreApodo(r.s))}</button></li>`).join("");
     const caps = C.capitanes(ej);
-    const puedeCap = vivo && s.estado !== "nino" && s.estado !== "retirado" && S.rangoIndice(s.victorias) >= 1;
+    const puedeCap = vivo && s.estado !== "nino" && s.estado !== "retirado" && s.estado !== "lider" && S.rangoIndice(s.victorias) >= 1;
     const ascenso = s.ascensoPendiente ? `<div class="fr-banner"><p><strong>${esc(s.nombre)} ha sobrevivido a ${s.victorias} victorias.</strong> Elige una especialización.</p>
       <div class="fr-fila">${Object.keys(ESPECIALIZACIONES).map(k => `<button type="button" class="fr-btn fr-btn-chico" data-spec="${k}" title="${esc(ESPECIALIZACIONES[k].texto)}">${ESPECIALIZACIONES[k].nombre}</button>`).join("")}</div>
       <p class="fr-sub">${Object.keys(ESPECIALIZACIONES).map(k => `${ESPECIALIZACIONES[k].nombre}: ${ESPECIALIZACIONES[k].texto}`).join(" ")}</p></div>` : "";
@@ -473,6 +475,8 @@
         <li><strong>Parejas e hijos.</strong> Un veterano de 28 años o más, con 10 victorias y 4 años de servicio, puede formar familia. Su pareja puede ser alguien de fuera o un compañero con el que lleve 4 guerras o más. Los hijos crecen en el cuartel y se alistan a los 16 años, con el apellido de la casa. La mitad de las veces siguen el oficio de su padre o su madre.</li>
         <li><strong>Casas y herencias.</strong> Cada apellido es una casa, con su árbol en la pestaña Casas. Una reliquia que pasa de padres a hijos queda anotada como herencia.</li>
         <li><strong>Capitanes y compañías.</strong> Una compañía es su capitán y hasta 4 soldados. Pelean mejor juntos (+1 de defensa cerca de su capitán) y lo pasan mal si lo pierden (−1 de ataque durante 3 turnos).</li>
+        <li><strong>El líder.</strong> Es el mismo de una guerra a otra. Si cae ante una tropa vuelve malherido, con una secuela (tuerto, cojo…). Muere si lo derriba un héroe, el líder enemigo o un némesis, o con tres secuelas. Lo hereda su hijo o su hija; si no, el capitán más curtido.</li>
+        <li><strong>Consejeros.</strong> Un líder retirado, un capitán o un veterano entrena a una compañía. Sus soldados ganan aguante (+2 de vida), filo (+1 de ataque), guardia (+1 de defensa) o marcha (+1 de movimiento), según lo que vivió.</li>
         <li><strong>Manías.</strong> Se le notan según cómo lo uses: si pelea de lejos o cuerpo a cuerpo, el terreno que prefiere, si se salva por poco a menudo, si remata rezagados, si entra el primero en las ciudades...</li>
         <li><strong>Rencores.</strong> El ejército al que más bajas hace un soldado queda entre sus manías («Le tiene ganas a...»). Con muchas bajas al mismo puede ganarse el apodo de Azote de ese ejército.</li>
         <li><strong>Ejércitos que se odian.</strong> Cada ejército odia a otros por su historia (Osses odia a todos los vivos). Si pactas con uno de ellos, algunos de tus soldados se niegan y se vuelven contra todos.</li>
@@ -538,9 +542,13 @@
   /* o: { pon: "quita" | "lleva" (se puede cambiar de sitio al tocarla), ver (abre la ficha), caido, bloq, extra, i, attr } */
   function carta(s, o) {
     o = o || {};
-    const rg = rango(s), claseN = CLASES[s.clase] ? D.tropa(ej.faccion, s.clase).nombre : s.clase;
+    const rg = rango(s), esL = C.esLiderActual(ej, s), conse = C.consejerosDe(ej).find(c => c.id === s.id);
+    const claseN = esL ? FACCIONES[ej.faccion].lider.titulo : CLASES[s.clase] ? D.tropa(ej.faccion, s.clase).nombre : s.clase;
     const herido = C.convaleciente(ej, s);
     const marcas = [];
+    if (esL) marcas.push(["Líder", `Desde el año ${s.mandoDesde || "?"}`]);
+    if (conse) marcas.push(["Consejero", `${ROM[conse.compania]} compañía · ${C.ENSENANZAS[C.ensenanzaDe(ej, s)].nombre} (${C.ENSENANZAS[C.ensenanzaDe(ej, s)].texto})`]);
+    if (s.exLider && !esL) marcas.push(["Fue líder", "Fue líder"]);
     if (s.estado === "nino") marcas.push(`Niño de ${edad(s)}`);
     if (herido) marcas.push("Herido");
     if (s.ascensoPendiente) marcas.push("Ascenso");
@@ -613,7 +621,7 @@
     if (ok === false && !avisoSinGuardar) { avisoSinGuardar = true; aviso("Este navegador no deja guardar la guerra (puede que no le quede espacio). Si cierras la página, perderás lo de este turno.", true); }
   }
   function guardarEnCurso() {
-    if (pvp || !est) return;
+    if (pvp || !est || est.modo === "asalto") return;
     clearTimeout(guardarEstadoTimer);
     if (!ocupadoIA) guardarYa();
     else guardarEstadoTimer = setTimeout(() => { if (est && !ocupadoIA) guardarYa(); }, 400);
@@ -645,8 +653,10 @@
   }
 
   function crearTablero() {
-    if (!window.FracturaTableroPhaser) return null;
-    return window.FracturaTableroPhaser.crear($("frTablero"), { alTocar: tocar, alTocarCiudad: tocarCiudad, alPasar: pasarPor, alSonar: son, alMoverVista: pintarMiniPronto, alCaja: elegirGrupo });
+    // El tablero 3D (js/fractura-tablero3d.js); el 2D de Phaser queda de respaldo (sin WebGL o con ?tablero=2d)
+    const fab = window.FracturaTablero3D && window.FracturaTablero3D.disponible() ? window.FracturaTablero3D : window.FracturaTableroPhaser;
+    if (!fab) return null;
+    return fab.crear($("frTablero"), { alTocar: tocar, alTocarCiudad: tocarCiudad, alPasar: pasarPor, alSonar: son, alMoverVista: pintarMiniPronto, alCaja: elegirGrupo });
   }
 
   function entrarGuerra(nueva) {
@@ -694,6 +704,7 @@
 
   /* --- Barra de arriba: recursos con lo que cambian por turno --- */
   function pintarRecursos() {
+    if (est.modo === "asalto") { pintarBarraAsalto(); return; }
     const H = humano(), jug = est.jugadores[H];
     const ing = FM.ingresoDe(est, H), gasto = FM.mantenimiento(est, H);
     const sinComida = FACCIONES[jug.faccion].mods.sinComida;
@@ -707,7 +718,57 @@
       return `<button type="button" class="fr-rec fr-rec-tropas${n >= L ? " fr-rec-lleno" : ""}" data-rec="tropas" title="Tropas: toca para ver de dónde sale el límite"><span class="fr-ico-tropas">⚔</span><b>${n}/${L}</b><small>tropas</small></button>`;
     })();
   }
+  /* Conquista: la barra de una repetición (paso a paso o turno a turno) */
+  function pintarBarraRepeticion() {
+    let b = $("frRepeticion");
+    if (!b) { b = document.createElement("div"); b.id = "frRepeticion"; b.className = "fr-repeticion"; $("frGuerra").appendChild(b); }
+    const R = cfgGuerraActual.repeticion, total = R.rp.acciones.length;
+    b.innerHTML = `<span>Repetición · ${esc(R.rp.nombre)} · ${R.i} de ${total}</span>
+      <button type="button" class="fr-btn fr-btn-chico" data-rp="paso"${R.i >= total ? " disabled" : ""}>Siguiente</button>
+      <button type="button" class="fr-btn fr-btn-chico" data-rp="turno"${R.i >= total ? " disabled" : ""}>Turno entero</button>
+      <button type="button" class="fr-btn fr-btn-chico" data-rp="salir">Volver</button>`;
+  }
+  function pasoRepeticion() {
+    const R = cfgGuerraActual.repeticion, acc = R.rp.acciones[R.i];
+    if (!acc) return false;
+    R.i++;
+    const antes = tablero ? tablero.instantanea() : null;
+    const r = FM.aplicar(est, acc);
+    if (r.ok && tablero && r.ev && r.ev.length) tablero.reproducir(r.ev, antes);
+    return acc.t !== "terminar";
+  }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-rp]");
+    if (!b || !cfgGuerraActual || !cfgGuerraActual.repeticion) return;
+    if (b.dataset.rp === "salir") { location.href = "conquista.html?p=repeticiones"; return; }
+    if (b.dataset.rp === "paso") pasoRepeticion();
+    else { let n = 0; while (pasoRepeticion() && n++ < 60) { /* hasta terminar el turno */ } }
+    refrescar(); pintarBarraRepeticion();
+    if (est.ganador !== null) terminarGuerraUI();
+  });
+
+  /* Conquista: en un asalto no hay recursos. Arriba va lo del asedio: ronda, refuerzos, catapulta y el estado de la puerta */
+  function pintarBarraAsalto() {
+    const A = est.asalto, H = humano(), ataco = H === A.atacante, ronda = Math.min(est.turno, est.maxTurnos);
+    document.body.classList.add("fr-modo-asalto");
+    const pu = FM.estructuraEn(est, A.puerta.x, A.puerta.y), cerrada = pu || (A.puente && !A.puenteBajado);
+    const btn = (k, ic, txt, sub, listo, titulo) => `<button type="button" class="fr-rec fr-rec-asalto${listo ? " listo" : ""}" data-asalto="${k}" title="${esc(titulo)}"${listo ? "" : " disabled"}><i>${ic}</i><b>${esc(txt)}</b><small>${esc(sub)}</small></button>`;
+    const partes = [`<span class="fr-rec fr-rec-asalto"><i>⌛</i><b>${ronda} / ${est.maxTurnos}</b><small>rondas</small></span>`];
+    if (ataco) {
+      const R = A.refuerzos, quedan = A.reserva.length, listoR = quedan > 0 && est.turno >= R.proximo && soyYo();
+      partes.push(btn("refuerzos", "⚑", quedan ? `Refuerzos (${quedan})` : "Sin refuerzos", quedan ? (est.turno >= R.proximo ? `llegan ${Math.min(R.n, quedan)}` : `ronda ${R.proximo}`) : "", listoR, `Trae hasta ${R.n} soldados de la reserva por la llegada. Cada ${R.cada} rondas.`));
+      if (A.asedio && A.asedio.catapulta) partes.push(btn("catapulta", "☄", "Catapulta", est.turno >= (A.catapultaProxima || 1) ? "lista" : `ronda ${A.catapultaProxima}`, est.turno >= (A.catapultaProxima || 1) && soyYo(), "Una piedra contra la pieza que más estorba. Cada 2 rondas."));
+    }
+    partes.push(`<span class="fr-rec fr-rec-asalto"><i>${cerrada ? "▥" : "▢"}</i><b>${A.puente && !A.puenteBajado ? "Puente subido" : pu ? "Puerta cerrada" : "Puerta abierta"}</b><small>${esc(A.nombre)}</small></span>`);
+    $("frRecursos").innerHTML = partes.join("");
+  }
   $("frRecursos").addEventListener("click", ev => {
+    const ba = ev.target.closest("[data-asalto]");
+    if (ba && est && est.modo === "asalto") {
+      const r = aplicarYo({ t: ba.dataset.asalto });
+      if (!r.ok) { aviso(r.error, true); son("error"); } else { son("magia"); refrescar(); }
+      return;
+    }
     const b = ev.target.closest("[data-rec]");
     if (!b || !est) return;
     const k = b.dataset.rec, H = humano(), des = $("frDesglose");
@@ -776,7 +837,7 @@
     const tregua = FM.enTregua(est) ? `<span class="fr-tregua" title="Durante la tregua no se puede atacar a otros bandos ni entrar en sus ciudades">Tregua · ${est.tregua - est.turno + 1}</span>` : "";
     const hold = est.nucleoHold.map((n, k) => ({ n, k })).filter(o => o.n > 0)[0];
     const nucleo = hold ? `<button type="button" class="fr-nucleo${hold.k !== H && !FM.mismoEquipo(est, hold.k, H) ? " peligro" : ""}" data-ir-nucleo style="--c:${bandos[hold.k].col}" title="${esc(est.jugadores[hold.k].nombre)} lleva ${hold.n} de ${est.hold} turnos sobre el Núcleo del Sueño. Si llega a ${est.hold}, gana. Toca para verlo.">◎ ${esc(FACCIONES[est.jugadores[hold.k].faccion].corto)} ${hold.n}/${est.hold}</button>` : "";
-    $("frTurno").innerHTML = `${tregua}${nucleo}<span class="fr-turno-n" title="Al acabar el último turno gana quien tenga más puntos">Turno <b>${est.turno}</b> / ${est.maxTurnos}</span>`;
+    $("frTurno").innerHTML = `${tregua}${nucleo}<span class="fr-turno-n" title="${est.modo === "asalto" ? "Gana quien acabe su turno en el torreón. Si nadie llega, gana el defensor" : "Al acabar el último turno gana quien tenga más puntos"}">Turno <b>${est.turno}</b> / ${est.maxTurnos}</span>`;
     void H; void activo;
   }
 
@@ -1198,6 +1259,11 @@
   function accionesDeUnidad(u) {
     const H = humano(), jh = est.jugadores[H], fac = FACCIONES[jh.faccion], out = [];
     const ya = u.atacado ? "Ya actuó este turno." : null;
+    if (est.modo === "asalto" && u.dueno === est.asalto.atacante) {
+      const A = est.asalto, cerrada = FM.estructuraEn(est, A.puerta.x, A.puerta.y) || (A.puente && !A.puenteBajado);
+      if (cerrada && cheb(u, A.puerta) <= 1 && (FM.dentroRecinto(est, u) || FM.estructuraEn(est, u.x, u.y)))
+        out.push({ ic: "⇩", nombre: A.puente && !A.puenteBajado ? "Bajar el puente" : "Abrir la puerta", texto: "Abre el paso desde dentro para el resto.", razon: ya, acc: { id: "abrirPuerta" } });
+    }
     const junto = (x, y) => Object.values(est.unidades).filter(w => FM.dist(w, { x, y }) <= 1);
     if (u.clase === "picaro") {
       Object.values(est.ciudades).filter(ci => esRival(ci.dueno) && cheb(ci, u) <= 1).forEach(ci => ci.edificios.filter(e => !(ci.desh[e] >= est.turno)).slice(0, 3).forEach(e =>
@@ -1273,10 +1339,11 @@
       out.push({ ic: "◎", nombre: `Cruzar ${D.nombreEdificio("portal", jh.faccion)}`, texto: "Lleva a esta tropa al instante a otra ciudad tuya con portal. Llega sin movimiento.", coste: co,
         razon: ya || (cas.size ? null : "No hay otra ciudad con portal libre."), casillas: cas, especial: "portal" });
     }
-    if (u.heroe) {
-      const h = HEROES[u.heroe];
+    // Las habilidades del héroe (dos) o la del líder (una por ejército)
+    if (u.heroe || (u.lider && !jh.liderMuerto && FACCIONES[jh.faccion].lider.activa)) {
+      const h = u.heroe ? HEROES[u.heroe] : null;
       const tregua = FM.enTregua(est);
-      [[h.ef.activa, 1, u.cd], [h.ef.activa2, 2, u.cd2]].forEach(([ab, n, cd]) => {
+      (h ? [[h.ef.activa, 1, u.cd], [h.ef.activa2, 2, u.cd2]] : [[FACCIONES[jh.faccion].lider.activa, 1, u.cd || 0]]).forEach(([ab, n, cd]) => {
         if (!ab) return;
         const falta = cd > 50 ? "Solo se puede usar una vez por guerra." : cd > 0 ? `Le faltan ${cd} ${cd === 1 ? "turno" : "turnos"}.` : null;
         // las habilidades de héroe no gastan el ataque: solo las limita su recarga
@@ -1301,11 +1368,19 @@
         else if (ab.id === "engullir") recorre(1, (x, y) => { const w = enemigoVisto(x, y); return !!w && !w.heroe && !w.lider && w.hp * 3 <= FM.ef(est, w).hpMax; });
         else if (ab.id === "salto") recorre(alc, (x, y) => libre(x, y));
         else if (ab.id === "linea") recorre(1, (x, y) => x !== u.x || y !== u.y);
+        // las de los líderes que piden casilla
+        else if (ab.id === "translocar") recorre(alc, (x, y) => { const w = FM.unidadEn(est, x, y); return !!w && w.dueno === H && !FM.esBarco(w) && (w.tam || 1) === 1 && Math.max(Math.abs(w.x - u.x), Math.abs(w.y - u.y)) > 1; });
+        else if (ab.id === "trampa") recorre(alc, (x, y) => libre(x, y) && !FM.casilla(est, x, y).est && !(est.trampas || []).some(t => t.x === x && t.y === y));
+        else if (ab.id === "encargo") recorre(FM.ef(est, u).vision, (x, y) => !!enemigoVisto(x, y));
+        else if (ab.id === "colmena") recorre(60, (x, y) => { const w = FM.unidadEn(est, x, y); return !!w && w.dueno === H && (w.rasgos || []).length > 0; });
+        else if (ab.id === "sobrecarga") recorre(alc, (x, y) => { const w = FM.unidadEn(est, x, y); return !!w && w.dueno === H && (w.clase === "automata" || w.clase === "carro") && !w.efectos.parado; });
+        else if (ab.id === "pila") recorre((ab.radio || 2) + alc, (x, y) => !!enemigoVisto(x, y));
         else pide = false;
         if (!pide) { out.push(Object.assign(base, { razon, acc: { id: "heroe", n } })); return; }
         if (!razon && !cas.size && ab.id === "engullir" && FM.vecinosEnemigos(est, u).some(w => FM.veUnidad(est, H, w) && !w.heroe && !w.lider)) razon = "Los enemigos a su lado aún tienen más de un tercio de su vida.";
-        if (!razon && !cas.size) razon = ab.id === "muro" || ab.id === "salto" ? "No hay sitio." : "No hay a quién a su alcance.";
-        if (!razon && (ab.id === "area" || ab.id === "juicio" || ab.id === "linea") && tregua) razon = "Hay tregua.";
+        if (!razon && !cas.size && ab.id === "colmena") razon = "Ninguna tropa tuya tiene aún un rasgo adaptado.";
+        if (!razon && !cas.size) razon = ab.id === "muro" || ab.id === "salto" || ab.id === "trampa" ? "No hay sitio." : "No hay a quién a su alcance.";
+        if (!razon && (ab.id === "area" || ab.id === "juicio" || ab.id === "linea" || ab.id === "encargo" || ab.id === "pila") && tregua) razon = "Hay tregua.";
         out.push(Object.assign(base, { razon, casillas: cas, acc: { id: "heroe", n } }));
       });
     }
@@ -1493,10 +1568,12 @@
         </div>
       </div>`;
       const ret = c.querySelector("[data-ret]");
-      if (ret && u.s) FR.animar(ret, u.s, { faccion: jug ? jug.faccion : ej.faccion, anio: ej ? ej.anio : 1, herido: u.hp <= e.hpMax * 0.45, w: 84 });
+      if (ret && u.s) FR.animar(ret, u.s, { faccion: jug ? jug.faccion : ej.faccion, anio: ej ? ej.anio : 1, herido: u.hp <= e.hpMax * 0.45, reliquias: est.reliquias, w: 84 });
       else if (ret) {
-        // las criaturas sin bando con retrato propio: el recaudador y las bestias (la criatura errante de siempre sigue igual)
-        const criatura = u.dueno === -1 ? (u.recaudador !== undefined ? "recaudador" : u.bestia && u.bestia !== "errante" ? u.bestia : null) : null;
+        // las criaturas sin bando con retrato propio: el recaudador, las bestias, la criatura errante, el Aparecido y el
+        // Guardián (en partidas guardadas de antes, sin la marca, se reconocen por el nombre)
+        const criatura = u.dueno === -1 ? (u.recaudador !== undefined ? "recaudador" : u.bestia && u.bestia !== "errante" ? u.bestia
+          : u.criatura || (u.guardia ? "guardian" : u.nombre === "Aparecido" ? "aparecido" : (u.bestia === "errante" || u.nombre === "Criatura errante") ? "errante" : null)) : null;
         FR.retrato(ret, { faccion: jug ? jug.faccion : ej.faccion, heroe: u.heroe || null, criatura }, { anim: true, w: 84, herido: u.hp <= e.hpMax * 0.45 });
       }
       pintarFiguras(c);
@@ -2225,6 +2302,23 @@
     if (finHecho) return;
     finHecho = true;
     musicaPartida(false);
+    if (est.modo === "asalto" && cfgGuerraActual && cfgGuerraActual.repeticion) { await dialogo.avisar(est.razon || "Fin de la repetición.", { titulo: "Repetición" }); location.href = "conquista.html?p=repeticiones"; return; }
+    if (est.modo === "asalto" && cfgGuerraActual && cfgGuerraActual.conquista) {
+      // Conquista: el asalto deja sus bajas y su experiencia en el ejército; el lugar lo aplica conquista.html
+      const cq = cfgGuerraActual.conquista, gano = FM.ganoJugador(est, humano());
+      const r = C.cerrarAsalto(ej, est, humano(), "ataque", cq.nombre);
+      await guardar();
+      const rp = { id: `r${Date.now().toString(36)}`, faccion: ej.faccion, lado: "ataque", lugar: cq.lugar, nombre: cq.nombre, gano, fecha: Date.now(), razon: est.razon, cfg: est.asalto.cfg, acciones: est.asalto.acciones };
+      try { localStorage.setItem("conquistaResultado", JSON.stringify({ lugar: cq.lugar, gano, rotas: est.asalto.rotas, muertos: r.muertos.length, heridos: r.heridos.length, repeticion: rp })); } catch (e) { /* sin espacio */ }
+      await dialogo.avisar(`${est.razon || ""} ${r.muertos.length ? `Caen ${r.muertos.length} de los tuyos.` : ""}${r.heridos.length ? ` ${r.heridos.length} vuelven heridos.` : ""}`, { titulo: gano ? "Lugar tomado" : "El asalto fracasa" });
+      location.href = "conquista.html";
+      return;
+    }
+    if (est.modo === "asalto" && cfgGuerraActual && cfgGuerraActual.prueba) {      // asalto de prueba: solo se dice cómo acabó
+      await dialogo.avisar(`${est.razon || ""} ${FM.ganoJugador(est, humano()) ? "Has tomado el lugar." : "El asalto ha fracasado."}`, { titulo: "Asalto de prueba" });
+      irAlCuartel(ej.faccion, "guerra");
+      return;
+    }
     const resumen = C.cerrarGuerra(ej, est, null, humano());
     const narr = CR.narrar(est, ej, resumen, humano());
     const reg = resumen.registro;
@@ -2280,6 +2374,9 @@
   function paseDeLista(resumen) {
     const vistos = new Set(), filas = [];
     const poner = (s, texto) => { if (!s || vistos.has(s.id) || !ej.soldados[s.id]) return; vistos.add(s.id); filas.push({ s, texto }); };
+    if (resumen.liderMuerto) poner(resumen.liderMuerto, resumen.liderMuerto.muerte && resumen.liderMuerto.muerte.natural ? "Muere de viejo" : "Muere");
+    if (resumen.liderHerido) poner(resumen.liderHerido.s, `Malherido. ${resumen.liderHerido.secuela.charAt(0).toUpperCase() + resumen.liderHerido.secuela.slice(1)}`);
+    if (resumen.sucesion) poner(ej.soldados[ej.liderId], "Hereda el mando");
     resumen.ascensos.forEach(a => poner(a.s, `Asciende a ${a.rango}`));
     resumen.muertos.forEach(s => poner(s, "Cae en la Fractura"));
     resumen.heridos.forEach(s => poner(s, "Herido de gravedad"));
@@ -2474,6 +2571,50 @@
     const esperarTablero = () => new Promise(ok => { const t0 = Date.now(); (function mira() { if (window.FracturaTableroPhaser || Date.now() - t0 > 20000) ok(); else setTimeout(mira, 50); })(); });
     await Promise.all([cargarEjercitos(), esperarTablero()]);
     if (mesa) { await abrirMesa(mesa, f); return; }
+    // Conquista: un asalto preparado en conquista.html (va por sessionStorage) o una repetición guardada
+    if (q.get("conquista")) {
+      const n = leerSesion("conquistaAsalto");
+      ej = n && ejercitos[n.faccion];
+      if (!ej) { location.href = "conquista.html"; return; }
+      pvp = null; yoIdx = 0;
+      est = FM.crearAsalto(n.cfg);
+      cfgGuerraActual = { faccion: ej.faccion, conquista: { lugar: n.lugar, nombre: n.cfg.lugar.nombre } };
+      sel = { uid: null, ciudad: null }; modo = null;
+      entrarGuerra(true);
+      return;
+    }
+    if (q.get("repeticion")) {
+      let lista = []; try { lista = JSON.parse(localStorage.getItem("conquistaRepeticiones") || "[]"); } catch (e) { /* nada */ }
+      const rp = lista.find(r => r.id === q.get("repeticion"));
+      ej = rp && ejercitos[rp.faccion];
+      if (!rp || !ej) { location.href = "conquista.html?p=repeticiones"; return; }
+      pvp = null; yoIdx = rp.lado === "defensa" ? 1 : 0;
+      est = FM.crearAsalto(rp.cfg);
+      cfgGuerraActual = { faccion: ej.faccion, repeticion: { rp, i: 0 } };
+      sel = { uid: null, ciudad: null }; modo = null;
+      entrarGuerra(false);
+      ocupadoIA = true;                     // nadie juega: solo se mira
+      document.body.classList.add("fr-modo-repeticion");
+      pintarBarraRepeticion();
+      return;
+    }
+    // Conquista (en pruebas): un asalto de prueba contra la máquina. ?asalto=1&tipo=fortaleza&conducta=muralla. No toca la campaña.
+    if (q.get("asalto") && window.FracturaConquista) {
+      ej = ejercitos[f];
+      if (!ej) { irAlCuartel(f, "guerra"); return; }
+      const tipo = window.FracturaConquista.TIPOS[q.get("tipo")] ? q.get("tipo") : "fortaleza";
+      const ids = C.elegirContingenteAuto(ej).slice(0, 10), mios = ids.map(id => C.clon(ej.soldados[id]));
+      const rival = Object.keys(FACCIONES).filter(x => x !== ej.faccion)[Math.floor(Math.random() * (Object.keys(FACCIONES).length - 1))];
+      const r0 = { s: (Date.now() & 0xffff) + 1 }, defs = [];
+      for (let i = 0; i < window.FracturaConquista.TIPOS[tipo].guarnicion; i++) { const s0 = S.crearSoldado(r0, { clase: ["guerrero", "cazador", "paladin", "picaro"][i % 4], cultura: FACCIONES[rival].cultura, anio: ej.anio }); s0.victorias = 6 + i; defs.push(s0); }
+      pvp = null; yoIdx = 0;
+      est = FM.crearAsalto({ semilla: (Date.now() % 2147483646) + 1, lugar: { id: "prueba", nombre: "Fortín de prueba", tipo, terreno: q.get("terreno") || "llanura", defensas: window.FracturaConquista.defensasIniciales(tipo), conducta: q.get("conducta") || "muralla" },
+        atacante: { nombre: ej.nombre, faccion: ej.faccion, humano: true, soldados: mios }, defensor: { nombre: `Guarnición de ${FACCIONES[rival].corto}`, faccion: rival, soldados: defs } });
+      cfgGuerraActual = { faccion: ej.faccion, prueba: "asalto" };
+      sel = { uid: null, ciudad: null }; modo = null;
+      entrarGuerra(true);
+      return;
+    }
     if (q.get("nueva")) {
       const n = leerSesion("fracturaNueva");
       ej = n && ejercitos[f];

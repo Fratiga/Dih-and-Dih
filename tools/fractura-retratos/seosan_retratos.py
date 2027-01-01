@@ -351,7 +351,7 @@ def kirin():
 TROPAS = [("guerrero", "Discipulo", guerrero), ("cazador", "Arquero", cazador), ("arcanista", "Monje Senkai", arcanista),
           ("paladin", "Guardian", paladin), ("picaro", "Sombra", picaro), ("maestro", "Maestro", maestro), ("monje", "Herbolario", monje),
           ("lider", "Gran Maestro", lider), ("piquero", "Lancero", piquero), ("hostigador", "Yabusame", hostigador), ("kirin", "Kirin", kirin)]
-NO_TOCAR = {"kirin"}   # retocado por el usuario (14-dic-2026): no se regenera
+NO_TOCAR = {"kirin", "guerrero", "cazador", "arcanista", "paladin", "picaro", "maestro", "monje", "lider", "piquero", "hostigador"}   # redibujados por el usuario (24-dic-2026, seosan_recolor.py): no se regeneran
 TONO_TROPA = {"guerrero": "oliva", "cazador": "rosado", "arcanista": "claro", "paladin": "tostado", "picaro": "oliva", "maestro": "claro",
               "monje": "tostado", "lider": "oliva", "piquero": "rosado", "hostigador": "claro", "kirin": "claro"}
 

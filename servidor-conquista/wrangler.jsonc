@@ -1,0 +1,16 @@
+// Servidor de Conquista (La Fractura). Publicar: cd servidor-conquista && npx wrangler deploy
+{
+  "name": "fractura-conquista",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "fractura-conquista", "database_id": "2b46bc72-cc26-4d32-bdc0-ac689983f1e1" }
+  ],
+  // Cada hora se pone la temporada al día (avisos, llegadas, gloria, refuerzos de la máquina)
+  "triggers": { "crons": ["5 * * * *"] },
+  "vars": {
+    "ORIGENES": "https://fratiga.github.io",
+    "SUPABASE_URL": "https://ilicqboqelrjuvtslaxd.supabase.co"
+  }
+}

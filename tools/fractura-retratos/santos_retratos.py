@@ -416,7 +416,8 @@ def eco():
 TROPAS = [("guerrero", "Cruzado", guerrero), ("cazador", "Vigia", cazador), ("arcanista", "Oficiante", arcanista), ("paladin", "Paladin", paladin),
           ("picaro", "Confesor", picaro), ("sanador", "Consagrador", sanador), ("inquisidor", "Inquisidor", inquisidor), ("lider", "Primado", lider),
           ("piquero", "Hno. Pica", piquero), ("catafracto", "Cab. Vigilia", catafracto), ("jinete_alado", "Hipogrifo", jinete_alado), ("eco", "Eco", eco)]
-NO_TOCAR = set()
+# desde el 21-dic-2026 los doce son la hoja retocada por el usuario (santos_desde_hoja.py): ninguno se regenera aquí
+NO_TOCAR = {"guerrero", "cazador", "arcanista", "paladin", "picaro", "sanador", "inquisidor", "lider", "piquero", "catafracto", "jinete_alado", "eco"}
 TONO_TROPA = {"guerrero": "claro", "cazador": "oliva", "arcanista": "rosado", "paladin": "claro", "picaro": "tostado", "sanador": "moreno",
               "inquisidor": "rosado", "lider": "oliva", "piquero": "claro", "catafracto": "rosado", "jinete_alado": "claro", "eco": "rosado"}
 

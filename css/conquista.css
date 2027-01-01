@@ -1,0 +1,79 @@
+/* =============================================================================
+   LA FRACTURA: CONQUISTA (conquista.html). Sobre el tema de La Fractura (fractura.css y fractura-juego.css):
+   superficies planas, filetes finos y el color de la facción con la que juegas.
+============================================================================= */
+.cq-contenido { max-width: 1240px; }
+.cq-portada { text-align: center; margin: 24px 0 18px; }
+.cq-logo { font-size: clamp(2.6rem, 7vw, 4.4rem); }
+.cq-ejercitos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.cq-ejercito { display: flex; gap: 14px; align-items: center; padding: 12px; background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--c); }
+.cq-ejercito h3 { margin: 0 0 4px; font-family: var(--font-heading); }
+.cq-ejercito .fr-ret { width: 110px; }
+
+.cq-hero { min-height: 170px; }
+.cq-pestanas { margin-bottom: 0; }
+.cq-vista { min-height: 420px; }
+
+/* Mapa */
+.cq-mapa-caja { position: relative; min-width: 0; }
+.cq-mapa-scroll { overflow-x: auto; }
+.cq-mapa { display: block; max-width: 100%; cursor: pointer; border: 1px solid var(--border); background: #0c0a14; }
+.cq-leyenda { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; font-size: .78rem; color: var(--muted); }
+.cq-leyenda i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; vertical-align: -2px; border-radius: 50%; border: 2px solid; }
+.cq-l-tuyo { border-color: #f2ead8 !important; }
+.cq-l-ataca { border-color: #e0705f !important; }
+.cq-l-escudo { border-color: #8fe3e6 !important; }
+.cq-l-aviso { border-color: #ff5a3a !important; background: #ff5a3a; }
+.cq-lugar { position: absolute; top: 12px; right: 12px; width: 280px; padding: 14px; background: rgba(12, 10, 18, .94); border: 1px solid var(--border); }
+@media (max-width: 900px) { .cq-lugar { position: static; width: auto; margin-top: 10px; } }
+.cq-lugar .fr-btn { margin-top: 8px; }
+.cq-dueno { display: inline-block; padding: 2px 10px; border-left: 4px solid var(--c); background: var(--panel-2); }
+.cq-alerta { margin: 8px 0; padding: 6px 10px; border-left: 3px solid #e0705f; background: rgba(224, 112, 95, .12); color: #f0c2ba; font-size: .86rem; }
+
+/* Tierras */
+.cq-tierra { margin: 0 0 14px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--border); }
+.cq-tierra.sel { border-color: var(--accent); }
+.cq-tierra header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.cq-tierra header h3 { margin: 0; }
+.cq-fila { margin-top: 10px; }
+.cq-sub { margin: 10px 0 6px; font-family: var(--font-heading); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cq-fila h4 { margin: 0 0 6px; font-family: var(--font-heading); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cq-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.cq-chip { display: inline-flex; flex-direction: column; padding: 4px 10px; font: inherit; font-size: .84rem; color: var(--text); text-align: left; background: var(--panel-2); border: 1px solid var(--border); cursor: pointer; }
+.cq-chip small { color: var(--muted); font-size: .72rem; }
+.cq-chip.sel { border-color: var(--accent); }
+.cq-chip.reserva { border-style: dashed; }
+span.cq-chip { cursor: default; }
+.cq-conductas { display: flex; flex-wrap: wrap; gap: 6px; }
+.cq-cond { padding: 5px 12px; font: inherit; font-size: .84rem; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); cursor: pointer; }
+.cq-cond.sel { border-color: var(--accent); color: var(--accent); }
+.cq-mejoras { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.cq-mejoras-grandes { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-top: 10px; }
+.cq-mejora { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; font: inherit; color: var(--text); text-align: left; background: var(--panel-2); border: 1px solid var(--border); cursor: pointer; }
+.cq-mejora b { font-family: var(--font-heading); font-size: .86rem; }
+.cq-mejora small { color: var(--muted); font-size: .76rem; line-height: 1.3; }
+.cq-mejora em { font-style: normal; color: var(--accent); font-size: .8rem; }
+.cq-mejora:not([disabled]):hover { border-color: var(--accent); }
+.cq-mejora[disabled] { opacity: .5; cursor: default; }
+.cq-mejora.hecha { opacity: .85; border-color: var(--accent-soft); }
+
+/* Avisos, registro y repeticiones */
+.cq-avisos, .cq-registro, .cq-reps { list-style: none; margin: 0 0 16px; padding: 0; }
+.cq-avisos li, .cq-reps li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 6px; background: var(--panel); border: 1px solid var(--border); border-left: 3px solid #e0705f; }
+.cq-avisos li span, .cq-reps li span { color: var(--muted); font-size: .84rem; flex: 1; }
+.cq-reps li.bien { border-left-color: #7fcf8a; }
+.cq-reps li.mal { border-left-color: #e0705f; }
+.cq-registro li { padding: 4px 0 4px 10px; border-left: 2px solid var(--border); margin-bottom: 4px; font-size: .9rem; }
+.cq-registro li.bien { border-left-color: #7fcf8a; }
+.cq-registro li.mal { border-left-color: #e0705f; }
+
+/* Marcador */
+.cq-marcador { list-style: none; margin: 0 0 12px; padding: 0; }
+.cq-marcador li { display: grid; grid-template-columns: 180px 1fr 50px 90px; align-items: center; gap: 10px; padding: 5px 0; }
+.cq-marcador li i { display: block; height: 10px; background: var(--c); }
+.cq-marcador li b { text-align: right; }
+.cq-marcador li small { color: var(--muted); }
+.cq-marcador li.tuya span { color: var(--accent); font-weight: 700; }
+.cq-ayuda ul { padding-left: 18px; }
+.cq-ayuda li { margin-bottom: 8px; line-height: 1.5; }
+.cq-dialogo { width: min(760px, 96vw); }

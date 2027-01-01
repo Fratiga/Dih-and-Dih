@@ -32,7 +32,10 @@
   function montar(clave, hasta, que) {
     const r = azar(semillaDe(`fractura:${clave}`));
     const de = lista => lista[Math.floor(r() * lista.length)];
-    const tipos = Object.keys(D.TIPOS_FRACTURA), formas = Object.keys(D.FORMAS_MAPA);
+    // Las formas nuevas (sierras, cráter, valles, penínsulas y marismas) entran en los frentes del 26-dic-2026 en adelante:
+    // los abiertos antes siguen saliendo igual
+    const ANTIGUAS = ["continente", "lagos", "rios", "continentes", "archipielago", "mar_interior"];
+    const tipos = Object.keys(D.TIPOS_FRACTURA), formas = +clave.slice(1, 9) >= 20261226 ? Object.keys(D.FORMAS_MAPA) : ANTIGUAS;
     const tierra = formas.filter(f => !D.FORMAS_MAPA[f].maritimo), mar = formas.filter(f => D.FORMAS_MAPA[f].maritimo);
     let tipo = de(tipos), forma, bandos, dificultad, equipos = false, titulo;
     if (que === "escaramuza") { bandos = 2; dificultad = "normal"; forma = de(tierra); titulo = "Escaramuza"; }

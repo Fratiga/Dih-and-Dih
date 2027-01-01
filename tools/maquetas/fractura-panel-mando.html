@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Maqueta: panel de mando de La Fractura</title>
+<style>
+  :root { --fondo: #1a1622; --panel: #221d2b; --linea: #4a4058; --marfil: #e9dfc6; --tenue: #a99f8c; --oro: #d8b45a; --cian: #7fd3d6; --rojo: #d0574a; --verde: #6fae5a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000 url(fondo-mapa.png) no-repeat; font-family: Georgia, "Times New Roman", serif; color: var(--marfil); }
+  /* --- la vista previa en el mapa al pasar por "Conquistar" --- */
+  .previa { position: absolute; inset: 0; pointer-events: none; }
+  .etiqueta-mapa { position: absolute; left: 1080px; top: 470px; background: var(--panel); border: 1px solid var(--oro); padding: 5px 10px; font-size: 15px; white-space: nowrap; }
+  .etiqueta-mapa b { color: var(--oro); font-weight: normal; }
+  .etiqueta-mapa small { display: block; color: var(--tenue); font-size: 13px; }
+  /* --- el panel lateral --- */
+  .panel { position: absolute; right: 12px; top: 72px; width: 372px; background: var(--panel); border: 1px solid var(--linea); }
+  .cab { display: grid; grid-template-columns: 76px 1fr auto; gap: 12px; padding: 12px; border-bottom: 1px solid var(--linea); }
+  .retrato { width: 76px; height: 96px; image-rendering: pixelated; background: #2e2838 url(retrato-berserker.png) center / 76px 96px no-repeat; border: 1px solid var(--linea); }
+  .nombre { font-size: 19px; letter-spacing: .04em; color: var(--oro); line-height: 1.2; }
+  .tipo { font-size: 13px; color: var(--tenue); text-transform: uppercase; letter-spacing: .08em; margin-top: 4px; }
+  .tipo i { font-style: normal; color: #e0873f; }
+  .victorias { font-size: 13px; color: var(--tenue); margin-top: 6px; }
+  .ventana { display: flex; flex-direction: column; gap: 4px; }
+  .ventana span { width: 24px; height: 22px; border: 1px solid var(--linea); text-align: center; font-size: 15px; line-height: 20px; color: var(--tenue); }
+  .vida { padding: 10px 12px 4px; }
+  .vida-barra { height: 14px; border: 1px solid var(--linea); background: #15121b; position: relative; }
+  .vida-barra b { position: absolute; inset: 0; background: var(--verde); }
+  .vida-barra em { position: absolute; inset: 0; text-align: center; font-style: normal; font-size: 12px; line-height: 13px; color: #10130d; font-weight: bold; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 12px 10px; }
+  .stat { border: 1px solid var(--linea); padding: 5px 0 4px; text-align: center; }
+  .stat b { display: block; font-size: 21px; font-weight: normal; }
+  .stat small { font-size: 11px; color: var(--tenue); text-transform: uppercase; letter-spacing: .06em; }
+  .stat .mas { color: var(--verde); font-size: 13px; }
+  .estados { display: flex; gap: 6px; padding: 0 12px 12px; flex-wrap: wrap; }
+  .estado { font-size: 12px; padding: 3px 8px; border: 1px solid var(--linea); color: var(--tenue); }
+  .estado.si { color: var(--cian); border-color: #4c8f92; }
+  .estado.sed { color: #f0a090; border-color: #8a3c34; }
+  .seccion { border-top: 1px solid var(--linea); padding: 10px 12px 12px; }
+  .seccion h3 { margin: 0 0 8px; font-size: 12px; font-weight: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); display: flex; justify-content: space-between; }
+  .seccion h3 em { font-style: normal; letter-spacing: 0; text-transform: none; }
+  .ahora p { margin: 0; font-size: 15px; line-height: 1.4; }
+  .ahora p + p { margin-top: 6px; }
+  .ahora .marca { color: var(--rojo); }
+  .ahora .marca2 { color: var(--cian); }
+  .ordenes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .orden { border: 1px solid var(--linea); padding: 7px 9px; font-size: 15px; display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 6px; background: #1d1925; }
+  .orden kbd { font-family: inherit; font-size: 11px; color: var(--tenue); border: 1px solid var(--linea); padding: 0 5px; }
+  .orden .ic { color: var(--tenue); text-align: center; }
+  .orden.sugerida { border-color: var(--oro); background: #2a2330; }
+  .orden.sugerida .ic { color: var(--oro); }
+  .orden.sobre { outline: 1px solid var(--oro); outline-offset: 2px; }
+  .orden.no { color: #6d6578; }
+  .orden.ancha { grid-column: span 2; }
+  .motivo { grid-column: 1 / -1; font-size: 12px; color: var(--tenue); margin-top: 2px; }
+  .orden.sugerida .motivo { color: #d9c690; }
+  .pasiva summary { list-style: none; cursor: pointer; font-size: 15px; display: flex; justify-content: space-between; }
+  .pasiva summary small { color: var(--tenue); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+  .pasiva p { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: #d6ccb4; }
+  .pie { border-top: 1px solid var(--linea); display: grid; grid-template-columns: 1fr 1fr; }
+  .pie span { padding: 9px 12px; font-size: 14px; color: var(--tenue); }
+  .pie span + span { border-left: 1px solid var(--linea); text-align: right; }
+  .pie kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--linea); padding: 0 5px; margin-left: 4px; }
+  /* --- números de la explicación (solo en la maqueta) --- */
+  .n { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #e9dfc6; color: #1a1622; font: bold 14px/24px Georgia, serif; text-align: center; }
+</style>
+</head>
+<body>
+  <!-- La vista previa en el mapa: al pasar por Conquistar se ve el camino y la ciudad objetivo, sin ejecutar nada -->
+  <svg class="previa" width="1920" height="1080">
+    <path d="M1222 700 C 1200 640, 1120 600, 1062 530" fill="none" stroke="#d8b45a" stroke-width="3" stroke-dasharray="9 7"/>
+    <circle cx="1222" cy="704" r="26" fill="none" stroke="#7fd3d6" stroke-width="2"/>
+    <circle cx="1056" cy="510" r="34" fill="none" stroke="#d8b45a" stroke-width="3"/>
+    <circle cx="1146" cy="604" r="5" fill="#d8b45a"/>
+  </svg>
+  <div class="etiqueta-mapa"><b>Conquistar Campo Largo</b><small>2 turnos · sin defensores a la vista</small></div>
+
+  <div class="panel">
+    <div class="cab">
+      <div class="retrato"></div>
+      <div>
+        <div class="nombre">Jorund Lomoerrante</div>
+        <div class="tipo">Berserker · Recluta · <i>Okran</i></div>
+        <div class="victorias">0 victorias</div>
+      </div>
+      <div class="ventana"><span title="Minimizar">–</span><span title="Cerrar">×</span></div>
+    </div>
+    <div class="vida"><div class="vida-barra"><b></b><em>14 / 14</em></div></div>
+    <div class="stats">
+      <div class="stat"><b>7</b><small>Ataque</small></div>
+      <div class="stat"><b>0 <span class="mas">+0</span></b><small>Defensa</small></div>
+      <div class="stat"><b>3/3</b><small>Movim.</small></div>
+      <div class="stat"><b>1</b><small>Alcance</small></div>
+    </div>
+    <div class="estados"><span class="estado si">Puede atacar</span><span class="estado">Puede moverse</span><span class="estado sed">Sed de sangre: si mata, sigue</span></div>
+
+    <div class="seccion ahora">
+      <h3>Ahora <em>en el mapa</em></h3>
+      <p><span class="marca">●</span> 1 enemigo a su alcance: tócalo para atacar.</p>
+      <p><span class="marca2">●</span> Clic derecho sobre una tropa tuya a su alcance para golpearla (pide confirmación).</p>
+    </div>
+
+    <div class="seccion">
+      <h3>Órdenes <em>se cumplen solas al terminar el turno</em></h3>
+      <div class="ordenes">
+        <div class="orden sugerida sobre"><span class="ic">⚑</span>Conquistar<kbd>C</kbd><span class="motivo">Campo Largo está a 4 casillas y sin defensores a la vista</span></div>
+        <div class="orden"><span class="ic">✕</span>Matanza<kbd>M</kbd></div>
+        <div class="orden"><span class="ic">◉</span>Explorar<kbd>E</kbd></div>
+        <div class="orden"><span class="ic">■</span>Defender<kbd>D</kbd></div>
+        <div class="orden no ancha"><span class="ic">✚</span>Curarse<kbd>H</kbd><span class="motivo">Está a plena vida</span></div>
+      </div>
+    </div>
+
+    <details class="seccion pasiva">
+      <summary>▸ En minoría <small>Pasiva · Okran</small></summary>
+      <p>+1 de ataque y +1 de defensa por cada enemigo a su lado de más que aliados a su lado, hasta +3. También al defenderse.</p>
+    </details>
+
+    <div class="pie"><span>Siguiente tropa<kbd>Tab</kbd></span><span>Esperar<kbd>Z</kbd></span></div>
+  </div>
+
+  <div style="position:absolute;left:640px;top:880px;width:640px;text-align:center;font-size:20px;color:#f4ecd8;text-shadow:0 1px 3px #000">Aquí estaba el panel: ahora el mapa queda libre</div>
+  <!-- números para la explicación -->
+  <span class="n" style="left:1500px;top:96px">1</span>
+  <span class="n" style="left:1500px;top:300px">2</span>
+  <span class="n" style="left:1500px;top:448px">3</span>
+  <span class="n" style="left:1004px;top:440px">4</span>
+</body>
+</html>

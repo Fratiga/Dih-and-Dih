@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import {
   hash, lienzo, colorNum, estiloMar, hornearSuelo, pintarMar, pintarArbol, pintarPico, pintarRoca, pintarCalavera, pintarCristal, pintarJuncos,
-  pintarCiudad, ESTILO_CIUDAD, pintarFortaleza, pintarRuinas, pintarNucleo, pintarCostura, pintarMuro, pintarCampamento, pintarTrampa, pintarTunel, pintarGlifo, pintarBandera, pintarGema,
+  pintarCiudad, ESTILO_CIUDAD, pintarFortaleza, pintarRuinas, pintarNucleo, pintarCostura, pintarMuro, pintarPiedra, pintarCampamento, pintarTrampa, pintarTunel, pintarGlifo, pintarBandera, pintarGema,
   pintarNiebla, pintarTerritorios, pintarBrillo, pintarAnillo, pintarAroSel, pintarTajo, pintarEspadas, pintarHumo, pintarFicha, pintarChispa, pintarGota, iconoDe, type Ctx
 } from "./pinturas";
 
@@ -421,7 +421,7 @@ export class EscenaGuerra extends Phaser.Scene {
       const cpE = (est.campamentos || []).find((q: any) => q.x === x && q.y === y);
       const trE = (est.trampas || []).find((q: any) => q.x === x && q.y === y && W.FracturaMotor.mismoEquipo(est, q.dueno, this.humano()));
       const tuE = (est.tuneles || []).find((q: any) => (q.a.x === x && q.a.y === y) || (q.b.x === x && q.b.y === y));
-      const muro = (trE ? "T" : "") + (tuE ? `U${tuE.dueno}` : "") + (cpE ? `C${cpE.dueno}` : "") + (est.muros && est.muros.some((m: any) => m.x === x && m.y === y) ? "M" : "") + (est.fuego && est.fuego.some((f: any) => f.x === x && f.y === y && f.hasta >= est.turno) ? "F" : "") + (ci && ci.sello >= est.turno ? "S" : "");
+      const muro = (trE ? "T" : "") + (tuE ? `U${tuE.dueno}` : "") + (cpE ? `C${cpE.dueno}` : "") + ((): string => { const mE = est.muros && est.muros.find((m: any) => m.x === x && m.y === y); return !mE ? "" : mE.est ? `${mE.est[0]}${Math.ceil((mE.hp / mE.hpMax) * 3)}d${mE.dueno}` : "M"; })() + (est.fuego && est.fuego.some((f: any) => f.x === x && f.y === y && f.hasta >= est.turno) ? "F" : "") + (ci && ci.sello >= est.turno ? "S" : "");
       const fe = v === 0 ? "" : [c.est || "", ci ? `${ci.dueno}:${ci.nivel}:${ci.capital ? 1 : 0}:${ci.nombre}:${ci.asedio ? 1 : 0}` : "", fi >= 0 ? `f${fort}` : "", c.saqueada ? "s" : "", c.objetos && c.objetos.length ? "o" : "", hold, cons, muro, v].join("|");
       if (this.firmaEstr[i] !== fe || forzar) { this.firmaEstr[i] = fe; this.rehacerEstructura(i, x, y, c, v, ci, fort); }
     }
@@ -519,7 +519,12 @@ export class EscenaGuerra extends Phaser.Scene {
     if (trD) { const im = this.add.image(X + T / 2, Y + T / 2, this.tex("trampa", 96, 96, g => pintarTrampa(g, 96))).setDisplaySize(T * 0.62, T * 0.62).setDepth(2.4).setAlpha(0.85); lista.push(im); }
     const cpD = (est.campamentos || []).find((q: any) => q.x === x && q.y === y);
     if (cpD && this.bandos[cpD.dueno]) { const col = this.bandos[cpD.dueno].col; pon(this.tex(`campamento:${col}`, 128, 128, g => pintarCampamento(g, 128, col)), T * 1.0); }
-    if (est.muros && est.muros.some((m: any) => m.x === x && m.y === y)) { const mu = pon(this.tex("muro", 128, 128, g => pintarMuro(g, 128)), T * 1.05); if (!REDUCIDO) this.tweens.add({ targets: mu, alpha: 0.7, duration: 700, yoyo: true, repeat: -1 }); }
+    const muD = est.muros && est.muros.find((m: any) => m.x === x && m.y === y);
+    if (muD && muD.est) {
+      // Conquista: muralla, puerta o torre de piedra, con grietas según la vida que le queda
+      const dano = muD.hp >= muD.hpMax * 0.67 ? 0 : muD.hp >= muD.hpMax * 0.34 ? 1 : 2, col = this.bandos[muD.dueno] ? this.bandos[muD.dueno].col : "#8a8a8a";
+      pon(this.tex(`piedra:${muD.est}:${dano}:${col}`, 128, 128, g => pintarPiedra(g, 128, muD.est, dano, col)), T * (muD.est === "torre" ? 1.25 : 1.05));
+    } else if (muD) { const mu = pon(this.tex("muro", 128, 128, g => pintarMuro(g, 128)), T * 1.05); if (!REDUCIDO) this.tweens.add({ targets: mu, alpha: 0.7, duration: 700, yoyo: true, repeat: -1 }); }
     if (c.est === "ciudad" && ci) {
       const neutral = ci.dueno === null, col = neutral ? "#8a8a8a" : this.bandos[ci.dueno].col;
       const nivel = Math.min(4, ci.nivel);
@@ -603,7 +608,8 @@ export class EscenaGuerra extends Phaser.Scene {
   /* R: resolución de la textura. Los gigantes se dibujan al doble para que no se pixelen al verse grandes */
   private texFigura(d: any, pose: string, barca?: string, R = 1): string {
     const bando = d.dueno >= 0 ? this.bandos[d.dueno] : { col: "#8c8c8c", ban: "#3a3a3a" };
-    const clave = `u:${d.faccion}:${d.clase}:${d.heroe || ""}:${bando.col}:${pose}:${d.cap ? 1 : 0}:${barca || ""}:${R}`;
+    // la versión de FracturaFiguras sube cuando llega una tira de píxeles: así la textura se rehace con la figura nueva
+    const clave = `u:${d.faccion}:${d.clase}:${d.heroe || ""}:${bando.col}:${pose}:${d.cap ? 1 : 0}:${barca || ""}:${R}:${W.FracturaFiguras.version || 0}`;
     const w = Math.round(FIG * 2.3 * R), h = Math.round(FIG * 2.1 * R), p = POSES[pose];
     this.tex(clave, w, h, g => {
       W.FracturaFiguras.figura(g, { faccion: d.faccion, clase: d.clase, heroe: d.heroe }, bando, { x: w / 2, y: h * 0.86, s: FIG * 0.95 * R, dir: 1, mov: p.mov, fase: p.fase, sw: p.sw, t: 1.3, cap: d.cap, rango: d.rango, barca });
@@ -856,13 +862,15 @@ export class EscenaGuerra extends Phaser.Scene {
     evs.forEach(e => {
       if (e.k === "mov") { const pasos = Math.max(1, (e.ruta || [e.de, e.a]).length - 1); add("mov", Math.min(900, 150 * pasos + 120), { uid: e.uid, ruta: e.ruta && e.ruta.length > 1 ? e.ruta : [e.de, e.a] }); }
       else if (e.k === "golpe") {
-        if (e.arma === "salpica") add("golpe", 260, { de: e.de, a: e.a, x: e.x, y: e.y, dmg: e.dmg, arma: e.arma, lejos: false, quieto: true }, true);
+        // salpica (fuego, área) y sacudida (la onda de un salto o del alba): sin proyectil ni embestida, todos a la vez
+        if (e.arma === "salpica" || e.arma === "sacudida") add("golpe", 260, { de: e.de, a: e.a, x: e.x, y: e.y, dmg: e.dmg, arma: e.arma, lejos: false, quieto: true }, true);
         else { ultimoGolpe = cursor; const lejos = e.dist > 1.5 || e.arma === "polvora" || e.arma === "magia"; add("golpe", lejos ? 520 : 440, { de: e.de, a: e.a, x: e.x, y: e.y, dmg: e.dmg, arma: e.arma || (lejos ? "flecha" : "filo"), lejos }); }
       } else if (e.k === "muerte" || e.k === "deserta") add("muerte", 480, { uid: e.uid, x: e.x, y: e.y, deserta: e.k === "deserta" });
       else if (e.k === "nuevo") add("nuevo", 300, { uid: e.uid, x: e.x, y: e.y });
       else if (e.k === "heroe") add("heroe", 900, { uid: e.uid, x: e.x, y: e.y, dueno: e.dueno });
       else if (e.k === "captura" || e.k === "asedio") add("captura", 420, { x: e.x, y: e.y, dueno: e.dueno });
       else if (e.k === "explosion") { ultimoGolpe = cursor; add("explosion", 360, { x: e.x, y: e.y }); }
+      else if (e.k === "sacudida") { ultimoGolpe = cursor; add("sacudida", 420, { x: e.x, y: e.y, tam: e.tam || 1, radio: e.radio || 1, color: e.color, de: e.de }); }
       else if (e.k === "cura") add("cura", 300, { uid: e.uid, x: e.x, y: e.y, n: e.n }, true);
       else if (e.k === "consagra" || e.k === "aura" || e.k === "muro") add("onda", 380, { x: e.x, y: e.y, que: e.k, dueno: e.dueno });
       else if (e.k === "mejora") add("texto", 500, { x: e.x, y: e.y, texto: e.texto });
@@ -990,6 +998,10 @@ export class EscenaGuerra extends Phaser.Scene {
         if (!it.hecho) { it.hecho = true; if (!saltando && this.visibleEn(it.x, it.y)) { this.columna(it.x, it.y, this.bandos[it.dueno] ? this.bandos[it.dueno].col : "#fff0b0"); this.sonar("heroe"); this.cameras.main.shake(260, 0.004); } }
       } else if (it.tipo === "captura") {
         if (!it.hecho && p > 0.2) { it.hecho = true; if (!saltando && this.visibleEn(it.x, it.y)) { this.onda(it.x, it.y, this.bandos[it.dueno] ? this.bandos[it.dueno].col : "#ffffff"); this.sonar("captura"); } }
+      } else if (it.tipo === "sacudida") {
+        const v = A.vis.get(it.de);
+        if (v && p < 0.5) v.dy = 0.08 * Math.sin((p / 0.5) * 3.14);              // el héroe se hunde con el golpe contra el suelo
+        if (!it.hecho) { it.hecho = true; if (!saltando && this.visibleEn(it.x, it.y)) { this.sacudida(it.x, it.y, it.tam, it.radio, it.color); this.sonar(it.color === "alba" ? "consagra" : "explosion"); this.cameras.main.shake(260, it.color === "alba" ? 0.003 : 0.008); } }
       } else if (it.tipo === "explosion") {
         if (!it.hecho) { it.hecho = true; if (!saltando && this.visibleEn(it.x, it.y)) { this.explosion(it.x, it.y); this.sonar("explosion"); this.cameras.main.shake(220, 0.007); } }
       } else if (it.tipo === "cura") {
@@ -1090,6 +1102,37 @@ export class EscenaGuerra extends Phaser.Scene {
     for (let i = 0; i < 12; i++) {
       const p = this.add.rectangle(c.x + (hash(i, 1, 9) - 0.5) * T * 0.8, c.y + T * 0.3, 4, 4, 0xfff0b0).setDepth(31).setBlendMode(Phaser.BlendModes.ADD);
       this.tweens.add({ targets: p, y: c.y - T * (1 + hash(i, 2, 9) * 1.6), alpha: 0, duration: 700 + hash(i, 3, 9) * 500, onComplete: () => p.destroy() });
+    }
+  }
+  /* La sacudida: un salto que cae (trueno) o la luz del alba. Un anillo que sale del héroe y llega a todas las casillas
+     de alrededor a la vez, con polvo (o luz) que se abre por el suelo: se entiende que golpea en área, no a uno por uno */
+  private sacudida(x: number, y: number, tam: number, radio: number, color: string): void {
+    this.actividad = performance.now();
+    const c0 = this.centro(x, y), off = ((tam || 1) - 1) * T / 2, c = { x: c0.x + off, y: c0.y + off };
+    const alba = color === "alba", tinte = alba ? 0xfff0b0 : 0xffe08a, tinte2 = alba ? 0xffffff : 0xbfe6ff;
+    const lleno = T * ((tam || 1) + 2 * (radio || 1)) * 1.08;
+    [[tinte, 0, 1], [tinte2, 110, 0.75]].forEach(([col, retraso, k]) => {
+      const an = this.add.image(c.x, c.y, "anillo").setTint(col as number).setDisplaySize(T * (tam || 1) * 0.7, T * (tam || 1) * 0.7).setDepth(30).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: an, displayWidth: lleno * (k as number), displayHeight: lleno * (k as number), alpha: 0, delay: retraso as number, duration: 620, ease: "Quad.easeOut", onComplete: () => an.destroy() });
+    });
+    const fl = this.add.image(c.x, c.y, "brillo").setDisplaySize(T * (tam || 1), T * (tam || 1)).setTint(tinte).setBlendMode(Phaser.BlendModes.ADD).setDepth(30.5).setAlpha(0.8);
+    this.tweens.add({ targets: fl, displayWidth: T * (tam || 1) * 1.8, displayHeight: T * (tam || 1) * 1.8, alpha: 0, duration: 360, ease: "Quad.easeOut", onComplete: () => fl.destroy() });
+    const n = 16, r0 = T * (tam || 1) * 0.45, r1 = lleno * 0.5;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + hash(i, 4, 9) * 0.3;
+      const ox = Math.cos(a), oy = Math.sin(a) * 0.8;
+      if (alba) {
+        const m = this.add.rectangle(c.x + ox * r0, c.y + oy * r0, 3, 3, 0xfff6c8).setDepth(31).setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({ targets: m, x: c.x + ox * r1, y: c.y + oy * r1 - T * 0.2, alpha: 0, duration: 640 + hash(i, 5, 9) * 200, ease: "Quad.easeOut", onComplete: () => m.destroy() });
+      } else {
+        // el polvo se abre por el suelo hasta el borde de la onda, y saltan chispas del trueno
+        const h = this.add.image(c.x + ox * r0, c.y + oy * r0 + T * 0.2, "humo").setDisplaySize(T * 0.3, T * 0.3).setTint(i % 2 ? 0xb8a890 : 0x8a7c68).setAlpha(0.8).setDepth(29.5);
+        this.tweens.add({ targets: h, x: c.x + ox * r1, y: c.y + oy * r1 + T * 0.2, scale: h.scale * 2.2, alpha: 0, duration: 700, ease: "Quad.easeOut", onComplete: () => h.destroy() });
+        if (i % 2 === 0) {
+          const ch = this.add.rectangle(c.x + ox * r0, c.y + oy * r0, 4, 2, 0xdff4ff).setRotation(a).setDepth(31).setBlendMode(Phaser.BlendModes.ADD);
+          this.tweens.add({ targets: ch, x: c.x + ox * r1 * 0.9, y: c.y + oy * r1 * 0.9 - T * 0.15, alpha: 0, duration: 420, ease: "Cubic.easeOut", onComplete: () => ch.destroy() });
+        }
+      }
     }
   }
   private explosion(x: number, y: number): void {

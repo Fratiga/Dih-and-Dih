@@ -1,0 +1,502 @@
+{
+ "okran/arcanista": [
+  [
+   25.5,
+   25
+  ],
+  [
+   34,
+   25
+  ]
+ ],
+ "okran/berserker": [
+  [
+   25.5,
+   28.5
+  ],
+  [
+   33.5,
+   28.5
+  ]
+ ],
+ "okran/berserker_f": [
+  [
+   26,
+   28.5
+  ],
+  [
+   33.5,
+   28.5
+  ]
+ ],
+ "okran/chaman": [
+  [
+   25.5,
+   29.5
+  ],
+  [
+   31.5,
+   29.5
+  ]
+ ],
+ "okran/chaman_f": [
+  [
+   23,
+   30.5
+  ],
+  [
+   30,
+   30
+  ]
+ ],
+ "academia-arcana-de-dolbred/alquimista": [
+  [
+   27.5,
+   29.5
+  ],
+  [
+   35,
+   29.5
+  ]
+ ],
+ "academia-arcana-de-dolbred/cazador": [
+  [
+   29.5,
+   32.5
+  ],
+  [
+   32.5,
+   32.5
+  ]
+ ],
+ "academia-arcana-de-dolbred/guerrero": [
+  [
+   28,
+   31.5
+  ]
+ ],
+ "academia-arcana-de-dolbred/lider": [
+  [
+   28,
+   31.5
+  ],
+  [
+   34,
+   31.5
+  ]
+ ],
+ "academia-arcana-de-dolbred/picaro": [
+  [
+   25,
+   30
+  ],
+  [
+   32,
+   30
+  ]
+ ],
+ "balutia/catafracto": [],
+ "balutia/paladin": [
+  [
+   25.7,
+   33.7
+  ],
+  [
+   33.2,
+   33.7
+  ]
+ ],
+ "balutia/piquero": [
+  [
+   25,
+   42.5
+  ],
+  [
+   33.5,
+   42.5
+  ]
+ ],
+ "nernib/paladin": [
+  [
+   30,
+   28.7
+  ]
+ ],
+ "nernib/picaro": [
+  [
+   29.5,
+   37.5
+  ]
+ ],
+ "nernib/lider": [
+  [
+   34,
+   35.3
+  ]
+ ],
+ "nernib/guerrero": [
+  [
+   33,
+   30.5
+  ]
+ ],
+ "nikaalia/piquero": [
+  [
+   24.5,
+   24.5
+  ],
+  [
+   32,
+   24.5
+  ]
+ ],
+ "nikaalia/volador": [
+  [
+   21.25,
+   33.25
+  ],
+  [
+   37.5,
+   33.25
+  ]
+ ],
+ "seosan/cazador": [
+  [
+   33.2,
+   32
+  ],
+  [
+   37.5,
+   32
+  ]
+ ],
+ "seosan/guerrero": [
+  [
+   31.25,
+   24.25
+  ],
+  [
+   35.5,
+   24.25
+  ]
+ ],
+ "seosan/hostigador": [
+  [
+   17.5,
+   33.75
+  ],
+  [
+   23.25,
+   33.75
+  ]
+ ],
+ "seosan/kirin": [
+  [
+   25.75,
+   28.75
+  ]
+ ],
+ "seosan/picaro": [
+  [
+   30.5,
+   30
+  ],
+  [
+   37.5,
+   30
+  ]
+ ],
+ "seosan/piquero": [
+  [
+   24.25,
+   32
+  ],
+  [
+   31.25,
+   32
+  ]
+ ],
+ "caballeros-del-reino/cazador": [
+  [
+   27,
+   25
+  ],
+  [
+   33.5,
+   25
+  ]
+ ],
+ "caballeros-del-reino/eco": [
+  [
+   26.25,
+   30
+  ],
+  [
+   33,
+   30
+  ]
+ ],
+ "caballeros-del-reino/lider": [
+  [
+   25,
+   27.5
+  ],
+  [
+   35,
+   27.5
+  ]
+ ],
+ "caballeros-del-reino/paladin": [],
+ "compania-dorada/barbero": [
+  [
+   25.5,
+   29.5
+  ],
+  [
+   32.5,
+   29.5
+  ]
+ ],
+ "compania-dorada/guerrero": [
+  [
+   26.25,
+   28.25
+  ],
+  [
+   34.5,
+   28.25
+  ]
+ ],
+ "compania-dorada/hostigador": [
+  [
+   22,
+   23.25
+  ],
+  [
+   29.5,
+   23.25
+  ]
+ ],
+ "compania-dorada/lider": [
+  [
+   26.25,
+   27.5
+  ],
+  [
+   36.25,
+   27.5
+  ]
+ ],
+ "compania-dorada/mercenario": [
+  [
+   37,
+   28.25
+  ]
+ ],
+ "santos-de-asmodeo/cazador": [
+  [
+   33,
+   32
+  ],
+  [
+   38.75,
+   32
+  ]
+ ],
+ "santos-de-asmodeo/inquisidor": [
+  [
+   27,
+   31.5
+  ],
+  [
+   34.5,
+   31.5
+  ]
+ ],
+ "trono-de-ceniza/arcanista": [
+  [
+   26.25,
+   28
+  ],
+  [
+   32.75,
+   28
+  ]
+ ],
+ "trono-de-ceniza/paladin": [
+  [
+   23,
+   28.25
+  ],
+  [
+   36.25,
+   26.75
+  ]
+ ],
+ "trono-de-ceniza/volador": [
+  [
+   17,
+   27
+  ],
+  [
+   43.75,
+   27.5
+  ]
+ ],
+ "mravec/arcanista": [
+  [
+   17,
+   18
+  ],
+  [
+   43.75,
+   18
+  ]
+ ],
+ "mravec/nodriza": [],
+ "mravec/volador": [],
+ "santos-de-asmodeo/guerrero": [
+  [
+   30,
+   26.5
+  ],
+  [
+   38.5,
+   26.5
+  ]
+ ],
+ "santos-de-asmodeo/lider": [],
+ "criaturas/caragor": [
+  [
+   23,
+   27
+  ],
+  [
+   37.5,
+   27
+  ]
+ ],
+ "criaturas/lobo": [
+  [
+   24.25,
+   30.75
+  ],
+  [
+   38.75,
+   30.75
+  ]
+ ],
+ "criaturas/sierpe": [
+  [
+   20,
+   30.5
+  ],
+  [
+   38.75,
+   30.5
+  ]
+ ],
+ "heroes/adam": [],
+ "heroes/brasa": [
+  [
+   31.2,
+   30.5
+  ],
+  [
+   40.5,
+   30
+  ]
+ ],
+ "heroes/ceniciento": [],
+ "heroes/dientesal": [
+  [
+   33.6,
+   20
+  ]
+ ],
+ "heroes/ebonrabia": [
+  [
+   25,
+   27.3
+  ],
+  [
+   35,
+   27.3
+  ]
+ ],
+ "heroes/engranaje": [
+  [
+   26,
+   23
+  ],
+  [
+   35,
+   23
+  ]
+ ],
+ "heroes/genichiro": [
+  [
+   25.8,
+   35.3
+  ]
+ ],
+ "heroes/humores": [
+  [
+   16,
+   16.7
+  ],
+  [
+   33.4,
+   15.8
+  ]
+ ],
+ "heroes/mano_de_oro": [
+  [
+   24,
+   24.5
+  ],
+  [
+   33,
+   24.5
+  ]
+ ],
+ "heroes/ottavio": [
+  [
+   33,
+   28.4
+  ]
+ ],
+ "heroes/reinhardt": [
+  [
+   30.7,
+   29.6
+  ]
+ ],
+ "heroes/umbral": [
+  [
+   32.2,
+   29.6
+  ],
+  [
+   38.3,
+   30
+  ]
+ ],
+ "heroes/vigilante": [],
+ "heroes/zaphar": [
+  [
+   22.3,
+   29.4
+  ],
+  [
+   36.8,
+   29.4
+  ]
+ ],
+ "heroes/rykerd": [
+  [
+   84,
+   65
+  ]
+ ]
+}

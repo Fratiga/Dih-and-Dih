@@ -442,7 +442,8 @@ TROPAS = [("guerrero", "Alanceador", guerrero), ("cazador", "Batidor", cazador),
           ("paladin", "Escudero", paladin), ("picaro", "Rastreador", picaro), ("ballestero", "Ballestero", ballestero),
           ("halconero", "Halconero", halconero), ("curandero", "Curandero", curandero), ("lider", "Maestro", lider),
           ("piquero", "Lancero", piquero), ("jinete", "Montero", jinete), ("hostigador", "Ball. montado", hostigador)]
-NO_TOCAR = {"hostigador"}   # retocado por el usuario (15-dic-2026; el original en retoques-de-una-vez/hijos-del-acero/): no se regenera
+# desde el 21-dic-2026 los doce son la hoja retocada por el usuario (hijos_desde_hoja.py): ninguno se regenera aquí
+NO_TOCAR = {"guerrero", "cazador", "arcanista", "paladin", "picaro", "ballestero", "halconero", "curandero", "lider", "piquero", "jinete", "hostigador"}
 # origen internacional: tonos variados, la mayoría claros y medios
 TONO_TROPA = {"guerrero": "tostado", "cazador": "rosado", "arcanista": "oliva", "paladin": "claro", "picaro": "oliva", "ballestero": "rosado",
               "halconero": "moreno", "curandero": "claro", "lider": "tostado", "piquero": "oliva", "jinete": "claro", "hostigador": "rosado"}

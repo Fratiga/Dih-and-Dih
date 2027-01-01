@@ -7,7 +7,7 @@
    no hay simetría exacta: cada bando recibe la misma zona de salida y los mismos sitios a distancias
    parecidas.
    La forma (opciones.forma) decide cómo se reparten la tierra y el agua: continente, lagos, ríos,
-   continentes, archipiélago o mar interior. El agua ("agua") se navega; el vacío de fuera, no.
+   continentes, archipiélago, mar interior, sierras, cráter, valles, penínsulas o marismas. El agua ("agua") se navega; el vacío de fuera, no.
 ============================================================================= */
 (function (raiz) {
   const D = raiz.FRACTURA_DATOS || (typeof require !== "undefined" ? require("./fractura-datos.js") : null);
@@ -132,6 +132,14 @@
     }
     const centro = { x: Math.round(cx), y: Math.round(cy) };
 
+    // --- Rayos del mapa: del centro hacia cada capital y hacia el medio entre dos capitales vecinas. Las formas con relieve
+    //     (sierras, cráter, valles, penínsulas) se trazan sobre ellos. Todo sale de las capitales, así que respeta la simetría.
+    const capV = capitales.map(p => ({ x: p.x - cx, y: p.y - cy }));
+    const angN = v => Math.atan2(v.y / (h / 2), v.x / (w / 2));
+    const ordenCap = capV.map(v => angN(v)).sort((p, q) => p - q);
+    const medV = ordenCap.map((a1, i) => { let a2 = ordenCap[(i + 1) % ordenCap.length]; if (a2 <= a1) a2 += 2 * Math.PI; const b = (a1 + a2) / 2; return { x: Math.cos(b) * w / 2, y: Math.sin(b) * h / 2 }; });
+    /* t: lo que avanza la casilla a lo largo del rayo, p: lo que se aparta de él (en casillas), L: lo que mide el rayo */
+    const rayo = (c, v) => { const L = Math.hypot(v.x, v.y) || 1, ux = v.x / L, uy = v.y / L, px = c.x - cx, py = c.y - cy; return { t: px * ux + py * uy, p: py * ux - px * uy, L }; };
     // --- Silueta: qué es tierra, qué es agua navegable y qué queda fuera ---
     const rForma = hacerRuido(ent(r, 1e6)), rHueco = hacerRuido(ent(r, 1e6)), rIsla = hacerRuido(ent(r, 1e6));
     const casillas = [];
@@ -170,6 +178,24 @@
         if (rr < 0.4 + (rHueco(c.x * 0.4, c.y * 0.4) - 0.5) * 0.16 || dc <= 3) return "agua";
         return "tierra";
       }
+      if (forma === "peninsulas") {
+        // Un centro de tierra y un brazo hacia cada capital, que se ensancha al llegar; entre los brazos, agua
+        if (rr >= lim + 0.05) return "vacio";
+        const Rh = Math.max(2.6, Math.min(w, h) * 0.17);
+        if (Math.hypot(c.x - cx, c.y - cy) < Rh + (rHueco(c.x * 0.5, c.y * 0.5) - 0.5) * 1.6 || dcap <= 2) return "tierra";
+        for (const v of capV) {
+          const q = rayo(c, v);
+          if (q.t > 0 && q.t < q.L + 2.5 && Math.abs(q.p) < 1.5 + Math.min(1, q.t / q.L) * 1.6 + (rHueco(c.x * 0.6 + 4, c.y * 0.6) - 0.5) * 1.3) return "tierra";
+        }
+        return "agua";
+      }
+      if (forma === "marismas") {
+        // Charcas y canales por todas partes: se rodean o se cruzan por los vados
+        if (rr >= lim + 0.05) return "vacio";
+        if (dc <= 2 || dcap <= 2) return "tierra";
+        const v = rIsla(c.x * 0.75 + 3.3, c.y * 0.75) * 0.62 + rHueco(c.x * 1.5, c.y * 1.5) * 0.38;
+        return v > 0.565 ? "agua" : "tierra";
+      }
       if (tipo.vacio && rr > 0.2 && rHueco(c.x * 0.45 + 9, c.y * 0.45) < tipo.vacio / 100 * 0.9) return "vacio";
       if (forma === "lagos") {
         if (rr >= lim + 0.05) return "vacio";
@@ -200,6 +226,50 @@
       tipos.forEach(t => { sesgo[t] += (tipo.terrenos[t] / totalPeso - (cuenta[t] || 0) / Math.max(1, tierra.length)) * 0.55; });
     }
     tierra.forEach(p => poner(p.x, p.y, { t: elegirTerreno(p) }));
+
+    // --- Relieve: las formas que imponen montañas o quitan las que no pegan ---
+    const especial = tipo.terrenos.huesos > tipo.terrenos.magica ? "huesos" : "magica";
+    const rRel = hacerRuido(ent(r, 1e6)), rRel2 = hacerRuido(ent(r, 1e6));
+    let cresta = false;
+    const relieve = c => {
+      const t0 = casillas[c.y][c.x].t, d = Math.hypot(c.x - cx, c.y - cy), dcap = capitales.reduce((m, p) => Math.min(m, dist(p, c)), 99);
+      if (forma === "sierras") {
+        // Una cordillera en el medio de cada dos bandos vecinos, de dos casillas de ancho, con dos puertos para cruzarla
+        for (const v of medV) {
+          const q = rayo(c, v);
+          if (q.t < 2.6 || q.t > q.L + 1.5) continue;
+          if (Math.abs(q.p) < 1.45 + rRel(c.x * 0.5, c.y * 0.5) * 0.6) { if ([0.42, 0.8].some(f => Math.abs(q.t - f * q.L) < 0.62)) return "llanura"; cresta = true; return "montana"; }
+        }
+        // Fuera de las sierras quedan pocas montañas sueltas: así las cordilleras se leen
+        return t0 === "montana" && rRel2(c.x * 0.7, c.y * 0.7) < 0.65 ? "bosque" : t0;
+      }
+      if (forma === "crater") {
+        // Un anillo de montañas alrededor del Núcleo, con una puerta hacia cada capital; dentro, la hondonada rica
+        const Rc = Math.max(4, Math.min(w, h) * 0.22);
+        if (Math.abs(d - Rc) < 1) { if (capV.some(v => { const q = rayo(c, v); return q.t > 0 && Math.abs(q.p) < 1.05; })) return "llanura"; cresta = true; return "montana"; }
+        if (d < Rc - 1) return rRel(c.x * 0.6, c.y * 0.6) > 0.5 ? especial : "llanura";
+        // la falda de fuera, sin montañas sueltas ni lagos que tapen el anillo
+        if (d < Rc + 2.4 && (t0 === "montana" || t0 === "agua")) return "llanura";
+        return t0;
+      }
+      if (forma === "valles") {
+        // Tierras altas de montaña y bosque de ladera; los valles bajan de cada capital al centro y un camino los rodea
+        let valle = d < 2.1 || dcap <= 2;
+        capV.forEach((v, k) => {
+          if (valle) return;
+          const q = rayo(c, v);
+          if (q.t < -1 || q.t > q.L + 2) return;
+          const ondea = (rRel2(q.t * 0.32 + k * 13.7, 3.3 + k) - 0.5) * 3.2 * Math.min(1, Math.max(0, q.t) / 4) * Math.min(1, Math.max(0, q.L - q.t) / 3);
+          if (Math.abs(q.p - ondea) < 0.8) valle = true;
+        });
+        if (!valle) { const rrr = Math.hypot((c.x - cx) / (w / 2), (c.y - cy) / (h / 2)); if (Math.abs(rrr - 0.5) * Math.min(w, h) / 2 < 0.65 + rRel(c.x * 0.4, c.y * 0.4) * 0.3) valle = true; }
+        if (valle) return t0 === "montana" ? "llanura" : t0;
+        return rRel(c.x * 0.55, c.y * 0.55) > 0.42 ? "montana" : "bosque";
+      }
+      if (forma === "marismas") return t0 === "montana" ? "bosque" : t0 === "desierto" ? "llanura" : t0;
+      return t0;
+    };
+    if (["sierras", "crater", "valles", "marismas"].includes(forma)) tierra.forEach(p => { cresta = false; const t = relieve(p); poner(p.x, p.y, cresta ? { t, cresta: true } : { t }); });
 
     // --- Ríos: nacen cerca del centro y bajan hasta el mar serpenteando. Cada pocos pasos dejan un vado. ---
     if (forma === "rios") {
@@ -245,7 +315,7 @@
     capitales.forEach(c => { casillas[c.y][c.x].est = "ciudad"; });
     const sitios = [], fortalezas = [], ruinas = [];
     const propio = (p, k) => capitales.every((c, i) => i === k || dist(c, p) >= dist(capitales[k], p));
-    const valido = (p, sepCap, sepEntre) => dentro(p.x, p.y) && pasable(casillas[p.y][p.x]) && !casillas[p.y][p.x].est && p.x > 0 && p.y > 0 && p.x < w - 1 && p.y < h - 1 &&
+    const valido = (p, sepCap, sepEntre) => dentro(p.x, p.y) && pasable(casillas[p.y][p.x]) && !casillas[p.y][p.x].est && !casillas[p.y][p.x].cresta && p.x > 0 && p.y > 0 && p.x < w - 1 && p.y < h - 1 &&
       capitales.every(c => dist(c, p) >= sepCap) && ocupadas.every(o => dist(o, p) >= sepEntre);
     const escala = Math.max(1, Math.min(w, h) / 13);
     function buscar(k, objetivo, sepCap, sepEntre, haciaCentro) {
@@ -377,6 +447,7 @@
       ocupadas.push(a, b);
     });
 
+    casillas.forEach(fila => fila.forEach(c => { delete c.cresta; }));
     return { ancho: w, alto: h, casillas, regiones, costuras, capitales, nucleo: centro, sitios, fortalezas, ruinas, rng: r.s, sim, bandos: N, forma, maritimo, tamano: tam };
   }
 

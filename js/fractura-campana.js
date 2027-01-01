@@ -50,6 +50,7 @@
       ej.soldados[s.id] = s;
     });
     ej.rs = r.s;
+    liderDe(ej);
     return ej;
   }
 
@@ -95,6 +96,240 @@
     return reliquiasDe(ej).filter(r => r.estado !== "perdida" && !llevadas.has(r.id));
   }
 
+
+  /* =============================================================================
+     EL LÍDER Y LOS CONSEJEROS (28-dic-2026). El líder es una persona del ejército, como los soldados: envejece, tiene
+     hijos, sale herido de las guerras y, en casos contados, muere. Entonces lo hereda su hijo o su hija, o si no el
+     capitán más curtido. Los líderes retirados y los capitanes veteranos pueden aconsejar a una compañía: entre guerras
+     la entrenan y le enseñan algo según lo que vivieron.
+  ============================================================================= */
+  const MAX_CONSEJEROS = 3;
+  const ROMANO = ["", "I", "II", "III"];
+  const SECUELAS = ["tuerto", "cojo", "manco", "ronco", "tísico"];
+  const secuela = (s, k) => (s && s.sexo === "f" && /o$/.test(k) ? k.slice(0, -1) + "a" : k);   // tuerta, coja...
+  const ENSENANZAS = {
+    hp: { nombre: "Aguante", texto: "+2 de vida" }, atq: { nombre: "Filo", texto: "+1 de ataque" },
+    def: { nombre: "Guardia", texto: "+1 de defensa" }, mov: { nombre: "Marcha", texto: "+1 de movimiento" }
+  };
+  const esLiderActual = (ej, s) => !!s && s.id === ej.liderId && s.estado === "lider";
+
+  /* El líder de este ejército; los ejércitos de antes no tenían, y se les nombra uno al abrirlos */
+  function liderDe(ej) {
+    const L = ej.liderId && ej.soldados[ej.liderId];
+    if (L && L.estado === "lider") return L;
+    if (L && L.estado !== "lider") return pasarMando(ej, "vacante", null);
+    const fac = FACCIONES[ej.faccion], r = { s: ej.rs };
+    const n = S.crearSoldado(r, { clase: "lider", cultura: fac.cultura, origen: "habitante", anio: ej.anio, edad: 36 + S.ent(r, 12) });
+    ej.rs = r.s;
+    n.estado = "lider"; n.esLider = true; n.mandoDesde = ej.anio; n.secuelas = [];
+    hito(n, ej.anio, `Toma el mando de ${ej.nombre}.`);
+    ej.soldados[n.id] = n; ej.liderId = n.id;
+    ej.lideres = ej.lideres || [];
+    ej.lideres.push({ id: n.id, nombre: S.nombreCompleto(n), desde: ej.anio, motivo: "fundacion" });
+    return n;
+  }
+  /* Lo que la guerra necesita saber del líder */
+  const liderParaGuerra = ej => { const L = liderDe(ej); return { id: L.id, nombre: S.nombreCompleto(L) }; };
+
+  /* Quién puede heredar el mando: primero sus hijos en filas, después los capitanes, después el resto por victorias */
+  function candidatosSucesion(ej) {
+    const L = ej.soldados[ej.liderId];
+    const orden = a => a.slice().sort((x, y) => y.victorias - x.victorias || x.nacimiento - y.nacimiento);
+    const hijos = L ? enFila(ej).filter(s => s.padre === L.id || s.madre === L.id) : [];
+    const caps = capitanes(ej).filter(s => !hijos.includes(s));
+    const resto = enFila(ej).filter(s => !hijos.includes(s) && !caps.includes(s));   // los más curtidos primero; un recluta, solo si no hay nadie más
+    return orden(hijos).concat(orden(caps), orden(resto));
+  }
+  const parentescoConLider = (ej, s) => { const L = ej.soldados[ej.liderId]; return L && (s.padre === L.id || s.madre === L.id) ? (s.sexo === "f" ? "hija" : "hijo") : null; };
+
+  /* El mando pasa a otro. motivo: "muerte", "vejez", "retiro" o "vacante". Devuelve el nuevo líder */
+  function pasarMando(ej, motivo, resumen, elegidoId) {
+    const antes = ej.liderId && ej.soldados[ej.liderId] && ej.soldados[ej.liderId].id !== elegidoId ? ej.soldados[ej.liderId] : null;
+    const cand = candidatosSucesion(ej);
+    const nuevo = (elegidoId && cand.find(s => s.id === elegidoId)) || cand[0];
+    ej.lideres = ej.lideres || [];
+    const fin = ej.lideres.find(x => antes && x.id === antes.id && !x.hasta);
+    if (fin) { fin.hasta = ej.anio; fin.motivoFin = motivo; }
+    let L;
+    if (!nuevo) {
+      ej.liderId = null;
+      L = liderDe(ej);                                  // nadie en filas puede: llega alguien de fuera
+      ej.lideres[ej.lideres.length - 1].motivo = "de fuera";
+    } else {
+      const par = parentescoConLider(ej, nuevo), eraCapitan = nuevo.capitan;
+      if (nuevo.capitan) quitarCapitan(ej, nuevo.id);
+      nuevo.compania = null; nuevo.equipo = {};
+      nuevo.estado = "lider"; nuevo.esLider = true; nuevo.mandoDesde = ej.anio; nuevo.secuelas = nuevo.secuelas || [];
+      ej.liderId = nuevo.id;
+      hito(nuevo, ej.anio, antes ? `Recibe el mando de ${ej.nombre}${par ? `, que era de su ${antes.sexo === "f" ? "madre" : "padre"}` : ` tras ${S.nombreCompleto(antes)}`}.` : `Toma el mando de ${ej.nombre}.`);
+      ej.lideres.push({ id: nuevo.id, nombre: S.nombreCompleto(nuevo), desde: ej.anio, motivo: par || (eraCapitan ? "capitan" : "veterano") });
+      L = nuevo;
+    }
+    const reg = { antes: antes ? S.nombreCompleto(antes) : null, nuevo: S.nombreCompleto(L), motivo, anio: ej.anio, parentesco: nuevo ? parentescoConLider(ej, L) : null };
+    ej.sucesiones = ej.sucesiones || []; ej.sucesiones.push(reg);
+    if (resumen) resumen.sucesion = reg;
+    return L;
+  }
+
+  /* El jugador retira a su líder y elige quién lo sucede (o el primero de la lista). El retirado pasa a consejero si hay sitio */
+  function retirarLider(ej, sucesorId) {
+    const L = liderDe(ej);
+    if (sucesorId && !candidatosSucesion(ej).some(s => s.id === sucesorId)) return "Ese soldado no puede heredar el mando.";
+    L.estado = "retirado"; L.exLider = true;
+    hito(L, ej.anio, `Deja el mando de ${ej.nombre} a los ${S.edadDe(L, ej.anio)} años.`);
+    pasarMando(ej, "retiro", null, sucesorId);
+    const libre = [1, 2, 3].find(c => !consejerosDe(ej).some(x => x.compania === c));
+    if (libre && consejerosDe(ej).length < MAX_CONSEJEROS) nombrarConsejero(ej, L.id, libre);
+    return null;
+  }
+
+  /* --- Consejeros --- */
+  const consejerosDe = ej => (ej.consejeros || []).filter(c => ej.soldados[c.id] && ej.soldados[c.id].estado === "retirado");
+  const fueCapitan = s => !!s.fueCapitan || s.capitan || (s.hitos || []).some(h => /capitán de la/.test(h.texto));
+  const puedeAconsejar = (ej, s) => !!s && s.estado === "retirado" && (s.exLider || fueCapitan(s) || S.rangoIndice(s.victorias) >= 2);
+  const candidatosConsejero = ej => todos(ej).filter(s => puedeAconsejar(ej, s) && !consejerosDe(ej).some(c => c.id === s.id)).sort((a, b) => (b.exLider ? 1 : 0) - (a.exLider ? 1 : 0) || b.victorias - a.victorias);
+  function nombrarConsejero(ej, id, compania) {
+    const s = ej.soldados[id];
+    if (!puedeAconsejar(ej, s)) return "Solo aconsejan los retirados que fueron líder, capitán o veteranos.";
+    if (![1, 2, 3].includes(compania)) return "Elige una compañía.";
+    const otros = consejerosDe(ej).filter(c => c.id !== id);
+    if (otros.some(c => c.compania === compania)) return "Esa compañía ya tiene consejero.";
+    ej.consejeros = otros.concat([{ id, compania, desde: ej.anio }]);
+    hito(s, ej.anio, `Pasa a aconsejar a la ${ROMANO[compania]} compañía.`);
+    return null;
+  }
+  function quitarConsejero(ej, id) {
+    const c = consejerosDe(ej).find(x => x.id === id);
+    if (!c) return;
+    ej.consejeros = consejerosDe(ej).filter(x => x.id !== id);
+    hito(ej.soldados[id], ej.anio, "Deja de aconsejar a su compañía.");
+  }
+  /* Un capitán o un veterano en filas se retira para aconsejar */
+  function retirarParaAconsejar(ej, id, compania) {
+    const s = ej.soldados[id];
+    if (!s || !enFila(ej).includes(s)) return "Ese soldado no está en filas.";
+    if (!fueCapitan(s) && S.rangoIndice(s.victorias) < 2) return "Hace falta haber sido capitán o ser veterano.";
+    if (consejerosDe(ej).some(c => c.compania === compania)) return "Esa compañía ya tiene consejero.";
+    if (s.capitan) { s.fueCapitan = true; quitarCapitan(ej, id); }
+    s.estado = "retirado";
+    hito(s, ej.anio, `Se retira para aconsejar a los ${S.edadDe(s, ej.anio)} años.`);
+    return nombrarConsejero(ej, id, compania);
+  }
+  /* Qué enseña un consejero, según lo que vivió */
+  function ensenanzaDe(ej, s) {
+    const g = Math.max(1, s.guerras || 0), uso = s.uso || {};
+    if ((s.cicatrices || 0) >= 3 || (uso.borde || 0) >= 4 || (s.secuelas || []).length >= 2) return "hp";
+    if ((s.bajas || 0) / g >= 2) return "atq";
+    if ((uso.pasos || 0) / g >= 25) return "mov";
+    return "def";
+  }
+  /* A cada soldado de una compañía con consejero se le apunta lo que aprendió (solo en la copia que va a la guerra) */
+  function aplicarEnsenanzas(ej, soldados) {
+    const ens = {};
+    consejerosDe(ej).forEach(c => { ens[c.compania] = ensenanzaDe(ej, ej.soldados[c.id]); });
+    soldados.forEach(c => { if (c.compania && ens[c.compania]) c.ensenanza = ens[c.compania]; });
+  }
+
+  /* Al cerrar la guerra: qué fue del líder */
+  function cerrarLider(ej, est, jIdx, resumen, anioGuerra, gano, rivalFaccion) {
+    const L = ej.soldados[ej.liderId];
+    if (!L || L.estado !== "lider") return;
+    const uL = Object.values(est.unidades).find(u => u.dueno === jIdx && u.lider);
+    const caida = est.liderCaido && est.liderCaido[jIdx];
+    L.guerras += 1; if (gano) L.ganadas += 1;
+    L.victorias += uL ? (uL.vicG || 0) : caida ? caida.vicG || 0 : 0;
+    L.bajas += uL ? (uL.bajasG || 0) : 0;
+    L.secuelas = L.secuelas || [];
+    if (!caida) return;
+    const deVerdad = caida.heroe || caida.lider || caida.nemesis || L.secuelas.length >= 3;
+    if (deVerdad) {
+      L.estado = "caido";
+      L.muerte = { anio: anioGuerra, guerra: ej.guerras, causa: caida.por || "la Fractura", lugar: caida.region, rivalFaccion };
+      hito(L, anioGuerra, `Muere en ${caida.region}${caida.por ? ` a manos de ${caida.por}` : ""}.`);
+      resumen.liderMuerto = L;
+      // sus hijos lo lloran
+      L.hijos.map(h => ej.soldados[h]).filter(h => h && enFila(ej).includes(h)).forEach(h => {
+        h.luto = { por: L.id, nombre: S.nombreCompleto(L), restantes: 3 };
+        hito(h, anioGuerra, `Llora a su ${L.sexo === "f" ? "madre" : "padre"}, ${S.nombreCompleto(L)}.`);
+        resumen.luto.push({ quien: h, por: L });
+      });
+      pasarMando(ej, "muerte", resumen);
+      return;
+    }
+    const libres = SECUELAS.filter(x => !L.secuelas.includes(x));
+    const sec = libres[ri(ej, libres.length)] || SECUELAS[0];
+    L.secuelas.push(sec); L.cicatrices = (L.cicatrices || 0) + 1;
+    hito(L, anioGuerra, `Cae malherido en ${caida.region}${caida.por ? ` ante ${caida.por}` : ""}. Queda ${secuela(L, sec)}.`);
+    resumen.liderHerido = { s: L, secuela: secuela(L, sec) };
+  }
+  /* Entre guerras: el líder envejece, tiene hijos, se retira o muere; los consejeros también envejecen */
+  function familiaDelLider(ej, rr, resumen) {
+    const L = ej.soldados[ej.liderId];
+    if (L && L.estado === "lider") {
+      const edad = S.edadDe(L, ej.anio);
+      if (L.hijos.length < 3 && edad >= 28 && edad <= 56 && L.guerras >= 3 && (!L.ultimoHijo || ej.anio - L.ultimoHijo >= 5) && ninos(ej).length < 6 && rn(ej) < 0.3) tenerHijo(ej, rr, L, resumen);
+      if (edad >= 70 && rn(ej) < 0.4) {
+        L.estado = "caido"; L.muerte = { anio: ej.anio, guerra: ej.guerras, lugar: "su casa", causa: "la vejez", natural: true };
+        hito(L, ej.anio, `Muere de viejo a los ${edad} años.`);
+        resumen.vejez.push(L); resumen.liderMuerto = L;
+        pasarMando(ej, "vejez", resumen);
+      } else if (edad >= 60 && rn(ej) < 0.2) {
+        L.estado = "retirado"; L.exLider = true;
+        hito(L, ej.anio, `Deja el mando de ${ej.nombre} a los ${edad} años.`);
+        resumen.retirados.push(L);
+        pasarMando(ej, "retiro", resumen);
+        const libre = [1, 2, 3].find(c => !consejerosDe(ej).some(x => x.compania === c));
+        if (libre) nombrarConsejero(ej, L.id, libre);
+      }
+    }
+    consejerosDe(ej).forEach(c => {
+      const s = ej.soldados[c.id], edad = S.edadDe(s, ej.anio);
+      if (edad >= 72 && rn(ej) < 0.35) {
+        s.estado = "caido"; s.muerte = { anio: ej.anio, guerra: ej.guerras, lugar: "su casa", causa: "la vejez", natural: true };
+        hito(s, ej.anio, `Muere de viejo a los ${edad} años.`);
+        resumen.vejez.push(s);
+      }
+    });
+    ej.consejeros = consejerosDe(ej);
+  }
+
+
+  /* --- Conquista: cerrar un asalto (docs/fractura-conquista.md). Más corto que una guerra: experiencia, manías, heridas y
+     muertes de los soldados de este ejército que estuvieron en el asalto. lado: "ataque" o "defensa". --- */
+  function cerrarAsalto(ej, est, jIdx, lado, lugarNombre) {
+    const resumen = { gano: FM.ganoJugador(est, jIdx), muertos: [], heridos: [], ascensos: [] };
+    const anio = ej.anio;
+    const vivas = Object.values(est.unidades).filter(u => u.dueno === jIdx && u.s && ej.soldados[u.s.id]);
+    const caidas = (est.caidos || []).filter(c => c.dueno === jIdx && c.s && ej.soldados[c.s.id]);
+    const sumar = (sN, vicG, bajasG) => {
+      const s = ej.soldados[sN.id];
+      if (sN.usoG) { s.uso = s.uso || {}; Object.keys(sN.usoG).forEach(k => { s.uso[k] = (s.uso[k] || 0) + sN.usoG[k]; }); }
+      s.uso = s.uso || {};
+      s.uso[lado === "ataque" ? "asaltos" : "defensas"] = (s.uso[lado === "ataque" ? "asaltos" : "defensas"] || 0) + 1;
+      if (resumen.gano) s.uso[lado === "ataque" ? "asaltosGanados" : "defensasGanadas"] = (s.uso[lado === "ataque" ? "asaltosGanados" : "defensasGanadas"] || 0) + 1;
+      const antes = S.rangoIndice(s.victorias);
+      s.victorias += vicG; s.bajas += bajasG; s.cicatrices = sN.cicatrices || s.cicatrices;
+      if (S.rangoIndice(s.victorias) > antes) { resumen.ascensos.push(s); if (S.rangoIndice(s.victorias) >= 2 && !s.spec) s.ascensoPendiente = true; }
+      return s;
+    };
+    vivas.forEach(u => sumar(u.s, u.vicG || 0, u.bajasG || 0));
+    caidas.forEach(c => {
+      const s = sumar(c.s, c.vicG || 0, 0);
+      const pHerida = Math.min(0.7, 0.33 + 0.03 * s.stats.VOL + 0.02 * s.stats.CON);
+      if (rn(ej) < pHerida) {
+        s.herida = { hasta: ej.guerras + 1 }; s.cicatrices = (s.cicatrices || 0) + 1;
+        hito(s, anio, `Cae malherido en el asalto a ${lugarNombre}.`);
+        resumen.heridos.push(s);
+      } else {
+        s.estado = "caido"; if (s.capitan) { s.capitan = false; s.compania = null; }
+        s.muerte = { anio, guerra: ej.guerras, lugar: lugarNombre, causa: c.por ? c.por.nombre : "el asalto" };
+        hito(s, anio, `Muere en el asalto a ${lugarNombre}${c.por ? ` a manos de ${c.por.nombre}` : ""}.`);
+        resumen.muertos.push(s);
+      }
+    });
+    return resumen;
+  }
+
   /* --- Gestión: capitanes, compañías y reliquias (lo que hace el jugador entre guerras) --- */
   function nombrarCapitan(ej, id, compania) {
     const s = ej.soldados[id];
@@ -102,7 +337,7 @@
     if (S.rangoIndice(s.victorias) < 1) return "Hay que ser al menos soldado para mandar una compañía.";
     if (capitanes(ej).filter(c => c.id !== id).some(c => c.compania === compania)) return "Esa compañía ya tiene capitán.";
     if (!s.capitan && capitanes(ej).length >= MAX_CAPITANES) return `Solo puedes nombrar ${MAX_CAPITANES} capitanes.`;
-    s.capitan = true; s.compania = compania;
+    s.capitan = true; s.compania = compania; s.fueCapitan = true;
     if (!s.apodo) s.apodo = null;
     hito(s, ej.anio, `Nombrado capitán de la ${["", "I", "II", "III"][compania]} compañía.`);
     return null;
@@ -189,7 +424,8 @@
     const reliquias = [];
     const vistas = new Set();
     soldados.forEach(s => Object.values(s.equipo || {}).forEach(id => { if (ej.reliquias[id] && !vistas.has(id)) { vistas.add(id); reliquias.push(clon(ej.reliquias[id])); } }));
-    return { nombre: ej.nombre, faccion: ej.faccion, humano: true, soldados, reliquias, ejercito: true };
+    aplicarEnsenanzas(ej, soldados);
+    return { nombre: ej.nombre, faccion: ej.faccion, humano: true, soldados, reliquias, ejercito: true, lider: liderParaGuerra(ej) };
   }
 
   function prepararGuerra(ej, ids, opciones) {
@@ -239,7 +475,8 @@
       jugRival.soldados = [s];
       jugRival.nemesis = n.id;
     }
-    const jugadores = [{ nombre: ej.nombre, faccion: ej.faccion, humano: true, soldados, reliquias, ejercito: true }, jugRival];
+    aplicarEnsenanzas(ej, soldados);
+    const jugadores = [{ nombre: ej.nombre, faccion: ej.faccion, humano: true, soldados, reliquias, ejercito: true, lider: liderParaGuerra(ej) }, jugRival];
     // Con más de dos bandos, los demás se sacan al azar sin repetir ejército
     const usadas = new Set([ej.faccion, rival]);
     for (let i = 2; i < bandos; i++) {
@@ -262,6 +499,7 @@
   /* --- Cerrar una guerra --- */
   const NOMBRE_RANGO = i => RANGOS[i].nombre;
 
+  const APODOS_TERRENO = ["bosque", "montana", "desierto", "huesos", "magica", "vacio"];
   function apodoSiProcede(ej, s, r, ctx) {
     if (s.apodo) return;
     // Nadie del ejército (vivo o muerto) repite el apodo de otro
@@ -269,9 +507,19 @@
     const ap = tipo => S.apodoPara(r, s, tipo, usados);
     const u = s.uso || {}, g = u.golpes || 0;
     const odio = Object.keys(u).filter(k => k.startsWith("f:")).sort((a, b) => u[b] - u[a])[0];
+    // el terreno donde más ha peleado, si es más de la mitad de las veces (y tiene títulos propios)
+    const ters = Object.keys(u).filter(k => k.startsWith("t:")), totT = ters.reduce((a, k) => a + u[k], 0);
+    const topT = ters.sort((a, b) => u[b] - u[a])[0];
+    const terreno = topT && totT >= 8 && u[topT] >= totT * 0.55 && APODOS_TERRENO.includes(topT.slice(2)) ? topT.slice(2) : null;
     // Primero lo que más se recuerda: matar jefes y no morir
     if ((u.jefes || 0) >= 1 && rn(ej) < 0.8) s.apodo = ap("jefes");
     else if ((u.borde || 0) >= 3) s.apodo = ap("inmortal");
+    else if ((s.renacido || 0) >= 1 && rn(ej) < 0.7) s.apodo = ap("renacido");
+    else if ((s.secuelas || []).length && rn(ej) < 0.6) s.apodo = ap("secuela");
+    else if ((s.oficiales || 0) >= 3 && rn(ej) < 0.7) s.apodo = ap("oficiales");
+    else if (((u.asaltos || 0) >= 10 || (u.muros || 0) >= 20) && rn(ej) < 0.7) s.apodo = ap("asedio");
+    else if ((u.defensas || 0) >= 5 && (u.desdeMuro || 0) >= 3 && rn(ej) < 0.7) s.apodo = ap("muralla");
+    else if (s.luto && rn(ej) < 0.4) s.apodo = ap("luto");
     else if (odio && u[odio] >= 5 && FACCIONES[odio.slice(2)] && rn(ej) < 0.6 && !usados.has(`Azote de ${FACCIONES[odio.slice(2)].corto}`)) s.apodo = `Azote de ${FACCIONES[odio.slice(2)].corto}`;
     else if ((u.monstruos || 0) >= 3 && rn(ej) < 0.7) s.apodo = ap("monstruos");
     else if ((s.cicatrices || 0) >= 1 && rn(ej) < 0.7) s.apodo = ap("cicatriz");
@@ -282,6 +530,11 @@
     else if ((u.ciudades || 0) + (u.ruinas || 0) >= 4) s.apodo = ap("saqueo");
     else if ((u.mar || 0) >= 6) s.apodo = ap("mar");
     else if ((u.pasos || 0) >= 60 && rn(ej) < 0.5) s.apodo = ap("andarin");
+    else if ((u.trampa || 0) >= 3) s.apodo = ap("trampas");
+    else if ((s.guerras || 0) >= 4 && (s.ganadas || 0) === s.guerras && rn(ej) < 0.6) s.apodo = ap("invicto");
+    else if ((s.guerras || 0) >= 5 && (s.ganadas || 0) <= 1 && rn(ej) < 0.6) s.apodo = ap("derrotas");
+    else if ((s.bajas || 0) >= 10 && g > 0 && s.bajas / g >= 0.5 && rn(ej) < 0.6) s.apodo = ap("certero");
+    else if (terreno && rn(ej) < 0.6) s.apodo = ap(terreno);
     else if (S.rangoIndice(s.victorias) >= 2 && s.stats.VEL >= 8) s.apodo = ap("veloz");
     else if (S.rangoIndice(s.victorias) >= 2 && s.stats.INT >= 8) s.apodo = ap("sabio");
     else if (S.rangoIndice(s.victorias) >= 2 && s.stats.CON >= 8) s.apodo = ap("firme");
@@ -458,17 +711,21 @@
       if (i >= 0) { resumen.nemesisCaido.push(ej.nemesis[i]); ej.nemesis.splice(i, 1); }
     });
 
+    // El líder: lo que hizo, si cayó y si alguien hereda el mando
+    cerrarLider(ej, est, jIdx, resumen, anioGuerra, gano, rivalFaccion);
+
     // El tiempo pasa: 1 o 2 años por guerra
     const paso = 1 + (rn(ej) < 0.5 ? 1 : 0);
     ej.anio += paso;
     // Hijos, retiros y vejez
     procesarFamilia(ej, rr, resumen);
+    familiaDelLider(ej, rr, resumen);
     ej.rs = rr.s;
 
     // Historia
     const logros = calcularLogros(ej, est, jIdx, resumen);
     const reg = { n: ej.guerras, anio: anioGuerra, resultado: gano ? "victoria" : perdio ? "derrota" : "empate", rival: rivalFaccion, tipo: est.tipo, turnos: est.turno, razon: est.razon,
-      bajas: est.stats.bajas.slice(), muertos: resumen.muertos.map(s => S.nombreCompleto(s)), logros };
+      bajas: est.stats.bajas.slice(), muertos: resumen.muertos.map(s => S.nombreCompleto(s)), logros, sucesion: resumen.sucesion || null };
     ej.historia.push(reg);
     if (ej.historia.length > MAX_HISTORIA) ej.historia.splice(0, ej.historia.length - MAX_HISTORIA);
     resumen.registro = reg;
@@ -620,7 +877,9 @@
     repararApodos,
     MAX_SOLDADOS, MAX_CAPITANES, crearEjercito, todos, vivos, enFila, caidos, retirados, ninos, capitanes, limiteContingente, casas, reliquiasDe, reliquiasLibres,
     nombrarCapitan, quitarCapitan, asignarCompania, equipar, desequipar, renombrarEjercito, elegirContingenteAuto, prepararBando, prepararGuerra, cerrarGuerra,
-    disponibles, convaleciente, elegirEspecializacion, pendientesDeAscenso, relaciones, arbolDeCasa, historialReliquia, calcularLogros, hito, clon
+    disponibles, convaleciente, elegirEspecializacion, pendientesDeAscenso, relaciones, arbolDeCasa, historialReliquia, calcularLogros, hito, clon,
+    MAX_CONSEJEROS, ENSENANZAS, SECUELAS, secuela, liderDe, liderParaGuerra, candidatosSucesion, pasarMando, retirarLider, esLiderActual, parentescoConLider,
+    cerrarAsalto, consejerosDe, candidatosConsejero, puedeAconsejar, nombrarConsejero, quitarConsejero, retirarParaAconsejar, ensenanzaDe
   };
   if (typeof module !== "undefined" && module.exports) module.exports = raiz.FracturaCampana;
 })(typeof window !== "undefined" ? window : globalThis);

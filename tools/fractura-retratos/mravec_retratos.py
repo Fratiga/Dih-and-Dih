@@ -455,6 +455,7 @@ if __name__ == "__main__":
     lista = []
     for clave, nombre, f in TROPAS:
         if solo and clave not in solo: continue
+        if clave == "heroe:zaphar" and "--forzar" not in sys.argv: continue        # Zaphar ya lo dibuja heroes_mano.py (16-dic-2026)
         ESCALA[0] = TAMANO.get(clave, 1.0)
         r = f()
         ruta = os.path.join(DEST, "heroes", "zaphar.png") if clave.startswith("heroe:") else os.path.join(DEST, "mravec", clave + ".png")

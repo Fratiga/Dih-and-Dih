@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Estados del retrato: rango, capitán, equipo, heridas</title>
+<style>
+ body{background:#14110f;color:#e8dcc0;font:13px Georgia,serif;margin:6px}
+ h2{font-size:12px;margin:8px 0 2px;color:#e3bb4e;letter-spacing:.08em;text-transform:uppercase}
+ .fila{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap}
+ .c{display:flex;flex-direction:column;align-items:center;gap:2px}
+ .c canvas{display:block;width:118px;height:auto}
+ .c small{color:#a99;font-size:11px;max-width:118px;text-align:center}
+</style></head><body>
+<div id="raiz"></div>
+<script>
+// los scripts con la hora, para no ver una versión vieja de la caché mientras se retoca
+const cargar = src => new Promise(ok => { const e = document.createElement("script"); e.src = src + "?t=" + Date.now(); e.onload = ok; document.head.appendChild(e); });
+cargar("../../js/fractura-datos.js").then(() => cargar("../../js/fractura-retratos.js")).then(() => {
+// Para revisar a ojo los adornos del retrato: cada fila es una tropa y cada columna un estado del soldado
+const R = window.FracturaRetratos;
+const FILAS = [["caballeros-del-reino", "guerrero"], ["trono-de-ceniza", "guerrero"], ["okran", "guerrero"], ["seosan", "guerrero"], ["pelgiria", "guerrero"], ["balutia", "guerrero"], ["nikaalia", "picaro"], ["caballeros-del-reino", "cazador"]];
+const ESTADOS = [
+  ["Recluta", {}],
+  ["Veterano", { victorias: 16 }],
+  ["Élite", { victorias: 32 }],
+  ["Leyenda", { victorias: 55 }],
+  ["Capitán", { capitan: true, compania: 1, victorias: 18 }],
+  ["Especialista y título", { spec: "ingeniero", apodo: "el Topo", victorias: 6 }],
+  ["Espada y estandarte", { equipo: { arma: "espada_osses", estandarte: "estandarte_brurland" } }],
+  ["Lanza, escudo y cristal", { equipo: { arma: "lanza_tres_puertas", armadura: "escudo_ultimo_guardia", accesorio: "cristal_mana" } }],
+  ["Arco, manto y brújula", { equipo: { arma: "arco_vigia", armadura: "manto_cazador_gris", accesorio: "brujula_cartografos" } }],
+  ["Bastón, yelmo y talismán", { equipo: { arma: "baston_dolbred", armadura: "yelmo_gylas", accesorio: "talisman_alba" } }],
+  ["Martillo, coraza y colmillo", { equipo: { arma: "martillo_alba", armadura: "coraza_quebrada", accesorio: "colmillo_dragon", estandarte: "bandera_sexto_sol" } }],
+  ["Convaleciente", { victorias: 6 }, { herido: true }]
+];
+const raiz = document.getElementById("raiz");
+function pintar() {
+  raiz.innerHTML = "";
+  FILAS.forEach(([fac, cl], fi) => {
+    const h = document.createElement("h2"); h.textContent = `${fac} · ${cl}`; raiz.appendChild(h);
+    const f = document.createElement("div"); f.className = "fila"; raiz.appendChild(f);
+    ESTADOS.forEach(([nombre, extra, opc], i) => {
+      const d = document.createElement("div"); d.className = "c"; f.appendChild(d);
+      const cv = document.createElement("canvas"); d.appendChild(cv);
+      const t = document.createElement("small"); t.textContent = nombre; d.appendChild(t);
+      const s = Object.assign(R.generico(cl, `est${fi}`, i % 2 ? "f" : "m"), extra);
+      R.dibujar(cv, s, Object.assign({ faccion: fac, w: 118 }, opc || {}));
+    });
+  });
+}
+pintar(); setTimeout(pintar, 1500);
+});
+</script></body></html>

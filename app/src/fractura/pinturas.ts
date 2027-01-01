@@ -24,7 +24,7 @@ export function lienzo(w: number, h: number): [HTMLCanvasElement, Ctx] {
 
 /* Color de base de cada terreno (el suelo, sin lo que crece encima) */
 export const SUELO: Record<string, string> = {
-  llanura: "#6f8a44", bosque: "#4f7340", montana: "#7c7466", desierto: "#c8a567", agua: "#2f6f8f", magica: "#66708a", huesos: "#9a9382", vacio: "#000000"
+  llanura: "#6f8a44", bosque: "#4f7340", montana: "#7c7466", desierto: "#c8a567", agua: "#2f6f8f", magica: "#66708a", huesos: "#9a9382", foso: "#2c4652", vacio: "#000000"
 };
 const MAR: Record<string, [string, string, string]> = {
   mar: ["#0d2a3d", "#12425a", "#3f8fa0"], abismo: ["#0a0714", "#1a1230", "#6a4aa8"], ceniza: ["#12100f", "#221d1b", "#6f6a62"]
@@ -744,6 +744,47 @@ export function pintarMuro(g: Ctx, S: number): void {
   poli(g, gr, [[-13, 0], [13, 0], [11, -26], [-11, -26]]);
   g.strokeStyle = "#e9d6ff"; g.lineWidth = 1.2; g.strokeRect(-11.4, -25, 22.8, 24.4);
   g.beginPath(); g.moveTo(-5, -20); g.lineTo(0, -6); g.lineTo(5, -20); g.moveTo(-6, -12); g.lineTo(6, -12); g.stroke();
+  g.restore();
+}
+/* Conquista: piezas de piedra del tablero de asalto. tipo: muralla, puerta o torre; dano: 0 (entera) a 2 (a punto de caer);
+   col: el color del dueño (la bandera de la torre) */
+export function pintarPiedra(g: Ctx, S: number, tipo: string, dano: number, col: string): void {
+  g.save(); g.translate(S / 2, S * 0.86); g.scale(S / (tipo === "torre" ? 54 : 42), S / (tipo === "torre" ? 54 : 42));
+  const piedra = "#8c867a", sombra = "#5f5a51", luz = "#b3ad9f", junta = "rgba(30,26,22,.55)";
+  const grietas = (pts: number[][]): void => { g.strokeStyle = "rgba(20,16,12,.85)"; g.lineWidth = 1.1; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); };
+  g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(0, 1, 19, 4, 0, 0, 7); g.fill();
+  if (tipo === "torre") {
+    // torre redonda, más alta, almenada, con la bandera del dueño
+    poli(g, sombra, [[-12, 0], [12, 0], [12, -34], [-12, -34]]);
+    poli(g, piedra, [[-12, 0], [6, 0], [6, -34], [-12, -34]]);
+    for (let i = -12; i < 12; i += 6) poli(g, i % 12 === 0 ? luz : piedra, [[i, -34], [i + 4, -34], [i + 4, -39], [i, -39]]);
+    g.strokeStyle = junta; g.lineWidth = 0.8;
+    for (let y = -6; y > -34; y -= 6) { g.beginPath(); g.moveTo(-12, y); g.lineTo(12, y); g.stroke(); }
+    g.fillStyle = "#1c1814"; g.fillRect(-2, -26, 4, 7);
+    g.strokeStyle = "#3a2a1a"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, -39); g.lineTo(8, -50); g.stroke();
+    poli(g, col, [[8, -50], [18, -47], [8, -44]]);
+    if (dano >= 1) grietas([[-8, -30], [-4, -22], [-7, -15], [-2, -8]]);
+    if (dano >= 2) { grietas([[5, -33], [2, -24], [6, -16]]); poli(g, "rgba(20,16,12,.7)", [[6, -34], [12, -34], [12, -28]]); }
+  } else if (tipo === "puerta") {
+    // dos pilares de piedra y la puerta de madera con herrajes
+    poli(g, sombra, [[-19, 0], [-11, 0], [-11, -28], [-19, -28]]); poli(g, piedra, [[-19, 0], [-13, 0], [-13, -28], [-19, -28]]);
+    poli(g, sombra, [[11, 0], [19, 0], [19, -28], [11, -28]]); poli(g, piedra, [[11, 0], [17, 0], [17, -28], [11, -28]]);
+    poli(g, "#6b4a2a", [[-11, 0], [11, 0], [11, -20], [0, -25], [-11, -20]]);
+    g.strokeStyle = "#3e2a16"; g.lineWidth = 0.9; for (let x = -7; x <= 7; x += 4.6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, -22); g.stroke(); }
+    g.strokeStyle = "#2a2a2e"; g.lineWidth = 1.8; [-15, -7].forEach(y => { g.beginPath(); g.moveTo(-11, y); g.lineTo(11, y); g.stroke(); });
+    if (dano >= 1) grietas([[-6, -18], [-2, -10], [-5, -3]]);
+    if (dano >= 2) { poli(g, "rgba(20,16,12,.75)", [[2, -20], [9, -16], [6, -6], [1, -10]]); grietas([[7, -19], [4, -12]]); }
+  } else {
+    // tramo de muralla almenado
+    poli(g, sombra, [[-20, 0], [20, 0], [20, -22], [-20, -22]]);
+    poli(g, piedra, [[-20, 0], [20, 0], [20, -17], [-20, -17]]);
+    for (let i = -20; i < 20; i += 8) poli(g, luz, [[i, -22], [i + 5, -22], [i + 5, -27], [i, -27]]);
+    g.strokeStyle = junta; g.lineWidth = 0.8;
+    for (let y = -5; y > -20; y -= 5) { g.beginPath(); g.moveTo(-20, y); g.lineTo(20, y); g.stroke(); }
+    for (let y = -5, k = 0; y > -20; y -= 5, k++) for (let x = -20 + (k % 2) * 5; x < 20; x += 10) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 5); g.stroke(); }
+    if (dano >= 1) grietas([[-10, -20], [-6, -12], [-9, -4]]);
+    if (dano >= 2) { poli(g, "rgba(20,16,12,.75)", [[4, -27], [14, -27], [12, -16], [6, -18]]); grietas([[12, -16], [9, -8], [13, -2]]); }
+  }
   g.restore();
 }
 /* Trampa de cepo escondida entre la hojarasca (solo la ve su bando) */
