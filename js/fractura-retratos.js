@@ -1750,10 +1750,13 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
       const img = new Image();
       const fin = estado => { e.estado = estado; e.espera.splice(0).forEach(f => { try { f(); } catch (er) { /* el lienzo ya no está */ } }); };
       // los ojos van donde dice OJOS_MANO (se revisaron uno a uno: tools/fractura-retratos/ojos_mano.py); sin entrada, se buscan por color
-      img.onload = () => { try { e.sp = prepararSprite(img, { ojo: ojoCol, ojos: OJOS_MANO[k], luz: luz || "actual" }); fin("listo"); } catch (er) { fin("error"); } };
+      // Al llegar solo se guarda la imagen: la luz y la respiración se preparan la primera vez que se pinta (prepararlos
+      // todos al cargar la página eran casi 200 tareas seguidas que la dejaban sin responder unos segundos)
+      img.onload = () => { e.prep = () => prepararSprite(img, { ojo: ojoCol, ojos: OJOS_MANO[k], luz: luz || "actual" }); fin("listo"); };
       img.onerror = () => fin("error");
       img.src = `${BASE_MANO}${k}.png?v=${VER_MANO}`;
     }
+    if (e.estado === "listo" && !e.sp && e.prep) { try { e.sp = e.prep(); } catch (er) { e.estado = "error"; } e.prep = null; }
     if (e.estado === "listo") return e.sp;
     if (e.estado === "cargando" && alListo) e.espera.push(alListo);
     return null;
@@ -1842,8 +1845,9 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
     const silueta = new Uint8Array(LW * LH); for (let i = 0; i < LW * LH; i++) silueta[i] = px[i * 4 + 3] > 100 ? 1 : 0;
     return { cuadros, ojos: ojosB, alza, hombros: hom / u, silueta, sw: LW, sh: LH };
   }
-  // Se piden al cargar: pesan poco y así ya están cuando se pinta el primer retrato
-  Object.keys(MANO).forEach(f => MANO[f].forEach(c => spriteMano(f, c)));
+  // Se bajan cuando la página ya está quieta: pesan poco y así ya están cuando se pinta un retrato. Los que hacen falta
+  // antes se piden solos al pintarlos.
+  (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => Object.keys(MANO).forEach(f => MANO[f].forEach(c => spriteMano(f, c))), { timeout: 4000 });
 
   return { dibujar, animar, generico, retrato, retratoURL, prepararSprite, MANO };
 })();

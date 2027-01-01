@@ -21,7 +21,12 @@
     "compendio.html": entradas, "personajes.html": entradas, "lugares.html": entradas, "facciones.html": entradas, "razas.html": entradas,
     "religion.html": entradas, "textos.html": entradas, "pergaminos.html": entradas, "armas.html": entradas, "objetos.html": entradas, "bestiario.html": entradas,
     "cronologia.html": "#cronicaList > *", "mapa.html": ".mapa-pin", "reglas.html": "#reglasGrid > *", "estadisticas.html": "#statGrid > *",
-    "fanarts.html": "#fanartGrid > *, #fanartSideGate:not(.hidden) > *, #fanartEmpty:not(.hidden)", "rocola.html": "#trackList > *"
+    "fanarts.html": "#fanartGrid > *, #fanartSideGate:not(.hidden) > *, #fanartEmpty:not(.hidden)", "rocola.html": "#trackList > *",
+    // La Fractura: lista en cuanto se ve su pantalla, sin esperar a lo que baja de fondo (la música, los interruptores).
+    // El «body » delante hace que no se marque ningún hueco punteado.
+    "fractura.html": "body #frPortadaMenu > *, body #frInicio:not(.hidden), body #frCuartel:not(.hidden)",
+    "fractura-guerra.html": "body #frGuerra:not(.hidden), body #frFin:not(.hidden), body #frPortada:not(.hidden)",
+    "conquista.html": "body #cqInicio:not(.hidden), body #cqJuego:not(.hidden)"
   };
   const MENSAJES = {
     "index.html": "Abriendo la taberna pi pu pi pu", "compendio.html": "Abriendo el compendio pi pu pi pu", "mapa.html": "Desenrollando el mapa pi pu pi pu",
@@ -130,6 +135,7 @@
   function quitar() {
     if (quitada) return;
     quitada = true;
+    try { performance.mark("carga-lista"); } catch (e) { /* sin marcas */ }   // para medir cuánto dura el aviso
     clearInterval(sondeo); clearTimeout(mostrar);
     const limpiarHuecos = () => huecos.forEach(el => { el.classList.remove("carga-hueco"); el.removeAttribute("data-carga"); });
     const sacar = () => {
