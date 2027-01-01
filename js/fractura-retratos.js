@@ -1653,9 +1653,19 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
     if (urls.has(k)) return urls.get(k);
     const cv = document.createElement("canvas"); dibujar(cv, soldadoDe(q), { faccion: q.faccion, heroe: q.heroe || null, w });
     const url = cv.toDataURL("image/png");
-    // Si su retrato a mano aún está cargando, no se guarda esta versión: la próxima vez saldrá la buena
+    // Si su retrato a mano (o el marco) aún está cargando, esta versión es provisional: no se guarda y, cuando llega
+    // lo que faltaba, se cambia en las imágenes que ya la muestran
     const fr = D.faccionReal ? D.faccionReal(q.faccion) : q.faccion;
-    if ((q.heroe || !esperaMano(fr, "lider")) && !esperaMarcos(fr)) urls.set(k, url);
+    const espera = () => (q.heroe ? esperaMano("heroes", q.heroe) : esperaMano(fr, "lider")) || esperaMarcos(fr);
+    if (!espera()) { urls.set(k, url); return url; }
+    let intentos = 0;
+    const mirar = () => {
+      if (espera() && ++intentos < 100) { setTimeout(mirar, 150); return; }
+      if (urls.has(k)) return;
+      const buena = retratoURL(q, w);
+      document.querySelectorAll("img").forEach(im => { if (im.getAttribute("src") === url) im.setAttribute("src", buena); });
+    };
+    setTimeout(mirar, 150);
     return url;
   }
 
@@ -1748,7 +1758,11 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
     if (e.estado === "cargando" && alListo) e.espera.push(alListo);
     return null;
   }
-  const esperaMano = (fac, clase) => (MANO[fac] || []).includes(clase) && (!manoCache.has(`${fac}/${clase}`) || manoCache.get(`${fac}/${clase}`).estado === "cargando");
+  const esperaMano = (fac, clase) => {                  // con la misma clave que spriteMano (lleva la luz del estilo)
+    if (!(MANO[fac] || []).includes(clase)) return false;
+    const luz = estiloDe({}).luz, k = `${fac}/${clase}`, e = manoCache.get(luz && luz !== "actual" ? `${k}|${luz}` : k);
+    return !e || e.estado === "cargando";
+  };
 
   function prepararSprite(img, opc) {
     opc = opc || {};

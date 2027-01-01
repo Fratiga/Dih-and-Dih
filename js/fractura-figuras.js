@@ -1163,14 +1163,21 @@ window.FracturaFiguras = (function () {
      pinta nada y, al llegar, sube FracturaFiguras.version (el tablero 2D la mete en la clave de sus texturas) y avisa a
      quien se haya apuntado con alCargar. Lo magenta de la tira es el color del bando. Solo los barcos siguen siendo de
      vectores: no tienen tira. */
-  const SPR = { indice: null, fallo: false, img: new Map(), avisos: [], version: 0 };
-  const sprAviso = () => { SPR.version++; api.version = SPR.version; SPR.avisos.forEach(f => { try { f(); } catch (e) { /* nada */ } }); };
+  const SPR = { indice: null, fallo: false, img: new Map(), crudo: new Map(), avisos: [], pendientes: new Map(), version: 0 };
+  const sprAviso = () => {
+    SPR.version++; api.version = SPR.version;
+    SPR.avisos.forEach(f => { try { f(); } catch (e) { /* nada */ } });
+    const p = [...SPR.pendientes.entries()]; SPR.pendientes.clear();  // los iconos que se pintaron sin su tira se repintan solos
+    p.forEach(([cv, a]) => { if (cv.isConnected) icono(cv, a[0], a[1], a[2]); });
+  };
   fetch("assets/fractura/figuras3d/indice.json?v=20271531").then(r => r.json()).then(j => { SPR.indice = j; sprAviso(); }).catch(() => { SPR.fallo = true; sprAviso(); });
   function claveSprite(q, bando) {
     const I = SPR.indice;
     if (q.heroe && I.heroes && I.heroes[q.heroe]) return ["heroes", q.heroe];
     const fac = q.faccion || (bando && bando.faccion);
     if (!fac || q.clase === "salvaje") { const c = q.criatura || q.bestia; return ["criaturas", c && I.criaturas && I.criaturas[c] ? c : "errante"]; }
+    const cl = D.CLASES && D.CLASES[q.clase];
+    if ((cl && cl.naval) || receta(q).barco) return null;   // los barcos no tienen tira: van de vectores
     const idx = I[D.faccionReal ? D.faccionReal(fac) : fac] || I[fac];
     if (!idx) return null;
     const f = D.faccionReal ? D.faccionReal(fac) : fac;
@@ -1183,8 +1190,10 @@ window.FracturaFiguras = (function () {
     if (e) return e;
     e = { listo: false, lienzo: null };
     SPR.img.set(clave, e);
-    const im = new Image();
-    im.onload = () => {
+    let im = SPR.crudo.get(fac + "/" + k);                     // la descarga se comparte entre colores
+    const nueva = !im;
+    if (nueva) { im = new Image(); SPR.crudo.set(fac + "/" + k, im); }
+    const alLlegar = () => {
       const cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height;
       const g = cv.getContext("2d"); g.drawImage(im, 0, 0);
       try {                                                   // el magenta (y sus sombras) pasa a ser el color del bando
@@ -1199,8 +1208,10 @@ window.FracturaFiguras = (function () {
       } catch (err) { /* sin acceso a los píxeles: se queda la tira tal cual */ }
       e.lienzo = cv; e.listo = true; sprAviso();
     };
-    im.onerror = () => { e.fallo = true; sprAviso(); };
-    im.src = "assets/fractura/figuras3d/" + fac + "/" + k + ".png?v=20271531";
+    const alFallar = () => { e.fallo = true; sprAviso(); };
+    if (im.complete && im.naturalWidth) alLlegar();
+    else { im.addEventListener("load", alLlegar); im.addEventListener("error", alFallar); }
+    if (nueva) im.src = "assets/fractura/figuras3d/" + fac + "/" + k + ".png?v=20271531";
     return e;
   }
   function fotoSprite(e, o) {
@@ -1212,6 +1223,15 @@ window.FracturaFiguras = (function () {
       for (const [f, d] of sec) { if (ms < d) return f; ms -= d; }
     }
     return "idle";
+  }
+  /* Para los iconos: "no" (va de vectores), "cargando" o la entrada del índice con su tira lista */
+  function estadoSprite(q, bando, o) {
+    if (SPR.fallo || (o && o.barca)) return "no";
+    if (!SPR.indice) return "cargando";
+    const kk = claveSprite(q, bando); if (!kk) return "no";
+    const e = SPR.indice[kk[0]][kk[1]]; if (!e) return "no";
+    const t = tiraDe(kk[0], kk[1], bando && bando.col);
+    return t.fallo ? "no" : t.listo ? e : "cargando";
   }
   /* true si la figura es de píxeles (dibujada o aún cargando); false si no tiene tira y hay que dibujarla de vectores */
   function pintarSprite(c, q, bando, o) {
@@ -1318,6 +1338,18 @@ window.FracturaFiguras = (function () {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
     const c = canvas.getContext("2d");
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    const bb = bando || colorFaccion(q.faccion || "caballeros-del-reino");
+    const st = estadoSprite(q, bb, o);
+    if (st === "cargando") { SPR.pendientes.set(canvas, [q, bando, o]); return; }
+    SPR.pendientes.delete(canvas);
+    if (st !== "no") {                                        // la figura de píxeles, encajada en el icono por su tamaño real
+      const alto = Math.max(8, st.py - (st.top || 0)), ancho = Math.max(8, st.bw || st.w * 0.6);
+      let esc = Math.min(h * 0.86 / alto, w * 0.9 / ancho);
+      if (esc >= 1) esc = Math.floor(esc * 2) / 2;          // a escala entera en pantallas dobles: píxeles parejos
+      const y = Math.min(h - 2, h / 2 + alto * esc / 2);
+      figura(c, q, bb, { x: w / 2 + (o.dx || 0), y, s: esc * 40, dir: 1, t: o.t || 0, sw: o.sw || 0, sinAro: !!o.sinAro, herido: o.herido, cap: o.cap, rango: o.rango, luto: o.luto, barca: o.barca });
+      return;
+    }
     const r = receta(q), tam = r.tam || 1, alto = r.montura || r.solo ? 52 : r.barco ? 46 : r.entera && r.entera !== "barrilero" && r.entera !== "zaphar" && r.entera !== "quimera" && r.entera !== "engranaje" && r.entera !== "rykerd" && r.entera !== "simio" ? 34 : 50;
     const s = Math.min(h * 0.82 / (alto * tam / 40), w * 0.9 / ((r.barco ? 44 : r.montura || r.solo ? 42 : 30) * tam / 40));
     figura(c, q, bando || colorFaccion(q.faccion || "caballeros-del-reino"), { x: w / 2 + (o.dx || 0), y: h * 0.92, s, dir: 1, t: o.t || 0, sw: o.sw || 0, sinAro: !!o.sinAro, herido: o.herido, cap: o.cap, rango: o.rango, luto: o.luto, barca: o.barca });
