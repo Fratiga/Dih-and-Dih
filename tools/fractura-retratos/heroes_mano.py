@@ -645,7 +645,8 @@ RUTAS = {"rykerd": os.path.join("heroes", "rykerd.png"), "zaphar": os.path.join(
 EXTRA = [("rykerd", rykerd_cerca), ("zaphar", zaphar), ("osses_wyvern", wyvern_podrido)]
 
 # Aldenvar (umbral) y Brasalba (brasa) salen de la propuesta del usuario (retoques-heroes/desde_propuesta.py): ya no se generan aquí
-TROPAS = [("engranaje", engranaje), ("humores", humores), ("reinhardt", reinhardt), ("vigilante", vigilante), ("ebonrabia", ebonrabia)]
+# el Vigilante es la imagen del usuario del 1-ene-2027 (vigilante_desde_imagen.py): ya no se genera aquí
+TROPAS = [("engranaje", engranaje), ("humores", humores), ("reinhardt", reinhardt), ("ebonrabia", ebonrabia)]
 
 if __name__ == "__main__":
     pedidos = [a for a in sys.argv[1:] if not a.startswith("-")]

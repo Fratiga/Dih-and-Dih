@@ -1736,7 +1736,7 @@ const OJOS = { guerrero: "#e6b04a", paladin: "#ffd27a", caballero: "#ffb84a" };
   }
   const esperaMarcos = fac => EJ_MARCOS.includes(fac) && (!marcosCache.has(fac) || marcosCache.get(fac).estado === "cargando");
   EJ_MARCOS.forEach(f => marcosDe(f));
-  const VER_MANO = "20271381";
+  const VER_MANO = "20271602";
   // La carpeta se busca desde este archivo (js/), así sirve igual desde cualquier página
   const BASE_MANO = document.currentScript && document.currentScript.src ? new URL("../assets/fractura/retratos/", document.currentScript.src).href : "assets/fractura/retratos/";
   const manoCache = new Map();
