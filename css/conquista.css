@@ -77,3 +77,28 @@ span.cq-chip { cursor: default; }
 .cq-ayuda ul { padding-left: 18px; }
 .cq-ayuda li { margin-bottom: 8px; line-height: 1.5; }
 .cq-dialogo { width: min(760px, 96vw); }
+
+/* Decoración por ejército: cabecera con la escena y su tropa (como el cuartel), emblemas y retratos */
+.cq-hero { min-height: 250px; }
+.cq-hero-ret { width: 150px; }
+.cq-hero-ret .cq-ret { width: 150px; display: block; }
+.cq-hero-emblema { position: absolute; left: -12px; top: -12px; z-index: 2; }
+.fr-emblema { display: inline-block; flex-shrink: 0; vertical-align: middle; }
+.cq-ej-emblema { display: block; margin-bottom: 4px; }
+.cq-ret { display: block; width: 40px; flex-shrink: 0; image-rendering: pixelated; }
+.cq-chip-ret { flex-direction: row; align-items: center; gap: 8px; padding: 3px 10px 3px 3px; }
+.cq-chip-ret > span { display: flex; flex-direction: column; }
+.cq-chip-ret.sel { background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); }
+.cq-fila-ret { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0; }
+.cq-fila-ret .cq-ret { width: 34px; }
+.cq-lugar-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.cq-lugar-cab h3 { margin: 0; }
+.cq-lugar-cab .fr-sub { margin: 2px 0 0; }
+.cq-lugar-libre { width: 40px; text-align: center; font-size: 1.6rem; color: var(--muted); }
+.cq-dlg-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.cq-dlg-cab h2 { margin: 0 0 0 6px; }
+.cq-dlg-contra { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.cq-tierra { position: relative; overflow: hidden; border-left: 4px solid var(--accent); }
+.cq-tierra-marca { position: absolute; right: 16px; top: 12px; opacity: .22; pointer-events: none; }
+.cq-avisos li .fr-emblema { margin-right: 2px; }
+.cq-marcador li span { display: flex; align-items: center; gap: 8px; }

@@ -21,6 +21,21 @@
   const CLAVE = "fracturaConquista", CLAVE_REP = "conquistaRepeticiones", MAX_REP = 10, MAX_FIJAS = 3;
   const CONDUCTAS = { muralla: "Aguantar en la muralla", salir: "Salir a por ellos", emboscada: "Emboscada", capitan: "Proteger al capitán" };
   const ROMANO = ["", "I", "II", "III"];
+  const FF = window.FracturaFiguras, EM = window.FracturaEmblemas;
+  const emblema = (f, t, cls) => (EM ? EM.svg(f, t, { clase: cls }) : "");
+  /* Retratos de los soldados del ejército: se ponen como lienzos vacíos y se pintan al meterlos en la página */
+  const retS = (s, w, anim) => `<canvas class="cq-ret" data-sret="${s.id}" data-w="${w}"${anim ? " data-anim" : ""}></canvas>`;
+  function pintarRetratos(raiz) {
+    if (!FR || !raiz) return;
+    raiz.querySelectorAll("canvas[data-sret]").forEach(cv => {
+      const s = ej && ej.soldados[cv.dataset.sret];
+      if (!s) return;
+      const o = { faccion: ej.faccion, anio: ej.anio, herido: C.convaleciente(ej, s), reliquias: ej.reliquias, w: +cv.dataset.w };
+      try { if (cv.hasAttribute("data-anim")) FR.animar(cv, s, o); else FR.dibujar(cv, s, o); } catch (e) { /* sin retrato */ }
+    });
+  }
+  /* Un soldado para elegir: su retrato, su nombre y su tropa */
+  const chipSoldado = (s, sel, extra, cls) => `<button type="button" class="cq-chip cq-chip-ret${sel ? " sel" : ""}${cls || ""}" data-sol="${s.id}">${retS(s, 40)}<span>${esc(s.nombre)} ${esc(s.casa)}<small>${esc(D.tropa(ej.faccion, s.clase).nombre)} · ${s.victorias} v${extra || ""}</small></span></button>`;
 
   let ejercitos = {}, ej = null, mundo = null, temp = null, pestana = "mapa", lugarSel = null, hechosNuevos = [];
 
@@ -184,7 +199,7 @@
     $("cqEjercitos").innerHTML = fs.length ? fs.map(f => {
       const e = ejercitos[f], fac = FACCIONES[f];
       return `<article class="cq-ejercito" style="--c:${fac.color};--b:${fac.bandera}"><canvas class="fr-ret" data-fac="${f}" data-w="110"></canvas>
-        <div><h3>${esc(e.nombre)}</h3><p class="fr-sub">${esc(fac.nombre)} · ${C.enFila(e).length} en filas</p>
+        <div>${emblema(f, 34, "cq-ej-emblema")}<h3>${esc(e.nombre)}</h3><p class="fr-sub">${esc(fac.nombre)} · ${C.enFila(e).length} en filas</p>
         <button type="button" class="fr-btn fr-btn-principal" data-entrar="${f}">Entrar en la temporada</button></div></article>`;
     }).join("") : `<p class="fr-vacio">No tienes ejércitos. Funda uno en <a href="fractura.html">La Fractura</a>.</p>`;
     $("cqSinSesion").classList.toggle("hidden", enServidor || !SERVIDOR);
@@ -222,8 +237,13 @@
     const mios = misLugares(), puntos = CQ.marcador(mundo, temp)[ej.faccion] || 0;
     const avisos = temp.avisos.filter(a => temp.lugares[a.lugar].dueno.jugador === YO).length;
     const cifras = [["⚑", mios.length, mios.length === 1 ? "lugar" : "lugares"], ["✦", j.gloria || 0, "gloria"], ["⚔", `${j.asaltosHoy || 0}/${CQ.ASALTOS_DIA}`, "asaltos hoy"], ["!", avisos, avisos === 1 ? "aviso" : "avisos"], ["♛", puntos, "puntos de tu facción"]];
+    const lider = C.liderDe(ej);
     $("cqHero").innerHTML = `<div class="fr-hero cq-hero" style="--c:${fac.color};--b:${fac.bandera}">
+      <canvas class="fr-hero-escena" aria-hidden="true"></canvas>
+      <i class="fr-esq"></i><i class="fr-esq"></i><i class="fr-esq"></i><i class="fr-esq"></i>
       <span class="fr-hero-banda"></span>
+      <div class="fr-hero-ret cq-hero-ret">${lider ? retS(lider, 150, true) : ""}${emblema(ej.faccion, 56, "cq-hero-emblema")}
+        ${lider ? `<span>${esc(fac.lider.titulo)}: ${esc(lider.nombre)} ${esc(lider.casa || "")}</span>` : ""}</div>
       <div class="fr-hero-texto">
         <p class="fr-hero-sobre">Temporada · día ${dia} de ${temp.dias}</p>
         <h2 class="fr-hero-nombre">Conquista</h2>
@@ -232,6 +252,74 @@
       </div>
       <div class="fr-hero-botones"><a class="fr-btn" href="fractura.html">← La Fractura</a></div>
     </div>`;
+    pintarRetratos($("cqHero"));
+    animarEscena();
+  }
+
+  /* La escena detrás de la cabecera, como en el cuartel: el cielo y los montes con los colores del ejército, sus
+     estandartes con el emblema y sus soldados formados. A 10 fotogramas por segundo y quieta si no se ve. */
+  let escenaAnim = 0, escenaVisible = true, escenaObs = null;
+  const imgEmblema = new Map();
+  function emblemaImg(f) {
+    if (imgEmblema.has(f)) return imgEmblema.get(f);
+    const im = new Image(); im.onload = () => { if ($("cqMapa")) dibujarMapa(); }; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(emblema(f, 64).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
+    imgEmblema.set(f, im); return im;
+  }
+  function animarEscena() {
+    cancelAnimationFrame(escenaAnim);
+    const cv = document.querySelector("#cqHero .fr-hero-escena");
+    if (!cv || !FF || !ej) return;
+    if (escenaObs) escenaObs.disconnect();
+    if (window.IntersectionObserver) { escenaObs = new IntersectionObserver(e => { escenaVisible = e[0].isIntersecting; }); escenaObs.observe(cv); }
+    const fac = FACCIONES[ej.faccion], bando = Object.assign(FF.colorFaccion(ej.faccion), { faccion: ej.faccion }), emb = emblemaImg(ej.faccion);
+    const tropa = C.enFila(ej).slice().sort((a, b) => b.victorias - a.victorias).slice(0, 14);
+    const atras = tropa.filter((_, i) => i % 2), delante = tropa.filter((_, i) => !(i % 2));
+    const montes = Array.from({ length: 18 }, (_, i) => 0.42 + 0.16 * Math.abs(Math.sin(i * 1.9 + ej.faccion.length)) + 0.05 * Math.sin(i * 0.7));
+    let ultimo = 0;
+    const paso = ahora => {
+      if (!cv.isConnected) return;
+      escenaAnim = requestAnimationFrame(paso);
+      if (!escenaVisible || document.hidden || ahora - ultimo < 100) return;
+      ultimo = ahora;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25), w = cv.clientWidth, h = cv.clientHeight;
+      if (!w || !h) return;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const g = cv.getContext("2d"), t = ahora / 1000;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const cielo = g.createLinearGradient(0, 0, 0, h);
+      cielo.addColorStop(0, FF.mezcla(fac.bandera, "#06050a", 0.7)); cielo.addColorStop(0.6, FF.mezcla(fac.color, "#0a0810", 0.72)); cielo.addColorStop(1, "#0b0910");
+      g.fillStyle = cielo; g.fillRect(0, 0, w, h);
+      [[0.82, FF.mezcla(fac.color, "#100c16", 0.8), 0], [0.9, "#0e0b13", 0.07]].forEach(([k, col, sube]) => {
+        g.fillStyle = col; g.beginPath(); g.moveTo(0, h);
+        montes.forEach((m, i) => g.lineTo((i / (montes.length - 1)) * w, h * (m * k + sube + (i % 3 ? 0.04 : 0))));
+        g.lineTo(w, h); g.closePath(); g.fill();
+      });
+      g.fillStyle = "#09070c"; g.fillRect(0, h * 0.84, w, h * 0.16);
+      const estandarte = (x, alto, fase) => {
+        g.fillStyle = "#2a2018"; g.fillRect(x - 1.5, h * 0.9 - alto, 3, alto);
+        const top = h * 0.9 - alto + 4, ancho = alto * 0.36, largo = alto * 0.56;
+        g.fillStyle = fac.bandera; g.beginPath(); g.moveTo(x + 1.5, top);
+        for (let k = 0; k <= 6; k++) g.lineTo(x + 1.5 + (ancho * k) / 6, top + Math.sin(t * 2.2 + fase + k * 0.7) * 2.2 * (k / 6));
+        g.lineTo(x + 1.5 + ancho, top + largo); g.lineTo(x + 1.5 + ancho / 2, top + largo * 0.84); g.lineTo(x + 1.5, top + largo); g.closePath(); g.fill();
+        g.fillStyle = fac.color; g.fillRect(x + 1.5, top, ancho, 3);
+        if (emb.complete && emb.naturalWidth) { const e = ancho * 0.7; g.drawImage(emb, x + 1.5 + (ancho - e) / 2, top + largo * 0.2 + Math.sin(t * 2.2 + fase + 3) * 1.2, e, e * 72 / 64); }
+      };
+      if (w >= 700) { estandarte(w * 0.6, h * 0.66, 0); estandarte(w * 0.975, h * 0.72, 1.7); } else estandarte(w * 0.9, Math.min(h * 0.45, 150), 0);
+      const fila = (lista, y, sz, x0, x1, desfase) => lista.forEach((sd, i) => {
+        const x = x0 + ((i + 0.5 + desfase) / Math.max(lista.length, 1)) * (x1 - x0);
+        FF.figura(g, { faccion: ej.faccion, clase: sd.clase }, bando, { x, y, s: sz, dir: -1, t: t + i * 0.37, bob: Math.sin(t * 1.3 + i * 1.7) * 0.5, sinAro: true, cap: sd.capitan });
+      });
+      const estrecho = w < 700;
+      fila(atras, h * (estrecho ? 0.93 : 0.82), Math.min(h * 0.22, w * 0.075), w * (estrecho ? 0.3 : 0.63), w * 0.96, 0.5);
+      fila(delante, h * 0.99, Math.min(h * 0.28, w * 0.095), w * (estrecho ? 0.25 : 0.62), w * 0.99, 0);
+      if (estrecho) { g.fillStyle = "rgba(10,8,14,.62)"; g.fillRect(0, 0, w, h * 0.86); }
+      else {
+        const velo = g.createLinearGradient(0, 0, w * 0.66, 0);
+        velo.addColorStop(0, "rgba(10,8,14,.92)"); velo.addColorStop(0.7, "rgba(10,8,14,.55)"); velo.addColorStop(1, "rgba(10,8,14,0)");
+        g.fillStyle = velo; g.fillRect(0, 0, w * 0.66, h);
+      }
+    };
+    escenaAnim = requestAnimationFrame(paso);
   }
 
   /* --- Pestañas --- */
@@ -309,6 +397,14 @@
       if (avisados.has(l.id)) { g.fillStyle = "#ff5a3a"; g.font = `bold ${11 * dpr}px sans-serif`; g.textAlign = "center"; g.fillText("!", x, y - r - 5 * dpr); }
       if (l.id === lugarSel) aro("#ffd27a", 2.2, 9);
     });
+    // el emblema de quien domina cada provincia (la facción con más lugares en ella)
+    mundo.reinos.forEach(r => {
+      const n = {}; r.lugares.forEach(id => { const f = temp.lugares[id].dueno.faccion; if (f) n[f] = (n[f] || 0) + 1; });
+      const f = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+      if (!f || n[f] * 2 < r.lugares.length) return;
+      const im = emblemaImg(f), rad = (r.clase === "centro" ? 62 : 50) * K, e = 22 * dpr;
+      if (im.complete && im.naturalWidth) { g.globalAlpha = 0.92; g.drawImage(im, r.x * K - rad * 0.72 - e / 2, r.y * K - rad * 0.72 - e / 2, e, e * 72 / 64); g.globalAlpha = 1; }
+    });
     // nombres de las provincias
     g.font = `${Math.round(11 * dpr)}px Georgia, serif`; g.textAlign = "center"; g.fillStyle = "rgba(235,225,200,.85)";
     g.strokeStyle = "rgba(8,6,12,.9)"; g.lineWidth = 3 * dpr; g.lineJoin = "round";
@@ -341,14 +437,17 @@
     const L = lugar(lugarSel), lt = temp.lugares[lugarSel], d = duenoDe(lt), h = hora();
     const T = CQ.TIPOS[lt.fortaleza ? "fortaleza" : L.tipo], razon = CQ.razonAsaltar(mundo, temp, YO, lugarSel, ahora());
     const aviso = temp.avisos.find(a => a.lugar === lugarSel);
-    caja.innerHTML = `<h3 class="fr-h3">${esc(L.nombre)}</h3>
-      <p class="fr-sub">${esc(lt.fortaleza ? "Fortaleza" : T.nombre)} · ${esc(L.provincia)}</p>
+    const facDueno = lt.dueno.faccion || (d.mio ? ej.faccion : null);
+    const guarPanel = d.mio ? (lt.guarnicion || []).map(id => ej.soldados[id]).filter(Boolean) : [];
+    caja.innerHTML = `<div class="cq-lugar-cab">${facDueno ? emblema(facDueno, 40, "cq-lugar-emblema") : `<span class="cq-lugar-libre" aria-hidden="true">⚑</span>`}<div><h3 class="fr-h3">${esc(L.nombre)}</h3>
+      <p class="fr-sub">${esc(lt.fortaleza ? "Fortaleza" : T.nombre)} · ${esc(L.provincia)}</p></div></div>
       <p><span class="cq-dueno" style="--c:${d.col}">${d.txt}</span></p>
       <p class="fr-sub">${esc(resumenDefensas(lt.defensas))}</p>
       ${lt.escudo > h ? `<p class="fr-sub">Escudo: ${horas(lt.escudo - h)}</p>` : ""}${lt.protegido > h ? `<p class="fr-sub">Protegido: ${horas(lt.protegido - h)}</p>` : ""}
       ${aviso ? `<p class="cq-alerta">${esc(FACCIONES[aviso.faccion].corto)} llega en ${horas(aviso.llega - h)} · nivel ${aviso.nivel} · unas ${aviso.n} tropas</p>` : ""}
-      ${d.mio ? `<p class="fr-sub">Guarnición: ${(lt.guarnicion || []).length} de ${CQ.capacidad(mundo, temp, lugarSel)} · ${esc(CONDUCTAS[lt.conducta])}</p><button type="button" class="fr-btn" data-ir-tierra="${lugarSel}">Defender este lugar</button>`
+      ${d.mio ? `<p class="fr-sub">Guarnición: ${(lt.guarnicion || []).length} de ${CQ.capacidad(mundo, temp, lugarSel)} · ${esc(CONDUCTAS[lt.conducta])}</p>${guarPanel.length ? `<div class="cq-fila-ret">${guarPanel.map(s => retS(s, 34)).join("")}</div>` : ""}<button type="button" class="fr-btn" data-ir-tierra="${lugarSel}">Defender este lugar</button>`
         : `<button type="button" class="fr-btn fr-btn-principal" data-asaltar="${lugarSel}"${razon ? " disabled" : ""}>Asaltar</button>${razon ? `<p class="fr-sub">${esc(razon)}</p>` : ""}`}`;
+    pintarRetratos(caja);
   }
   document.addEventListener("click", ev => {
     const t = ev.target.closest && ev.target.closest("[data-ir-tierra],[data-asaltar]");
@@ -369,11 +468,13 @@
     const llevar = new Set(duro ? CQ.CARGAS.filter(k => tengo(k) > 0) : []);
     const pintarD = () => {
       const orden = lista.filter(s => elegidos.has(s.id)), cargas = CQ.CARGAS.filter(k => tengo(k) > 0);
-      $("cqDialogoCuerpo").innerHTML = `<h2 class="fr-h2">Asalto a ${esc(L.nombre)}</h2>
+      const dd = temp.lugares[lugarId].dueno;
+      $("cqDialogoCuerpo").innerHTML = `<div class="cq-dlg-cab">${emblema(ej.faccion, 44)}<span class="cq-dlg-contra">contra</span>${dd.faccion ? emblema(dd.faccion, 44) : ""}<h2 class="fr-h2">Asalto a ${esc(L.nombre)}</h2></div>
         <p class="fr-sub">${orden.length} de 12 · entran 8, el resto de refuerzo</p>
-        <div class="cq-chips">${lista.map(s => { const i = orden.indexOf(s); return `<button type="button" class="cq-chip${elegidos.has(s.id) ? " sel" : ""}${i >= 8 ? " reserva" : ""}" data-sol="${s.id}">${esc(s.nombre)} ${esc(s.casa)}<small>${esc(D.tropa(ej.faccion, s.clase).nombre)} · ${s.victorias} v${i >= 8 ? " · refuerzo" : ""}</small></button>`; }).join("")}</div>
+        <div class="cq-chips">${lista.map(s => { const i = orden.indexOf(s); return chipSoldado(s, elegidos.has(s.id), i >= 8 ? " · refuerzo" : "", i >= 8 ? " reserva" : ""); }).join("")}</div>
         ${cargas.length ? `<h4 class="cq-sub">Cargas</h4><div class="cq-chips">${cargas.map(k => `<button type="button" class="cq-chip${llevar.has(k) ? " sel" : ""}" data-carga="${k}">${esc(CQ.MEJORAS[k].nombre)}<small>tienes ${tengo(k)}${llevar.has(k) ? " · se gasta 1" : ""}</small></button>`).join("")}</div>` : ""}
         <div class="fr-fila"><button type="button" class="fr-btn fr-btn-principal" data-ir-asalto${orden.length ? "" : " disabled"}>Al asalto</button><button type="button" class="fr-btn" data-cerrar>Cancelar</button></div>`;
+      pintarRetratos($("cqDialogoCuerpo"));
     };
     pintarD();
     const dlg = $("cqDialogo");
@@ -432,14 +533,15 @@
       const lt = temp.lugares[L.id], cap = CQ.capacidad(mundo, temp, L.id), aviso = temp.avisos.find(a => a.lugar === L.id);
       const guar = (lt.guarnicion || []).map(id => ej.soldados[id]).filter(Boolean);
       return `<article class="cq-tierra${L.id === lugarSel ? " sel" : ""}" data-tierra="${L.id}">
-        <header><h3 class="fr-h3">${esc(L.nombre)}</h3><span class="fr-sub">${esc(lt.fortaleza ? "Tu fortaleza" : CQ.TIPOS[L.tipo].nombre)} · ${esc(resumenDefensas(lt.defensas))}${lt.escudo > h ? ` · escudo ${horas(lt.escudo - h)}` : ""}</span></header>
+        ${emblema(ej.faccion, 64, "cq-tierra-marca")}<header><h3 class="fr-h3">${esc(L.nombre)}</h3><span class="fr-sub">${esc(lt.fortaleza ? "Tu fortaleza" : CQ.TIPOS[L.tipo].nombre)} · ${esc(resumenDefensas(lt.defensas))}${lt.escudo > h ? ` · escudo ${horas(lt.escudo - h)}` : ""}</span></header>
         ${aviso ? `<p class="cq-alerta">${esc(FACCIONES[aviso.faccion].corto)} llega en ${horas(aviso.llega - h)} · nivel ${aviso.nivel} · unas ${aviso.n} tropas</p>` : ""}
-        <div class="cq-fila"><h4>Guarnición ${guar.length}/${cap}</h4><div class="cq-chips">${guar.map(s => `<span class="cq-chip sel">${esc(s.nombre)} ${esc(s.casa)}<small>${esc(D.tropa(ej.faccion, s.clase).nombre)}${C.convaleciente(ej, s) ? " · herido" : s.estado === "caido" ? " · caído" : ""}</small></span>`).join("") || `<span class="fr-sub">Nadie${lt.defensas.levas ? " · defiende la milicia" : ""}</span>`}</div>
+        <div class="cq-fila"><h4>Guarnición ${guar.length}/${cap}</h4><div class="cq-chips">${guar.map(s => `<span class="cq-chip cq-chip-ret sel">${retS(s, 40)}<span>${esc(s.nombre)} ${esc(s.casa)}<small>${esc(D.tropa(ej.faccion, s.clase).nombre)}${C.convaleciente(ej, s) ? " · herido" : s.estado === "caido" ? " · caído" : ""}</small></span></span>`).join("") || `<span class="fr-sub">Nadie${lt.defensas.levas ? " · defiende la milicia" : ""}</span>`}</div>
           <button type="button" class="fr-btn fr-btn-chico" data-guarnicion="${L.id}">Cambiar</button></div>
         <div class="cq-fila"><h4>Conducta</h4><div class="cq-conductas">${Object.keys(CONDUCTAS).map(k => `<button type="button" class="cq-cond${lt.conducta === k ? " sel" : ""}" data-conducta="${k}" data-lugar="${L.id}">${esc(CONDUCTAS[k])}</button>`).join("")}</div></div>
         <div class="cq-fila"><h4>Mejoras</h4><div class="cq-mejoras">${Object.keys(CQ.MEJORAS).filter(k => CQ.MEJORAS[k].lado === "defensa").map(k => botonMejora(k, L.id)).join("")}</div></div>
       </article>`;
     }).join("");
+    pintarRetratos(v);
   }
   document.addEventListener("click", async ev => {
     const t = ev.target.closest && ev.target.closest("[data-mejora],[data-conducta],[data-guarnicion],[data-fijar],[data-borrar-rep]");
@@ -476,9 +578,10 @@
     const otra = {}; Object.values(temp.lugares).forEach(o => { if (o.id !== lugarId && o.dueno.jugador === YO) (o.guarnicion || []).forEach(id => { otra[id] = lugar(o.id).nombre; }); });
     const lista = C.enFila(ej).slice().sort((a, b) => b.victorias - a.victorias), elegidos = new Set(lt.guarnicion || []);
     const pintarD = () => {
-      $("cqDialogoCuerpo").innerHTML = `<h2 class="fr-h2">Guarnición de ${esc(L.nombre)}</h2><p class="fr-sub">${elegidos.size} de ${cap}</p>
-        <div class="cq-chips">${lista.map(s => `<button type="button" class="cq-chip${elegidos.has(s.id) ? " sel" : ""}" data-sol="${s.id}">${esc(s.nombre)} ${esc(s.casa)}<small>${esc(D.tropa(ej.faccion, s.clase).nombre)} · ${s.victorias} v${otra[s.id] ? ` · en ${esc(otra[s.id])}` : ""}</small></button>`).join("")}</div>
+      $("cqDialogoCuerpo").innerHTML = `<div class="cq-dlg-cab">${emblema(ej.faccion, 44)}<h2 class="fr-h2">Guarnición de ${esc(L.nombre)}</h2></div><p class="fr-sub">${elegidos.size} de ${cap}</p>
+        <div class="cq-chips">${lista.map(s => chipSoldado(s, elegidos.has(s.id), otra[s.id] ? ` · en ${esc(otra[s.id])}` : "")).join("")}</div>
         <div class="fr-fila"><button type="button" class="fr-btn fr-btn-principal" data-ok>Guardar</button><button type="button" class="fr-btn" data-cerrar>Cancelar</button></div>`;
+      pintarRetratos($("cqDialogoCuerpo"));
     };
     pintarD();
     const dlg = $("cqDialogo");
@@ -509,7 +612,7 @@
     const mios = temp.avisos.filter(a => temp.lugares[a.lugar].dueno.jugador === YO).sort((a, b) => a.llega - b.llega);
     const reg = (temp.registro || []).filter(r => !r.jugador || r.jugador === YO).slice().reverse();
     v.innerHTML = `<h3 class="fr-h3">Ataques en camino</h3>
-      ${mios.length ? `<ul class="cq-avisos">${mios.map(a => `<li><b>${esc(lugar(a.lugar).nombre)}</b> · ${esc(FACCIONES[a.faccion].corto)} · nivel ${a.nivel} · unas ${a.n} tropas<span>llega en ${horas(a.llega - h)}</span><button type="button" class="fr-btn fr-btn-chico" data-ir-tierra="${a.lugar}">Preparar</button></li>`).join("")}</ul>` : `<p class="fr-sub">Nadie viene a por tus tierras.</p>`}
+      ${mios.length ? `<ul class="cq-avisos">${mios.map(a => `<li>${emblema(a.faccion, 30)}<b>${esc(lugar(a.lugar).nombre)}</b> · ${esc(FACCIONES[a.faccion].corto)} · nivel ${a.nivel} · unas ${a.n} tropas<span>llega en ${horas(a.llega - h)}</span><button type="button" class="fr-btn fr-btn-chico" data-ir-tierra="${a.lugar}">Preparar</button></li>`).join("")}</ul>` : `<p class="fr-sub">Nadie viene a por tus tierras.</p>`}
       <h3 class="fr-h3">Lo que ha pasado</h3>
       ${reg.length ? `<ul class="cq-registro">${reg.map(r => `<li class="${r.gano === true ? "bien" : r.gano === false ? "mal" : ""}">${esc(r.texto)}</li>`).join("")}</ul>` : `<p class="fr-sub">Aún nada.</p>`}`;
   }
@@ -544,7 +647,7 @@
   function vistaMarcador(v) {
     const m = CQ.marcador(mundo, temp), filas = Object.keys(FACCIONES).map(f => ({ f, p: m[f] || 0 })).sort((a, b) => b.p - a.p), max = Math.max(1, ...filas.map(x => x.p));
     const lugaresDe = f => mundo.lugares.filter(l => temp.lugares[l.id].dueno.faccion === f).length;
-    v.innerHTML = `<h3 class="fr-h3">Facciones</h3><ol class="cq-marcador">${filas.map((x, i) => `<li class="${x.f === ej.faccion ? "tuya" : ""}" style="--c:${FACCIONES[x.f].color}"><span>${i + 1}. ${esc(FACCIONES[x.f].corto)}</span><i style="width:${Math.round((x.p / max) * 100)}%"></i><b>${x.p}</b><small>${lugaresDe(x.f)} lugares</small></li>`).join("")}</ol>
+    v.innerHTML = `<h3 class="fr-h3">Facciones</h3><ol class="cq-marcador">${filas.map((x, i) => `<li class="${x.f === ej.faccion ? "tuya" : ""}" style="--c:${FACCIONES[x.f].color}"><span>${emblema(x.f, 26)}${i + 1}. ${esc(FACCIONES[x.f].corto)}</span><i style="width:${Math.round((x.p / max) * 100)}%"></i><b>${x.p}</b><small>${lugaresDe(x.f)} lugares</small></li>`).join("")}</ol>
 `;
   }
 
