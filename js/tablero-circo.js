@@ -13,14 +13,15 @@
   const ID = "circo";
   const ZONAS = {
     compas: ["cornelio", "olegario", "anacleto", "ludovico", "heliodoro"],
+    concierto: ["cornelio"],
     martillo: ["tiburcio", "casilda", "evaristo", "baldo", "colette", "pancracio", "dalila", "nicanor", "benicio"],
     cuerda: ["los péndulo", "dorian", "eladio", "madame zafra"],
     gabinete: ["madame barbuda", "madame ojos", "el nudo", "teodoro"],
     hilo: ["el director"], mascaras: ["el director"], dedal: ["el director"],
     cierra: ["el director"], escena: ["el director"], canon: ["el director"], caida: ["el director"], medidas: ["el director"],
   };
-  const LIDER = { compas: "cornelio", martillo: "tiburcio", cuerda: "los péndulo", gabinete: "madame barbuda" };
-  const TECLAS = { compas: C.VIA_SIGNO, cuerda: ["◀", "▶"], cierra: ["1", "2", "3"], escena: ["W", "A", "S", "D", "🖱"], medidas: ["Espacio", "🖱"] };
+  const LIDER = { compas: "cornelio", concierto: "cornelio", martillo: "tiburcio", cuerda: "los péndulo", gabinete: "madame barbuda" };
+  const TECLAS = { compas: C.VIA_SIGNO, concierto: C.VIA_SIGNO, cuerda: ["◀", "▶"], cierra: ["1", "2", "3"], escena: ["W", "A", "S", "D", "🖱"], medidas: ["Espacio", "🖱"] };
   const FENOMENOS = ["barbuda", "ojos", "nudo", "teodoro"];
   const GRUPO = /(^|[^a-záéíóú])(ryn|eledar|cassius|hooey|laia|torvrena)([^a-záéíóú]|$)/i;
   const EFECTOS = ["circo_desventaja", "circo_ventaja", "circo_dano"];
@@ -109,11 +110,12 @@
     const c = el(`<div class="circo-cuerpo"></div>`);
     panel.appendChild(c);
     if (!eleccion.pestaña) eleccion.pestaña = /animal|jaula/i.test((TB.escena() || {}).nombre || "") ? "pabellon" : /feria/i.test((TB.escena() || {}).nombre || "") ? "feria" : "prueba";
-    const tabs = el(`<div class="circo-tabs">${[["prueba", "Prueba"], ["feria", "Feria"], ["rush", "Rush"], ["funcion", "Función"], ["pabellon", "Pabellón"]].map(([k, v]) => marca(v, eleccion.pestaña === k, `data-tab="${k}"`)).join("")}</div>`);
+    const tabs = el(`<div class="circo-tabs">${[["prueba", "Prueba"], ["feria", "Feria"], ["rush", "Rush"], ["funcion", "Función"], ["pabellon", "Pabellón"], ["concierto", "Concierto"]].map(([k, v]) => marca(v, eleccion.pestaña === k, `data-tab="${k}"`)).join("")}</div>`);
     tabs.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { eleccion.pestaña = b.dataset.tab; pintarPanel(); }; });
     panel.insertBefore(tabs, c);
     if (eleccion.pestaña === "funcion") pintarFuncion(c);
     else if (eleccion.pestaña === "pabellon") pintarPabellon(c);
+    else if (eleccion.pestaña === "concierto") { if (ronda && ronda.concierto) pintarRonda(c); else pintarConcierto(c); }
     else if (eleccion.pestaña === "feria") { if (ronda && ronda.feria) pintarRonda(c); else pintarFeria(c); }
     else if (eleccion.pestaña === "rush") { if (ronda && ronda.rush) pintarRonda(c); else pintarRush(c); }
     else if (ronda) pintarRonda(c); else pintarAjustes(c);
@@ -155,11 +157,11 @@
   }
   const ESTADOS_RONDA = { esperando: "sin responder", listo: "listo", jugando: "jugando", fin: "" };
   function pintarRonda(c) {
-    const titulo = ronda.rush ? `Rush, ronda ${ronda.rush.n} · ${C.DIFICULTADES[ronda.dif]}` : `${ronda.feria ? PUESTOS_FERIA[ronda.juego][0] : C.JUEGOS[ronda.juego]} · ${C.DIFICULTADES[ronda.dif]}${ronda.feria ? ` · ${ronda.publico ? "con" : "sin"} público` : ""}`;
+    const titulo = ronda.concierto ? `Concierto de Cornelio · ${C.DIFICULTADES[ronda.dif]}` : ronda.rush ? `Rush, ronda ${ronda.rush.n} · ${C.DIFICULTADES[ronda.dif]}` : `${ronda.feria ? PUESTOS_FERIA[ronda.juego][0] : C.JUEGOS[ronda.juego]} · ${C.DIFICULTADES[ronda.dif]}${ronda.feria ? ` · ${ronda.publico ? "con" : "sin"} público` : ""}`;
     c.appendChild(el(`<p class="circo-titulo">${esc(titulo)}</p>`));
     if (ronda.rush) c.appendChild(el(`<p class="tb-nota">${ronda.rush.lista.map(k => esc(C.JUEGOS[k])).join(" · ")}</p>`));
-    if (ronda.rush && ronda.rush.musica) {
-      const m = ronda.rush.musica;
+    if (musicaDe(ronda)) {
+      const m = musicaDe(ronda);
       const bloque = el(`<div><p class="tb-nota" data-suena="${esc(m.nombre)}">♪ ${esc(m.nombre)}</p><button type="button" class="circo-op" data-saltar hidden>Que salgan ya</button></div>`);
       bloque.querySelector("[data-saltar]").onclick = () => { ponerCancion(m, m.sale); enviar({ t: "ya", ronda: ronda.id, inicio: m.inicio }); if (mia && mia.ronda === ronda.id) mia.salida(m.inicio); lineaCancion(); };
       c.appendChild(bloque);
@@ -184,9 +186,11 @@
     c.appendChild(el(`<div class="circo-grupo">${pendientes && !ronda.ya ? '<button type="button" class="tb-btn tb-btn-acento" data-ya>¡Ya!</button>' : ""}
       ${pendientes ? '<button type="button" class="circo-op" data-reenviar>Reenviar</button>' : ""}
       ${pendientes && ronda.feria ? '<button type="button" class="circo-op" data-mirar>Mirar</button>' : ""}
-      <button type="button" class="circo-op" data-terminar>${pendientes ? "Cancelar" : ronda.feria ? "Otro turno" : ronda.rush ? "Seguir" : "Nueva prueba"}</button></div>`));
+      ${(pendientes && ronda.rush) || (ronda.concierto && ronda.jugadores.some(j => j.estado === "esperando")) ? '<button type="button" class="circo-op" data-cerrar-ronda title="Sin esperar a los que faltan">Cerrar ronda</button>' : ""}
+      <button type="button" class="circo-op" data-terminar>${pendientes ? "Cancelar" : ronda.feria ? "Otro turno" : ronda.rush || ronda.concierto ? "Seguir" : "Nueva prueba"}</button></div>`));
     const q = s => c.querySelector(s);
     if (q("[data-ya]")) q("[data-ya]").onclick = darSalida;
+    if (q("[data-cerrar-ronda]")) q("[data-cerrar-ronda]").onclick = ronda.concierto ? dejarFuera : cerrarRonda;
     if (q("[data-mirar]")) q("[data-mirar]").onclick = () => { cerrados.delete(ronda.id); abrirMirador(datosRonda()); };
     if (q("[data-reenviar]")) q("[data-reenviar]").onclick = () => enviar(Object.assign({ t: "abrir" }, datosRonda()));
     q("[data-terminar]").onclick = () => { enviar({ t: "cancelar", ronda: ronda.id }); if (mia && mia.ronda === ronda.id) cerrarJuego(); if (mirador && mirador.ronda === ronda.id) cerrarMirador(); ronda = null; pintarPanel(); };
@@ -194,6 +198,7 @@
 
   const datosRonda = () => ({ ronda: ronda.id, juego: ronda.juego, dif: ronda.dif, ya: ronda.ya,
     jugadores: ronda.jugadores.filter(j => j.estado !== "fin").map(j => ({ o: j.o, uids: j.uids, todos: j.todos, nombre: j.nombre, src: j.src, e: j.e, hechos: j.hechos })), rush: ronda.rush || null,
+    concierto: !!ronda.concierto, musica: ronda.musica || null,
     grupo: ronda.grupo, sujetos: ronda.sujetos, feria: !!ronda.feria, publico: !!ronda.publico, funcion: ronda.carta != null });
   // Quién puede salir retratado en el Gabinete: el grupo y los fenómenos
   const sujetos = grupo => [...grupo.map(({ o }) => ({ src: o.datos.src })),
@@ -233,7 +238,7 @@
     const P = j.nombre, E = j.e.nombre, lider = min(E) === LIDER[ronda.juego], lista = [];
     const sale = (texto, efectos, de) => lista.push({ texto, efectos: efectos || [], de: de || null });
     const R = res.r;
-    if (ronda.juego === "compas") {
+    if (ronda.juego === "compas" || ronda.juego === "concierto") {
       if (R === "Perfecto") sale(lider ? `${E} pierde Compás y tiene desventaja en su próxima salvación.` : `${E} tiene desventaja en su próxima salvación.`, [{ o: j.e.o, estado: "circo_desventaja" }]);
       else if (R === "Con errores") { const n = dado(1, 6); sale(`${P} recibe ${n} de daño de trueno.`, [{ o: j.o, dano: n }], j); }
       else { const n = dado(3, 6), m = dado(1, 6); sale(`${P} recibe ${n} de daño de trueno. Quien esté a 10 pies de un músico recibe ${m}.`, [{ o: j.o, dano: n }], j); }
@@ -398,7 +403,7 @@
     } else if (r.feria && r.dif !== 0) {
       const [grande, chico] = premio(r.juego), gana = d.r === "Perfecto" ? grande : d.r === "Con errores" ? chico : "", donde = PUESTOS_FERIA[r.juego][0];
       encolar(() => contar([{ texto: gana ? `${j.nombre} gana ${gana} en ${donde}.` : `${j.nombre} se queda sin premio en ${donde}.`, efectos: [], de: j }], false));
-    } else if (r.dif !== 0) {
+    } else if (r.dif !== 0 && d.r !== "Sin jugar") {
       if (TB.escenaId !== r.escena) aviso(`Cambiaste de página: los efectos y los PV de ${j.nombre} van a mano.`, true);
       if (r.carta == null) encolar(() => contar(consecuencias(j, d), r.restarPV));    // de una en una: dos pruebas pueden tocar la misma ficha
       else if (r.jugadores.every(x => x.estado === "fin")) {
@@ -474,17 +479,69 @@
   function quedaCancion() {
     const mus = TB.estado.musica || {};
     if (!mus.src || mus.pausado) return 0;
-    const c = (window.CircoMusica || []).find(x => { const p = pistaDe(x); return p && p.src === mus.src; });
+    const c = (window.CircoMusica || []).concat(window.CircoConcierto || []).find(x => { const p = pistaDe(x); return p && p.src === mus.src; });
     return c ? Math.max(0, c.dur - (Date.now() - mus.inicio) / 1000) : 0;
   }
+  const musicaDe = r => (r ? (r.rush ? r.rush.musica : r.musica) || null : null);
+
+  /* ------------------------------------------------------------ el concierto de Cornelio */
+  // La canción final de la carpa de música: todos a la vez contra Cornelio, con la canción entera
+  function pintarConcierto(c) {
+    if (eleccion.difCon == null) eleccion.difCon = 3;
+    const cancion = window.CircoConcierto, pista = pistaDe(cancion);
+    c.appendChild(el(pista ? `<p class="tb-nota" data-suena="${esc(pista.nombre)}">♪ ${esc(pista.nombre)}</p>` : `<p class="tb-nota">Su canción no está en la gramola.</p>`));
+    if (pista) setTimeout(lineaCancion);
+    c.appendChild(el(`<div class="circo-difs">${C.DIFICULTADES.map((v, i) => marca(v, eleccion.difCon === i, `data-dif="${i}"`)).join("")}</div>`));
+    const quienes = participantes();
+    if (!quienes.length) c.appendChild(el(`<p class="tb-nota">Pon en la página las fichas de los jugadores.</p>`));
+    quienes.forEach(({ o, va }) => {
+      let f = eleccion.filas.get(o.id);
+      if (!f) { f = { va }; eleccion.filas.set(o.id, f); }
+      const fila = el(`<div class="circo-fila${f.va ? "" : " fuera"}"><button type="button" class="circo-quien${f.va ? " activo" : ""}" title="Participa o no"><img src="${esc(o.datos.src)}" alt=""><span>${esc(nombre(o))}</span></button></div>`);
+      fila.querySelector(".circo-quien").onclick = () => { f.va = !f.va; pintarPanel(); };
+      c.appendChild(fila);
+    });
+    c.appendChild(el(`<div class="circo-grupo">${marca("Restar PV", eleccion.restarPV, "data-pv")}</div>`));
+    const ir = el(`<button type="button" class="tb-btn tb-btn-acento circo-ir">Empezar el concierto</button>`);
+    ir.disabled = !pista || !quienes.some(q => eleccion.filas.get(q.o.id).va);
+    ir.onclick = empezarConcierto;
+    c.appendChild(ir);
+    const otra = el(`<div class="circo-grupo"><button type="button" class="circo-op" data-limpiar>Quitar efectos</button></div>`);
+    c.appendChild(otra);
+    c.querySelectorAll("[data-dif]").forEach(b => { b.onclick = () => { eleccion.difCon = Number(b.dataset.dif); pintarPanel(); }; });
+    c.querySelector("[data-pv]").onclick = () => { eleccion.restarPV = !eleccion.restarPV; pintarPanel(); };
+    otra.querySelector("[data-limpiar]").onclick = quitarEfectos;
+  }
+  function empezarConcierto() {
+    const cancion = window.CircoConcierto, pista = pistaDe(cancion), grupo = participantes();
+    if (!pista) return;
+    const jefe = fichas().find(o => min(nombre(o)) === "cornelio");
+    const contra = jefe ? { o: jefe.id, nombre: "Cornelio", src: jefe.datos.src } : { o: null, nombre: "Cornelio", src: "assets/enemigos/circo-cornelio.png" };
+    const jugadores = grupo.filter(q => (eleccion.filas.get(q.o.id) || {}).va).map(({ o }) =>
+      ({ o: o.id, uids: deJugador(o), todos: !!o.controlan_todos, nombre: corto(o), src: o.datos.src, repr: o.datos.representa || null, e: contra, estado: "esperando" }));
+    if (!jugadores.length) return;
+    const musica = { src: pista.src, nombre: pista.nombre, dur: cancion.dur, sale: 0, inicio: null };
+    ronda = { id: "c" + Date.now().toString(36), juego: "concierto", concierto: true, dif: eleccion.difCon, ya: true, escena: TB.escenaId, restarPV: eleccion.restarPV, jugadores, carta: null,
+      musica, sujetos: sujetos(grupo), grupo: grupo.map(({ o }) => ({ id: o.id, nombre: corto(o), src: o.datos.src })) };
+    ponerCancion(musica, 0);
+    enviar(Object.assign({ t: "abrir" }, datosRonda()));
+    pintarPanel();
+  }
+  // En el concierto «Cerrar ronda» solo quita a quien no llegó; los demás siguen tocando
+  function dejarFuera() {
+    ronda.jugadores = ronda.jugadores.filter(j => j.estado !== "esperando");
+    if (!ronda.jugadores.length) ronda = null;
+    pintarPanel();
+  }
+
   // La línea de la canción en el panel, al día cada segundo
   function lineaCancion() {
     const e = panel && panel.querySelector("[data-suena]");
     if (!e) return;
-    const m = ronda && ronda.rush && ronda.rush.musica;
+    const m = musicaDe(ronda);
     if (m && m.inicio) {
-      const s = (Date.now() - m.inicio) / 1000, sale = e.parentNode.querySelector("[data-saltar]");
-      e.textContent = `♪ ${m.nombre} · ${reloj(s)} de ${reloj(cancionDe(ronda.rush.n).dur)}${s < m.sale ? ` · los juegos salen en ${reloj(m.sale - s)}` : ""}`;
+      const s = Math.min((Date.now() - m.inicio) / 1000, m.dur), sale = e.parentNode.querySelector("[data-saltar]");
+      e.textContent = `♪ ${m.nombre} · ${reloj(s)} de ${reloj(m.dur)}${s < m.sale ? ` · los juegos salen en ${reloj(m.sale - s)}` : ""}`;
       if (sale) sale.hidden = !(s < m.sale - 1);
       return;
     }
@@ -533,10 +590,25 @@
     if (!jugadores.length) return;
     const c = cancionDe(n + 1), pista = pistaDe(c);
     // «sale» es el segundo de la canción en que aparecen los juegos: unos 40 antes de su parte movida, para que caiga en el Compás
-    const musica = pista ? { n: n + 1, src: pista.src, nombre: pista.nombre, sale: Math.max(c.desde, c.tramo[0] - 40), inicio: null } : null;
-    ronda = { id: "u" + Date.now().toString(36), juego: rush.rondas[n][0], dif: DIF_RUSH[n], ya: false, escena: TB.escenaId, restarPV: rush.restarPV, jugadores, carta: null,
+    const musica = pista ? { n: n + 1, src: pista.src, nombre: pista.nombre, dur: c.dur, sale: Math.max(c.desde + 3, c.tramo[0] - 40), inicio: null } : null;
+    // En el Rush nadie da «¡Listo!»: a cada jugador se le abre la ventana y arranca
+    ronda = { id: "u" + Date.now().toString(36), juego: rush.rondas[n][0], dif: DIF_RUSH[n], ya: true, escena: TB.escenaId, restarPV: rush.restarPV, jugadores, carta: null,
       rush: { n: n + 1, total: DIF_RUSH.length, lista: rush.rondas[n], caras: rush.caras, musica }, sujetos: sujetos(grupo), grupo: grupo.map(({ o }) => ({ id: o.id, nombre: corto(o), src: o.datos.src })) };
+    if (musica) ponerCancion(musica, c.desde);
     enviar(Object.assign({ t: "abrir" }, datosRonda()));
+    pintarPanel();
+  }
+  // Se cierra sin esperar a los que faltan: quien iba jugando se lleva el daño que llevaba, quien no llegó no recibe nada
+  function cerrarRonda() {
+    const r = ronda;
+    r.jugadores.filter(j => j.estado !== "fin").forEach(j => {
+      const hechos = j.hechos || [];
+      if (hechos.length) recibirFin({ t: "fin", ronda: r.id, o: j.o, r: "Con errores", resumen: `${hechos.reduce((a, b) => a + b.dano, 0)} de daño`, hechos });
+    });
+    if (rush) { rush.hechas = Math.max(rush.hechas, r.rush.n); guardar("circo-rush", rush); }
+    enviar({ t: "cancelar", ronda: r.id });
+    if (mia && mia.ronda === r.id) cerrarJuego();
+    ronda = null;
     pintarPanel();
   }
   function recibirPaso(d) {
@@ -846,7 +918,7 @@
     cerrarMirador();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const velo = el(`<div class="circo-velo"><div class="circo-escena">
-      <div class="circo-barra"><span>${d.rush ? `Rush · ronda ${d.rush.n} de ${d.rush.total || 5} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)}` : d.feria ? `${esc(PUESTOS_FERIA[d.juego][0])} · ${esc(j.nombre)}` : `${esc(C.JUEGOS[d.juego])} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)} contra ${esc(j.e.nombre)}`}</span><button type="button" class="circo-x" title="Salir">✕</button></div>
+      <div class="circo-barra"><span>${d.concierto ? `Concierto de Cornelio · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)}` : d.rush ? `Rush · ronda ${d.rush.n} de ${d.rush.total || 5} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)}` : d.feria ? `${esc(PUESTOS_FERIA[d.juego][0])} · ${esc(j.nombre)}` : `${esc(C.JUEGOS[d.juego])} · ${esc(C.DIFICULTADES[d.dif])} · ${esc(j.nombre)} contra ${esc(j.e.nombre)}`}</span><button type="button" class="circo-x" title="Salir">✕</button></div>
       <div class="circo-lienzo"><canvas></canvas><div class="circo-previo"></div></div>
       <div class="circo-mandos"></div></div></div>`);
     document.body.appendChild(velo);
@@ -865,7 +937,8 @@
       velo.classList.add("circo-oculto");
     };
     const comun = { dif: d.dif, yo: { nombre: j.nombre, src: j.src }, enemigo: j.e, amigos: (d.grupo || []).filter(a => a.id !== j.o), sujetos: d.sujetos };
-    const m = d.rush && d.rush.musica, cancion = m && cancionDe(d.rush.n);
+    const m = d.rush ? d.rush.musica : d.concierto ? d.musica : null;
+    const cancion = !m ? null : d.rush ? cancionDe(d.rush.n) : window.CircoConcierto;
     // Se va bajando mientras los demás dan «¡Listo!»
     if (cancion && window.AudioCache) window.AudioCache.obtener(m.src);
     const partida = d.rush
@@ -882,6 +955,7 @@
       }))
       : C.crear(lienzo, Object.assign({}, comun, {
         juego: d.juego, feria: !!d.feria, manos: d.funcion ? true : undefined,
+        musica: d.concierto && cancion ? { cancion, pos: relojDe(m) } : null,
         alFoto: d.feria ? f => TB.red.emitir(ID, { t: "ver", escena: TB.escenaId, ronda: d.ronda, o: j.o, f }) : null,
         alTerminar: res => {
           if (d.dif === 0) aviso(`Práctica: ${res.r} (${res.resumen}).`);
@@ -933,10 +1007,10 @@
     function ponerPrueba(juego) {
       lienzo.dataset.juego = juego;
       mandos.innerHTML = "";
-      const lista = juego === "compas" || juego === "escena" ? cuatro : juego === "cuerda" ? [cuatro[0], cuatro[3]] : [];
+      const lista = juego === "compas" || juego === "escena" || juego === "concierto" ? cuatro : juego === "cuerda" ? [cuatro[0], cuatro[3]] : [];
       lista.forEach(([codigo, v]) => {
         const b = el(`<button type="button">${C.VIA_SIGNO[v]}</button>`);
-        if (juego === "compas") b.style.borderColor = C.VIA_COLOR[v];
+        if (juego === "compas" || juego === "concierto") b.style.borderColor = C.VIA_COLOR[v];
         const suelta = () => { if (b.classList.contains("activo")) { b.classList.remove("activo"); partida.tecla(codigo, false); } };
         b.onpointerdown = ev => { ev.preventDefault(); b.classList.add("activo"); partida.tecla(codigo, true); };
         b.onpointerup = suelta; b.onpointerleave = suelta; b.onpointercancel = suelta;
@@ -950,6 +1024,8 @@
     lienzo.addEventListener("pointermove", ev => partida.mover(...punto(ev)));
     lienzo.addEventListener("pointerdown", ev => { ev.preventDefault(); const p = punto(ev); partida.mover(...p); partida.pulsar(...p); });
     velo.querySelector(".circo-x").onclick = cerrarJuego;
+    const sonar = () => { if (cancion && musica && musica.paused && !musica.ended && musica.getAttribute("src") && !(TB.estado.musica || {}).pausado) musica.play().catch(() => {}); };
+    velo.addEventListener("pointerdown", sonar);
 
     // Mientras se juega, el teclado es de la prueba y no del tablero (las flechas moverían la ficha)
     estado.abajo = ev => {
@@ -957,6 +1033,7 @@
       ev.stopImmediatePropagation(); ev.preventDefault();
       if (ev.repeat) return;
       if (estado.calibrar) { estado.calibrar(); return; }
+      sonar();
       partida.tecla(ev.code, true);
     };
     estado.arriba = ev => { ev.stopImmediatePropagation(); partida.tecla(ev.code, false); };
@@ -965,6 +1042,11 @@
     window.addEventListener("keyup", estado.arriba, true);
     window.addEventListener("blur", estado.fuera);
     mia = estado;
+    if ((d.rush || d.concierto) && estado.ya) {
+      estado.listo = true;
+      if (!aqui) enviar({ t: "listo", ronda: d.ronda, o: j.o });
+      arrancar();
+    }
   }
 
   /* ------------------------------------------------------------ lo que llega */

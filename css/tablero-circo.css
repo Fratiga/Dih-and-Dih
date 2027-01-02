@@ -3,7 +3,7 @@
 .circo-panel .circo-cab { display: flex; justify-content: space-between; align-items: center; padding: calc(10px * var(--tb-k)) calc(14px * var(--tb-k)); border-bottom: 1px solid var(--tb-borde); }
 .circo-panel .circo-cuerpo { overflow-y: auto; padding: calc(12px * var(--tb-k)) calc(14px * var(--tb-k)); display: flex; flex-direction: column; gap: calc(10px * var(--tb-k)); }
 .circo-panel .circo-x { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1em; }
-.circo-tabs { display: flex; gap: calc(6px * var(--tb-k)); padding: calc(8px * var(--tb-k)) calc(14px * var(--tb-k)) 0; }
+.circo-tabs { display: flex; flex-wrap: wrap; gap: calc(6px * var(--tb-k)); padding: calc(8px * var(--tb-k)) calc(14px * var(--tb-k)) 0; }
 .circo-op:disabled { opacity: .4; cursor: default; }
 .circo-carta { justify-content: space-between; }
 .circo-carta.hecha .circo-estado { opacity: .5; }

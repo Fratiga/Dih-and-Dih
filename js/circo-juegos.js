@@ -753,6 +753,8 @@
 
   const util = { recorta, limita, azar, elige, mezcla, imagen, tono, ya, campana, golpeSordo, mazazo, texto, circulo, elipse, caja, ficha, carpa, enemigo, estrella, placa, retratoYo, mecha, mano, rondan, RUMBO, HOJA_MANOS };
   function registrar(id, nombre, motor) { MOTORES[id] = motor; JUEGOS[id] = nombre; }
+  // Un motor que no sale en las listas de pruebas (el Concierto tiene su pestaña)
+  function motor(id, m) { MOTORES[id] = m; }
 
   /* ============================================================ una partida */
   function base(opc) {
@@ -904,7 +906,7 @@
       empezar() {
         if (reloj || parado) return;
         prepararAudio();
-        if (p.juego === "compas" && p.musica) {
+        if (p.musica) {
           const m = p.musica, s0 = p.g.s0;
           reloj = () => m.pos() - s0 - retardo();
         } else if (p.juego === "compas" && audio) {
@@ -991,5 +993,5 @@
     return J.resultado(p);
   }
 
-  window.CircoJuegos = { DIFICULTADES, JUEGOS, VIA_SIGNO, VIA_COLOR, crear, rush, mirar, simular, calibrar, registrar, util };
+  window.CircoJuegos = { DIFICULTADES, JUEGOS, VIA_SIGNO, VIA_COLOR, crear, rush, mirar, simular, calibrar, registrar, motor, util };
 })();
