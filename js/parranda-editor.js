@@ -49,7 +49,9 @@
     }
     return { ruta, nombre };
   }
-  const canciones = (window.MUSICA || []).map(cancionDe);
+  const CE = window.ConciertoEditor || null;   // modo concierto del circo (js/circo-concierto-editor.js)
+  if (CE) CE.colores.forEach((c, i) => { COLOR[i] = c; });
+  const canciones = CE ? [CE.cancion] : (window.MUSICA || []).map(cancionDe);
 
   let audio = null;
   let buffer = null;
@@ -129,6 +131,7 @@
   llenarSelectCanciones();
   /* Vuelve a leer la lista de canciones (por ejemplo después de subir o quitar una) */
   function recargarCanciones() {
+    if (CE) return;
     const actual = canciones[Number(cancionEl.value)] ? canciones[Number(cancionEl.value)].ruta : "";
     canciones.length = 0;
     (window.MUSICA || []).forEach(r => canciones.push(cancionDe(r)));
@@ -145,6 +148,8 @@
     if (k >= 0) cancionEl.value = String(k);
     if (aj.dificultad && AN.DIFICULTADES[aj.dificultad]) difEl.value = aj.dificultad;
   } catch (e) { /* sin almacenamiento */ }
+
+  if (CE) difEl.value = "experto";
 
   const rutaActual = () => canciones[Number(cancionEl.value)].ruta;
   const difActual = () => difEl.value;
@@ -229,7 +234,7 @@
     detener();
     mensaje("Cargando la canción pi pu pi pu");
     await prepararAudio();
-    const resp = await fetch(urlDe(ruta));
+    const resp = await fetch(CE ? await CE.audio() : urlDe(ruta));
     if (!resp.ok) throw new Error("No se pudo descargar la canción");
     buffer = await audio.decodeAudioData(await resp.arrayBuffer());
     rutaCargada = ruta;
@@ -279,6 +284,12 @@
   async function cargarAutomatico() {
     try {
       await cargarAudio();
+      if (CE) {
+        aplicarGuardado(CE.flechas(buffer.duration));
+        actualizadoCargado = puntajeVersion = null;
+        mensaje(`Flechas originales: ${notas.length}.`);
+        return;
+      }
       mensaje("Analizando la canción pi pu pi pu");
       await refrescarEstilo();
       await new Promise(r => setTimeout(r, 30));
@@ -298,8 +309,8 @@
       await cargarAudio();
       mensaje("Preparando el pulso pi pu pi pu");
       await new Promise(r => setTimeout(r, 30));
-      const m = AN.crearMapa(buffer, difActual());
-      tomarMapa({ notas: [], pulsos: m.pulsos, tramos: m.tramos });
+      const m = AN.crearMapa(buffer, difActual(), CE ? { pulsos: CE.pulsos(buffer.duration) } : undefined);
+      tomarMapa({ notas: [], pulsos: CE ? CE.pulsos(buffer.duration) : m.pulsos, tramos: m.tramos });
       actualizadoCargado = null;
       puntajeVersion = null;
       mensaje("Mapa en blanco listo, con el pulso de la canción. Pon las notas con clic en los carriles o graba tocando (pestaña Probar).");
@@ -467,7 +478,7 @@
       cambios = false;
       borrarBorrador();
       window.dispatchEvent(new CustomEvent("parranda-guardado"));
-      mensaje(`Guardado (${notas.length} notas). Los jugadores lo usan desde la próxima vez que abran la canción.`);
+      mensaje(CE ? `Guardado (${notas.length} notas). El concierto las usa desde la próxima vez que empiece.` : `Guardado (${notas.length} notas). Los jugadores lo usan desde la próxima vez que abran la canción.`);
     } catch (err) {
       mensaje(textoErrorGuardar(err), true);
     }
@@ -1136,7 +1147,7 @@
     Y_CARRIL.forEach((y, i) => {
       g.fillStyle = "rgba(255,255,255,0.035)"; g.fillRect(0, y - 22, ancho, 44);
       g.fillStyle = COLOR[i]; g.font = "700 11px sans-serif"; g.textAlign = "left";
-      g.fillText(String(i + 1), 6, y + 4);
+      g.fillText(CE ? CE.signos[i] : String(i + 1), 6, y + 4);
     });
 
     // Tramos (franja de colores por banda)
@@ -1928,11 +1939,13 @@
     recargarCanciones, mensaje, hayCambios: () => cambios,
     obtener: () => ({ notas, pulsos, tramos, buffer, ruta: rutaActual(), dificultad: difActual(), tiempo: tiempoActual() }),
     cargarAudio, supabase, repintar: () => { sucio = true; },
+    cambiarAudio: () => { rutaCargada = ""; return cargarAudio().then(() => { sucio = true; }); },
     ir: irA, aplicarGuardableExterno, aplicarNotasExternas, limpiarNotas, quitarEncimadas,
     cancionPorRuta: ruta => (canciones.find(c => c.ruta === ruta) || cancionDe(ruta)).nombre,
     fijarEsperado: v => { actualizadoCargado = v; if (v === null) puntajeVersion = null; }
   };
   comprobarBorrador();
+  if (CE) CE.montar(window.ParrandaEditor);
 
   if (/[?&]debug\b/.test(location.search)) {
     window.__editor = {

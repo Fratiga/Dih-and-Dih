@@ -485,6 +485,15 @@
   const musicaDe = r => (r ? (r.rush ? r.rush.musica : r.musica) || null : null);
 
   /* ------------------------------------------------------------ el concierto de Cornelio */
+  // Lo que se haya guardado en el editor (parranda-editor.html?concierto). Si no llega, quedan las flechas del archivo
+  function traerFlechas() {
+    const c = window.CircoConcierto;
+    if (!c || !c.usar || typeof window.fichasCliente !== "function") return Promise.resolve();
+    const pedir = Promise.resolve(window.fichasCliente())
+      .then(sb => sb.from("parranda_mapas").select("mapa").eq("cancion", "circo:cornelio").eq("dificultad", "experto").maybeSingle())
+      .then(r => { if (!r.error) c.usar(r.data && r.data.mapa); });
+    return Promise.race([pedir.catch(() => {}), new Promise(listo => setTimeout(listo, 4000))]);
+  }
   // La canción final de la carpa de música: todos a la vez contra Cornelio, con la canción entera
   function pintarConcierto(c) {
     if (eleccion.difCon == null) eleccion.difCon = 3;
@@ -504,12 +513,14 @@
     c.appendChild(el(`<div class="circo-grupo">${marca("Restar PV", eleccion.restarPV, "data-pv")}</div>`));
     const ir = el(`<button type="button" class="tb-btn tb-btn-acento circo-ir">Empezar el concierto</button>`);
     ir.disabled = !pista || !quienes.some(q => eleccion.filas.get(q.o.id).va);
-    ir.onclick = empezarConcierto;
+    ir.onclick = () => { ir.disabled = true; traerFlechas().then(empezarConcierto); };
     c.appendChild(ir);
-    const otra = el(`<div class="circo-grupo"><button type="button" class="circo-op" data-solo title="Solo en tu pantalla, sin efectos">Probarlo yo</button><button type="button" class="circo-op" data-limpiar>Quitar efectos</button></div>`);
+    const otra = el(`<div class="circo-grupo"><button type="button" class="circo-op" data-solo title="Solo en tu pantalla, sin efectos">Probarlo yo</button><button type="button" class="circo-op" data-editar>Editar las flechas</button><button type="button" class="circo-op" data-limpiar>Quitar efectos</button></div>`);
     c.appendChild(otra);
     otra.querySelector("[data-solo]").disabled = !pista;
-    otra.querySelector("[data-solo]").onclick = probarConcierto;
+    otra.querySelector("[data-solo]").onclick = () => traerFlechas().then(probarConcierto);
+    otra.querySelector("[data-editar]").disabled = !pista;
+    otra.querySelector("[data-editar]").onclick = () => window.open("parranda-editor.html?concierto&audio=" + encodeURIComponent(pista.src), "_blank");
     c.querySelectorAll("[data-dif]").forEach(b => { b.onclick = () => { eleccion.difCon = Number(b.dataset.dif); pintarPanel(); }; });
     c.querySelector("[data-pv]").onclick = () => { eleccion.restarPV = !eleccion.restarPV; pintarPanel(); };
     otra.querySelector("[data-limpiar]").onclick = quitarEfectos;
@@ -1077,8 +1088,10 @@
   }
 
   /* ------------------------------------------------------------ lo que llega */
+  let porAbrir = null;         // ronda del concierto que espera sus flechas
   function recibir(d) {
     if (!d || !d.t) return;
+    if (d.t === "cancelar" && d.ronda === porAbrir) porAbrir = null;
     if (TB.esGM()) {
       if (d.t === "fin") recibirFin(d);
       else if (d.t === "paso") recibirPaso(d);
@@ -1109,7 +1122,13 @@
     } else if (d.t === "pabfin") cerrarMesa();
     else if (d.t === "abrir") {
       const j = (d.jugadores || []).find(x => x.todos || (x.uids || []).includes(TB.yo.uid));
-      if (j && !(mia && mia.ronda === d.ronda)) abrirJuego(d, j, false);
+      if (j && !(mia && mia.ronda === d.ronda)) {
+        if (!d.concierto) abrirJuego(d, j, false);
+        else if (porAbrir !== d.ronda) {
+          porAbrir = d.ronda;
+          traerFlechas().then(() => { if (porAbrir !== d.ronda) return; porAbrir = null; abrirJuego(d, j, false); });
+        }
+      }
       else if (!j && d.feria && d.publico) abrirMirador(d);
     } else if (d.t === "ver") verFoto(d);
     else if (d.t === "cancelar" && mirador && mirador.ronda === d.ronda) cerrarMirador();

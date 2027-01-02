@@ -178,4 +178,25 @@
     },
   };
   C.motor("concierto", Concierto);
+
+  /* Las flechas guardadas desde el editor (parranda-editor.html?concierto) mandan sobre las del archivo. Lo guardado
+     es Desquiciado; las dificultades de abajo salen quitando flechas, primero las que caen fuera del pulso. */
+  const CH = window.CircoConcierto, ORIGINAL = CH && { notas: CH.notas, fase: CH.fase };
+  if (CH) CH.usar = mapa => {
+    if (!mapa || !Array.isArray(mapa.notas) || !mapa.notas.length) { Object.assign(CH, ORIGINAL); return; }
+    const desfase = (Number(mapa.offset) || 0) / 1000;
+    const notas = mapa.notas.map(n => [n[0] + desfase, limita(n[1] | 0, 0, 3), n[2] >= .15 ? n[2] : 0, 6]).sort((a, b) => a[0] - b[0]);
+    const fase = (((((mapa.pulsos || [])[0] || ORIGINAL.fase) + desfase) % .4) + .4) % .4;
+    const cerca = (t, paso) => { const v = (t - fase) / paso; return Math.abs(v - Math.round(v)) * paso; };
+    const peso = n => (cerca(n[0], .4) < .04 ? 1.2 : cerca(n[0], .2) < .04 ? .6 : 0) + (n[2] ? 1 : 0);
+    const orden = notas.map((n, i) => i).sort((a, b) => peso(notas[b]) - peso(notas[a]) || a - b);
+    const puestas = [];
+    [.75, .55, .38, .28, .18].forEach((hueco, k) => {
+      orden.forEach(i => {
+        const t = notas[i][0];
+        if (notas[i][3] === 6 && puestas.every(u => Math.abs(t - u) >= hueco - .02)) { notas[i][3] = k + 1; puestas.push(t); }
+      });
+    });
+    CH.notas = notas; CH.fase = fase;
+  };
 })();
