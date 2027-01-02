@@ -506,8 +506,10 @@
     ir.disabled = !pista || !quienes.some(q => eleccion.filas.get(q.o.id).va);
     ir.onclick = empezarConcierto;
     c.appendChild(ir);
-    const otra = el(`<div class="circo-grupo"><button type="button" class="circo-op" data-limpiar>Quitar efectos</button></div>`);
+    const otra = el(`<div class="circo-grupo"><button type="button" class="circo-op" data-solo title="Solo en tu pantalla, sin efectos">Probarlo yo</button><button type="button" class="circo-op" data-limpiar>Quitar efectos</button></div>`);
     c.appendChild(otra);
+    otra.querySelector("[data-solo]").disabled = !pista;
+    otra.querySelector("[data-solo]").onclick = probarConcierto;
     c.querySelectorAll("[data-dif]").forEach(b => { b.onclick = () => { eleccion.difCon = Number(b.dataset.dif); pintarPanel(); }; });
     c.querySelector("[data-pv]").onclick = () => { eleccion.restarPV = !eleccion.restarPV; pintarPanel(); };
     otra.querySelector("[data-limpiar]").onclick = quitarEfectos;
@@ -526,6 +528,19 @@
     ponerCancion(musica, 0);
     enviar(Object.assign({ t: "abrir" }, datosRonda()));
     pintarPanel();
+  }
+  // El DJ lo toca en su pantalla: la canción suena solo para él, nadie más ve nada y no hay efectos
+  function probarConcierto() {
+    const cancion = window.CircoConcierto, pista = pistaDe(cancion);
+    if (!pista) return;
+    const jefe = fichas().find(o => min(nombre(o)) === "cornelio");
+    const yo = (TB.presencia || []).find(p => p.uid === TB.yo.uid) || {};
+    const tablero = document.getElementById("tbAudio"), solo = new Audio();
+    solo.volume = (tablero && tablero.volume) || .5;
+    const j = { o: "yo", nombre: yo.apodo || TB.yo.nombre || "Yo", src: yo.avatar || "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="${TB.colorJugador(TB.yo.uid)}"/></svg>`),
+      e: { o: null, nombre: "Cornelio", src: jefe ? jefe.datos.src : "assets/enemigos/circo-cornelio.png" } };
+    abrirJuego({ juego: "concierto", concierto: true, ronda: "solo", dif: eleccion.difCon, ya: true, grupo: [], sujetos: [],
+      musica: { src: pista.src, nombre: pista.nombre, dur: cancion.dur, sale: 0, inicio: null } }, j, true, solo);
   }
   // En el concierto «Cerrar ronda» solo quita a quien no llegó; los demás siguen tocando
   function dejarFuera() {
@@ -906,6 +921,7 @@
     mia.velo.remove();
     clearInterval(mia.espera);
     clearInterval(mia.reintento);
+    if (mia.solo) mia.solo.pause();
     const musica = document.getElementById("tbAudio");
     if (musica) musica.muted = mia.mudoAntes;
     window.removeEventListener("keydown", mia.abajo, true);
@@ -913,7 +929,7 @@
     window.removeEventListener("blur", mia.fuera);
     mia = null;
   }
-  function abrirJuego(d, j, aqui) {
+  function abrirJuego(d, j, aqui, solo) {
     cerrarJuego();
     cerrarMirador();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -924,11 +940,12 @@
     document.body.appendChild(velo);
     const lienzo = velo.querySelector("canvas"), previo = velo.querySelector(".circo-previo");
     lienzo.dataset.juego = d.juego;
-    const estado = { ronda: d.ronda, o: j.o, velo, ya: !!d.ya || aqui, listo: false, fin: false, reintento: null };
+    const estado = { ronda: d.ronda, o: j.o, velo, ya: !!d.ya || aqui, listo: false, fin: false, reintento: null, solo: solo || null };
     const musica = document.getElementById("tbAudio");
     estado.mudoAntes = musica ? musica.muted : false;
     const terminar = fin => {
       estado.fin = true;
+      if (solo) { aviso(`Tu resultado: ${fin.r} (${fin.resumen}).`); cerrarJuego(); return; }
       if (aqui) { cerrarJuego(); recibirFin(fin); return; }
       enviar(fin);
       // Se repite hasta que el DJ conteste, por si se corta la conexión
@@ -940,7 +957,7 @@
     const m = d.rush ? d.rush.musica : d.concierto ? d.musica : null;
     const cancion = !m ? null : d.rush ? cancionDe(d.rush.n) : window.CircoConcierto;
     // Se va bajando mientras los demás dan «¡Listo!»
-    if (cancion && window.AudioCache) window.AudioCache.obtener(m.src);
+    if (cancion && window.AudioCache && !solo) window.AudioCache.obtener(m.src);
     const partida = d.rush
       ? C.rush(lienzo, Object.assign({}, comun, {
         lista: d.rush.lista, caras: d.rush.caras, hechos: j.hechos,
@@ -955,7 +972,7 @@
       }))
       : C.crear(lienzo, Object.assign({}, comun, {
         juego: d.juego, feria: !!d.feria, manos: d.funcion ? true : undefined,
-        musica: d.concierto && cancion ? { cancion, pos: relojDe(m) } : null,
+        musica: d.concierto && cancion ? { cancion, pos: solo ? () => solo.currentTime : relojDe(m) } : null,
         alFoto: d.feria ? f => TB.red.emitir(ID, { t: "ver", escena: TB.escenaId, ronda: d.ronda, o: j.o, f }) : null,
         alTerminar: res => {
           if (d.dif === 0) aviso(`Práctica: ${res.r} (${res.resumen}).`);
@@ -967,6 +984,16 @@
     // Con canción, los juegos aparecen cuando la música llega a su segundo de salida
     const arrancar = () => {
       clearInterval(estado.espera);
+      if (solo) {
+        // La partida empieza cuando la canción ya suena aquí
+        previo.innerHTML = `<p>Cargando la canción…</p>`;
+        Promise.resolve(window.AudioCache ? window.AudioCache.obtener(m.src) : m.src).then(url => {
+          if (mia !== estado) return;
+          solo.src = url;
+          return solo.play().then(() => { if (mia === estado) salir(); else solo.pause(); });
+        }).catch(() => { if (mia === estado) { cerrarJuego(); aviso("No se pudo poner la canción.", true); } });
+        return;
+      }
       if (cancion && !m.inicio && TB.esGM()) { ponerCancion(m, cancion.desde); }
       if (!cancion || !m.inicio || (j.hechos || []).length || partida.corriendo()) { salir(); return; }
       const pos = relojDe(m);
@@ -1017,7 +1044,7 @@
         mandos.appendChild(b);
       });
       // Sin canción del Rush, el Compás trae su propia música y calla la del tablero
-      if (musica) musica.muted = juego === "compas" && !cancion ? true : estado.mudoAntes;
+      if (musica) musica.muted = solo || (juego === "compas" && !cancion) ? true : estado.mudoAntes;
     }
     if (!d.rush) ponerPrueba(d.juego);
     const punto = ev => { const r = lienzo.getBoundingClientRect(); return [(ev.clientX - r.left) * 960 / r.width, (ev.clientY - r.top) * 540 / r.height]; };
